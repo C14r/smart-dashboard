@@ -1,0 +1,157 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+@layer base {
+    :root {
+        color-scheme: light;
+    }
+
+    .dark {
+        color-scheme: dark;
+    }
+
+    body {
+        font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    h1, h2, h3, .font-display, .font-clock {
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    .tabular-nums {
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+    width: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.4);
+    border-radius: 9999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.65);
+}
+
+.tile-interactive {
+    transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.tile-interactive:active {
+    transform: scale(0.97);
+}
+
+[data-tile-id],
+[data-tile-id] a,
+[data-tile-id] img {
+    -webkit-user-drag: none;
+}
+
+.arrange-tile {
+    touch-action: none;
+    user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tile-interactive {
+        transition: none;
+    }
+}
+
+/* Zentrale Glas-Modus-Oberflächen (steuern alle Kacheln zentral über data-tile-surface) */
+.glass-mode [data-tile-surface="default"] {
+    background-color: rgba(255, 255, 255, 0.72);
+    border-color: rgba(255, 255, 255, 0.62);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06);
+}
+
+.dark.glass-mode [data-tile-surface="default"],
+.dark .glass-mode [data-tile-surface="default"] {
+    background-color: rgba(15, 23, 42, 0.64);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 6px 24px -4px rgba(0, 0, 0, 0.36);
+}
+
+.glass-mode [data-tile-surface="dark"] {
+    background-color: rgba(15, 23, 42, 0.76);
+    border-color: rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    box-shadow: 0 6px 24px -4px rgba(15, 23, 42, 0.25);
+}
+
+.glass-mode [data-tile-surface="inverse"] {
+    background-color: rgba(15, 23, 42, 0.80);
+    border-color: rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+}
+
+.dark.glass-mode [data-tile-surface="inverse"],
+.dark .glass-mode [data-tile-surface="inverse"] {
+    background-color: rgba(241, 245, 249, 0.86);
+    border-color: rgba(255, 255, 255, 0.75);
+}
+
+.glass-mode [data-tile-surface="amber-active"] {
+    background-color: rgba(245, 158, 11, 0.84);
+    border-color: rgba(252, 211, 77, 0.72);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+}
+
+.glass-mode [data-tile-surface="indigo-active"] {
+    background-color: rgba(79, 70, 229, 0.84);
+    border-color: rgba(165, 180, 252, 0.55);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+}
+
+.glass-mode [data-tile-surface="indigo-soft"] {
+    background-color: rgba(238, 242, 255, 0.72);
+    border-color: rgba(199, 210, 254, 0.7);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+}
+
+.dark.glass-mode [data-tile-surface="indigo-soft"],
+.dark .glass-mode [data-tile-surface="indigo-soft"] {
+    background-color: rgba(30, 27, 75, 0.56);
+    border-color: rgba(99, 102, 241, 0.3);
+}
+
+.glass-mode [data-tile-surface="recessed"] {
+    background-color: rgba(226, 232, 240, 0.32);
+    border-color: rgba(255, 255, 255, 0.38);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.dark.glass-mode [data-tile-surface="recessed"],
+.dark .glass-mode [data-tile-surface="recessed"] {
+    background-color: rgba(2, 6, 23, 0.44);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+.glass-mode [data-glass-chrome] {
+    background-color: rgba(255, 255, 255, 0.74);
+    border-color: rgba(255, 255, 255, 0.62);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+}
+
+.dark.glass-mode [data-glass-chrome],
+.dark .glass-mode [data-glass-chrome] {
+    background-color: rgba(15, 23, 42, 0.68);
+    border-color: rgba(255, 255, 255, 0.12);
+}

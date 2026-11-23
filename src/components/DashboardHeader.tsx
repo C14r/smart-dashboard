@@ -1,0 +1,831 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { PWAInstallButton } from '@/components/PWAInstallButton';
+import { openTargetUrl } from '@/hooks/useDashboardSearch';
+import type {
+    DashboardSettings,
+    DirectJump,
+    ScreenConfig,
+    ScreenKey,
+    SearchBang,
+    SearchSuggestion,
+    WidgetInstanceConfig,
+} from '@/types/dashboard';
+
+interface DashboardHeaderProps {
+    screen: ScreenKey;
+    screenOrder: ScreenKey[];
+    screensConfig: Record<ScreenKey, ScreenConfig>;
+    activeScreenConfig: ScreenConfig;
+    visibleWidgetsCount: (sk: ScreenKey) => number;
+    widgetInstances: WidgetInstanceConfig[];
+    searchSettings: DashboardSettings['search'];
+    openLinksNewTab: boolean;
+    searchBangs: SearchBang[];
+    directJumps: DirectJump[];
+    arrangeMode: boolean;
+    darkMode: boolean;
+    isFullscreen: boolean;
+    modalsOpen: boolean;
+    currentDate: string;
+    onSelectScreen: (sk: ScreenKey) => void;
+    onCreateNewScreen: () => void;
+    onToggleArrangeMode: () => void;
+    onToggleDarkMode: () => void;
+    onToggleFullscreen: () => void;
+    onOpenSettings: () => void;
+}
+
+export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
+    screen,
+    screenOrder,
+    screensConfig,
+    activeScreenConfig,
+    visibleWidgetsCount,
+    widgetInstances,
+    searchSettings,
+    openLinksNewTab,
+    searchBangs,
+    directJumps,
+    arrangeMode,
+    darkMode,
+    isFullscreen,
+    modalsOpen,
+    currentDate,
+    onSelectScreen,
+    onCreateNewScreen,
+    onToggleArrangeMode,
+    onToggleDarkMode,
+    onToggleFullscreen,
+    onOpenSettings,
+}) => {
+    const [screenMenuOpen, setScreenMenuOpen] = useState<boolean>(false);
+    const [searchQuery, setSearchQuery] = useState<string>('');
+    const [searchDropdownOpen, setSearchDropdownOpen] = useState<boolean>(false);
+    const [searchActiveIndex, setSearchActiveIndex] = useState<number>(0);
+
+    const screenMenuContainerRef = useRef<HTMLDivElement | null>(null);
+    const searchContainerRef = useRef<HTMLDivElement | null>(null);
+    const headerSearchInputRef = useRef<HTMLInputElement | null>(null);
+
+    const focusHeaderSearch = useCallback(() => {
+        const input = headerSearchInputRef.current;
+        if (!input) return;
+        input.focus();
+        input.select();
+        if (searchQuery.trim().length > 0) {
+            setSearchDropdownOpen(true);
+            setSearchActiveIndex(0);
+        }
+    }, [searchQuery]);
+
+    const closeSearchDropdown = useCallback((blurInput = false) => {
+        setSearchDropdownOpen(false);
+        setSearchActiveIndex(0);
+        if (blurInput) {
+            headerSearchInputRef.current?.blur();
+        }
+    }, []);
+
+    // Close screen switcher dropdown when external navigation, arrange mode, or modals change
+    useEffect(() => {
+        setScreenMenuOpen(false);
+    }, [screen, arrangeMode, modalsOpen]);
+
+    // Click-outside handlers for both header dropdowns
+    useEffect(() => {
+        const onDocPointerDown = (e: MouseEvent) => {
+            const target = e.target as Node;
+            if (
+                screenMenuOpen &&
+                screenMenuContainerRef.current &&
+                !screenMenuContainerRef.current.contains(target)
+            ) {
+                setScreenMenuOpen(false);
+            }
+            if (
+                searchDropdownOpen &&
+                searchContainerRef.current &&
+                !searchContainerRef.current.contains(target)
+            ) {
+                setSearchDropdownOpen(false);
+                setSearchActiveIndex(0);
+            }
+        };
+        document.addEventListener('mousedown', onDocPointerDown);
+        return () => document.removeEventListener('mousedown', onDocPointerDown);
+    }, [screenMenuOpen, searchDropdownOpen]);
+
+    // Global header keyboard shortcuts ("/" or Ctrl/Cmd+K, and Escape for open header dropdowns)
+    useEffect(() => {
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (modalsOpen) return;
+
+            if (e.key === 'Escape') {
+                if (searchDropdownOpen) {
+                    e.preventDefault();
+                    closeSearchDropdown(true);
+                } else if (screenMenuOpen) {
+                    e.preventDefault();
+                    setScreenMenuOpen(false);
+                }
+                return;
+            }
+
+            const target = e.target as HTMLElement | null;
+            const isEditable =
+                target &&
+                (target.tagName === 'INPUT' ||
+                    target.tagName === 'TEXTAREA' ||
+                    target.tagName === 'SELECT' ||
+                    target.isContentEditable);
+
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                focusHeaderSearch();
+                return;
+            }
+
+            if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !isEditable) {
+                e.preventDefault();
+                focusHeaderSearch();
+            }
+        };
+
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [closeSearchDropdown, focusHeaderSearch, modalsOpen, screenMenuOpen, searchDropdownOpen]);
+
+    const currentSearchEngineLabel = useCallback((): string => {
+        const map: Record<string, string> = {
+            google: 'Google',
+            duckduckgo: 'DuckDuckGo',
+            ecosia: 'Ecosia',
+            startpage: 'Startpage',
+            custom: 'Eigene Suche',
+        };
+        return map[searchSettings.engine] || 'Websuche';
+    }, [searchSettings.engine]);
+
+    const buildWebSearchUrl = useCallback(
+        (q: string): string => {
+            const isUrl =
+                searchSettings.autoOpenUrls &&
+                (/^https?:\/\//i.test(q) || (/^[a-z0-9-]+\.[a-z]{2,}/i.test(q) && !q.includes(' ')));
+            if (isUrl) {
+                return q.startsWith('http') ? q : `https://${q}`;
+            }
+            if (searchSettings.engine === 'duckduckgo') {
+                return `https://duckduckgo.com/?q=${encodeURIComponent(q)}`;
+            }
+            if (searchSettings.engine === 'ecosia') {
+                return `https://www.ecosia.org/search?q=${encodeURIComponent(q)}`;
+            }
+            if (searchSettings.engine === 'startpage') {
+                return `https://www.startpage.com/do/search?q=${encodeURIComponent(q)}`;
+            }
+            if (searchSettings.engine === 'custom') {
+                return searchSettings.customUrl.replace('{query}', encodeURIComponent(q));
+            }
+            return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+        },
+        [searchSettings.autoOpenUrls, searchSettings.customUrl, searchSettings.engine],
+    );
+
+    const searchSuggestions = useMemo<SearchSuggestion[]>(() => {
+        const raw = searchQuery.trim();
+        if (!raw) return [];
+        const results: SearchSuggestion[] = [];
+
+        if (raw.startsWith('?') && searchSettings.enableBangs) {
+            const spaceIdx = raw.indexOf(' ');
+            const token = (spaceIdx === -1 ? raw : raw.slice(0, spaceIdx)).toLowerCase();
+            const term = spaceIdx === -1 ? '' : raw.slice(spaceIdx + 1).trim();
+            const exactBang = searchBangs.find((b) => b.prefix === token);
+
+            if (exactBang) {
+                let targetUrl = exactBang.urlTemplate;
+                try {
+                    targetUrl = term
+                        ? exactBang.urlTemplate.replace('{query}', encodeURIComponent(term))
+                        : new URL(exactBang.urlTemplate).origin;
+                } catch {
+                    targetUrl = exactBang.urlTemplate.replace('{query}', encodeURIComponent(term));
+                }
+                results.push({
+                    key: `bang-exec-${exactBang.prefix}`,
+                    kind: 'bang',
+                    prefix: exactBang.prefix,
+                    title: term ? `${exactBang.name}: „${term}“` : `${exactBang.name} durchsuchen`,
+                    meta: term
+                        ? `${exactBang.prefix} · ${exactBang.hint}`
+                        : `${exactBang.prefix} · Suchbegriff anhängen oder Enter`,
+                    icon: exactBang.icon,
+                    iconColor: 'text-blue-600 dark:text-blue-400',
+                    url: targetUrl,
+                });
+                return results;
+            }
+
+            searchBangs
+                .filter(
+                    (b) =>
+                        token === '?' ||
+                        b.prefix.startsWith(token) ||
+                        b.name.toLowerCase().includes(token.slice(1)),
+                )
+                .forEach((b) => {
+                    results.push({
+                        key: `bang-${b.prefix}`,
+                        kind: 'bang',
+                        prefix: b.prefix,
+                        title: `${b.name} (${b.prefix})`,
+                        meta: `${b.hint} · Tab oder Klick zum Auswählen`,
+                        icon: b.icon,
+                        iconColor: 'text-blue-600 dark:text-blue-400',
+                    });
+                });
+
+            if (results.length > 0) return results;
+        }
+
+        const isDirectJump = raw.startsWith('!') && searchSettings.enableDirectJumps;
+        const effectiveRaw = isDirectJump ? raw.slice(1).trim() : raw;
+        const q = effectiveRaw.toLowerCase();
+
+        if (isDirectJump) {
+            const token = raw.toLowerCase();
+            const matchingCustom = directJumps.filter(
+                (j) =>
+                    token === '!' ||
+                    j.prefix === token ||
+                    j.prefix.startsWith(token) ||
+                    j.title.toLowerCase().includes(q),
+            );
+            matchingCustom.sort((a, b) => (a.prefix === token ? -1 : b.prefix === token ? 1 : 0));
+
+            for (const j of matchingCustom) {
+                if (j.targetType === 'dashboard') {
+                    const dashCfg = screensConfig[j.target];
+                    results.push({
+                        key: `jump-${j.id}`,
+                        kind: 'dashboard',
+                        screenKey: j.target,
+                        title: `${j.title} (${j.prefix})`,
+                        meta: `Direktaufruf · Dashboard ${dashCfg?.title || j.target}`,
+                        icon: `ph-duotone ${dashCfg?.icon || 'ph-squares-four'}`,
+                        iconColor: 'text-blue-600 dark:text-blue-400',
+                    });
+                } else {
+                    results.push({
+                        key: `jump-${j.id}`,
+                        kind: 'bookmark',
+                        title: `${j.title} (${j.prefix})`,
+                        meta: `Direktaufruf · ${j.target}`,
+                        icon: 'ph ph-arrow-up-right',
+                        iconColor: 'text-blue-600 dark:text-blue-400',
+                        url: j.target,
+                    });
+                }
+            }
+        }
+
+        if (!isDirectJump || searchSettings.includeLocalInDirectJumps) {
+            screenOrder.forEach((sk) => {
+                const cfg = screensConfig[sk];
+                if (!cfg) return;
+                if (
+                    !q ||
+                    cfg.title.toLowerCase().includes(q) ||
+                    cfg.description.toLowerCase().includes(q) ||
+                    sk.toLowerCase().includes(q)
+                ) {
+                    results.push({
+                        key: `dash-${sk}`,
+                        kind: 'dashboard',
+                        screenKey: sk,
+                        title: cfg.title,
+                        meta: `${isDirectJump ? 'Direktaufruf · ' : ''}Dashboard · ${visibleWidgetsCount(sk)} Kacheln`,
+                        icon: `ph-duotone ${cfg.icon}`,
+                        iconColor: 'text-blue-600 dark:text-blue-400',
+                    });
+                }
+            });
+
+            let bmCount = 0;
+            const bmLimit = isDirectJump && !q ? 4 : 6;
+            for (const w of widgetInstances) {
+                if (w.type !== 'bookmark' || !w.visible) continue;
+                const screenTitle = screensConfig[w.screen]?.title || w.screen;
+                const hay = `${w.title} ${w.subtitle || ''} ${w.detailValue || ''} ${screenTitle}`.toLowerCase();
+                if (!q || hay.includes(q)) {
+                    results.push({
+                        key: `bm-${w.id}`,
+                        kind: 'bookmark',
+                        title: w.title,
+                        meta: `${isDirectJump ? 'Direktaufruf · ' : ''}${screenTitle} · ${w.subtitle || w.detailValue || 'Lesezeichen'}`,
+                        icon: w.icon,
+                        iconColor: w.iconColor,
+                        url: w.detailValue || '#',
+                    });
+                    bmCount++;
+                    if (bmCount >= bmLimit) break;
+                }
+            }
+        }
+
+        if (isDirectJump) {
+            if (effectiveRaw) {
+                const looksLikeDomain =
+                    /^https?:\/\//i.test(effectiveRaw) ||
+                    (/^[a-z0-9-]+\.[a-z]{2,}/i.test(effectiveRaw) && !effectiveRaw.includes(' '));
+                if (looksLikeDomain) {
+                    const directUrl = /^https?:\/\//i.test(effectiveRaw)
+                        ? effectiveRaw
+                        : `https://${effectiveRaw}`;
+                    results.push({
+                        key: 'direct-url',
+                        kind: 'web',
+                        title: `Direktaufruf: ${effectiveRaw}`,
+                        meta: directUrl,
+                        icon: 'ph ph-arrow-up-right',
+                        iconColor: 'text-blue-600 dark:text-blue-400',
+                        url: directUrl,
+                    });
+                } else if (results.length === 0) {
+                    results.push({
+                        key: 'web-fallback',
+                        kind: 'web',
+                        title: `Kein Direktaufruf für „${effectiveRaw}“ – Im Web suchen`,
+                        meta: currentSearchEngineLabel(),
+                        icon: 'ph ph-magnifying-glass',
+                        iconColor: 'text-slate-500 dark:text-slate-400',
+                        url: buildWebSearchUrl(effectiveRaw),
+                    });
+                }
+            }
+            return results;
+        }
+
+        const isUrl =
+            searchSettings.autoOpenUrls &&
+            (/^https?:\/\//i.test(raw) || (/^[a-z0-9-]+\.[a-z]{2,}/i.test(raw) && !raw.includes(' ')));
+
+        results.push({
+            key: 'web-fallback',
+            kind: 'web',
+            title: isUrl ? `URL öffnen: ${raw}` : `Im Web suchen: „${raw}“`,
+            meta: isUrl ? 'Direktaufruf' : currentSearchEngineLabel(),
+            icon: isUrl ? 'ph ph-arrow-up-right' : 'ph ph-magnifying-glass',
+            iconColor: 'text-slate-500 dark:text-slate-400',
+            url: buildWebSearchUrl(raw),
+        });
+
+        return results;
+    }, [
+        buildWebSearchUrl,
+        currentSearchEngineLabel,
+        directJumps,
+        screenOrder,
+        screensConfig,
+        searchBangs,
+        searchQuery,
+        searchSettings.autoOpenUrls,
+        searchSettings.enableBangs,
+        searchSettings.enableDirectJumps,
+        searchSettings.includeLocalInDirectJumps,
+        visibleWidgetsCount,
+        widgetInstances,
+    ]);
+
+    const moveSearchSelection = (delta: number) => {
+        if (searchSuggestions.length === 0) return;
+        if (!searchDropdownOpen) {
+            setSearchDropdownOpen(true);
+            setSearchActiveIndex(0);
+            return;
+        }
+        setSearchActiveIndex(
+            (prev) => (prev + delta + searchSuggestions.length) % searchSuggestions.length,
+        );
+    };
+
+    const completeBangFromSelection = (event: React.KeyboardEvent<HTMLInputElement>) => {
+        const item = searchSuggestions[searchActiveIndex];
+        if (item && item.kind === 'bang' && item.prefix && !item.url) {
+            event.preventDefault();
+            setSearchQuery(`${item.prefix} `);
+            setSearchActiveIndex(0);
+        }
+    };
+
+    const executeSearchSuggestion = (item: SearchSuggestion) => {
+        if (item.kind === 'dashboard' && item.screenKey) {
+            onSelectScreen(item.screenKey);
+            setSearchQuery('');
+            closeSearchDropdown(true);
+            return;
+        }
+        if (item.kind === 'bang' && item.prefix && !item.url) {
+            setSearchQuery(`${item.prefix} `);
+            setSearchDropdownOpen(true);
+            setSearchActiveIndex(0);
+            headerSearchInputRef.current?.focus();
+            return;
+        }
+        if (item.url) {
+            const openInNewTab =
+                item.kind === 'bookmark' ? openLinksNewTab : searchSettings.openNewTab;
+            closeSearchDropdown();
+            openTargetUrl(item.url, openInNewTab);
+        }
+    };
+
+    const submitSearch = (e: React.FormEvent) => {
+        e.preventDefault();
+        const raw = searchQuery.trim();
+        if (!raw) return;
+
+        if (searchDropdownOpen && searchSuggestions.length > 0) {
+            const active = searchSuggestions[searchActiveIndex] || searchSuggestions[0];
+            if (active) {
+                executeSearchSuggestion(active);
+                return;
+            }
+        }
+
+        if (raw.startsWith('?') && searchSettings.enableBangs) {
+            const spaceIdx = raw.indexOf(' ');
+            const token = (spaceIdx === -1 ? raw : raw.slice(0, spaceIdx)).toLowerCase();
+            const term = spaceIdx === -1 ? '' : raw.slice(spaceIdx + 1).trim();
+            const exactBang = searchBangs.find((b) => b.prefix === token);
+            if (exactBang) {
+                let targetUrl = exactBang.urlTemplate;
+                try {
+                    targetUrl = term
+                        ? exactBang.urlTemplate.replace('{query}', encodeURIComponent(term))
+                        : new URL(exactBang.urlTemplate).origin;
+                } catch {
+                    targetUrl = exactBang.urlTemplate.replace('{query}', encodeURIComponent(term));
+                }
+                closeSearchDropdown();
+                openTargetUrl(targetUrl, searchSettings.openNewTab);
+                return;
+            }
+        }
+
+        if (raw.startsWith('!') && searchSettings.enableDirectJumps && searchSuggestions.length > 0) {
+            executeSearchSuggestion(searchSuggestions[0]);
+            return;
+        }
+
+        closeSearchDropdown();
+        openTargetUrl(buildWebSearchUrl(raw), searchSettings.openNewTab);
+    };
+
+    return (
+        <header className="mb-6 flex flex-col md:flex-row items-center justify-between gap-4 md:gap-8">
+            <div className="flex items-center justify-between w-full md:w-auto">
+                <div className="relative" ref={screenMenuContainerRef}>
+                    <button
+                        type="button"
+                        onClick={() => setScreenMenuOpen((prev) => !prev)}
+                        aria-haspopup="listbox"
+                        aria-expanded={screenMenuOpen}
+                        aria-label="Dashboard wechseln"
+                        data-glass-chrome={activeScreenConfig.backgroundImage ? '1' : undefined}
+                        className={`${
+                            activeScreenConfig.backgroundImage
+                                ? 'bg-white/80 dark:bg-slate-900/80 backdrop-blur-xs border-slate-200/80 dark:border-slate-800/80'
+                                : 'border-transparent hover:bg-white dark:hover:bg-slate-900 hover:border-slate-200 dark:hover:border-slate-800'
+                        } min-h-[40px] px-2.5 py-1.5 -ml-2.5 rounded-xl border font-display text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0 flex items-center gap-2 transition-colors cursor-pointer`}
+                    >
+                        <i
+                            className={`ph-duotone text-xl text-blue-600 dark:text-blue-400 shrink-0 ${activeScreenConfig.icon}`}
+                        ></i>
+                        <span>{activeScreenConfig.title}</span>
+                        <i
+                            className={`ph-bold ph-caret-down text-xs text-slate-400 transition-transform duration-150 shrink-0 ${
+                                screenMenuOpen ? 'rotate-180' : ''
+                            }`}
+                        ></i>
+                    </button>
+
+                    {screenMenuOpen && (
+                        <div
+                            role="listbox"
+                            aria-label="Verfügbare Dashboards"
+                            className="absolute left-0 top-full mt-2 w-64 z-40 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-1.5"
+                        >
+                            {screenOrder.map((sk) => {
+                                const cfg = screensConfig[sk];
+                                if (!cfg) return null;
+                                const active = screen === sk;
+                                return (
+                                    <button
+                                        key={sk}
+                                        type="button"
+                                        role="option"
+                                        aria-selected={active}
+                                        onClick={() => {
+                                            setScreenMenuOpen(false);
+                                            onSelectScreen(sk);
+                                        }}
+                                        className={`${
+                                            active
+                                                ? 'bg-blue-50/80 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-semibold'
+                                                : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/80'
+                                        } w-full min-h-[40px] px-3 py-2 rounded-xl text-left text-xs flex items-center justify-between gap-2.5 transition-colors cursor-pointer`}
+                                    >
+                                        <span className="flex items-center gap-2.5 min-w-0">
+                                            <i
+                                                className={`ph-duotone text-base shrink-0 ${cfg.icon} ${
+                                                    active
+                                                        ? 'text-blue-600 dark:text-blue-400'
+                                                        : 'text-slate-500 dark:text-slate-400'
+                                                }`}
+                                            ></i>
+                                            <span className="truncate">{cfg.title}</span>
+                                        </span>
+                                        <span className="flex items-center gap-2 shrink-0">
+                                            <span className="text-[11px] font-normal tabular-nums text-slate-400">
+                                                {visibleWidgetsCount(sk)}
+                                            </span>
+                                            {active && (
+                                                <i className="ph-bold ph-check text-xs text-blue-600 dark:text-blue-400"></i>
+                                            )}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                            <div className="my-1 border-t border-slate-100 dark:border-slate-800"></div>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setScreenMenuOpen(false);
+                                    onCreateNewScreen();
+                                }}
+                                className="w-full min-h-[40px] px-3 py-2 rounded-xl text-left text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50/70 dark:hover:bg-blue-950/30 flex items-center gap-2.5 transition-colors cursor-pointer"
+                            >
+                                <i className="ph-bold ph-plus text-sm shrink-0"></i>
+                                <span className="truncate">Neues Dashboard</span>
+                            </button>
+                        </div>
+                    )}
+                </div>
+
+                <div className="flex md:hidden items-center gap-2 shrink-0">
+                    <PWAInstallButton variant="header" />
+                    <div
+                        role="group"
+                        aria-label="Dashboard-Aktionen"
+                        data-glass-chrome="1"
+                        className="inline-flex items-center rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-x divide-slate-200 dark:divide-slate-800 overflow-hidden shrink-0"
+                    >
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setScreenMenuOpen(false);
+                                onToggleArrangeMode();
+                            }}
+                            aria-label="Kacheln anpassen"
+                            aria-pressed={arrangeMode}
+                            className={`${
+                                arrangeMode
+                                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/80'
+                            } w-10 h-10 flex items-center justify-center transition-colors cursor-pointer`}
+                        >
+                            <i className="ph-bold ph-dots-six-vertical text-lg"></i>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={onToggleDarkMode}
+                            aria-label={darkMode ? 'Zum hellen Modus wechseln' : 'Zum dunklen Modus wechseln'}
+                            title={darkMode ? 'Heller Modus' : 'Dunkler Modus'}
+                            className="w-10 h-10 flex items-center justify-center text-slate-700 dark:text-amber-400 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
+                        >
+                            <i className={`ph text-lg ${darkMode ? 'ph-sun' : 'ph-moon'}`}></i>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={onToggleFullscreen}
+                            aria-label={isFullscreen ? 'Vollbildmodus beenden' : 'Vollbildmodus aktivieren'}
+                            title={isFullscreen ? 'Vollbild beenden' : 'Vollbildmodus'}
+                            aria-pressed={isFullscreen}
+                            className={`${
+                                isFullscreen
+                                    ? 'text-blue-600 dark:text-blue-400 bg-blue-50/70 dark:bg-blue-950/40'
+                                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/80'
+                            } w-10 h-10 flex items-center justify-center transition-colors cursor-pointer`}
+                        >
+                            <i className={`ph text-lg ${isFullscreen ? 'ph-arrows-in' : 'ph-arrows-out'}`}></i>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setScreenMenuOpen(false);
+                                onOpenSettings();
+                            }}
+                            aria-label="Dashboard-Einstellungen öffnen"
+                            title="Einstellungen für dieses Dashboard"
+                            className="w-10 h-10 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
+                        >
+                            <i className="ph ph-gear text-lg"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {/* Search Bar */}
+            <div className="w-full md:max-w-xl relative" ref={searchContainerRef}>
+                <form onSubmit={submitSearch} className="w-full relative flex items-center">
+                    <i className="ph ph-magnifying-glass text-lg text-slate-400 absolute left-3.5 pointer-events-none"></i>
+                    <input
+                        type="text"
+                        ref={headerSearchInputRef}
+                        value={searchQuery}
+                        onFocus={() => {
+                            if (searchQuery.trim().length > 0) setSearchDropdownOpen(true);
+                        }}
+                        onChange={(e) => {
+                            const val = e.target.value;
+                            setSearchQuery(val);
+                            setSearchDropdownOpen(val.trim().length > 0);
+                            setSearchActiveIndex(0);
+                        }}
+                        onKeyDown={(e) => {
+                            if (e.key === 'ArrowDown') {
+                                e.preventDefault();
+                                moveSearchSelection(1);
+                            } else if (e.key === 'ArrowUp') {
+                                e.preventDefault();
+                                moveSearchSelection(-1);
+                            } else if (e.key === 'Tab') {
+                                completeBangFromSelection(e);
+                            } else if (e.key === 'Escape') {
+                                e.stopPropagation();
+                                closeSearchDropdown(true);
+                            }
+                        }}
+                        placeholder={searchSettings.placeholder}
+                        aria-label="Suche, ?Bang oder !Direktaufruf eingeben"
+                        aria-autocomplete="list"
+                        aria-expanded={searchDropdownOpen && searchSuggestions.length > 0}
+                        data-glass-chrome="1"
+                        className="w-full h-10 pl-10 pr-32 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition-colors"
+                    />
+                    {!searchQuery && (
+                        <span
+                            aria-hidden="true"
+                            className="hidden sm:inline-block absolute right-24 text-[11px] font-mono text-slate-400 dark:text-slate-500 pointer-events-none select-none"
+                        >
+                            /
+                        </span>
+                    )}
+                    {searchQuery.length > 0 && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSearchQuery('');
+                                closeSearchDropdown();
+                                headerSearchInputRef.current?.focus();
+                            }}
+                            aria-label="Suche leeren"
+                            className="absolute right-[86px] w-6 h-6 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 flex items-center justify-center cursor-pointer"
+                        >
+                            <i className="ph-bold ph-x text-xs"></i>
+                        </button>
+                    )}
+                    <button
+                        type="submit"
+                        className="absolute right-1.5 px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                        <span>Suchen</span>
+                        <i className="ph-bold ph-arrow-right text-xs"></i>
+                    </button>
+                </form>
+
+                {searchDropdownOpen && searchSuggestions.length > 0 && (
+                    <div
+                        role="listbox"
+                        aria-label="Suchvorschläge"
+                        data-glass-chrome="1"
+                        className="absolute left-0 right-0 top-full mt-2 z-40 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden divide-y divide-slate-100 dark:divide-slate-800/80 max-h-80 overflow-y-auto custom-scrollbar"
+                    >
+                        {searchSuggestions.map((item, idx) => (
+                            <button
+                                key={item.key}
+                                type="button"
+                                role="option"
+                                aria-selected={searchActiveIndex === idx}
+                                onMouseEnter={() => setSearchActiveIndex(idx)}
+                                onClick={() => executeSearchSuggestion(item)}
+                                className={`${
+                                    searchActiveIndex === idx
+                                        ? 'bg-blue-50/90 dark:bg-blue-950/50 text-slate-900 dark:text-slate-50'
+                                        : 'hover:bg-slate-50 dark:hover:bg-slate-800/50 text-slate-800 dark:text-slate-100'
+                                } w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer`}
+                            >
+                                <span className="flex items-center gap-3 min-w-0">
+                                    <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
+                                        <i className={`text-base ${item.icon} ${item.iconColor}`}></i>
+                                    </span>
+                                    <span className="min-w-0">
+                                        <span className="block text-xs font-semibold truncate">{item.title}</span>
+                                        <span className="block text-[11px] text-slate-400 dark:text-slate-500 truncate">
+                                            {item.meta}
+                                        </span>
+                                    </span>
+                                </span>
+                                {searchActiveIndex === idx && (
+                                    <span className="text-[11px] font-medium text-blue-600 dark:text-blue-400 whitespace-nowrap shrink-0 flex items-center gap-1">
+                                        <span>{item.kind === 'bang' && !item.url ? 'Tab' : 'Öffnen'}</span>
+                                        <i
+                                            className={`ph-bold text-[10px] ${
+                                                item.kind === 'dashboard' ? 'ph-arrow-right' : 'ph-arrow-up-right'
+                                            }`}
+                                        ></i>
+                                    </span>
+                                )}
+                            </button>
+                        ))}
+                    </div>
+                )}
+            </div>
+
+            {/* Desktop Date & Action Group */}
+            <div className="hidden md:flex items-center gap-3 shrink-0">
+                <span
+                    data-glass-chrome={activeScreenConfig.backgroundImage ? '1' : undefined}
+                    className={`${
+                        activeScreenConfig.backgroundImage
+                            ? 'px-2.5 py-1.5 rounded-xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xs border border-slate-200/80 dark:border-slate-800/80 text-slate-700 dark:text-slate-200'
+                            : 'text-slate-500 dark:text-slate-400'
+                    } text-xs font-medium whitespace-nowrap transition-colors`}
+                >
+                    {currentDate}
+                </span>
+                <div
+                    role="group"
+                    aria-label="Dashboard-Aktionen"
+                    data-glass-chrome="1"
+                    className="inline-flex items-center rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-x divide-slate-200 dark:divide-slate-800 overflow-hidden shrink-0"
+                >
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setScreenMenuOpen(false);
+                            onToggleArrangeMode();
+                        }}
+                        aria-label="Kacheln auf aktuellem Dashboard anpassen"
+                        aria-pressed={arrangeMode}
+                        className={`${
+                            arrangeMode
+                                ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80'
+                        } h-10 px-3 transition-colors flex items-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer`}
+                    >
+                        <i className="ph-bold ph-dots-six-vertical text-base"></i>
+                        <span>{arrangeMode ? 'Fertig' : 'Anpassen'}</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={onToggleDarkMode}
+                        aria-label={darkMode ? 'Zum hellen Modus wechseln' : 'Zum dunklen Modus wechseln'}
+                        title={darkMode ? 'Heller Modus' : 'Dunkler Modus'}
+                        className="h-10 w-10 transition-colors text-slate-700 dark:text-amber-400 hover:bg-slate-50 dark:hover:bg-slate-800/80 flex items-center justify-center shrink-0 cursor-pointer"
+                    >
+                        <i className={`ph text-lg ${darkMode ? 'ph-sun' : 'ph-moon'}`}></i>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={onToggleFullscreen}
+                        aria-label={isFullscreen ? 'Vollbildmodus beenden' : 'Vollbildmodus aktivieren'}
+                        title={isFullscreen ? 'Vollbild beenden' : 'Vollbildmodus'}
+                        aria-pressed={isFullscreen}
+                        className={`${
+                            isFullscreen
+                                ? 'text-blue-600 dark:text-blue-400 bg-blue-50/70 dark:bg-blue-950/40'
+                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800/80'
+                        } h-10 w-10 transition-colors flex items-center justify-center shrink-0 cursor-pointer`}
+                    >
+                        <i className={`ph text-lg ${isFullscreen ? 'ph-arrows-in' : 'ph-arrows-out'}`}></i>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setScreenMenuOpen(false);
+                            onOpenSettings();
+                        }}
+                        aria-label="Dashboard-Einstellungen öffnen"
+                        title="Einstellungen für dieses Dashboard"
+                        className="h-10 w-10 transition-colors text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800/80 flex items-center justify-center shrink-0 cursor-pointer"
+                    >
+                        <i className="ph ph-gear text-lg"></i>
+                    </button>
+                </div>
+                <PWAInstallButton variant="header" />
+            </div>
+        </header>
+    );
+};

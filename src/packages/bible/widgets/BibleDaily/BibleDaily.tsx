@@ -1,0 +1,87 @@
+import React, { useState } from 'react';
+import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
+import { WidgetError, WidgetSkeleton } from '@/components/WidgetState';
+import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+import { fetchDailyBibleVerse } from '@/packages/bible/api';
+import type { WidgetProps } from '@/types/dashboard';
+
+export const BibleDaily: React.FC<WidgetProps> = ({
+    widget,
+    screen,
+    tileSize,
+    spanClass,
+    dragClass,
+    order,
+    arrangeMode,
+    settings,
+    onPointerDown,
+    onResizePointerDown,
+    onEdit,
+    onDelete,
+}) => {
+    const [verseIndex, setVerseIndex] = useState(0);
+    const translation = widget.detailValue || settings.bible.defaultTranslation;
+
+    const { data, isLoading, error, refetch } = useWidgetQuery({
+        queryKey: `bible-daily:${translation}:${verseIndex}`,
+        cacheKey: `bible-daily:${translation}:${verseIndex}`,
+        enabled: widget.visible,
+        fetcher: (signal) =>
+            fetchDailyBibleVerse({ translation, index: verseIndex }, signal),
+    });
+
+    if (!widget.visible) return null;
+
+    return (
+        <button
+            type="button"
+            data-screen={screen}
+            data-tile-id={widget.id}
+            data-tile-surface="default"
+            onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
+            style={{ order }}
+            onClick={() => {
+                if (!arrangeMode) setVerseIndex((prev) => prev + 1);
+            }}
+            className={`${spanClass} ${dragClass} tile-interactive bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-400/70 rounded-2xl px-5 py-3 flex flex-col items-center justify-center text-center cursor-pointer`.trim()}
+        >
+            {isLoading && !data ? (
+                <WidgetSkeleton
+                    variant="bar"
+                    title={widget.title}
+                    icon="ph-duotone ph-quotes"
+                    iconColor="text-amber-500"
+                />
+            ) : error && !data ? (
+                <WidgetError
+                    compact
+                    message={error}
+                    onRetry={() => void refetch()}
+                    arrangeMode={arrangeMode}
+                />
+            ) : (
+                data && (
+                    <>
+                        <div className="flex items-center gap-2 text-xs sm:text-sm font-medium italic text-slate-800 dark:text-slate-200">
+                            <i className="ph-duotone ph-quotes text-base text-amber-500 shrink-0"></i>
+                            <span className="line-clamp-2">{`„${data.text}“`}</span>
+                        </div>
+                        <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-400 mt-1">
+                            {`– ${data.ref}`}
+                        </span>
+                    </>
+                )
+            )}
+
+            <ArrangeTileOverlay
+                widget={widget}
+                screen={screen}
+                tileSize={tileSize}
+                arrangeMode={arrangeMode}
+                onEdit={onEdit}
+                onDelete={onDelete}
+                onResizePointerDown={onResizePointerDown}
+            />
+        </button>
+    );
+};

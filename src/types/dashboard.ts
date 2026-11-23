@@ -1,0 +1,445 @@
+import type React from 'react';
+
+export type ScreenKey = string;
+
+export type AppProfile = 'demo' | 'prod';
+
+export type TileSize =
+    | '1x1'
+    | '1x2'
+    | '2x1'
+    | '2x2'
+    | '2x3'
+    | '2x4'
+    | '3x1'
+    | '3x2'
+    | '3x3'
+    | '3x4';
+
+export interface ScreenConfig {
+    key: ScreenKey;
+    title: string;
+    icon: string;
+    description: string;
+    tileSize: number;
+    gridGap: number;
+    backgroundImage?: string;
+    backgroundDim?: number;
+}
+
+export interface WidgetInstanceConfig {
+    id: string;
+    type: string;
+    screen: ScreenKey;
+    title: string;
+    icon: string;
+    iconColor: string;
+    visible: boolean;
+    size: TileSize;
+    availableSizes: TileSize[];
+    accent?: string;
+    subtitle?: string;
+    detailLabel?: string;
+    detailValue?: string;
+    articleLimit?: number;
+    testament?: 'at' | 'nt';
+    chapters?: number;
+    sample?: string;
+    sportLeague?: SportsLeagueMode;
+    noteContent?: string;
+    showImages?: boolean;
+    wikiLang?: 'de' | 'en';
+    countdownMin?: number;
+    uptimeTargets?: Array<{ name: string; url: string }>;
+}
+
+export interface WidgetPackageMeta {
+    slug: string;
+    name: string;
+    icon: string;
+}
+
+export interface WidgetCatalogItem {
+    key: string;
+    type: string;
+    pkg: string;
+    title: string;
+    description: string;
+    keywords: string;
+    icon: string;
+    iconColor: string;
+    defaultSize: TileSize;
+    availableSizes: TileSize[];
+    subtitle?: string;
+    detailLabel?: string;
+    detailValue?: string;
+    articleLimit?: number;
+    prodReady?: boolean;
+    sportLeague?: SportsLeagueMode;
+    category?: string;
+    noteContent?: string;
+    showImages?: boolean;
+    wikiLang?: 'de' | 'en';
+    countdownMin?: number;
+    uptimeTargets?: Array<{ name: string; url: string }>;
+}
+
+export interface SearchBang {
+    prefix: string;
+    name: string;
+    icon: string;
+    urlTemplate: string;
+    hint: string;
+}
+
+export interface DirectJump {
+    id: string;
+    prefix: string;
+    title: string;
+    targetType: 'url' | 'dashboard';
+    target: string;
+}
+
+export interface SavedSearchShortcuts {
+    bangs: SearchBang[];
+    jumps: DirectJump[];
+    enableBangs: boolean;
+    enableDirectJumps: boolean;
+    includeLocalInDirectJumps: boolean;
+}
+
+export interface SearchSuggestion {
+    key: string;
+    kind: 'bang' | 'dashboard' | 'bookmark' | 'web';
+    title: string;
+    meta: string;
+    icon: string;
+    iconColor: string;
+    prefix?: string;
+    screenKey?: ScreenKey;
+    url?: string;
+}
+
+export interface TodoItem {
+    id: string;
+    text: string;
+    done: boolean;
+}
+
+export interface SearchSettings {
+    engine: 'google' | 'duckduckgo' | 'ecosia' | 'startpage' | 'custom';
+    customUrl: string;
+    placeholder: string;
+    autoOpenUrls: boolean;
+    openNewTab: boolean;
+    enableBangs: boolean;
+    enableDirectJumps: boolean;
+    includeLocalInDirectJumps: boolean;
+}
+
+export interface ClockSettings {
+    showSeconds: boolean;
+    format24h: boolean;
+    defaultCountdownMin: number;
+    locale: string;
+}
+
+export interface HueSettings {
+    bridgeIp: string;
+    apiUser: string;
+    pollSec: number;
+    transitionMs: number;
+}
+
+export interface FritzSettings {
+    host: string;
+    username: string;
+    pollSec: number;
+    guestSsid: string;
+}
+
+export interface WeatherSettings {
+    provider: string;
+    locationMode: 'auto' | 'manual';
+    city: string;
+    unit: 'C' | 'F';
+    pollMin: number;
+}
+
+export interface NewsSettings {
+    pollMin: number;
+    maxCacheItems: number;
+    showImages: boolean;
+    wikiLang: 'de' | 'en';
+}
+
+export interface NetworkSettings {
+    portainerUrl: string;
+    pingSec: number;
+    maskPublicIp: boolean;
+}
+
+export interface FinanceSettings {
+    provider: string;
+    baseCurrency: string;
+    pollMin: number;
+    defaultStockSymbol: string;
+    defaultFxPair: string;
+}
+
+export interface CalendarSettings {
+    caldavServer: string;
+    pollMin: number;
+    daysAhead: number;
+    wasteReminder: boolean;
+}
+
+export interface MailShopSettings {
+    imapHost: string;
+    imapPort: number;
+    imapPollSec: number;
+    shopifyDomain: string;
+    shopifyPollMin: number;
+}
+
+export interface BibleSettings {
+    defaultTranslation: string;
+    defaultTestament: 'all' | 'at' | 'nt';
+}
+
+export type SportsLeagueMode = 'auto' | 'bl1' | 'bl2' | 'bl3' | 'dfb' | 'intl';
+
+export interface SportsSettings {
+    provider: string;
+    defaultClub: string;
+    defaultLeague: SportsLeagueMode;
+    pollMin: number;
+    showForm: boolean;
+}
+
+export interface DashboardSettings {
+    themeMode: 'system' | 'light' | 'dark';
+    glassMode: boolean;
+    openLinksNewTab: boolean;
+    search: SearchSettings;
+    clock: ClockSettings;
+    hue: HueSettings;
+    fritz: FritzSettings;
+    weather: WeatherSettings;
+    news: NewsSettings;
+    network: NetworkSettings;
+    finance: FinanceSettings;
+    sports: SportsSettings;
+    calendar: CalendarSettings;
+    mailShop: MailShopSettings;
+    bible: BibleSettings;
+}
+
+export interface IconOption {
+    value: string;
+    label: string;
+}
+
+export interface ColorOption {
+    value: string;
+    label: string;
+    swatchClass: string;
+    solidCardClass: string;
+}
+
+export interface TimezoneOption {
+    value: string;
+    label: string;
+}
+
+export interface DragSession {
+    screen: ScreenKey;
+    tileId: string;
+    tileEl: HTMLElement;
+    ghostEl: HTMLElement | null;
+    startX: number;
+    startY: number;
+    offsetX: number;
+    offsetY: number;
+    started: boolean;
+    blockedSwapId: string | null;
+}
+
+export interface ResizeSession {
+    screen: ScreenKey;
+    tileId: string;
+    startX: number;
+    startY: number;
+    startCols: number;
+    startRows: number;
+    colStep: number;
+    rowStep: number;
+}
+
+export interface WidgetProps {
+    widget: WidgetInstanceConfig;
+    screen: ScreenKey;
+    tileSize: TileSize;
+    spanClass: string;
+    dragClass: string;
+    order: number;
+    arrangeMode: boolean;
+    settings: DashboardSettings;
+    darkMode: boolean;
+    screensConfig: Record<ScreenKey, ScreenConfig>;
+    screenOrder: ScreenKey[];
+    visibleWidgetsCount: (screen: ScreenKey) => number;
+    todos: TodoItem[];
+    currentTime: string;
+    currentTimeShort: string;
+    currentDate: string;
+    onPointerDown: (event: React.PointerEvent<HTMLElement>, screen: ScreenKey, tileId: string) => void;
+    onResizePointerDown: (event: React.PointerEvent<HTMLElement>, screen: ScreenKey, tileId: string) => void;
+    onEdit: (screen: ScreenKey, tileId: string) => void;
+    onDelete: (screen: ScreenKey, tileId: string) => void;
+    onToggleClockSeconds: () => void;
+    onNavigateScreen: (screen: ScreenKey) => void;
+    onOpenSettings: (tab?: string) => void;
+    onToggleDarkMode: () => void;
+    onOpenUrl: (url: string, newTab: boolean) => void;
+    onUpdateTodos: (updater: (prev: TodoItem[]) => TodoItem[]) => void;
+    onUpdateWidget?: (tileId: string, patch: Partial<WidgetInstanceConfig>) => void;
+    selectedTestament: 'all' | 'at' | 'nt';
+    onSelectTestament: (testament: 'all' | 'at' | 'nt') => void;
+    selectedBibleBookId: string;
+    activeBibleBook: WidgetInstanceConfig;
+    onSelectBibleBook: (bookId: string) => void;
+}
+
+export interface BibleVerse {
+    text: string;
+    ref: string;
+}
+
+export interface MailItem {
+    id: number;
+    sender: string;
+    subject: string;
+    time: string;
+    unread: boolean;
+}
+
+export interface WasteItem {
+    type: string;
+    daysLeft: number;
+    dateLabel: string;
+    accentColor: string;
+    placedOut: boolean;
+}
+
+export interface CalendarEntry {
+    time: string;
+    title: string;
+}
+
+export interface StockQuote {
+    symbol: string;
+    name: string;
+    price: string;
+    unit: string;
+    change: string;
+    up: boolean;
+}
+
+export interface FxPair {
+    pair: string;
+    target: string;
+    rate: number;
+    symbol: string;
+}
+
+export interface ContainerItem {
+    id: string;
+    name: string;
+    image: string;
+    running: boolean;
+    cpu: string;
+}
+
+export interface ServiceCheck {
+    name: string;
+    url: string;
+    online: boolean;
+    latencyMs: number;
+}
+
+export interface SportsMatchSummary {
+    id: string;
+    league: string;
+    round: string;
+    dateIso: string;
+    homeTeam: string;
+    awayTeam: string;
+    homeShort: string;
+    awayShort: string;
+    homeIcon: string;
+    awayIcon: string;
+    homeScore: number | null;
+    awayScore: number | null;
+    isClubHome: boolean;
+    outcome: 'W' | 'D' | 'L' | null;
+    isFinished: boolean;
+    isLive: boolean;
+}
+
+export interface SportsStandingSummary {
+    rank: number;
+    points: number;
+    matches: number;
+    goalDiff: number;
+    league: string;
+}
+
+export interface SportsClubPayload {
+    provider: string;
+    queryTeam: string;
+    leagueMode: SportsLeagueMode;
+    teamName: string;
+    teamShort: string;
+    teamBadge: string;
+    leagueName: string;
+    standing: SportsStandingSummary | null;
+    liveMatch: SportsMatchSummary | null;
+    recentMatches: SportsMatchSummary[];
+    nextMatches: SportsMatchSummary[];
+    updatedAt: number;
+}
+
+export interface WidgetSettingsProps {
+    widget: WidgetInstanceConfig;
+    settings: DashboardSettings;
+    screensConfig?: Record<ScreenKey, ScreenConfig>;
+    screenOrder?: ScreenKey[];
+    todos?: TodoItem[];
+    onUpdateWidget: (patch: Partial<WidgetInstanceConfig>) => void;
+    onUpdateSettings: (updater: (prev: DashboardSettings) => DashboardSettings) => void;
+    onUpdateTodos?: (updater: (prev: TodoItem[]) => TodoItem[]) => void;
+}
+
+export interface PackageSettingsProps {
+    settings: DashboardSettings;
+    widgetTypes: string[];
+    onUpdateSettings: (updater: (prev: DashboardSettings) => DashboardSettings) => void;
+    onOpenSearchSettings: () => void;
+    onClockFormatChanged?: () => void;
+    onSelectTestament?: (testament: 'all' | 'at' | 'nt') => void;
+    todos?: TodoItem[];
+    onUpdateTodos?: (updater: (prev: TodoItem[]) => TodoItem[]) => void;
+}
+
+export interface DashboardPackageManifest {
+    slug: string;
+    name: string;
+    icon: string;
+    description: string;
+    defaultSettings: Partial<DashboardSettings>;
+    widgets: WidgetCatalogItem[];
+    PackageSettings: React.ComponentType<PackageSettingsProps>;
+    widgetComponents: Record<string, React.ComponentType<WidgetProps>>;
+    widgetSettingsComponents?: Record<string, React.ComponentType<WidgetSettingsProps>>;
+}

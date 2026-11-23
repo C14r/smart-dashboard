@@ -1,0 +1,6 @@
+{
+  "name": "Remix Smart Local Dashboard",
+  "description": "Interaktive Frontend-Demo eines lokalen Netzwerk-Dashboards mit HTML, Alpine.js, Tailwind CSS und Phosphor Icons.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

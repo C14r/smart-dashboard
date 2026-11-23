@@ -1,0 +1,39 @@
+services:
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_USE_BACKEND: ${VITE_USE_BACKEND:-}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
+    image: smart-local-dashboard:latest
+    container_name: smart-local-dashboard
+    restart: unless-stopped
+    init: true
+    ports:
+      - "${HOST_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      APP_PROFILE: ${APP_PROFILE:-prod}
+      PORT: 3000
+      DATA_DIR: /app/data
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      - ./data:/app/data
+    env_file:
+      - path: .env
+        required: false
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    # Optional on Linux if the IP widget should detect the host's LAN IP directly:
+    # network_mode: host

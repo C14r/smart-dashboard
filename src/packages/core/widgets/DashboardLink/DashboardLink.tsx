@@ -1,0 +1,87 @@
+import React from 'react';
+import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
+import { normalizeIconClass, resolveWidgetColorOption } from '@/services/api';
+import type { WidgetProps } from '@/types/dashboard';
+
+export const DashboardLink: React.FC<WidgetProps> = ({
+    widget,
+    screen,
+    tileSize,
+    spanClass,
+    dragClass,
+    order,
+    arrangeMode,
+    screensConfig,
+    onPointerDown,
+    onResizePointerDown,
+    onEdit,
+    onDelete,
+    onNavigateScreen,
+}) => {
+    if (!widget.visible) return null;
+
+    const targetScreen = widget.detailValue || 'main';
+    const targetCfg = screensConfig[targetScreen];
+    const isHighlightedTile = widget.id === 'm-nav-bible' || widget.accent === 'solid';
+    const resolvedIcon = normalizeIconClass(widget.icon || targetCfg?.icon || 'ph-duotone ph-squares-four');
+    const resolvedColorOption = resolveWidgetColorOption(widget.iconColor);
+    const iconColorClass = widget.iconColor || resolvedColorOption.value;
+
+    if (isHighlightedTile) {
+        return (
+            <button
+                type="button"
+                data-screen={screen}
+                data-tile-id={widget.id}
+                data-tile-surface="indigo-active"
+                onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
+                style={{ order }}
+                onClick={() => {
+                    if (!arrangeMode) onNavigateScreen(targetScreen);
+                }}
+                className={`${spanClass} ${dragClass} tile-interactive ${resolvedColorOption.solidCardClass} border text-white rounded-2xl p-3 flex flex-col items-center justify-center text-center cursor-pointer`.trim()}
+            >
+                <i className={`text-2xl mb-1.5 ${resolvedIcon}`}></i>
+                <span className="text-xs font-semibold leading-tight">{widget.title}</span>
+
+                <ArrangeTileOverlay
+                    widget={widget}
+                    screen={screen}
+                    tileSize={tileSize}
+                    arrangeMode={arrangeMode}
+                    onEdit={onEdit}
+                    onDelete={onDelete}
+                    onResizePointerDown={onResizePointerDown}
+                />
+            </button>
+        );
+    }
+
+    return (
+        <button
+            type="button"
+            data-screen={screen}
+            data-tile-id={widget.id}
+            data-tile-surface="default"
+            onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
+            style={{ order }}
+            onClick={() => {
+                if (!arrangeMode) onNavigateScreen(targetScreen);
+            }}
+            className={`${spanClass} ${dragClass} tile-interactive bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-500 text-slate-800 dark:text-slate-100 rounded-2xl p-3 flex flex-col items-center justify-center text-center cursor-pointer`.trim()}
+        >
+            <i className={`text-2xl mb-1.5 ${iconColorClass} ${resolvedIcon}`}></i>
+            <span className="text-xs font-semibold leading-tight">{widget.title}</span>
+
+            <ArrangeTileOverlay
+                widget={widget}
+                screen={screen}
+                tileSize={tileSize}
+                arrangeMode={arrangeMode}
+                onEdit={onEdit}
+                onDelete={onDelete}
+                onResizePointerDown={onResizePointerDown}
+            />
+        </button>
+    );
+};
