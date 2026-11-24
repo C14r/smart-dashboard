@@ -42,15 +42,14 @@ export interface WidgetInstanceConfig {
     detailLabel?: string;
     detailValue?: string;
     articleLimit?: number;
-    testament?: 'at' | 'nt';
-    chapters?: number;
-    sample?: string;
     sportLeague?: SportsLeagueMode;
     noteContent?: string;
     showImages?: boolean;
     wikiLang?: 'de' | 'en';
     countdownMin?: number;
     uptimeTargets?: Array<{ name: string; url: string }>;
+    hueGroupId?: string;
+    wasteEntries?: WastePickupEntry[];
 }
 
 export interface WidgetPackageMeta {
@@ -82,6 +81,8 @@ export interface WidgetCatalogItem {
     wikiLang?: 'de' | 'en';
     countdownMin?: number;
     uptimeTargets?: Array<{ name: string; url: string }>;
+    hueGroupId?: string;
+    wasteEntries?: WastePickupEntry[];
 }
 
 export interface SearchBang {
@@ -202,11 +203,6 @@ export interface MailShopSettings {
     shopifyPollMin: number;
 }
 
-export interface BibleSettings {
-    defaultTranslation: string;
-    defaultTestament: 'all' | 'at' | 'nt';
-}
-
 export type SportsLeagueMode = 'auto' | 'bl1' | 'bl2' | 'bl3' | 'dfb' | 'intl';
 
 export interface SportsSettings {
@@ -232,7 +228,6 @@ export interface DashboardSettings {
     sports: SportsSettings;
     calendar: CalendarSettings;
     mailShop: MailShopSettings;
-    bible: BibleSettings;
 }
 
 export interface IconOption {
@@ -304,11 +299,6 @@ export interface WidgetProps {
     onOpenUrl: (url: string, newTab: boolean) => void;
     onUpdateTodos: (updater: (prev: TodoItem[]) => TodoItem[]) => void;
     onUpdateWidget?: (tileId: string, patch: Partial<WidgetInstanceConfig>) => void;
-    selectedTestament: 'all' | 'at' | 'nt';
-    onSelectTestament: (testament: 'all' | 'at' | 'nt') => void;
-    selectedBibleBookId: string;
-    activeBibleBook: WidgetInstanceConfig;
-    onSelectBibleBook: (bookId: string) => void;
 }
 
 export interface BibleVerse {
@@ -324,7 +314,19 @@ export interface MailItem {
     unread: boolean;
 }
 
+export type WasteBinColor = 'slate' | 'emerald' | 'amber' | 'blue' | 'red';
+
+export interface WastePickupEntry {
+    id: string;
+    date: string;
+    type: string;
+    color?: WasteBinColor;
+    placedOut?: boolean;
+}
+
 export interface WasteItem {
+    id?: string;
+    date?: string;
     type: string;
     daysLeft: number;
     dateLabel: string;
@@ -427,7 +429,6 @@ export interface PackageSettingsProps {
     onUpdateSettings: (updater: (prev: DashboardSettings) => DashboardSettings) => void;
     onOpenSearchSettings: () => void;
     onClockFormatChanged?: () => void;
-    onSelectTestament?: (testament: 'all' | 'at' | 'nt') => void;
     todos?: TodoItem[];
     onUpdateTodos?: (updater: (prev: TodoItem[]) => TodoItem[]) => void;
 }

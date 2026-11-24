@@ -33,7 +33,7 @@ export const FritzStatus: React.FC<WidgetProps> = ({
 
     if (!widget.visible) return null;
 
-    const isNetworkDetail = screen === 'network' || widget.id === 'w-net-fritz';
+    const isNetworkDetail = screen === 'fritzbox' || screen === 'network' || widget.id === 'w-net-fritz';
 
     const handleToggleGuestWifi = () => {
         if (!data) return;

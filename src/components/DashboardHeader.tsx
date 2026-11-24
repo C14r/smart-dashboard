@@ -514,7 +514,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                         <div
                             role="listbox"
                             aria-label="Verfügbare Dashboards"
-                            className="absolute left-0 top-full mt-2 w-64 z-40 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-1.5"
+                            className="absolute left-0 top-full mt-2 w-64 z-40 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-1.5 max-h-[70vh] overflow-y-auto custom-scrollbar"
                         >
                             {screenOrder.map((sk) => {
                                 const cfg = screensConfig[sk];
@@ -639,7 +639,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
             {/* Search Bar */}
             <div className="w-full md:max-w-xl relative" ref={searchContainerRef}>
                 <form onSubmit={submitSearch} className="w-full relative flex items-center">
-                    <i className="ph ph-magnifying-glass text-lg text-slate-400 absolute left-3.5 pointer-events-none"></i>
+                    <i className="ph ph-magnifying-glass text-lg text-slate-400 absolute left-3.5 z-10 pointer-events-none"></i>
                     <input
                         type="text"
                         ref={headerSearchInputRef}
@@ -672,37 +672,38 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                         aria-autocomplete="list"
                         aria-expanded={searchDropdownOpen && searchSuggestions.length > 0}
                         data-glass-chrome="1"
-                        className="w-full h-10 pl-10 pr-32 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition-colors"
+                        className="w-full h-10 pl-10 pr-36 sm:pr-40 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition-colors"
                     />
-                    {!searchQuery && (
-                        <span
-                            aria-hidden="true"
-                            className="hidden sm:inline-block absolute right-24 text-[11px] font-mono text-slate-400 dark:text-slate-500 pointer-events-none select-none"
-                        >
-                            /
-                        </span>
-                    )}
-                    {searchQuery.length > 0 && (
+                    <div className="absolute right-1.5 z-10 flex items-center gap-2.5 pointer-events-none">
+                        {!searchQuery ? (
+                            <kbd
+                                aria-hidden="true"
+                                className="hidden sm:inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 text-[11px] font-mono font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md shadow-[0_1px_0_0_rgba(15,23,42,0.06)] select-none"
+                            >
+                                /
+                            </kbd>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setSearchQuery('');
+                                    closeSearchDropdown();
+                                    headerSearchInputRef.current?.focus();
+                                }}
+                                aria-label="Suche leeren"
+                                className="pointer-events-auto w-6 h-6 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
+                            >
+                                <i className="ph-bold ph-x text-xs"></i>
+                            </button>
+                        )}
                         <button
-                            type="button"
-                            onClick={() => {
-                                setSearchQuery('');
-                                closeSearchDropdown();
-                                headerSearchInputRef.current?.focus();
-                            }}
-                            aria-label="Suche leeren"
-                            className="absolute right-[86px] w-6 h-6 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 flex items-center justify-center cursor-pointer"
+                            type="submit"
+                            className="pointer-events-auto px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                         >
-                            <i className="ph-bold ph-x text-xs"></i>
+                            <span>Suchen</span>
+                            <i className="ph-bold ph-arrow-right text-xs"></i>
                         </button>
-                    )}
-                    <button
-                        type="submit"
-                        className="absolute right-1.5 px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                        <span>Suchen</span>
-                        <i className="ph-bold ph-arrow-right text-xs"></i>
-                    </button>
+                    </div>
                 </form>
 
                 {searchDropdownOpen && searchSuggestions.length > 0 && (
@@ -759,9 +760,9 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                     data-glass-chrome={activeScreenConfig.backgroundImage ? '1' : undefined}
                     className={`${
                         activeScreenConfig.backgroundImage
-                            ? 'px-2.5 py-1.5 rounded-xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xs border border-slate-200/80 dark:border-slate-800/80 text-slate-700 dark:text-slate-200'
+                            ? 'px-3 rounded-xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xs border border-slate-200/80 dark:border-slate-800/80 text-slate-700 dark:text-slate-200'
                             : 'text-slate-500 dark:text-slate-400'
-                    } text-xs font-medium whitespace-nowrap transition-colors`}
+                    } h-10 inline-flex items-center text-xs font-medium whitespace-nowrap transition-colors`}
                 >
                     {currentDate}
                 </span>

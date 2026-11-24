@@ -493,7 +493,7 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                     Dashboards &amp; Lesezeichen automatisch einbeziehen
                                 </div>
                                 <div className="text-xs text-slate-500 dark:text-slate-400">
-                                    Erkennt z. B. „!bibel“ oder „!github“ zusätzlich zu eigenen
+                                    Erkennt z. B. „!netzwerk“ oder „!github“ zusätzlich zu eigenen
                                     Kürzeln
                                 </div>
                             </div>

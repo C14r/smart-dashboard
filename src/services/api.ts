@@ -20,7 +20,20 @@ import type {
     WidgetPackageMeta,
 } from '@/types/dashboard';
 
-export const BUILTIN_SCREENS = ['main', 'bible', 'network', 'bookmarks'] as const;
+export const BUILTIN_SCREENS = [
+    'main',
+    'core',
+    'hue',
+    'fritzbox',
+    'weather',
+    'news',
+    'homelab',
+    'finance',
+    'sports',
+    'calendar',
+    'mail',
+    'shop',
+] as const;
 
 export const DEMO_WALLPAPER_URL = '/src/assets/images/dashboard_demo_wallpaper_1795070321503.jpg';
 
@@ -54,6 +67,7 @@ export const CORE_SUBCATEGORIES = [
     { key: 'Uhr & Timer', label: 'Uhr & Timer', icon: 'ph ph-clock' },
     { key: 'Aufgaben & Notizen', label: 'Aufgaben & Notizen', icon: 'ph ph-check-square' },
     { key: 'Navigation & Links', label: 'Navigation & Links', icon: 'ph ph-compass' },
+    { key: 'Alltag & Impulse', label: 'Alltag & Impulse', icon: 'ph ph-quotes' },
     { key: 'System & Layout', label: 'System & Layout', icon: 'ph ph-sliders' },
 ] as const;
 
@@ -68,6 +82,10 @@ export const WIDGETS_WITH_CUSTOM_DETAIL_UI = new Set<string>([
     'sports:club',
     'homelab:uptime',
     'bookmark',
+    'hue:room',
+    'hue:light',
+    'hue:scene',
+    'calendar:waste',
 ]);
 
 export const WIDGET_PACKAGES: WidgetPackageMeta[] = [
@@ -82,7 +100,6 @@ export const WIDGET_PACKAGES: WidgetPackageMeta[] = [
     { slug: 'calendar', name: 'Kalender & Familie', icon: 'ph ph-calendar' },
     { slug: 'mail', name: 'E-Mail (IMAP)', icon: 'ph ph-envelope' },
     { slug: 'shop', name: 'Shopify Shop', icon: 'ph ph-storefront' },
-    { slug: 'bible', name: 'Bibel', icon: 'ph ph-book-open' },
 ];
 
 export const WIDGET_PACKAGE_MAP = new Map<string, WidgetPackageMeta>(
@@ -110,7 +127,10 @@ export const DEFAULT_DIRECT_JUMPS: DirectJump[] = MOCK_DIRECT_JUMPS;
 
 export const DEFAULT_TODO_ITEMS: TodoItem[] = MOCK_TODO_ITEMS;
 
-export const DEFAULT_SCREEN_ORDER: ScreenKey[] = ['main', 'network', 'bible', 'bookmarks'];
+export const DEFAULT_SCREEN_ORDER: ScreenKey[] = [
+    'main',
+    ...WIDGET_PACKAGES.map((pkg) => pkg.slug),
+];
 
 export const DEFAULT_SCREENS_CONFIG: Record<ScreenKey, ScreenConfig> = {
     main: {
@@ -123,47 +143,43 @@ export const DEFAULT_SCREENS_CONFIG: Record<ScreenKey, ScreenConfig> = {
         backgroundImage: DEMO_WALLPAPER_URL,
         backgroundDim: 25,
     },
-    network: {
-        key: 'network',
-        title: 'Netzwerk',
-        icon: 'ph-hard-drives',
-        description: 'Infrastruktur, Server-Telemetrie, Docker und IT-News',
-        tileSize: 122,
-        gridGap: 14,
-        backgroundImage: '',
-        backgroundDim: 35,
-    },
-    bible: {
-        key: 'bible',
-        title: 'Bibel',
-        icon: 'ph-books',
-        description: 'Bücher der Bibel mit Testaments-Filter und Versvorschau',
-        tileSize: 124,
-        gridGap: 14,
-        backgroundImage: '',
-        backgroundDim: 35,
-    },
-    bookmarks: {
-        key: 'bookmarks',
-        title: 'Lesezeichen',
-        icon: 'ph-bookmarks',
-        description: 'Reines Dashboard für lokale Dienste und Web-Lesezeichen',
-        tileSize: 116,
-        gridGap: 14,
-        backgroundImage: '',
-        backgroundDim: 35,
-    },
+    ...Object.fromEntries(
+        WIDGET_PACKAGES.map((pkg): [ScreenKey, ScreenConfig] => [
+            pkg.slug,
+            {
+                key: pkg.slug,
+                title: pkg.name,
+                icon: pkg.icon.replace(/^ph\s+/, ''),
+                description: `Alle Widgets des Pakets ${pkg.name} im Überblick`,
+                tileSize: 116,
+                gridGap: 14,
+                backgroundImage: '',
+                backgroundDim: 35,
+            },
+        ]),
+    ),
 };
 
 export const SCREEN_ICON_OPTIONS: IconOption[] = [
     { value: 'ph-house', label: 'Haus' },
+    { value: 'ph-package', label: 'Paket / Kern' },
+    { value: 'ph-lamp', label: 'Lampe / Hue' },
+    { value: 'ph-broadcast', label: 'Router / Funk' },
+    { value: 'ph-cloud-sun', label: 'Wetter' },
+    { value: 'ph-rss', label: 'News / RSS' },
+    { value: 'ph-cube', label: 'Homelab / Container' },
+    { value: 'ph-trend-up', label: 'Finanzen' },
+    { value: 'ph-trophy', label: 'Sport' },
+    { value: 'ph-calendar', label: 'Kalender' },
+    { value: 'ph-envelope', label: 'E-Mail' },
+    { value: 'ph-storefront', label: 'Shop' },
     { value: 'ph-hard-drives', label: 'Server' },
     { value: 'ph-books', label: 'Bücher' },
     { value: 'ph-bookmarks', label: 'Lesezeichen' },
     { value: 'ph-network', label: 'Netzwerk' },
     { value: 'ph-squares-four', label: 'Dashboard' },
     { value: 'ph-monitor', label: 'Monitor' },
-    { value: 'ph-newspaper', label: 'News' },
+    { value: 'ph-newspaper', label: 'Zeitung' },
 ];
 
 export const WIDGET_ICON_OPTIONS: IconOption[] = [
@@ -383,13 +399,9 @@ export const DEFAULT_SETTINGS: DashboardSettings = {
         shopifyDomain: 'mein-shop.myshopify.com',
         shopifyPollMin: 5,
     },
-    bible: {
-        defaultTranslation: 'Luther 2017',
-        defaultTestament: 'all',
-    },
 };
 
-export const DEFAULT_WIDGET_INSTANCES: WidgetInstanceConfig[] = [
+const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
     // MAIN SCREEN
     {
         id: 'w-clock',
@@ -490,19 +502,6 @@ export const DEFAULT_WIDGET_INSTANCES: WidgetInstanceConfig[] = [
         noteContent: '• Backup-Zeitplan prüfen\n• SSL-Zertifikat am Wochenende erneuern',
     },
     {
-        id: 'm-nav-bible',
-        type: 'dashboard',
-        screen: 'main',
-        title: 'Bibel',
-        icon: 'ph-duotone ph-books',
-        iconColor: 'text-indigo-500',
-        visible: true,
-        size: '1x1',
-        availableSizes: COMPACT_SIZES,
-        detailLabel: 'Ziel-Dashboard',
-        detailValue: 'bible',
-    },
-    {
         id: 'm-nav-network',
         type: 'dashboard',
         screen: 'main',
@@ -513,7 +512,7 @@ export const DEFAULT_WIDGET_INSTANCES: WidgetInstanceConfig[] = [
         size: '1x1',
         availableSizes: COMPACT_SIZES,
         detailLabel: 'Ziel-Dashboard',
-        detailValue: 'network',
+        detailValue: 'homelab',
     },
     {
         id: 'm-nav-bookmarks',
@@ -526,7 +525,7 @@ export const DEFAULT_WIDGET_INSTANCES: WidgetInstanceConfig[] = [
         size: '1x1',
         availableSizes: COMPACT_SIZES,
         detailLabel: 'Ziel-Dashboard',
-        detailValue: 'bookmarks',
+        detailValue: 'core',
     },
     {
         id: 'm-nav-settings',
@@ -736,7 +735,7 @@ export const DEFAULT_WIDGET_INSTANCES: WidgetInstanceConfig[] = [
     },
     {
         id: 'm-verse',
-        type: 'bible:daily',
+        type: 'daily-verse',
         screen: 'main',
         title: 'Bibelvers des Tages',
         icon: 'ph-duotone ph-quotes',
@@ -789,222 +788,7 @@ export const DEFAULT_WIDGET_INSTANCES: WidgetInstanceConfig[] = [
         detailLabel: 'Kalender-Pfad',
         detailValue: '/calendars/familie/shared',
     },
-
-    // BIBLE SCREEN
-    {
-        id: 'b-back',
-        type: 'back',
-        screen: 'bible',
-        title: 'Zurück',
-        icon: 'ph-bold ph-caret-left',
-        iconColor: 'text-slate-600 dark:text-slate-300',
-        visible: true,
-        size: '1x1',
-        availableSizes: COMPACT_SIZES,
-    },
-    {
-        id: 'w-bible-filter',
-        type: 'bible:filter',
-        screen: 'bible',
-        title: 'Testament-Filter',
-        icon: 'ph-duotone ph-funnel',
-        iconColor: 'text-indigo-500',
-        visible: true,
-        size: '2x1',
-        availableSizes: BAR_SIZES,
-        detailLabel: 'Standard-Filter',
-        detailValue: 'Alle',
-    },
-    {
-        id: 'w-bible-preview',
-        type: 'bible:verse',
-        screen: 'bible',
-        title: 'Vers-Vorschau',
-        icon: 'ph-duotone ph-book-open',
-        iconColor: 'text-indigo-500',
-        visible: true,
-        size: '3x1',
-        availableSizes: WIDE_BAR_SIZES,
-        detailLabel: 'Übersetzung',
-        detailValue: 'Luther 2017',
-    },
-    {
-        id: 'b-settings',
-        type: 'settings',
-        screen: 'bible',
-        title: 'Einstellungen',
-        icon: 'ph-duotone ph-gear',
-        iconColor: 'text-slate-500',
-        visible: true,
-        size: '1x1',
-        availableSizes: COMPACT_SIZES,
-    },
-    { id: 'b-book-1. Mose (Genesis)', type: 'bible:book', screen: 'bible', title: '1. Mose (Genesis)', icon: 'ph-duotone ph-book-open', iconColor: 'text-indigo-500', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, testament: 'at', chapters: 50, sample: 'Am Anfang schuf Gott Himmel und Erde.' },
-    { id: 'b-book-2. Mose (Exodus)', type: 'bible:book', screen: 'bible', title: '2. Mose (Exodus)', icon: 'ph-duotone ph-book-open', iconColor: 'text-indigo-500', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, testament: 'at', chapters: 40, sample: 'Ich bin der Herr, dein Gott.' },
-    { id: 'b-book-3. Mose (Levitikus)', type: 'bible:book', screen: 'bible', title: '3. Mose (Levitikus)', icon: 'ph-duotone ph-book-open', iconColor: 'text-indigo-500', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, testament: 'at', chapters: 27, sample: 'Ihr sollt heilig sein, denn ich bin heilig.' },
-    { id: 'b-book-4. Mose (Numeri)', type: 'bible:book', screen: 'bible', title: '4. Mose (Numeri)', icon: 'ph-duotone ph-book-open', iconColor: 'text-indigo-500', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, testament: 'at', chapters: 36, sample: 'Der Herr segne dich und behüte dich.' },
-    { id: 'b-book-5. Mose (Deuteronomium)', type: 'bible:book', screen: 'bible', title: '5. Mose (Deuteronomium)', icon: 'ph-duotone ph-book-open', iconColor: 'text-indigo-500', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, testament: 'at', chapters: 34, sample: 'Höre, Israel, der Herr ist unser Gott.' },
-    { id: 'b-book-Josua', type: 'bible:book', screen: 'bible', title: 'Josua', icon: 'ph-duotone ph-book-open', iconColor: 'text-indigo-500', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, testament: 'at', chapters: 24, sample: 'Sei getrost und unverzagt, fürchte dich nicht.' },
-    { id: 'b-book-Richter', type: 'bible:book', screen: 'bible', title: 'Richter', icon: 'ph-duotone ph-book-open', iconColor: 'text-indigo-500', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, testament: 'at', chapters: 21, sample: 'Der Herr ist mit dir, du streitbarer Held.' },
-    { id: 'b-book-Psalmen', type: 'bible:book', screen: 'bible', title: 'Psalmen', icon: 'ph-duotone ph-book-open', iconColor: 'text-indigo-500', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, testament: 'at', chapters: 150, sample: 'Der Herr ist mein Hirte, mir wird nichts mangeln.' },
-    { id: 'b-book-Sprüche', type: 'bible:book', screen: 'bible', title: 'Sprüche', icon: 'ph-duotone ph-book-open', iconColor: 'text-indigo-500', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, testament: 'at', chapters: 31, sample: 'Die Furcht des Herrn ist der Anfang der Erkenntnis.' },
-    { id: 'b-book-Jesaja', type: 'bible:book', screen: 'bible', title: 'Jesaja', icon: 'ph-duotone ph-book-open', iconColor: 'text-indigo-500', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, testament: 'at', chapters: 66, sample: 'Fürchte dich nicht, denn ich habe dich erlöst.' },
-    { id: 'b-book-Matthäus', type: 'bible:book', screen: 'bible', title: 'Matthäus', icon: 'ph-duotone ph-book-open', iconColor: 'text-indigo-500', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, testament: 'nt', chapters: 28, sample: 'Selig sind, die reinen Herzens sind.' },
-    { id: 'b-book-Markus', type: 'bible:book', screen: 'bible', title: 'Markus', icon: 'ph-duotone ph-book-open', iconColor: 'text-indigo-500', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, testament: 'nt', chapters: 16, sample: 'Alle Dinge sind möglich dem, der da glaubt.' },
-    { id: 'b-book-Lukas', type: 'bible:book', screen: 'bible', title: 'Lukas', icon: 'ph-duotone ph-book-open', iconColor: 'text-indigo-500', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, testament: 'nt', chapters: 24, sample: 'Ehre sei Gott in der Höhe und Friede auf Erden.' },
-    { id: 'b-book-Johannes', type: 'bible:book', screen: 'bible', title: 'Johannes', icon: 'ph-duotone ph-book-open', iconColor: 'text-indigo-500', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, testament: 'nt', chapters: 21, sample: 'Im Anfang war das Wort, und das Wort war bei Gott.' },
-    { id: 'b-book-Apostelgeschichte', type: 'bible:book', screen: 'bible', title: 'Apostelgeschichte', icon: 'ph-duotone ph-book-open', iconColor: 'text-indigo-500', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, testament: 'nt', chapters: 28, sample: 'Ihr werdet die Kraft des Heiligen Geistes empfangen.' },
-    { id: 'b-book-Römer', type: 'bible:book', screen: 'bible', title: 'Römer', icon: 'ph-duotone ph-book-open', iconColor: 'text-indigo-500', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, testament: 'nt', chapters: 16, sample: 'Denn ich schäme mich des Evangeliums nicht.' },
-    { id: 'b-book-1. Korinther', type: 'bible:book', screen: 'bible', title: '1. Korinther', icon: 'ph-duotone ph-book-open', iconColor: 'text-indigo-500', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, testament: 'nt', chapters: 16, sample: 'Nun aber bleiben Glaube, Hoffnung, Liebe, diese drei.' },
-    { id: 'b-book-Offenbarung', type: 'bible:book', screen: 'bible', title: 'Offenbarung', icon: 'ph-duotone ph-book-open', iconColor: 'text-indigo-500', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, testament: 'nt', chapters: 22, sample: 'Ich bin das Alpha und das Omega, der Anfang und das Ende.' },
-
-    // NETWORK SCREEN
-    {
-        id: 'n-back',
-        type: 'back',
-        screen: 'network',
-        title: 'Zurück',
-        icon: 'ph-bold ph-caret-left',
-        iconColor: 'text-slate-600 dark:text-slate-300',
-        visible: true,
-        size: '1x1',
-        availableSizes: COMPACT_SIZES,
-    },
-    {
-        id: 'n-settings',
-        type: 'settings',
-        screen: 'network',
-        title: 'Einstellungen',
-        icon: 'ph-duotone ph-gear',
-        iconColor: 'text-slate-500',
-        visible: true,
-        size: '1x1',
-        availableSizes: COMPACT_SIZES,
-    },
-    {
-        id: 'w-net-proxmox',
-        type: 'homelab:proxmox',
-        screen: 'network',
-        title: 'Proxmox Host',
-        icon: 'ph-duotone ph-cpu',
-        iconColor: 'text-emerald-500',
-        visible: true,
-        size: '3x2',
-        availableSizes: MONITOR_SIZES,
-        detailLabel: 'Host-IP',
-        detailValue: '192.168.178.105',
-    },
-    {
-        id: 'w-net-rss-heise',
-        type: 'news:rss',
-        screen: 'network',
-        title: 'heise online · IT-News',
-        icon: 'ph-duotone ph-rss',
-        iconColor: 'text-orange-500',
-        visible: true,
-        size: '3x4',
-        availableSizes: RSS_SIZES,
-        detailLabel: 'Feed-URL',
-        detailValue: 'https://www.heise.de/rss/heise-atom.xml',
-        articleLimit: 3,
-    },
-    {
-        id: 'w-net-fritz',
-        type: 'fritzbox:status',
-        screen: 'network',
-        title: 'FRITZ!Box Detail',
-        icon: 'ph-duotone ph-broadcast',
-        iconColor: 'text-red-500',
-        visible: true,
-        size: '2x2',
-        availableSizes: CARD_SIZES,
-        detailLabel: 'Interface',
-        detailValue: 'TR-064',
-    },
-    {
-        id: 'w-net-portainer',
-        type: 'homelab:portainer',
-        screen: 'network',
-        title: 'Portainer',
-        icon: 'ph-duotone ph-cube',
-        iconColor: 'text-sky-500',
-        visible: true,
-        size: '2x2',
-        availableSizes: CARD_SIZES,
-        detailLabel: 'Endpoint-ID',
-        detailValue: 'local-docker',
-    },
-    {
-        id: 'w-net-services',
-        type: 'homelab:uptime',
-        screen: 'network',
-        title: 'Dienst-Checks',
-        icon: 'ph-duotone ph-globe',
-        iconColor: 'text-emerald-500',
-        visible: true,
-        size: '2x2',
-        availableSizes: CARD_SIZES,
-        detailLabel: 'Timeout (ms)',
-        detailValue: '2500',
-    },
-    {
-        id: 'n-ip',
-        type: 'homelab:ip',
-        screen: 'network',
-        title: 'IP & Standort',
-        icon: 'ph-duotone ph-map-pin',
-        iconColor: 'text-blue-500',
-        visible: true,
-        size: '2x1',
-        availableSizes: BAR_SIZES,
-        detailLabel: 'Lokale IP',
-        detailValue: '192.168.178.42',
-    },
-
-    // BOOKMARKS SCREEN
-    {
-        id: 'bm-back',
-        type: 'back',
-        screen: 'bookmarks',
-        title: 'Zurück',
-        icon: 'ph-bold ph-caret-left',
-        iconColor: 'text-slate-600 dark:text-slate-300',
-        visible: true,
-        size: '1x1',
-        availableSizes: COMPACT_SIZES,
-    },
-    { id: 'bm-b1', type: 'bookmark', screen: 'bookmarks', title: 'Proxmox VE', subtitle: '192.168.178.105:8006', icon: 'ph-duotone ph-terminal-window', iconColor: 'text-orange-500', visible: true, size: '2x1', availableSizes: WIDE_BOOKMARK_SIZES, detailLabel: 'Ziel-URL', detailValue: 'https://192.168.178.105:8006' },
-    { id: 'bm-b2', type: 'bookmark', screen: 'bookmarks', title: 'Home Assistant', subtitle: 'ha.home.arpa', icon: 'ph-duotone ph-house', iconColor: 'text-sky-500', visible: true, size: '2x1', availableSizes: WIDE_BOOKMARK_SIZES, detailLabel: 'Ziel-URL', detailValue: 'https://www.home-assistant.io' },
-    { id: 'bm-b3', type: 'bookmark', screen: 'bookmarks', title: 'Portainer', subtitle: 'Docker Hosts', icon: 'ph-duotone ph-cube', iconColor: 'text-blue-500', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, detailLabel: 'Ziel-URL', detailValue: 'https://www.portainer.io' },
-    { id: 'bm-b4', type: 'bookmark', screen: 'bookmarks', title: 'Pi-hole', subtitle: 'DNS Filter', icon: 'ph-duotone ph-shield-check', iconColor: 'text-red-500', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, detailLabel: 'Ziel-URL', detailValue: 'https://pi-hole.net' },
-    { id: 'bm-b5', type: 'bookmark', screen: 'bookmarks', title: 'FRITZ!Box', subtitle: 'fritz.box', icon: 'ph-duotone ph-broadcast', iconColor: 'text-red-600', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, detailLabel: 'Ziel-URL', detailValue: 'http://fritz.box' },
-    { id: 'bm-b6', type: 'bookmark', screen: 'bookmarks', title: 'Synology NAS', subtitle: 'nas.home.arpa', icon: 'ph-duotone ph-database', iconColor: 'text-emerald-500', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, detailLabel: 'Ziel-URL', detailValue: 'https://www.synology.com' },
-    { id: 'bm-b7', type: 'bookmark', screen: 'bookmarks', title: 'Paperless-ngx', subtitle: 'Dokumente', icon: 'ph-duotone ph-file-text', iconColor: 'text-emerald-600', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, detailLabel: 'Ziel-URL', detailValue: 'https://docs.paperless-ngx.com' },
-    { id: 'bm-b8', type: 'bookmark', screen: 'bookmarks', title: 'Nextcloud', subtitle: 'cloud.home.arpa', icon: 'ph-duotone ph-cloud', iconColor: 'text-sky-600', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, detailLabel: 'Ziel-URL', detailValue: 'https://nextcloud.com' },
-    { id: 'bm-b9', type: 'bookmark', screen: 'bookmarks', title: 'GitHub', subtitle: 'Repositories', icon: 'ph-duotone ph-git-branch', iconColor: 'text-slate-700 dark:text-slate-200', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, detailLabel: 'Ziel-URL', detailValue: 'https://github.com' },
-    { id: 'bm-b10', type: 'bookmark', screen: 'bookmarks', title: 'Tagesschau', subtitle: 'Nachrichten', icon: 'ph-duotone ph-newspaper', iconColor: 'text-blue-600', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, detailLabel: 'Ziel-URL', detailValue: 'https://www.tagesschau.de' },
-    { id: 'bm-b11', type: 'bookmark', screen: 'bookmarks', title: 'WELT', subtitle: 'Topnews', icon: 'ph-duotone ph-article', iconColor: 'text-slate-700 dark:text-slate-200', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, detailLabel: 'Ziel-URL', detailValue: 'https://www.welt.de' },
-    { id: 'bm-b12', type: 'bookmark', screen: 'bookmarks', title: 'Wikipedia', subtitle: 'Enzyklopädie', icon: 'ph-duotone ph-book-open', iconColor: 'text-slate-600 dark:text-slate-300', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, detailLabel: 'Ziel-URL', detailValue: 'https://de.wikipedia.org' },
-    { id: 'bm-b13', type: 'bookmark', screen: 'bookmarks', title: 'YouTube', subtitle: 'Medien', icon: 'ph-duotone ph-video', iconColor: 'text-red-500', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, detailLabel: 'Ziel-URL', detailValue: 'https://www.youtube.com' },
-    { id: 'bm-b14', type: 'bookmark', screen: 'bookmarks', title: 'Karten', subtitle: 'Navigation', icon: 'ph-duotone ph-map-trifold', iconColor: 'text-emerald-500', visible: true, size: '1x1', availableSizes: COMPACT_SIZES, detailLabel: 'Ziel-URL', detailValue: 'https://maps.google.com' },
-    {
-        id: 'bm-settings',
-        type: 'settings',
-        screen: 'bookmarks',
-        title: 'Einstellungen',
-        icon: 'ph-duotone ph-gear',
-        iconColor: 'text-slate-500',
-        visible: true,
-        size: '1x1',
-        availableSizes: COMPACT_SIZES,
-    },
 ];
-
-export const WIDGET_DEFAULTS_MAP = new Map<string, WidgetInstanceConfig>(
-    DEFAULT_WIDGET_INSTANCES.map((w) => [w.id, w]),
-);
-
-export const BUILTIN_TILE_ID_SET = new Set<string>(DEFAULT_WIDGET_INSTANCES.map((w) => w.id));
 
 export const WIDGET_CATALOG: WidgetCatalogItem[] = [
     // KERN-PAKET
@@ -1112,8 +896,24 @@ export const WIDGET_CATALOG: WidgetCatalogItem[] = [
         defaultSize: '1x1',
         availableSizes: COMPACT_SIZES,
         detailLabel: 'Ziel-Dashboard',
-        detailValue: 'network',
+        detailValue: 'main',
         prodReady: true,
+    },
+    {
+        key: 'cat-daily-verse',
+        type: 'daily-verse',
+        pkg: 'core',
+        category: 'Alltag & Impulse',
+        title: 'Bibelvers des Tages',
+        description: 'Tagesvers mit direktem Weiterblättern',
+        keywords: 'kern vers bibelvers tageslosung zitat glaube alltag',
+        icon: 'ph-duotone ph-quotes',
+        iconColor: 'text-amber-500',
+        defaultSize: '3x1',
+        availableSizes: WIDE_BAR_SIZES,
+        detailLabel: 'Übersetzung',
+        detailValue: 'Luther 2017',
+        prodReady: false,
     },
     {
         key: 'cat-back',
@@ -1199,7 +999,7 @@ export const WIDGET_CATALOG: WidgetCatalogItem[] = [
         availableSizes: COMPACT_SIZES,
         detailLabel: 'Hue Raum-ID',
         detailValue: 'room-1',
-        prodReady: false,
+        prodReady: true,
     },
     {
         key: 'cat-hue-light',
@@ -1214,7 +1014,7 @@ export const WIDGET_CATALOG: WidgetCatalogItem[] = [
         availableSizes: COMPACT_SIZES,
         detailLabel: 'Hue Licht-ID',
         detailValue: 'light-4',
-        prodReady: false,
+        prodReady: true,
     },
     {
         key: 'cat-hue-scene',
@@ -1229,7 +1029,7 @@ export const WIDGET_CATALOG: WidgetCatalogItem[] = [
         availableSizes: COMPACT_SIZES,
         detailLabel: 'Standard-Szene',
         detailValue: 'Abend',
-        prodReady: false,
+        prodReady: true,
     },
     // FRITZBOX
     {
@@ -1433,7 +1233,7 @@ export const WIDGET_CATALOG: WidgetCatalogItem[] = [
         availableSizes: CARD_SIZES,
         detailLabel: 'Kalender-Quelle',
         detailValue: 'AWM Münster',
-        prodReady: false,
+        prodReady: true,
     },
     // MAIL
     {
@@ -1467,23 +1267,72 @@ export const WIDGET_CATALOG: WidgetCatalogItem[] = [
         detailValue: 'mein-shop.myshopify.com',
         prodReady: false,
     },
-    // BIBLE
-    {
-        key: 'cat-bible-daily',
-        type: 'bible:daily',
-        pkg: 'bible',
-        title: 'Bibelvers des Tages',
-        description: 'Tagesvers mit direktem Weiterblättern',
-        keywords: 'bible bibel vers tageslosung zitat glaube',
-        icon: 'ph-duotone ph-quotes',
-        iconColor: 'text-amber-500',
-        defaultSize: '3x1',
-        availableSizes: WIDE_BAR_SIZES,
-        detailLabel: 'Übersetzung',
-        detailValue: 'Luther 2017',
-        prodReady: false,
-    },
 ];
+
+function buildPackageDashboardWidgets(): WidgetInstanceConfig[] {
+    const result: WidgetInstanceConfig[] = [];
+
+    for (const pkg of WIDGET_PACKAGES) {
+        if (pkg.slug !== 'core') {
+            result.push({
+                id: `pkg-${pkg.slug}-back`,
+                type: 'back',
+                screen: pkg.slug,
+                title: 'Zurück',
+                icon: 'ph-bold ph-caret-left',
+                iconColor: 'text-slate-600 dark:text-slate-300',
+                visible: true,
+                size: '1x1',
+                availableSizes: COMPACT_SIZES,
+            });
+        }
+
+        const pkgItems = WIDGET_CATALOG.filter((item) => item.pkg === pkg.slug);
+        for (const item of pkgItems) {
+            const safeTypeId = item.type.replace(/[:]/g, '-');
+            const size =
+                item.type === 'homelab:uptime'
+                    ? '2x2'
+                    : item.defaultSize;
+            result.push({
+                id: `pkg-${pkg.slug}-${safeTypeId}`,
+                type: item.type,
+                screen: pkg.slug,
+                title: item.type === 'dashboard' ? 'Smart Home' : item.title,
+                icon: item.icon,
+                iconColor: item.iconColor,
+                visible: true,
+                size,
+                availableSizes: [...item.availableSizes],
+                ...(item.subtitle ? { subtitle: item.subtitle } : {}),
+                ...(item.detailLabel ? { detailLabel: item.detailLabel } : {}),
+                ...(item.type === 'dashboard'
+                    ? { detailValue: 'main' }
+                    : item.detailValue !== undefined
+                      ? { detailValue: item.detailValue }
+                      : {}),
+                ...(item.articleLimit ? { articleLimit: item.articleLimit } : {}),
+                ...(item.sportLeague ? { sportLeague: item.sportLeague } : {}),
+                ...(item.type === 'notes'
+                    ? { noteContent: '• Beispiel-Notiz im Kern-Paket' }
+                    : {}),
+            });
+        }
+    }
+
+    return result;
+}
+
+export const DEFAULT_WIDGET_INSTANCES: WidgetInstanceConfig[] = [
+    ...MAIN_SCREEN_WIDGETS,
+    ...buildPackageDashboardWidgets(),
+];
+
+export const WIDGET_DEFAULTS_MAP = new Map<string, WidgetInstanceConfig>(
+    DEFAULT_WIDGET_INSTANCES.map((w) => [w.id, w]),
+);
+
+export const BUILTIN_TILE_ID_SET = new Set<string>(DEFAULT_WIDGET_INSTANCES.map((w) => w.id));
 
 export function getCatalogForProfile(profile: AppProfile): WidgetCatalogItem[] {
     if (profile === 'prod') {
@@ -1502,12 +1351,12 @@ export function getPackagesForProfile(profile: AppProfile): WidgetPackageMeta[] 
     return WIDGET_PACKAGES.filter((pkg) => allowedSlugs.has(pkg.slug));
 }
 
-export const DEFAULT_TILE_ORDERS: Record<ScreenKey, string[]> = {
-    main: DEFAULT_WIDGET_INSTANCES.filter((w) => w.screen === 'main').map((w) => w.id),
-    bible: DEFAULT_WIDGET_INSTANCES.filter((w) => w.screen === 'bible').map((w) => w.id),
-    network: DEFAULT_WIDGET_INSTANCES.filter((w) => w.screen === 'network').map((w) => w.id),
-    bookmarks: DEFAULT_WIDGET_INSTANCES.filter((w) => w.screen === 'bookmarks').map((w) => w.id),
-};
+export const DEFAULT_TILE_ORDERS: Record<ScreenKey, string[]> = Object.fromEntries(
+    DEFAULT_SCREEN_ORDER.map((sk) => [
+        sk,
+        DEFAULT_WIDGET_INSTANCES.filter((w) => w.screen === sk).map((w) => w.id),
+    ]),
+);
 
 export function createInitialWidgetInstances(): WidgetInstanceConfig[] {
     return DEFAULT_WIDGET_INSTANCES.map((w) => ({
@@ -1525,12 +1374,9 @@ export function createInitialScreensConfig(): Record<ScreenKey, ScreenConfig> {
 }
 
 export function cloneDefaultOrders(): Record<ScreenKey, string[]> {
-    return {
-        main: [...DEFAULT_TILE_ORDERS.main],
-        bible: [...DEFAULT_TILE_ORDERS.bible],
-        network: [...DEFAULT_TILE_ORDERS.network],
-        bookmarks: [...DEFAULT_TILE_ORDERS.bookmarks],
-    };
+    return Object.fromEntries(
+        DEFAULT_SCREEN_ORDER.map((sk) => [sk, [...(DEFAULT_TILE_ORDERS[sk] || [])]]),
+    );
 }
 
 export function parseTileSize(size: string): [number, number] {
@@ -1584,12 +1430,9 @@ export function buildDefaultSizesForScreen(sk: ScreenKey): Record<string, TileSi
 }
 
 export function cloneDefaultTileSizes(): Record<ScreenKey, Record<string, TileSize>> {
-    return {
-        main: buildDefaultSizesForScreen('main'),
-        bible: buildDefaultSizesForScreen('bible'),
-        network: buildDefaultSizesForScreen('network'),
-        bookmarks: buildDefaultSizesForScreen('bookmarks'),
-    };
+    return Object.fromEntries(
+        DEFAULT_SCREEN_ORDER.map((sk) => [sk, buildDefaultSizesForScreen(sk)]),
+    );
 }
 
 export function normalizeBangPrefix(raw: string): string {

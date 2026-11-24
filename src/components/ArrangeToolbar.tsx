@@ -3,6 +3,7 @@ import React from 'react';
 interface ArrangeToolbarProps {
     screenTitle: string;
     hasCustomOrder: boolean;
+    onAddWidget: () => void;
     onResetOrder: () => void;
     onDone: () => void;
 }
@@ -10,6 +11,7 @@ interface ArrangeToolbarProps {
 export const ArrangeToolbar: React.FC<ArrangeToolbarProps> = ({
     screenTitle,
     hasCustomOrder,
+    onAddWidget,
     onResetOrder,
     onDone,
 }) => {
@@ -26,7 +28,15 @@ export const ArrangeToolbar: React.FC<ArrangeToolbarProps> = ({
                     Ecke skalieren, hinzufügen oder löschen
                 </span>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                    type="button"
+                    onClick={onAddWidget}
+                    className="px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200/80 dark:border-blue-800/80 text-xs font-medium text-blue-700 dark:text-blue-300 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                    <i className="ph-bold ph-plus text-xs"></i>
+                    <span>Kachel hinzufügen</span>
+                </button>
                 {hasCustomOrder && (
                     <button
                         type="button"

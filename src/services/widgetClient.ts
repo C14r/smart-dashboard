@@ -1,6 +1,7 @@
 export interface WidgetApiRequestOptions<T> {
     endpoint: string;
     query?: Record<string, string | number | boolean | undefined>;
+    headers?: Record<string, string>;
     signal?: AbortSignal;
     timeoutMs?: number;
     preferBackend?: boolean;
@@ -12,6 +13,7 @@ export interface WidgetApiMutationOptions<TResponse, TBody = unknown> {
     endpoint: string;
     method?: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
     body?: TBody;
+    headers?: Record<string, string>;
     signal?: AbortSignal;
     timeoutMs?: number;
     preferBackend?: boolean;
@@ -120,6 +122,7 @@ export async function requestWidgetEndpoint<T>(
     const {
         endpoint,
         query,
+        headers,
         signal,
         timeoutMs = 8000,
         preferBackend = false,
@@ -140,7 +143,10 @@ export async function requestWidgetEndpoint<T>(
     try {
         const res = await fetch(url, {
             method: 'GET',
-            headers: { Accept: 'application/json' },
+            headers: {
+                Accept: 'application/json',
+                ...(headers || {}),
+            },
             signal: timeout.signal,
         });
 
@@ -166,6 +172,7 @@ export async function mutateWidgetEndpoint<TResponse, TBody = unknown>(
         endpoint,
         method = 'POST',
         body,
+        headers,
         signal,
         timeoutMs = 8000,
         preferBackend = false,
@@ -189,6 +196,7 @@ export async function mutateWidgetEndpoint<TResponse, TBody = unknown>(
             headers: {
                 Accept: 'application/json',
                 'Content-Type': 'application/json',
+                ...(headers || {}),
             },
             body: body !== undefined ? JSON.stringify(body) : undefined,
             signal: timeout.signal,

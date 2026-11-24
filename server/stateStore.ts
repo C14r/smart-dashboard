@@ -67,15 +67,20 @@ export interface PersistedWidgetInstance {
     detailLabel?: string;
     detailValue?: string;
     articleLimit?: number;
-    testament?: 'at' | 'nt';
-    chapters?: number;
-    sample?: string;
     sportLeague?: 'auto' | 'bl1' | 'bl2' | 'bl3' | 'dfb' | 'intl';
     noteContent?: string;
     showImages?: boolean;
     wikiLang?: 'de' | 'en';
     countdownMin?: number;
     uptimeTargets?: Array<{ name: string; url: string }>;
+    hueGroupId?: string;
+    wasteEntries?: Array<{
+        id: string;
+        date: string;
+        type: string;
+        color?: 'slate' | 'emerald' | 'amber' | 'blue' | 'red';
+        placedOut?: boolean;
+    }>;
 }
 
 export interface PersistedTodoItem {
@@ -101,7 +106,7 @@ export interface PersistedDirectJump {
 }
 
 export interface PersistedDashboardState {
-    version: 1;
+    version: 1 | 2;
     updatedAt: number;
     activeProfile?: AppProfile;
     screenOrder: string[];
@@ -113,8 +118,6 @@ export interface PersistedDashboardState {
     todos: PersistedTodoItem[];
     searchBangs: PersistedSearchBang[];
     directJumps: PersistedDirectJump[];
-    selectedTestament?: 'all' | 'at' | 'nt';
-    selectedBibleBookId?: string;
 }
 
 export function getDataDir(): string {
@@ -352,13 +355,6 @@ export function validateAndNormalizeState(raw: unknown): PersistedDashboardState
         if (typeof item.articleLimit === 'number' && Number.isFinite(item.articleLimit)) {
             widget.articleLimit = clampNumber(item.articleLimit, 1, 50, 5);
         }
-        if (item.testament === 'at' || item.testament === 'nt') {
-            widget.testament = item.testament;
-        }
-        if (typeof item.chapters === 'number' && Number.isFinite(item.chapters)) {
-            widget.chapters = clampNumber(item.chapters, 1, 200, 1);
-        }
-        if (typeof item.sample === 'string') widget.sample = item.sample.slice(0, 512);
         if (
             item.sportLeague === 'auto' ||
             item.sportLeague === 'bl1' ||
@@ -394,6 +390,43 @@ export function validateAndNormalizeState(raw: unknown): PersistedDashboardState
                 }))
                 .filter((t) => t.name.length > 0 && t.url.length > 0);
             widget.uptimeTargets = cleanTargets;
+        }
+        if (typeof item.hueGroupId === 'string') {
+            const cleanGroup = item.hueGroupId.trim().slice(0, 64);
+            if (cleanGroup) widget.hueGroupId = cleanGroup;
+        }
+        if (Array.isArray(item.wasteEntries)) {
+            const validColors = new Set(['slate', 'emerald', 'amber', 'blue', 'red']);
+            const cleanWaste = item.wasteEntries
+                .filter(
+                    (e): e is Record<string, unknown> =>
+                        isPlainRecord(e) &&
+                        typeof e.date === 'string' &&
+                        typeof e.type === 'string',
+                )
+                .slice(0, 300)
+                .map((e, idx) => {
+                    const date = cleanString(e.date, 10).trim();
+                    const type = cleanString(e.type, 80).trim();
+                    const id = cleanString(e.id, 64).trim() || `waste-${date}-${idx}`;
+                    const color =
+                        typeof e.color === 'string' && validColors.has(e.color)
+                            ? (e.color as 'slate' | 'emerald' | 'amber' | 'blue' | 'red')
+                            : undefined;
+                    return {
+                        id,
+                        date,
+                        type,
+                        ...(color ? { color } : {}),
+                        ...(typeof e.placedOut === 'boolean' ? { placedOut: e.placedOut } : {}),
+                    };
+                })
+                .filter(
+                    (e) =>
+                        /^\d{4}-\d{2}-\d{2}$/.test(e.date) &&
+                        e.type.length > 0,
+                );
+            widget.wasteEntries = cleanWaste;
         }
 
         widgetInstances.push(widget);
@@ -452,23 +485,15 @@ export function validateAndNormalizeState(raw: unknown): PersistedDashboardState
               .filter((j) => j.prefix.length > 1 && j.target.length > 0)
         : [];
 
-    const selectedTestament =
-        raw.selectedTestament === 'all' ||
-        raw.selectedTestament === 'at' ||
-        raw.selectedTestament === 'nt'
-            ? raw.selectedTestament
-            : undefined;
-    const selectedBibleBookId =
-        typeof raw.selectedBibleBookId === 'string' && raw.selectedBibleBookId.trim()
-            ? raw.selectedBibleBookId.trim().slice(0, 64)
-            : undefined;
     const activeProfile: AppProfile | undefined =
         raw.activeProfile === 'demo' || raw.activeProfile === 'prod'
             ? raw.activeProfile
             : undefined;
 
+    const version: 1 | 2 = raw.version === 2 ? 2 : 1;
+
     return {
-        version: 1,
+        version,
         updatedAt: Date.now(),
         ...(activeProfile ? { activeProfile } : {}),
         screenOrder: filteredScreenOrder,
@@ -480,8 +505,6 @@ export function validateAndNormalizeState(raw: unknown): PersistedDashboardState
         todos,
         searchBangs,
         directJumps,
-        ...(selectedTestament ? { selectedTestament } : {}),
-        ...(selectedBibleBookId ? { selectedBibleBookId } : {}),
     };
 }
 

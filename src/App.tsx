@@ -9,8 +9,6 @@ import { QuickEditModal } from '@/components/QuickEditModal';
 import { SettingsModal } from '@/components/SettingsModal/SettingsModal';
 import { openTargetUrl, useDashboardSearch } from '@/hooks/useDashboardSearch';
 import { useTileDragResize } from '@/hooks/useTileDragResize';
-import { biblePackageManifest } from '@/packages/bible';
-import { MOCK_DEFAULT_BIBLE_BOOK_ID } from '@/packages/bible/mock';
 import { calendarPackageManifest } from '@/packages/calendar';
 import { corePackageManifest } from '@/packages/core';
 import { financePackageManifest } from '@/packages/finance';
@@ -77,7 +75,6 @@ const REGISTERED_PACKAGES: Record<string, DashboardPackageManifest> = {
     mail: mailPackageManifest,
     shop: shopPackageManifest,
     sports: sportsPackageManifest,
-    bible: biblePackageManifest,
 };
 
 const HIDDEN_WIDGET_FALLBACK: WidgetInstanceConfig = {
@@ -151,14 +148,6 @@ export default function App() {
         DEFAULT_TODO_ITEMS.map((t) => ({ ...t })),
     );
 
-    // Bible screen shared filter & selection state
-    const [selectedTestament, setSelectedTestament] = useState<'all' | 'at' | 'nt'>(
-        DEFAULT_SETTINGS.bible.defaultTestament,
-    );
-    const [selectedBibleBookId, setSelectedBibleBookId] = useState<string>(
-        MOCK_DEFAULT_BIBLE_BOOK_ID,
-    );
-
     // Shell UI & Modal state
     const [quickEditWidgetId, setQuickEditWidgetId] = useState<string>('');
     const [addWidgetOpen, setAddWidgetOpen] = useState<boolean>(false);
@@ -189,17 +178,6 @@ export default function App() {
     const isHydratedRef = useRef<boolean>(false);
     const lastSavedJsonRef = useRef<string>('');
     const latestPersistedStateRef = useRef<PersistedDashboardState | null>(null);
-
-    const activeBibleBook = useMemo(
-        () =>
-            widgetInstances.find(
-                (w) => w.id === selectedBibleBookId && w.type === 'bible:book',
-            ) ||
-            widgetInstances.find((w) => w.screen === 'bible' && w.type === 'bible:book') ||
-            widgetInstances[0] ||
-            HIDDEN_WIDGET_FALLBACK,
-        [widgetInstances, selectedBibleBookId],
-    );
 
     const activeScreenConfig = useMemo<ScreenConfig>(
         () =>
@@ -324,7 +302,7 @@ export default function App() {
         const controller = new AbortController();
 
         fetchDashboardState(controller.signal)
-            .then(({ serverProfile: srvProfile, state }) => {
+            .then(({ serverProfile: srvProfile, migrated, state }) => {
                 if (controller.signal.aborted) return;
 
                 const resolvedProfile: AppProfile = state.activeProfile || srvProfile;
@@ -339,18 +317,12 @@ export default function App() {
                 setTodos(state.todos);
                 setSearchBangs(state.searchBangs);
                 setDirectJumps(state.directJumps);
-                setSelectedTestament(
-                    state.selectedTestament || state.settings.bible.defaultTestament,
-                );
-                if (state.selectedBibleBookId) {
-                    setSelectedBibleBookId(state.selectedBibleBookId);
-                }
                 setScreenState((prev) =>
                     state.screensConfig[prev] ? prev : state.screenOrder[0] || 'main',
                 );
 
                 const snapshot: PersistedDashboardState = {
-                    version: 1,
+                    version: 2,
                     activeProfile: resolvedProfile,
                     screenOrder: state.screenOrder,
                     screensConfig: state.screensConfig,
@@ -361,14 +333,20 @@ export default function App() {
                     todos: state.todos,
                     searchBangs: state.searchBangs,
                     directJumps: state.directJumps,
-                    selectedTestament:
-                        state.selectedTestament || state.settings.bible.defaultTestament,
-                    selectedBibleBookId: state.selectedBibleBookId || MOCK_DEFAULT_BIBLE_BOOK_ID,
                 };
-                lastSavedJsonRef.current = JSON.stringify(snapshot);
+                const snapshotJson = JSON.stringify(snapshot);
+                lastSavedJsonRef.current = migrated ? '' : snapshotJson;
                 latestPersistedStateRef.current = snapshot;
                 isHydratedRef.current = true;
                 setIsHydratingState(false);
+
+                if (migrated) {
+                    void saveDashboardState(snapshot)
+                        .then(() => {
+                            lastSavedJsonRef.current = snapshotJson;
+                        })
+                        .catch(() => undefined);
+                }
             })
             .catch(() => {
                 if (controller.signal.aborted) return;
@@ -384,7 +362,7 @@ export default function App() {
         if (!isHydratedRef.current) return;
 
         const payload: PersistedDashboardState = {
-            version: 1,
+            version: 2,
             activeProfile,
             screenOrder,
             screensConfig,
@@ -395,8 +373,6 @@ export default function App() {
             todos,
             searchBangs: search.searchBangs,
             directJumps: search.directJumps,
-            selectedTestament,
-            selectedBibleBookId,
         };
         latestPersistedStateRef.current = payload;
 
@@ -425,8 +401,6 @@ export default function App() {
         todos,
         search.searchBangs,
         search.directJumps,
-        selectedTestament,
-        selectedBibleBookId,
     ]);
 
     // Flush unsaved changes when tab closes or becomes hidden
@@ -805,7 +779,6 @@ export default function App() {
             const nextState = buildPresetDashboardState(nextProfile);
             const snapshot: PersistedDashboardState = {
                 ...nextState,
-                selectedBibleBookId: MOCK_DEFAULT_BIBLE_BOOK_ID,
             };
 
             await saveDashboardState(snapshot);
@@ -822,10 +795,6 @@ export default function App() {
             setTodos(snapshot.todos);
             setSearchBangs(snapshot.searchBangs);
             setDirectJumps(snapshot.directJumps);
-            setSelectedTestament(
-                snapshot.selectedTestament || snapshot.settings.bible.defaultTestament,
-            );
-            setSelectedBibleBookId(MOCK_DEFAULT_BIBLE_BOOK_ID);
             setScreenState(snapshot.screenOrder[0] || 'main');
             setSelectedWidgetId(snapshot.widgetInstances[0]?.id || '');
             setQuickEditWidgetId('');
@@ -837,7 +806,7 @@ export default function App() {
 
     const exportBackup = useCallback(async () => {
         const currentSnapshot: PersistedDashboardState = latestPersistedStateRef.current || {
-            version: 1,
+            version: 2,
             activeProfile,
             screenOrder,
             screensConfig,
@@ -848,8 +817,6 @@ export default function App() {
             todos,
             searchBangs: search.searchBangs,
             directJumps: search.directJumps,
-            selectedTestament,
-            selectedBibleBookId,
         };
         const result = await exportDashboardBackup(currentSnapshot);
         lastSavedJsonRef.current = JSON.stringify(currentSnapshot);
@@ -861,8 +828,6 @@ export default function App() {
         screensConfig,
         search.directJumps,
         search.searchBangs,
-        selectedBibleBookId,
-        selectedTestament,
         settings,
         tileOrders,
         tileSizes,
@@ -883,7 +848,6 @@ export default function App() {
             const snapshot: PersistedDashboardState = {
                 ...restored,
                 activeProfile: resolvedProfile,
-                selectedBibleBookId: restored.selectedBibleBookId || MOCK_DEFAULT_BIBLE_BOOK_ID,
             };
 
             lastSavedJsonRef.current = JSON.stringify(snapshot);
@@ -898,12 +862,6 @@ export default function App() {
             setTodos(snapshot.todos);
             setSearchBangs(snapshot.searchBangs);
             setDirectJumps(snapshot.directJumps);
-            setSelectedTestament(
-                snapshot.selectedTestament || snapshot.settings.bible.defaultTestament,
-            );
-            setSelectedBibleBookId(
-                snapshot.selectedBibleBookId || MOCK_DEFAULT_BIBLE_BOOK_ID,
-            );
             setScreenState((prev) =>
                 snapshot.screensConfig[prev] ? prev : snapshot.screenOrder[0] || 'main',
             );
@@ -1341,6 +1299,7 @@ export default function App() {
                     <ArrangeToolbar
                         screenTitle={activeScreenConfig.title}
                         hasCustomOrder={hasCustomTileOrder(screen)}
+                        onAddWidget={() => openAddWidgetModal(screen)}
                         onResetOrder={() => resetTileOrder(screen)}
                         onDone={() => toggleArrangeMode(false)}
                     />
@@ -1396,11 +1355,6 @@ export default function App() {
                                         onOpenUrl={openTargetUrl}
                                         onUpdateTodos={updateTodos}
                                         onUpdateWidget={updateWidgetById}
-                                        selectedTestament={selectedTestament}
-                                        onSelectTestament={setSelectedTestament}
-                                        selectedBibleBookId={selectedBibleBookId}
-                                        activeBibleBook={activeBibleBook}
-                                        onSelectBibleBook={setSelectedBibleBookId}
                                     />
                                 );
                             }
@@ -1534,7 +1488,6 @@ export default function App() {
                     onRemoveDirectJump={search.removeDirectJump}
                     onResetDirectJumps={search.resetDirectJumps}
                     onClockFormatChanged={updateClock}
-                    onSelectTestament={setSelectedTestament}
                     todos={todos}
                     onUpdateTodos={updateTodos}
                 />

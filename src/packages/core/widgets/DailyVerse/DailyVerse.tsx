@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import { WidgetError, WidgetSkeleton } from '@/components/WidgetState';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
-import { fetchDailyBibleVerse } from '@/packages/bible/api';
+import { fetchDailyBibleVerse } from '@/packages/core/api';
 import type { WidgetProps } from '@/types/dashboard';
 
-export const BibleDaily: React.FC<WidgetProps> = ({
+export const DailyVerse: React.FC<WidgetProps> = ({
     widget,
     screen,
     tileSize,
@@ -13,18 +13,17 @@ export const BibleDaily: React.FC<WidgetProps> = ({
     dragClass,
     order,
     arrangeMode,
-    settings,
     onPointerDown,
     onResizePointerDown,
     onEdit,
     onDelete,
 }) => {
     const [verseIndex, setVerseIndex] = useState(0);
-    const translation = widget.detailValue || settings.bible.defaultTranslation;
+    const translation = widget.detailValue || 'Luther 2017';
 
     const { data, isLoading, error, refetch } = useWidgetQuery({
-        queryKey: `bible-daily:${translation}:${verseIndex}`,
-        cacheKey: `bible-daily:${translation}:${verseIndex}`,
+        queryKey: `daily-verse:${translation}:${verseIndex}`,
+        cacheKey: `daily-verse:${translation}:${verseIndex}`,
         enabled: widget.visible,
         fetcher: (signal) =>
             fetchDailyBibleVerse({ translation, index: verseIndex }, signal),

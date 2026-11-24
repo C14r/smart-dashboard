@@ -1,6 +1,88 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { fetchHueCatalog, type HueLightCatalogItem } from '@/packages/hue/api';
 import type { WidgetSettingsProps } from '@/types/dashboard';
 
-export const HueLightSettings: React.FC<WidgetSettingsProps> = () => {
-    return null;
+export const HueLightSettings: React.FC<WidgetSettingsProps> = ({
+    widget,
+    settings,
+    onUpdateWidget,
+}) => {
+    const [lights, setLights] = useState<HueLightCatalogItem[]>([]);
+    const [loading, setLoading] = useState(false);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        setLoading(true);
+        fetchHueCatalog(
+            { bridgeIp: settings.hue.bridgeIp, apiUser: settings.hue.apiUser },
+            controller.signal,
+        )
+            .then((res) => {
+                if (!controller.signal.aborted) setLights(res.lights);
+            })
+            .catch(() => {
+                if (!controller.signal.aborted) setLights([]);
+            })
+            .finally(() => {
+                if (!controller.signal.aborted) setLoading(false);
+            });
+        return () => controller.abort();
+    }, [settings.hue.bridgeIp, settings.hue.apiUser]);
+
+    const currentId = widget.detailValue || 'light-4';
+    const hasMatchInCatalog = lights.some((l) => l.id === currentId);
+
+    return (
+        <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <label className="block text-xs font-medium text-slate-500">
+                        Hue Lampe / Steckdose auswählen
+                    </label>
+                    {loading && <span className="text-[11px] text-slate-400">Lädt Lampen...</span>}
+                </div>
+
+                {lights.length > 0 && (
+                    <select
+                        value={hasMatchInCatalog ? currentId : '__custom__'}
+                        onChange={(e) => {
+                            const nextId = e.target.value;
+                            if (nextId === '__custom__') return;
+                            const chosen = lights.find((l) => l.id === nextId);
+                            onUpdateWidget({
+                                detailValue: nextId,
+                                ...(chosen &&
+                                (widget.title === 'Tischlampe' ||
+                                    widget.title === 'Hue Einzellampe' ||
+                                    lights.some((l) => l.name === widget.title))
+                                    ? { title: chosen.name }
+                                    : {}),
+                            });
+                        }}
+                        className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500 mb-2"
+                    >
+                        {!hasMatchInCatalog && (
+                            <option value="__custom__">Benutzerdefiniert ({currentId})</option>
+                        )}
+                        {lights.map((light) => (
+                            <option key={light.id} value={light.id}>
+                                {light.name} ({!light.reachable ? 'Offline' : light.on ? `AN · ${light.bri}%` : 'AUS'} · ID {light.id})
+                            </option>
+                        ))}
+                    </select>
+                )}
+
+                <label className="block text-[11px] font-medium text-slate-400 mb-1">
+                    Licht-ID (manuell oder von Bridge)
+                </label>
+                <input
+                    type="text"
+                    value={currentId}
+                    onChange={(e) => onUpdateWidget({ detailValue: e.target.value })}
+                    placeholder="z. B. 4 oder light-4"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs tabular-nums focus:outline-none focus:border-blue-500"
+                />
+            </div>
+        </div>
+    );
 };

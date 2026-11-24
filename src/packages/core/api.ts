@@ -1,4 +1,4 @@
-import { MOCK_BIBLE_VERSES } from '@/packages/bible/mock';
+import { MOCK_BIBLE_VERSES } from '@/packages/core/mock';
 import { requestWidgetEndpoint } from '@/services/widgetClient';
 import type { BibleVerse } from '@/types/dashboard';
 

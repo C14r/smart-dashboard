@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import { WidgetError, WidgetSkeleton } from '@/components/WidgetState';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
@@ -20,15 +20,30 @@ export const HueLight: React.FC<WidgetProps> = ({
     onDelete,
 }) => {
     const targetId = widget.detailValue || 'light-4';
+    const dimTimerRef = useRef<number | null>(null);
+    const hasDimmer = !tileSize.startsWith('1x1');
+
+    useEffect(() => {
+        return () => {
+            if (dimTimerRef.current !== null) {
+                window.clearTimeout(dimTimerRef.current);
+            }
+        };
+    }, []);
 
     const { data, isLoading, error, refetch, setData } = useWidgetQuery({
-        queryKey: `hue-light:${settings.hue.bridgeIp}:${targetId}`,
+        queryKey: `hue-light:${settings.hue.bridgeIp}:${settings.hue.apiUser}:${targetId}`,
         cacheKey: `hue-light:${widget.id}:${targetId}`,
         enabled: widget.visible,
         pollIntervalMs: settings.hue.pollSec * 1000,
         fetcher: (signal) =>
             fetchHueSwitchState(
-                { bridgeIp: settings.hue.bridgeIp, kind: 'light', targetId },
+                {
+                    bridgeIp: settings.hue.bridgeIp,
+                    apiUser: settings.hue.apiUser,
+                    kind: 'light',
+                    targetId,
+                },
                 signal,
             ),
     });
@@ -36,6 +51,8 @@ export const HueLight: React.FC<WidgetProps> = ({
     if (!widget.visible) return null;
 
     const isOn = data?.on ?? false;
+    const briPct = data?.bri ?? 80;
+    const reachable = data?.reachable !== false;
 
     const handleToggle = () => {
         if (!data) return;
@@ -43,17 +60,45 @@ export const HueLight: React.FC<WidgetProps> = ({
         setData({ ...data, on: nextOn });
         void toggleHueSwitch({
             bridgeIp: settings.hue.bridgeIp,
+            apiUser: settings.hue.apiUser,
             kind: 'light',
             targetId,
             on: nextOn,
-        }).catch(() => {
-            setData({ ...data, on: !nextOn });
-        });
+            transitionMs: settings.hue.transitionMs,
+        })
+            .then((updated) => setData(updated))
+            .catch(() => {
+                setData({ ...data, on: !nextOn });
+            });
+    };
+
+    const handleBrightnessChange = (nextBri: number) => {
+        if (!data) return;
+        setData({ ...data, on: true, bri: nextBri });
+        if (dimTimerRef.current !== null) {
+            window.clearTimeout(dimTimerRef.current);
+        }
+        dimTimerRef.current = window.setTimeout(() => {
+            void toggleHueSwitch({
+                bridgeIp: settings.hue.bridgeIp,
+                apiUser: settings.hue.apiUser,
+                kind: 'light',
+                targetId,
+                on: true,
+                bri: nextBri,
+                transitionMs: settings.hue.transitionMs,
+            })
+                .then((updated) => setData(updated))
+                .catch(() => {
+                    void refetch();
+                });
+        }, 160);
     };
 
     return (
-        <button
-            type="button"
+        <div
+            role="button"
+            tabIndex={0}
             data-screen={screen}
             data-tile-id={widget.id}
             data-tile-surface={isOn ? 'amber-active' : 'default'}
@@ -62,11 +107,22 @@ export const HueLight: React.FC<WidgetProps> = ({
             onClick={() => {
                 if (!arrangeMode && data) handleToggle();
             }}
+            onKeyDown={(e) => {
+                if (
+                    e.target === e.currentTarget &&
+                    (e.key === 'Enter' || e.key === ' ') &&
+                    !arrangeMode &&
+                    data
+                ) {
+                    e.preventDefault();
+                    handleToggle();
+                }
+            }}
             className={`${spanClass} ${dragClass} ${
                 isOn
                     ? 'bg-amber-500 text-slate-950 border-amber-400'
                     : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
-            } tile-interactive border rounded-2xl p-3 flex flex-col items-center justify-center text-center cursor-pointer`.trim()}
+            } tile-interactive border rounded-2xl p-3 flex flex-col items-center justify-center text-center cursor-pointer gap-1.5`.trim()}
         >
             {isLoading && !data ? (
                 <WidgetSkeleton
@@ -83,15 +139,38 @@ export const HueLight: React.FC<WidgetProps> = ({
                 />
             ) : (
                 <>
-                    <i className={`text-2xl mb-1.5 ${isOn ? 'ph-fill ph-lamp' : 'ph ph-lamp'}`}></i>
-                    <span className="text-xs font-semibold leading-tight">{widget.title}</span>
+                    <i className={`text-2xl ${isOn ? 'ph-fill ph-lamp' : 'ph ph-lamp'}`}></i>
+                    <span className="text-xs font-semibold leading-tight truncate max-w-full">
+                        {widget.title}
+                    </span>
                     <span
-                        className={`text-[11px] mt-0.5 tabular-nums ${
-                            isOn ? 'text-slate-900/80 font-semibold' : 'text-slate-400'
+                        className={`text-[11px] tabular-nums ${
+                            !reachable
+                                ? 'text-red-500 font-semibold'
+                                : isOn
+                                  ? 'text-slate-900/80 font-semibold'
+                                  : 'text-slate-400'
                         }`}
                     >
-                        {isOn ? 'AN' : 'AUS'}
+                        {!reachable ? 'Offline' : isOn ? `AN · ${briPct}%` : 'AUS'}
                     </span>
+
+                    {hasDimmer && reachable && (
+                        <input
+                            type="range"
+                            min={5}
+                            max={100}
+                            step={5}
+                            value={briPct}
+                            aria-label={`${widget.title} Helligkeit`}
+                            onPointerDown={(e) => e.stopPropagation()}
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={(e) => handleBrightnessChange(Number(e.target.value))}
+                            className={`w-full max-w-[140px] h-1.5 mt-0.5 cursor-pointer ${
+                                isOn ? 'accent-slate-900' : 'accent-amber-500'
+                            }`}
+                        />
+                    )}
                 </>
             )}
 
@@ -104,6 +183,6 @@ export const HueLight: React.FC<WidgetProps> = ({
                 onDelete={onDelete}
                 onResizePointerDown={onResizePointerDown}
             />
-        </button>
+        </div>
     );
 };

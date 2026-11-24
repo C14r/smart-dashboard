@@ -128,7 +128,6 @@ interface SettingsModalProps {
     onRemoveDirectJump: (id: string) => void;
     onResetDirectJumps: () => void;
     onClockFormatChanged: () => void;
-    onSelectTestament: (t: 'all' | 'at' | 'nt') => void;
     todos: TodoItem[];
     onUpdateTodos: (updater: (prev: TodoItem[]) => TodoItem[]) => void;
 }
@@ -213,7 +212,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     onRemoveDirectJump,
     onResetDirectJumps,
     onClockFormatChanged,
-    onSelectTestament,
     todos,
     onUpdateTodos,
 }) => {
@@ -473,7 +471,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     setSearchSettingsTab('general');
                                 }}
                                 onClockFormatChanged={onClockFormatChanged}
-                                onSelectTestament={onSelectTestament}
                                 todos={todos}
                                 onUpdateTodos={onUpdateTodos}
                             />

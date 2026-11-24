@@ -3,9 +3,11 @@ import {
     DEFAULT_SCREENS_CONFIG,
     DEFAULT_SCREEN_ORDER,
     DEFAULT_SETTINGS,
+    DEFAULT_TILE_ORDERS,
     DEFAULT_TODO_ITEMS,
     DEFAULT_WIDGET_INSTANCES,
     SEARCH_BANGS,
+    buildDefaultSizesForScreen,
     cloneDefaultOrders,
     cloneDefaultTileSizes,
     createInitialScreensConfig,
@@ -24,7 +26,7 @@ import type {
 } from '@/types/dashboard';
 
 export interface PersistedDashboardState {
-    version: 1;
+    version: 1 | 2;
     updatedAt?: number;
     activeProfile?: AppProfile;
     screenOrder: ScreenKey[];
@@ -36,8 +38,6 @@ export interface PersistedDashboardState {
     todos: TodoItem[];
     searchBangs: SearchBang[];
     directJumps: DirectJump[];
-    selectedTestament?: 'all' | 'at' | 'nt';
-    selectedBibleBookId?: string;
 }
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
@@ -63,7 +63,6 @@ export function mergeSettingsWithDefaults(
             sports: { ...DEFAULT_SETTINGS.sports },
             calendar: { ...DEFAULT_SETTINGS.calendar },
             mailShop: { ...DEFAULT_SETTINGS.mailShop },
-            bible: { ...DEFAULT_SETTINGS.bible },
         };
     }
 
@@ -93,7 +92,6 @@ export function mergeSettingsWithDefaults(
         sports: { ...DEFAULT_SETTINGS.sports, ...(partial.sports || {}) },
         calendar: { ...DEFAULT_SETTINGS.calendar, ...(partial.calendar || {}) },
         mailShop: { ...DEFAULT_SETTINGS.mailShop, ...(partial.mailShop || {}) },
-        bible: { ...DEFAULT_SETTINGS.bible, ...(partial.bible || {}) },
     };
 }
 
@@ -113,7 +111,7 @@ export function buildPresetDashboardState(profile: AppProfile): PersistedDashboa
         }
 
         return {
-            version: 1,
+            version: 2,
             activeProfile: 'prod',
             screenOrder: ['main'],
             screensConfig: {
@@ -134,12 +132,11 @@ export function buildPresetDashboardState(profile: AppProfile): PersistedDashboa
             todos: [],
             searchBangs: SEARCH_BANGS.map((b) => ({ ...b })),
             directJumps: [],
-            selectedTestament: DEFAULT_SETTINGS.bible.defaultTestament,
         };
     }
 
     return {
-        version: 1,
+        version: 2,
         activeProfile: 'demo',
         screenOrder: [...DEFAULT_SCREEN_ORDER],
         screensConfig: createInitialScreensConfig(),
@@ -150,7 +147,6 @@ export function buildPresetDashboardState(profile: AppProfile): PersistedDashboa
         todos: DEFAULT_TODO_ITEMS.map((t) => ({ ...t })),
         searchBangs: SEARCH_BANGS.map((b) => ({ ...b })),
         directJumps: DEFAULT_DIRECT_JUMPS.map((j) => ({ ...j })),
-        selectedTestament: DEFAULT_SETTINGS.bible.defaultTestament,
     };
 }
 
@@ -160,13 +156,22 @@ export function buildDefaultDashboardState(
     return buildPresetDashboardState(profile);
 }
 
-export function normalizeHydratedState(
+const LEGACY_REMOVED_SCREENS_V2 = new Set<string>(['bible', 'network', 'bookmarks']);
+
+function remapLegacyScreenTarget(target: string | undefined): string | undefined {
+    if (target === 'network') return 'homelab';
+    if (target === 'bookmarks') return 'core';
+    if (target === 'bible') return 'main';
+    return target;
+}
+
+export function normalizeHydratedStateWithMeta(
     remote: Partial<PersistedDashboardState> | null | undefined,
     fallbackProfile: AppProfile = 'demo',
-): PersistedDashboardState {
+): { state: PersistedDashboardState; migrated: boolean } {
     const fallback = buildPresetDashboardState(fallbackProfile);
     if (!remote || typeof remote !== 'object') {
-        return fallback;
+        return { state: fallback, migrated: false };
     }
 
     const activeProfile: AppProfile =
@@ -174,50 +179,146 @@ export function normalizeHydratedState(
             ? remote.activeProfile
             : fallbackProfile;
 
-    const screensConfig =
-        remote.screensConfig && Object.keys(remote.screensConfig).length > 0
-            ? remote.screensConfig
-            : fallback.screensConfig;
+    const remoteVersion = remote.version === 2 ? 2 : 1;
+    const shouldMigrateDemoV1ToV2 = remoteVersion < 2 && activeProfile === 'demo';
+    const shouldBumpVersion = remoteVersion < 2;
 
-    const screenOrder =
+    const removedScreens = shouldMigrateDemoV1ToV2
+        ? LEGACY_REMOVED_SCREENS_V2
+        : new Set<string>(['bible']);
+
+    const screensConfig: Record<ScreenKey, ScreenConfig> =
+        remote.screensConfig && Object.keys(remote.screensConfig).length > 0
+            ? Object.fromEntries(
+                  Object.entries(remote.screensConfig)
+                      .filter(([key]) => !removedScreens.has(key))
+                      .map(([key, cfg]) => [key, { ...cfg }]),
+              )
+            : { ...fallback.screensConfig };
+
+    const addedScreenKeys: ScreenKey[] = [];
+    if (shouldMigrateDemoV1ToV2) {
+        for (const defaultKey of DEFAULT_SCREEN_ORDER) {
+            if (!screensConfig[defaultKey] && DEFAULT_SCREENS_CONFIG[defaultKey]) {
+                screensConfig[defaultKey] = { ...DEFAULT_SCREENS_CONFIG[defaultKey] };
+                addedScreenKeys.push(defaultKey);
+            }
+        }
+    }
+
+    const baseScreenOrder =
         Array.isArray(remote.screenOrder) && remote.screenOrder.length > 0
-            ? remote.screenOrder.filter((k) => Boolean(screensConfig[k]))
-            : fallback.screenOrder;
+            ? remote.screenOrder.filter((k) => !removedScreens.has(k) && Boolean(screensConfig[k]))
+            : [...fallback.screenOrder];
+
+    const screenOrder = [...baseScreenOrder];
+    if (shouldMigrateDemoV1ToV2) {
+        for (const defaultKey of DEFAULT_SCREEN_ORDER) {
+            if (screensConfig[defaultKey] && !screenOrder.includes(defaultKey)) {
+                screenOrder.push(defaultKey);
+            }
+        }
+    }
 
     const effectiveScreenOrder = screenOrder.length > 0 ? screenOrder : Object.keys(screensConfig);
 
+    const tileOrders: Record<ScreenKey, string[]> =
+        remote.tileOrders && typeof remote.tileOrders === 'object'
+            ? Object.fromEntries(
+                  Object.entries(remote.tileOrders)
+                      .filter(([key]) => !removedScreens.has(key))
+                      .map(([key, list]) => [key, Array.isArray(list) ? [...list] : []]),
+              )
+            : { ...fallback.tileOrders };
+
     const tileSizes: Record<ScreenKey, Record<string, TileSize>> =
         remote.tileSizes && typeof remote.tileSizes === 'object'
-            ? remote.tileSizes
-            : fallback.tileSizes;
+            ? Object.fromEntries(
+                  Object.entries(remote.tileSizes)
+                      .filter(([key]) => !removedScreens.has(key))
+                      .map(([key, map]) => [key, map && typeof map === 'object' ? { ...map } : {}]),
+              )
+            : { ...fallback.tileSizes };
 
-    const widgetInstances =
+    for (const addedKey of addedScreenKeys) {
+        tileOrders[addedKey] = [...(DEFAULT_TILE_ORDERS[addedKey] || [])];
+        tileSizes[addedKey] = buildDefaultSizesForScreen(addedKey);
+    }
+
+    const existingWidgets: WidgetInstanceConfig[] =
         Array.isArray(remote.widgetInstances) && remote.widgetInstances.length > 0
-            ? remote.widgetInstances.map((w) => ({
-                  ...w,
-                  size: tileSizes[w.screen]?.[w.id] || w.size,
-              }))
-            : fallback.widgetInstances;
+            ? remote.widgetInstances
+                  .filter(
+                      (w) =>
+                          !removedScreens.has(w.screen) &&
+                          w.id !== 'm-nav-bible' &&
+                          w.type !== 'bible:filter' &&
+                          w.type !== 'bible:verse' &&
+                          w.type !== 'bible:book',
+                  )
+                  .map((w) => {
+                      const nextDetailValue =
+                          shouldMigrateDemoV1ToV2 && w.type === 'dashboard'
+                              ? remapLegacyScreenTarget(w.detailValue)
+                              : w.detailValue;
+                      return {
+                          ...w,
+                          type: w.type === 'bible:daily' ? 'daily-verse' : w.type,
+                          ...(nextDetailValue !== undefined ? { detailValue: nextDetailValue } : {}),
+                          size: tileSizes[w.screen]?.[w.id] || w.size,
+                      };
+                  })
+            : [...fallback.widgetInstances];
+
+    const existingWidgetIds = new Set(existingWidgets.map((w) => w.id));
+    const addedWidgets: WidgetInstanceConfig[] = [];
+    if (addedScreenKeys.length > 0) {
+        const addedScreenSet = new Set(addedScreenKeys);
+        for (const def of DEFAULT_WIDGET_INSTANCES) {
+            if (addedScreenSet.has(def.screen) && !existingWidgetIds.has(def.id)) {
+                existingWidgetIds.add(def.id);
+                addedWidgets.push({
+                    ...def,
+                    availableSizes: [...def.availableSizes],
+                });
+            }
+        }
+    }
+
+    const widgetInstances = [...existingWidgets, ...addedWidgets];
+
+    const directJumps: DirectJump[] = Array.isArray(remote.directJumps)
+        ? remote.directJumps.map((j) =>
+              shouldMigrateDemoV1ToV2 && j.targetType === 'dashboard'
+                  ? { ...j, target: remapLegacyScreenTarget(j.target) || j.target }
+                  : j,
+          )
+        : fallback.directJumps;
 
     return {
-        version: 1,
-        updatedAt: remote.updatedAt,
-        activeProfile,
-        screenOrder: effectiveScreenOrder,
-        screensConfig,
-        settings: mergeSettingsWithDefaults(remote.settings),
-        tileOrders:
-            remote.tileOrders && typeof remote.tileOrders === 'object'
-                ? remote.tileOrders
-                : fallback.tileOrders,
-        tileSizes,
-        widgetInstances,
-        todos: Array.isArray(remote.todos) ? remote.todos : fallback.todos,
-        searchBangs: Array.isArray(remote.searchBangs) ? remote.searchBangs : fallback.searchBangs,
-        directJumps: Array.isArray(remote.directJumps) ? remote.directJumps : fallback.directJumps,
-        selectedTestament: remote.selectedTestament || fallback.selectedTestament,
-        selectedBibleBookId: remote.selectedBibleBookId,
+        migrated: shouldBumpVersion || addedScreenKeys.length > 0,
+        state: {
+            version: 2,
+            updatedAt: remote.updatedAt,
+            activeProfile,
+            screenOrder: effectiveScreenOrder,
+            screensConfig,
+            settings: mergeSettingsWithDefaults(remote.settings),
+            tileOrders,
+            tileSizes,
+            widgetInstances,
+            todos: Array.isArray(remote.todos) ? remote.todos : fallback.todos,
+            searchBangs: Array.isArray(remote.searchBangs) ? remote.searchBangs : fallback.searchBangs,
+            directJumps,
+        },
     };
+}
+
+export function normalizeHydratedState(
+    remote: Partial<PersistedDashboardState> | null | undefined,
+    fallbackProfile: AppProfile = 'demo',
+): PersistedDashboardState {
+    return normalizeHydratedStateWithMeta(remote, fallbackProfile).state;
 }
 
 export async function fetchDashboardState(
@@ -225,6 +326,7 @@ export async function fetchDashboardState(
 ): Promise<{
     serverProfile: AppProfile;
     initialized: boolean;
+    migrated: boolean;
     state: PersistedDashboardState;
 }> {
     const res = await fetch(stateUrl(), {
@@ -242,12 +344,21 @@ export async function fetchDashboardState(
     };
     const serverProfile: AppProfile = payload.serverProfile === 'prod' ? 'prod' : 'demo';
     const initialized = Boolean(payload.initialized && payload.state);
+    if (!initialized) {
+        return {
+            serverProfile,
+            initialized: false,
+            migrated: false,
+            state: buildPresetDashboardState(serverProfile),
+        };
+    }
+
+    const { state, migrated } = normalizeHydratedStateWithMeta(payload.state, serverProfile);
     return {
         serverProfile,
-        initialized,
-        state: initialized
-            ? normalizeHydratedState(payload.state, serverProfile)
-            : buildPresetDashboardState(serverProfile),
+        initialized: true,
+        migrated,
+        state,
     };
 }
 
@@ -453,8 +564,16 @@ export async function importDashboardBackup(
         throw new Error('Server hat keinen gültigen Backup-Zustand zurückgegeben.');
     }
 
+    const { state: migratedState, migrated } = normalizeHydratedStateWithMeta(
+        data.state,
+        fallbackProfile,
+    );
+    if (migrated) {
+        await saveDashboardState(migratedState);
+    }
+
     return {
-        state: normalizeHydratedState(data.state, fallbackProfile),
+        state: migratedState,
         restoredWallpapers: Number(data.restoredWallpapers) || 0,
     };
 }

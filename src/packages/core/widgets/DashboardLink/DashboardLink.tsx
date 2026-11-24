@@ -22,7 +22,7 @@ export const DashboardLink: React.FC<WidgetProps> = ({
 
     const targetScreen = widget.detailValue || 'main';
     const targetCfg = screensConfig[targetScreen];
-    const isHighlightedTile = widget.id === 'm-nav-bible' || widget.accent === 'solid';
+    const isHighlightedTile = widget.accent === 'solid';
     const resolvedIcon = normalizeIconClass(widget.icon || targetCfg?.icon || 'ph-duotone ph-squares-four');
     const resolvedColorOption = resolveWidgetColorOption(widget.iconColor);
     const iconColorClass = widget.iconColor || resolvedColorOption.value;

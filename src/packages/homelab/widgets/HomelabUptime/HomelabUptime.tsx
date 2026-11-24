@@ -37,7 +37,7 @@ export const HomelabUptime: React.FC<WidgetProps> = ({
     if (!widget.visible) return null;
 
     const services = data ?? [];
-    const isNetworkDetail = screen === 'network' || widget.id === 'w-net-services';
+    const isNetworkDetail = screen === 'homelab' || screen === 'network' || widget.id === 'w-net-services';
 
     if (isNetworkDetail) {
         return (

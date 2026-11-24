@@ -21,39 +21,65 @@ export const HueScene: React.FC<WidgetProps> = ({
     onDelete,
 }) => {
     const defaultScene = widget.detailValue || MOCK_HUE_SCENES[0];
+    const groupId = widget.hueGroupId || undefined;
 
     const { data, isLoading, error, refetch, setData } = useWidgetQuery({
-        queryKey: `hue-scene:${settings.hue.bridgeIp}:${defaultScene}`,
-        cacheKey: `hue-scene:${widget.id}`,
+        queryKey: `hue-scene:${settings.hue.bridgeIp}:${settings.hue.apiUser}:${groupId || 'all'}:${defaultScene}`,
+        cacheKey: `hue-scene:${widget.id}:${groupId || 'all'}`,
         enabled: widget.visible,
         pollIntervalMs: settings.hue.pollSec * 1000,
         fetcher: (signal) =>
-            fetchHueSceneState({ bridgeIp: settings.hue.bridgeIp, defaultScene }, signal),
+            fetchHueSceneState(
+                {
+                    bridgeIp: settings.hue.bridgeIp,
+                    apiUser: settings.hue.apiUser,
+                    defaultScene,
+                    groupId,
+                },
+                signal,
+            ),
     });
 
     if (!widget.visible) return null;
 
     const activeScene = data?.activeScene || defaultScene;
+    const scenes = data?.scenes && data.scenes.length > 0 ? data.scenes : [...MOCK_HUE_SCENES];
+    const isMultiCellCard = tileSize === '2x2' || tileSize === '3x2' || tileSize === '2x3';
+
+    const selectScene = (targetScene: string) => {
+        if (!data) return;
+        const prevScene = data.activeScene;
+        const matchedItem = data.sceneItems?.find(
+            (item) => item.name.toLowerCase() === targetScene.toLowerCase(),
+        );
+        setData({ ...data, activeScene: targetScene });
+        void activateHueScene({
+            bridgeIp: settings.hue.bridgeIp,
+            apiUser: settings.hue.apiUser,
+            scene: targetScene,
+            sceneId: matchedItem?.id,
+            groupId: groupId || matchedItem?.group,
+            transitionMs: settings.hue.transitionMs,
+        })
+            .then((res) => {
+                setData((curr) => (curr ? { ...curr, activeScene: res.activeScene } : curr));
+            })
+            .catch(() => {
+                setData((curr) => (curr ? { ...curr, activeScene: prevScene } : curr));
+            });
+    };
 
     const handleCycleScene = () => {
         if (!data) return;
-        const scenes = data.scenes.length > 0 ? data.scenes : [...MOCK_HUE_SCENES];
         const idx = scenes.indexOf(data.activeScene);
         const nextScene = scenes[(idx + 1) % scenes.length];
-        const prevScene = data.activeScene;
-
-        setData({ ...data, activeScene: nextScene });
-        void activateHueScene({
-            bridgeIp: settings.hue.bridgeIp,
-            scene: nextScene,
-        }).catch(() => {
-            setData((curr) => (curr ? { ...curr, activeScene: prevScene } : curr));
-        });
+        selectScene(nextScene);
     };
 
     return (
-        <button
-            type="button"
+        <div
+            role="button"
+            tabIndex={0}
             data-screen={screen}
             data-tile-id={widget.id}
             data-tile-surface="default"
@@ -61,6 +87,17 @@ export const HueScene: React.FC<WidgetProps> = ({
             style={{ order }}
             onClick={() => {
                 if (!arrangeMode && data) handleCycleScene();
+            }}
+            onKeyDown={(e) => {
+                if (
+                    e.target === e.currentTarget &&
+                    (e.key === 'Enter' || e.key === ' ') &&
+                    !arrangeMode &&
+                    data
+                ) {
+                    e.preventDefault();
+                    handleCycleScene();
+                }
             }}
             className={`${spanClass} ${dragClass} ${
                 activeScene !== 'Aus'
@@ -81,11 +118,47 @@ export const HueScene: React.FC<WidgetProps> = ({
                     onRetry={() => void refetch()}
                     arrangeMode={arrangeMode}
                 />
+            ) : isMultiCellCard ? (
+                <div className="w-full h-full flex flex-col justify-between text-left">
+                    <div className="flex items-center justify-between gap-2">
+                        <span className="flex items-center gap-1.5 text-xs font-semibold truncate">
+                            <i className="ph-duotone ph-palette text-lg text-amber-500 shrink-0"></i>
+                            <span className="truncate">{widget.title}</span>
+                        </span>
+                        <span className="text-[11px] font-medium text-amber-600 dark:text-amber-400 truncate">
+                            {activeScene}
+                        </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 mt-2">
+                        {scenes.slice(0, 4).map((sc) => (
+                            <button
+                                key={sc}
+                                type="button"
+                                onPointerDown={(e) => {
+                                    if (!arrangeMode) e.stopPropagation();
+                                }}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (!arrangeMode) selectScene(sc);
+                                }}
+                                className={`${
+                                    sc === activeScene
+                                        ? 'bg-amber-500 text-slate-950 font-semibold'
+                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                                } px-2 py-1.5 rounded-lg text-xs truncate cursor-pointer transition-colors`}
+                            >
+                                {sc}
+                            </button>
+                        ))}
+                    </div>
+                </div>
             ) : (
                 <>
                     <i className="ph-duotone ph-palette text-2xl mb-1.5 text-amber-500"></i>
-                    <span className="text-xs font-semibold leading-tight">{widget.title}</span>
-                    <span className="text-[11px] mt-0.5 text-slate-500 dark:text-slate-400">
+                    <span className="text-xs font-semibold leading-tight truncate max-w-full">
+                        {widget.title}
+                    </span>
+                    <span className="text-[11px] mt-0.5 text-slate-500 dark:text-slate-400 truncate max-w-full">
                         {activeScene}
                     </span>
                 </>
@@ -100,6 +173,6 @@ export const HueScene: React.FC<WidgetProps> = ({
                 onDelete={onDelete}
                 onResizePointerDown={onResizePointerDown}
             />
-        </button>
+        </div>
     );
 };

@@ -8,6 +8,7 @@ import { Clock } from '@/packages/core/widgets/Clock/Clock';
 import { ClockSettings } from '@/packages/core/widgets/Clock/ClockSettings';
 import { Countdown } from '@/packages/core/widgets/Countdown/Countdown';
 import { CountdownSettings } from '@/packages/core/widgets/Countdown/CountdownSettings';
+import { DailyVerse } from '@/packages/core/widgets/DailyVerse/DailyVerse';
 import { DashboardLink } from '@/packages/core/widgets/DashboardLink/DashboardLink';
 import { DashboardLinkSettings } from '@/packages/core/widgets/DashboardLink/DashboardLinkSettings';
 import { Empty } from '@/packages/core/widgets/Empty/Empty';
@@ -44,6 +45,7 @@ export const corePackageManifest: DashboardPackageManifest = {
         countdown: Countdown,
         todo: Todo,
         notes: Notes,
+        'daily-verse': DailyVerse,
         back: Back,
         dashboard: DashboardLink,
         settings: SettingsTile,

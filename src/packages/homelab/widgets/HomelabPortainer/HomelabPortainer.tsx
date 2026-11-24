@@ -40,7 +40,7 @@ export const HomelabPortainer: React.FC<WidgetProps> = ({
 
     const containers = data ?? [];
     const runningCount = containers.filter((c) => c.running).length;
-    const isNetworkDetail = screen === 'network' || widget.id === 'w-net-portainer';
+    const isNetworkDetail = screen === 'homelab' || screen === 'network' || widget.id === 'w-net-portainer';
 
     const handleToggleContainer = (containerId: string) => {
         const target = containers.find((c) => c.id === containerId);

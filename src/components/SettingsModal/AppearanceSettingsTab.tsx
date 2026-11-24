@@ -434,7 +434,7 @@ export const AppearanceSettingsTab: React.FC<AppearanceSettingsTabProps> = ({
                             <p className="text-xs text-slate-600 dark:text-slate-300">
                                 {confirmPreset === 'prod'
                                     ? 'Aktuelle Dashboards und Kacheln werden durch das schlanke Produktiv-Startlayout (Uhr, Suche, Wetter, Einstellungen) ersetzt und noch nicht fertige Pakete ausgeblendet.'
-                                    : 'Aktuelle Dashboards und Kacheln werden durch den vollständigen Demo-Aufbau mit allen vier Dashboards und Beispiel-Widgets ersetzt.'}
+                                    : 'Aktuelle Dashboards und Kacheln werden durch den vollständigen Demo-Aufbau mit Smart Home und allen Paket-Dashboards ersetzt.'}
                             </p>
                             <div className="flex items-center gap-2 shrink-0">
                                 <button

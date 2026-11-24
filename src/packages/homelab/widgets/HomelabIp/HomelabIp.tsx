@@ -48,7 +48,7 @@ export const HomelabIp: React.FC<WidgetProps> = ({
             ? `${data.city}, ${data.countryCode}`
             : data.city
         : settings.weather.city;
-    const isNetworkVariant = screen === 'network' || widget.id === 'n-ip';
+    const isNetworkVariant = screen === 'homelab' || screen === 'network' || widget.id === 'n-ip';
 
     const copyLocalIp = () => {
         if (!localIp) return;

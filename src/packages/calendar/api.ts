@@ -65,13 +65,17 @@ export function fetchCalendarEvents(
 }
 
 export function fetchWasteSchedule(
-    params: { source: string },
+    params: { source: string; widgetId?: string },
     signal?: AbortSignal,
 ): Promise<WasteItem[]> {
     return requestWidgetEndpoint<WasteItem[]>({
         endpoint: '/api/calendar/waste',
-        query: { source: params.source },
+        query: {
+            source: params.source,
+            ...(params.widgetId ? { widgetId: params.widgetId } : {}),
+        },
         signal,
+        preferBackend: true,
         mockDelayMs: 490,
         mockResolver: () => MOCK_WASTE_SCHEDULE.map((item) => ({ ...item })),
     });
@@ -86,6 +90,7 @@ export function toggleWasteBinPlaced(
         method: 'POST',
         body: params,
         signal,
+        preferBackend: true,
         mockDelayMs: 140,
         mockResolver: () => ({
             type: params.binType,
