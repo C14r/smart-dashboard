@@ -358,6 +358,7 @@ export const DEFAULT_SETTINGS: DashboardSettings = {
     accentColor: 'blue',
     glassMode: true,
     openLinksNewTab: true,
+    disabledPackages: [],
     search: {
         engine: 'google',
         customUrl: 'https://search.home.arpa/?q={query}',

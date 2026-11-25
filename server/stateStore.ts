@@ -237,6 +237,19 @@ function sanitizeSettingsObject(raw: unknown): Record<string, unknown> {
                 typeof val === 'string' && VALID_ACCENT_PRESETS.has(val) ? val : 'blue';
             continue;
         }
+        if (key === 'disabledPackages') {
+            clean[key] = Array.isArray(val)
+                ? Array.from(
+                      new Set(
+                          val
+                              .filter((item): item is string => typeof item === 'string')
+                              .map((item) => item.trim())
+                              .filter((item) => item !== 'core' && /^[a-z0-9_-]{1,32}$/.test(item)),
+                      ),
+                  ).slice(0, 50)
+                : [];
+            continue;
+        }
         if (isPlainRecord(val)) {
             const nested: Record<string, unknown> = {};
             for (const [nKey, nVal] of Object.entries(val)) {

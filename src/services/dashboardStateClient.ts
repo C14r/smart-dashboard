@@ -9,6 +9,7 @@ import {
     SEARCH_BANGS,
     VALID_ACCENT_PRESETS,
     WIDGET_DEFAULTS_MAP,
+    WIDGET_PACKAGES,
     buildDefaultSizesForScreen,
     cloneDefaultOrders,
     cloneDefaultTileSizes,
@@ -82,6 +83,20 @@ export function mergeSettingsWithDefaults(
             ? partial.language
             : DEFAULT_SETTINGS.language;
 
+    const knownPackageSlugs = new Set(WIDGET_PACKAGES.map((p) => p.slug));
+    const disabledPackages = Array.isArray(partial.disabledPackages)
+        ? Array.from(
+              new Set(
+                  partial.disabledPackages.filter(
+                      (slug): slug is string =>
+                          typeof slug === 'string' &&
+                          slug !== 'core' &&
+                          knownPackageSlugs.has(slug),
+                  ),
+              ),
+          )
+        : [...DEFAULT_SETTINGS.disabledPackages];
+
     return {
         language,
         themeMode:
@@ -99,6 +114,7 @@ export function mergeSettingsWithDefaults(
             typeof partial.openLinksNewTab === 'boolean'
                 ? partial.openLinksNewTab
                 : DEFAULT_SETTINGS.openLinksNewTab,
+        disabledPackages,
         search: { ...DEFAULT_SETTINGS.search, ...(partial.search || {}) },
         clock: { ...DEFAULT_SETTINGS.clock, ...(partial.clock || {}) },
         hue: { ...DEFAULT_SETTINGS.hue, ...(partial.hue || {}) },

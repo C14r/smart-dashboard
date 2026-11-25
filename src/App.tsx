@@ -40,6 +40,7 @@ import {
     DEMO_WALLPAPER_URL,
     SEARCH_BANGS,
     WIDGET_DEFAULTS_MAP,
+    WIDGET_PACKAGES,
     cloneDefaultOrders,
     cloneDefaultTileSizes,
     createInitialScreensConfig,
@@ -47,6 +48,7 @@ import {
     getCatalogForProfile,
     getPackageNameBySlug,
     getPackagesForProfile,
+    getWidgetPackage,
     getWidgetPackageLabel,
     sizeToSpanClass,
 } from '@/services/api';
@@ -206,13 +208,37 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
     const lastSavedJsonRef = useRef<string>('');
     const latestPersistedStateRef = useRef<PersistedDashboardState | null>(null);
 
+    const disabledPackageSet = useMemo(
+        () => new Set((settings.disabledPackages || []).filter((slug) => slug !== 'core')),
+        [settings.disabledPackages],
+    );
+
+    const packageBuiltinSlugs = useMemo(
+        () => new Set(WIDGET_PACKAGES.map((p) => p.slug).filter((slug) => slug !== 'core')),
+        [],
+    );
+
+    const visibleScreenOrder = useMemo(
+        () =>
+            screenOrder.filter(
+                (sk) => !(packageBuiltinSlugs.has(sk) && disabledPackageSet.has(sk)),
+            ),
+        [disabledPackageSet, packageBuiltinSlugs, screenOrder],
+    );
+
     const activeScreenConfig = useMemo<ScreenConfig>(
         () =>
             screensConfig[screen] ||
-            screensConfig[screenOrder[0]] ||
+            screensConfig[visibleScreenOrder[0]] ||
             screensConfig.main,
-        [screensConfig, screen, screenOrder],
+        [screensConfig, screen, visibleScreenOrder],
     );
+
+    useEffect(() => {
+        if (visibleScreenOrder.length > 0 && !visibleScreenOrder.includes(screen)) {
+            setScreenState(visibleScreenOrder[0]);
+        }
+    }, [screen, visibleScreenOrder]);
 
     // Helper getters
     const getWidget = useCallback(
@@ -227,10 +253,21 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
         [widgetInstances],
     );
 
+    const enabledWidgetInstances = useMemo(
+        () =>
+            widgetInstances.filter((w) => !disabledPackageSet.has(getWidgetPackage(w.type))),
+        [disabledPackageSet, widgetInstances],
+    );
+
     const visibleWidgetsCount = useCallback(
         (sk: ScreenKey): number =>
-            widgetInstances.filter((w) => w.screen === sk && w.visible).length,
-        [widgetInstances],
+            widgetInstances.filter(
+                (w) =>
+                    w.screen === sk &&
+                    w.visible &&
+                    !disabledPackageSet.has(getWidgetPackage(w.type)),
+            ).length,
+        [disabledPackageSet, widgetInstances],
     );
 
     const getAllowedSizesForTile = useCallback((tileId: string): TileSize[] => {
@@ -685,12 +722,12 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
     };
 
     const deleteScreen = (sk: ScreenKey) => {
-        if (screenOrder.length <= 1) return;
+        if (visibleScreenOrder.length <= 1 || screenOrder.length <= 1) return;
         finishInteractions();
         setConfirmDeleteScreenKey(null);
 
         const nextOrder = screenOrder.filter((k) => k !== sk);
-        const fallback = nextOrder[0];
+        const fallback = visibleScreenOrder.find((k) => k !== sk) || nextOrder[0];
 
         setScreenOrder(nextOrder);
         setWidgetInstances((prev) => {
@@ -825,15 +862,83 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
         }, 30);
     };
 
-    const visiblePackages = useMemo(
+    const profilePackages = useMemo(
         () => getPackagesForProfile(activeProfile),
         [activeProfile],
     );
 
-    const visibleCatalog = useMemo(
+    const profileCatalog = useMemo(
         () => getCatalogForProfile(activeProfile),
         [activeProfile],
     );
+
+    const visiblePackages = useMemo(
+        () => profilePackages.filter((pkg) => !disabledPackageSet.has(pkg.slug)),
+        [disabledPackageSet, profilePackages],
+    );
+
+    const visibleCatalog = useMemo(
+        () => profileCatalog.filter((item) => !disabledPackageSet.has(item.pkg)),
+        [disabledPackageSet, profileCatalog],
+    );
+
+    useEffect(() => {
+        if (
+            widgetPackageFilter !== 'all' &&
+            !widgetPackageFilter.startsWith('core:') &&
+            disabledPackageSet.has(widgetPackageFilter)
+        ) {
+            setWidgetPackageFilter('all');
+        }
+    }, [disabledPackageSet, widgetPackageFilter]);
+
+    const packageCatalogCount = useCallback(
+        (slug: string): number => profileCatalog.filter((item) => item.pkg === slug).length,
+        [profileCatalog],
+    );
+
+    const packagePlacedCount = useCallback(
+        (slug: string): number =>
+            widgetInstances.filter((w) => getWidgetPackage(w.type) === slug).length,
+        [widgetInstances],
+    );
+
+    const togglePackageEnabled = useCallback(
+        (slug: string) => {
+            if (slug === 'core') return;
+            setSettings((prev) => {
+                const current = new Set(prev.disabledPackages || []);
+                if (current.has(slug)) {
+                    current.delete(slug);
+                } else {
+                    current.add(slug);
+                }
+                return {
+                    ...prev,
+                    disabledPackages: Array.from(current),
+                };
+            });
+        },
+        [setSettings],
+    );
+
+    const enableAllPackages = useCallback(() => {
+        setSettings((prev) => ({
+            ...prev,
+            disabledPackages: [],
+        }));
+    }, [setSettings]);
+
+    const disableUnusedPackages = useCallback(() => {
+        const usedSlugs = new Set(widgetInstances.map((w) => getWidgetPackage(w.type)));
+        const nextDisabled = profilePackages
+            .map((p) => p.slug)
+            .filter((slug) => slug !== 'core' && !usedSlugs.has(slug));
+        setSettings((prev) => ({
+            ...prev,
+            disabledPackages: nextDisabled,
+        }));
+    }, [profilePackages, setSettings, widgetInstances]);
 
     const applyProfilePreset = useCallback(
         async (nextProfile: AppProfile) => {
@@ -1143,14 +1248,17 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
     const activeSettingsScreenKey = useMemo<ScreenKey>(() => {
         if (settingsTab.startsWith('screen-')) {
             const key = settingsTab.replace('screen-', '');
-            if (screensConfig[key]) return key;
+            if (screensConfig[key] && visibleScreenOrder.includes(key)) return key;
         }
-        return screenOrder[0] || 'main';
-    }, [screenOrder, screensConfig, settingsTab]);
+        return visibleScreenOrder[0] || 'main';
+    }, [screensConfig, settingsTab, visibleScreenOrder]);
 
     const activeSettingsScreen = useMemo<ScreenConfig>(
-        () => screensConfig[activeSettingsScreenKey] || screensConfig[screenOrder[0]] || screensConfig.main,
-        [activeSettingsScreenKey, screenOrder, screensConfig],
+        () =>
+            screensConfig[activeSettingsScreenKey] ||
+            screensConfig[visibleScreenOrder[0]] ||
+            screensConfig.main,
+        [activeSettingsScreenKey, screensConfig, visibleScreenOrder],
     );
 
     const filteredSettingsWidgets = useMemo(() => {
@@ -1302,8 +1410,11 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
     };
 
     const activeScreenWidgets = useMemo(
-        () => widgetsForScreen(screen),
-        [screen, widgetsForScreen],
+        () =>
+            widgetsForScreen(screen).filter(
+                (w) => !disabledPackageSet.has(getWidgetPackage(w.type)),
+            ),
+        [disabledPackageSet, screen, widgetsForScreen],
     );
 
     const renderWidgetSettingsComponent = (widget: WidgetInstanceConfig) => {
@@ -1364,11 +1475,11 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
             >
                 <DashboardHeader
                     screen={screen}
-                    screenOrder={screenOrder}
+                    screenOrder={visibleScreenOrder}
                     screensConfig={screensConfig}
                     activeScreenConfig={activeScreenConfig}
                     visibleWidgetsCount={visibleWidgetsCount}
-                    widgetInstances={widgetInstances}
+                    widgetInstances={enabledWidgetInstances}
                     searchSettings={settings.search}
                     openLinksNewTab={settings.openLinksNewTab}
                     searchBangs={search.searchBangs}
@@ -1491,6 +1602,13 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
                     onClose={closeSettings}
                     registeredPackages={REGISTERED_PACKAGES}
                     packages={visiblePackages}
+                    allProfilePackages={profilePackages}
+                    disabledPackages={settings.disabledPackages || []}
+                    onTogglePackage={togglePackageEnabled}
+                    onEnableAllPackages={enableAllPackages}
+                    onDisableUnusedPackages={disableUnusedPackages}
+                    packageCatalogCount={packageCatalogCount}
+                    packagePlacedCount={packagePlacedCount}
                     serverProfile={serverProfile}
                     activeProfile={activeProfile}
                     onApplyProfilePreset={applyProfilePreset}
@@ -1502,7 +1620,7 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
                     onSetThemeMode={setThemeMode}
                     onSetAccentColor={setAccentColor}
                     onToggleGlassMode={() => toggleGlassMode()}
-                    screenOrder={screenOrder}
+                    screenOrder={visibleScreenOrder}
                     screensConfig={screensConfig}
                     widgetsForScreen={widgetsForScreen}
                     visibleWidgetsCount={visibleWidgetsCount}
@@ -1603,6 +1721,10 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
                     catalogCountForPackage={catalogCountForPackage}
                     filteredWidgetCatalog={filteredWidgetCatalog}
                     onAddWidget={addWidgetFromCatalog}
+                    onManagePackages={() => {
+                        setAddWidgetOpen(false);
+                        openSettings('packages');
+                    }}
                     onClose={() => setAddWidgetOpen(false)}
                 />
 

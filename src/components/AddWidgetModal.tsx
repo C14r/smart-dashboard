@@ -19,6 +19,7 @@ interface AddWidgetModalProps {
     catalogCountForPackage: (pkgSlug: string) => number;
     filteredWidgetCatalog: WidgetCatalogItem[];
     onAddWidget: (item: WidgetCatalogItem) => void;
+    onManagePackages?: () => void;
     onClose: () => void;
 }
 
@@ -34,6 +35,7 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
     catalogCountForPackage,
     filteredWidgetCatalog,
     onAddWidget,
+    onManagePackages,
     onClose,
 }) => {
     const { lang, messages, t } = useI18n();
@@ -225,6 +227,19 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
                                 )}
                             </React.Fragment>
                         ))}
+
+                        {onManagePackages && (
+                            <div className="mt-auto pt-2 border-t border-slate-200/80 dark:border-slate-800">
+                                <button
+                                    type="button"
+                                    onClick={onManagePackages}
+                                    className="w-full px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-900 hover:text-accent-600 dark:hover:text-accent-400 flex items-center gap-2 cursor-pointer transition-colors"
+                                >
+                                    <i className="ph ph-puzzle-piece text-sm shrink-0"></i>
+                                    <span className="truncate">{t('addWidget.managePackagesBtn')}</span>
+                                </button>
+                            </div>
+                        )}
                     </aside>
 
                     <div className="flex-1 flex flex-col min-w-0 min-h-0">

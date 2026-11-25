@@ -1,6 +1,7 @@
 import React from 'react';
 import { DesignSettingsTab } from '@/components/SettingsModal/DesignSettingsTab';
 import { DocsTab } from '@/components/SettingsModal/DocsTab';
+import { PackagesSettingsTab } from '@/components/SettingsModal/PackagesSettingsTab';
 import { ScreenSettingsTab } from '@/components/SettingsModal/ScreenSettingsTab';
 import { SearchSettingsTab } from '@/components/SettingsModal/SearchSettingsTab';
 import { SystemSettingsTab } from '@/components/SettingsModal/SystemSettingsTab';
@@ -29,6 +30,13 @@ interface SettingsModalProps {
     onClose: () => void;
     registeredPackages: Record<string, DashboardPackageManifest>;
     packages: WidgetPackageMeta[];
+    allProfilePackages: WidgetPackageMeta[];
+    disabledPackages: string[];
+    onTogglePackage: (slug: string) => void;
+    onEnableAllPackages: () => void;
+    onDisableUnusedPackages: () => void;
+    packageCatalogCount: (slug: string) => number;
+    packagePlacedCount: (slug: string) => number;
     serverProfile: AppProfile;
     activeProfile: AppProfile;
     onApplyProfilePreset: (profile: AppProfile) => Promise<void>;
@@ -145,6 +153,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     onClose,
     registeredPackages,
     packages,
+    allProfilePackages,
+    disabledPackages,
+    onTogglePackage,
+    onEnableAllPackages,
+    onDisableUnusedPackages,
+    packageCatalogCount,
+    packagePlacedCount,
     serverProfile,
     activeProfile,
     onApplyProfilePreset,
@@ -224,10 +239,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     onUpdateTodos,
 }) => {
     const { t, lang } = useI18n();
+    const lastSettingsTabRef = React.useRef<string>('system');
+
+    const normalizedTab = settingsTab === 'appearance' ? 'design' : settingsTab;
+    if (open && normalizedTab !== 'docs') {
+        lastSettingsTabRef.current = normalizedTab;
+    }
 
     if (!open) return null;
 
-    const normalizedTab = settingsTab === 'appearance' ? 'design' : settingsTab;
+    const isDocsMode = normalizedTab === 'docs';
     const activePkgSlug = normalizedTab.startsWith('pkg-')
         ? normalizedTab.replace('pkg-', '')
         : '';
@@ -244,15 +265,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div
                 role="dialog"
                 aria-modal="true"
-                aria-label={t('settings.modalAria')}
+                aria-label={isDocsMode ? t('docs.title') : t('settings.modalAria')}
                 className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-5xl h-[86vh] max-h-[740px] flex flex-col overflow-hidden"
             >
                 {/* Modal Header */}
                 <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
                     <div className="flex items-center gap-2.5">
-                        <i className="ph-duotone ph-sliders-horizontal text-lg text-accent-600 dark:text-accent-400"></i>
+                        <i
+                            className={`ph-duotone ${
+                                isDocsMode ? 'ph-book-open' : 'ph-sliders-horizontal'
+                            } text-lg text-accent-600 dark:text-accent-400`}
+                        ></i>
                         <h2 className="font-display text-base font-bold">
-                            {t('settings.modalTitle')}
+                            {isDocsMode ? t('docs.title') : t('settings.modalTitle')}
                         </h2>
                     </div>
                     <button
@@ -266,6 +291,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 {/* Modal Body */}
+                {isDocsMode ? (
+                    <DocsTab
+                        packages={packages}
+                        catalogForPackage={catalogForPackage}
+                        onBackToSettings={() =>
+                            setSettingsTab(lastSettingsTabRef.current || 'system')
+                        }
+                        onOpenPackageSettings={(slug) => setSettingsTab(`pkg-${slug}`)}
+                    />
+                ) : (
                 <div className="flex flex-col md:flex-row flex-1 min-h-0">
                     {/* Left Sidebar */}
                     <aside className="w-full md:w-64 shrink-0 border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 overflow-x-auto md:overflow-y-auto custom-scrollbar p-3">
@@ -273,6 +308,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             <div className="hidden md:block px-2.5 pt-1 pb-1 text-[11px] font-semibold text-slate-400">
                                 {t('settings.groupGeneral')}
                             </div>
+
+                            <button
+                                type="button"
+                                onClick={() => setSettingsTab('system')}
+                                className={`${
+                                    normalizedTab === 'system'
+                                        ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
+                                        : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60'
+                                } px-3 py-2 rounded-xl border text-xs flex items-center gap-2.5 whitespace-nowrap cursor-pointer text-left`}
+                            >
+                                <i className="ph ph-gear-six text-base shrink-0"></i>
+                                <span>{t('settings.tabSystem')}</span>
+                            </button>
 
                             <button
                                 type="button"
@@ -289,15 +337,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                             <button
                                 type="button"
-                                onClick={() => setSettingsTab('system')}
+                                onClick={() => setSettingsTab('packages')}
                                 className={`${
-                                    normalizedTab === 'system'
+                                    normalizedTab === 'packages'
                                         ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
                                         : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60'
-                                } px-3 py-2 rounded-xl border text-xs flex items-center gap-2.5 whitespace-nowrap cursor-pointer text-left`}
+                                } px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 whitespace-nowrap cursor-pointer text-left`}
                             >
-                                <i className="ph ph-gear-six text-base shrink-0"></i>
-                                <span>{t('settings.tabSystem')}</span>
+                                <span className="flex items-center gap-2.5 min-w-0">
+                                    <i className="ph ph-puzzle-piece text-base shrink-0"></i>
+                                    <span className="truncate">{t('settings.tabPackageManager')}</span>
+                                </span>
+                                <span className="text-[10px] text-slate-400 tabular-nums shrink-0">
+                                    {packages.length}/{allProfilePackages.length}
+                                </span>
                             </button>
 
                             <button
@@ -372,8 +425,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 );
                             })}
 
-                            <div className="hidden md:block px-2.5 pt-3.5 pb-1 text-[11px] font-semibold text-slate-400">
-                                {t('settings.groupPackages')}
+                            <div className="hidden md:flex items-center justify-between px-2.5 pt-3.5 pb-1">
+                                <span className="text-[11px] font-semibold text-slate-400">
+                                    {t('settings.groupPackages')}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => setSettingsTab('packages')}
+                                    title={t('settings.managePackagesTitle')}
+                                    className="text-[11px] font-medium text-accent-600 dark:text-accent-400 hover:underline flex items-center gap-1 cursor-pointer"
+                                >
+                                    <i className="ph ph-sliders-horizontal text-[10px]"></i>
+                                    <span>{t('settings.managePackagesShort')}</span>
+                                </button>
                             </div>
 
                             {packages.map((pkg) => (
@@ -448,6 +512,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 onDuplicateWidget={onDuplicateWidget}
                                 onDeleteWidget={onDeleteWidget}
                                 renderWidgetSettingsComponent={renderWidgetSettingsComponent}
+                                disabledPackages={disabledPackages}
                             />
                         )}
 
@@ -470,6 +535,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 onApplyProfilePreset={onApplyProfilePreset}
                                 onExportBackup={onExportBackup}
                                 onImportBackup={onImportBackup}
+                            />
+                        )}
+
+                        {normalizedTab === 'packages' && (
+                            <PackagesSettingsTab
+                                packages={allProfilePackages}
+                                disabledPackages={disabledPackages}
+                                packageCatalogCount={packageCatalogCount}
+                                packagePlacedCount={packagePlacedCount}
+                                onTogglePackage={onTogglePackage}
+                                onEnableAllPackages={onEnableAllPackages}
+                                onDisableUnusedPackages={onDisableUnusedPackages}
+                                onOpenPackageSettings={(slug) => setSettingsTab(`pkg-${slug}`)}
                             />
                         )}
 
@@ -501,7 +579,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             />
                         )}
 
-                        {normalizedTab === 'docs' && <DocsTab />}
 
                         {activePkgSlug && activePkgManifest && (
                             <activePkgManifest.PackageSettings
@@ -540,6 +617,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         )}
                     </div>
                 </div>
+                )}
             </div>
         </div>
     );

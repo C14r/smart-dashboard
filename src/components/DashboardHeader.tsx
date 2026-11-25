@@ -70,11 +70,13 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
     const [searchQuery, setSearchQuery] = useState<string>('');
     const [searchDropdownOpen, setSearchDropdownOpen] = useState<boolean>(false);
     const [searchActiveIndex, setSearchActiveIndex] = useState<number>(0);
+    const [isSearchFloating, setIsSearchFloating] = useState<boolean>(false);
 
     const activeScreenTitle = resolveScreenTitle(activeScreenConfig, lang);
     const searchPlaceholder = resolveSearchPlaceholder(searchSettings.placeholder, lang);
 
     const screenMenuContainerRef = useRef<HTMLDivElement | null>(null);
+    const searchSlotRef = useRef<HTMLDivElement | null>(null);
     const searchContainerRef = useRef<HTMLDivElement | null>(null);
     const headerSearchInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -101,6 +103,24 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
     useEffect(() => {
         setScreenMenuOpen(false);
     }, [screen, arrangeMode, modalsOpen]);
+
+    // Float search bar cleanly at top of viewport once its header slot scrolls above top-3 (12px)
+    useEffect(() => {
+        const updateFloating = () => {
+            const slot = searchSlotRef.current;
+            if (!slot) return;
+            const shouldFloat = slot.getBoundingClientRect().top < 12;
+            setIsSearchFloating((prev) => (prev === shouldFloat ? prev : shouldFloat));
+        };
+
+        updateFloating();
+        window.addEventListener('scroll', updateFloating, { passive: true });
+        window.addEventListener('resize', updateFloating, { passive: true });
+        return () => {
+            window.removeEventListener('scroll', updateFloating);
+            window.removeEventListener('resize', updateFloating);
+        };
+    }, []);
 
     // Click-outside handlers for both header dropdowns
     useEffect(() => {
@@ -685,44 +705,56 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                 </div>
             </div>
 
-            {/* Search Bar */}
-            <div className="w-full md:max-w-xl relative" ref={searchContainerRef}>
-                <form onSubmit={submitSearch} className="w-full relative flex items-center">
-                    <i className="ph ph-magnifying-glass text-lg text-slate-400 absolute left-3.5 z-10 pointer-events-none"></i>
-                    <input
-                        type="text"
-                        ref={headerSearchInputRef}
-                        value={searchQuery}
-                        onFocus={() => {
-                            if (searchQuery.trim().length > 0) setSearchDropdownOpen(true);
-                        }}
-                        onChange={(e) => {
-                            const val = e.target.value;
-                            setSearchQuery(val);
-                            setSearchDropdownOpen(val.trim().length > 0);
-                            setSearchActiveIndex(0);
-                        }}
-                        onKeyDown={(e) => {
-                            if (e.key === 'ArrowDown') {
-                                e.preventDefault();
-                                moveSearchSelection(1);
-                            } else if (e.key === 'ArrowUp') {
-                                e.preventDefault();
-                                moveSearchSelection(-1);
-                            } else if (e.key === 'Tab') {
-                                completeBangFromSelection(e);
-                            } else if (e.key === 'Escape') {
-                                e.stopPropagation();
-                                closeSearchDropdown(true);
-                            }
-                        }}
-                        placeholder={searchPlaceholder}
-                        aria-label={t('shell.searchInputAria')}
-                        aria-autocomplete="list"
-                        aria-expanded={searchDropdownOpen && searchSuggestions.length > 0}
-                        data-glass-chrome="1"
-                        className="w-full h-10 pl-10 pr-36 sm:pr-40 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-accent-500/40 focus:border-accent-500 transition-colors"
-                    />
+            {/* Search Bar (fixed-height slot prevents layout jump when floating) */}
+            <div ref={searchSlotRef} className="w-full md:max-w-xl h-10 relative">
+                <div
+                    ref={searchContainerRef}
+                    className={
+                        isSearchFloating
+                            ? 'fixed top-3 left-4 right-4 sm:left-6 sm:right-6 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-full md:max-w-xl z-40'
+                            : 'w-full relative'
+                    }
+                >
+                    <form onSubmit={submitSearch} className="w-full relative flex items-center">
+                        <i className="ph ph-magnifying-glass text-lg text-slate-400 absolute left-3.5 z-10 pointer-events-none"></i>
+                        <input
+                            type="text"
+                            ref={headerSearchInputRef}
+                            value={searchQuery}
+                            onFocus={() => {
+                                if (searchQuery.trim().length > 0) setSearchDropdownOpen(true);
+                            }}
+                            onChange={(e) => {
+                                const val = e.target.value;
+                                setSearchQuery(val);
+                                setSearchDropdownOpen(val.trim().length > 0);
+                                setSearchActiveIndex(0);
+                            }}
+                            onKeyDown={(e) => {
+                                if (e.key === 'ArrowDown') {
+                                    e.preventDefault();
+                                    moveSearchSelection(1);
+                                } else if (e.key === 'ArrowUp') {
+                                    e.preventDefault();
+                                    moveSearchSelection(-1);
+                                } else if (e.key === 'Tab') {
+                                    completeBangFromSelection(e);
+                                } else if (e.key === 'Escape') {
+                                    e.stopPropagation();
+                                    closeSearchDropdown(true);
+                                }
+                            }}
+                            placeholder={searchPlaceholder}
+                            aria-label={t('shell.searchInputAria')}
+                            aria-autocomplete="list"
+                            aria-expanded={searchDropdownOpen && searchSuggestions.length > 0}
+                            data-glass-chrome="1"
+                            className={`w-full h-10 pl-10 pr-36 sm:pr-40 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-accent-500/40 focus:border-accent-500 transition-all ${
+                                isSearchFloating
+                                    ? 'bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200/90 dark:border-slate-700/80 shadow-lg shadow-slate-900/10 dark:shadow-black/40'
+                                    : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'
+                            }`}
+                        />
                     <div className="absolute right-1.5 z-10 flex items-center gap-2.5 pointer-events-none">
                         {!searchQuery ? (
                             <kbd
@@ -805,6 +837,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                         ))}
                     </div>
                 )}
+                </div>
             </div>
 
             {/* Desktop Date & Action Group */}

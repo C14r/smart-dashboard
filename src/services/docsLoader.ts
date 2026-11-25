@@ -1,9 +1,13 @@
+export type DocCategory = 'guides' | 'system' | 'packages';
+
 export interface DocEntry {
     slug: string;
     filename: string;
     title: string;
     summary: string;
     icon: string;
+    category: DocCategory;
+    pkg?: string;
     order: number;
     readingMinutes: number;
     body: string;
@@ -62,6 +66,15 @@ function estimateReadingMinutes(text: string): number {
     return Math.max(1, Math.round(words / 180));
 }
 
+function resolveDocCategory(slug: string, meta: Record<string, string>): DocCategory {
+    if (meta.category === 'guides' || meta.category === 'system' || meta.category === 'packages') {
+        return meta.category;
+    }
+    if (meta.pkg) return 'packages';
+    if (slug.startsWith('04-') || slug.startsWith('05-')) return 'system';
+    return 'guides';
+}
+
 export const DOC_ENTRIES: DocEntry[] = Object.entries(rawDocModules)
     .map(([modulePath, rawContent]): DocEntry => {
         const filename = modulePath.split('/').pop() || 'doc.md';
@@ -75,6 +88,8 @@ export const DOC_ENTRIES: DocEntry[] = Object.entries(rawDocModules)
             title: meta.title || extractFirstHeading(body) || slug,
             summary: meta.summary || '',
             icon: meta.icon || 'ph-file-text',
+            category: resolveDocCategory(slug, meta),
+            ...(meta.pkg ? { pkg: meta.pkg } : {}),
             order: Number.isFinite(orderNum) ? orderNum : 999,
             readingMinutes: estimateReadingMinutes(body),
             body,

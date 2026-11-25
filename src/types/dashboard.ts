@@ -231,6 +231,7 @@ export interface DashboardSettings {
     accentColor: AccentPreset;
     glassMode: boolean;
     openLinksNewTab: boolean;
+    disabledPackages: string[];
     search: SearchSettings;
     clock: ClockSettings;
     hue: HueSettings;

@@ -60,6 +60,7 @@ interface ScreenSettingsTabProps {
     onDuplicateWidget: (sk: ScreenKey, tileId: string) => void;
     onDeleteWidget: (sk: ScreenKey, tileId: string) => void;
     renderWidgetSettingsComponent: (widget: WidgetInstanceConfig) => React.ReactNode;
+    disabledPackages?: string[];
 }
 
 export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
@@ -104,6 +105,7 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
     onDuplicateWidget,
     onDeleteWidget,
     renderWidgetSettingsComponent,
+    disabledPackages = [],
 }) => {
     const { t, lang, messages } = useI18n();
     const screenTitle = resolveScreenTitle(activeSettingsScreen, lang);
@@ -586,6 +588,8 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                     ? w.type.split(':')[0]
                                     : 'core';
                                 const wPkgLabel = getLocalizedPackageName(wPkgSlug, lang);
+                                const isPkgDisabled =
+                                    wPkgSlug !== 'core' && disabledPackages.includes(wPkgSlug);
                                 return (
                                     <button
                                         key={w.id}
@@ -609,10 +613,16 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                             </span>
                                         </span>
                                         <span className="flex items-center gap-1.5 shrink-0 text-[11px] tabular-nums text-slate-400">
-                                            {!w.visible && (
+                                            {isPkgDisabled ? (
                                                 <span className="text-amber-600 dark:text-amber-400 font-medium">
-                                                    {t('screens.hiddenShort')}
+                                                    {t('screens.packageDisabledBadge')}
                                                 </span>
+                                            ) : (
+                                                !w.visible && (
+                                                    <span className="text-amber-600 dark:text-amber-400 font-medium">
+                                                        {t('screens.hiddenShort')}
+                                                    </span>
+                                                )
                                             )}
                                             <span>{w.size}</span>
                                         </span>
