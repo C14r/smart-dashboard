@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/WidgetState';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+import { resolveWidgetText, useI18n } from '@/i18n';
 import { fetchImapInbox, toggleMailReadStatus } from '@/packages/mail/api';
 import type { WidgetProps } from '@/types/dashboard';
 
@@ -19,6 +20,8 @@ export const MailImap: React.FC<WidgetProps> = ({
     onEdit,
     onDelete,
 }) => {
+    const { lang, t } = useI18n();
+    const { title: widgetTitle } = resolveWidgetText(widget, lang);
     const folder = widget.detailValue || 'INBOX';
 
     const { data, isLoading, isFetching, error, refetch, setData } = useWidgetQuery({
@@ -74,7 +77,7 @@ export const MailImap: React.FC<WidgetProps> = ({
             >
                 <div className="flex items-center gap-2 min-w-0">
                     <i className="ph-duotone ph-envelope text-lg text-blue-600 dark:text-blue-400 shrink-0"></i>
-                    <h2 className="text-sm font-semibold truncate">{widget.detailValue || widget.title}</h2>
+                    <h2 className="text-sm font-semibold truncate">{widget.detailValue || widgetTitle}</h2>
                     <WidgetStatusDot isFetching={isFetching && !isLoading} error={data ? error : null} />
                 </div>
                 <span
@@ -82,7 +85,9 @@ export const MailImap: React.FC<WidgetProps> = ({
                         unreadCount > 0 ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'
                     }`}
                 >
-                    {isLoading && !data ? '...' : `${unreadCount} ungelesen`}
+                    {isLoading && !data
+                        ? '...'
+                        : t('packages.mail.unreadCount', { count: unreadCount })}
                 </span>
             </div>
 
@@ -122,7 +127,9 @@ export const MailImap: React.FC<WidgetProps> = ({
                                     {mail.sender}
                                 </span>
                                 <span className="tabular-nums text-[11px] text-slate-400 shrink-0">
-                                    {mail.time}
+                                    {mail.time === 'Gestern'
+                                        ? t('packages.mail.yesterday')
+                                        : mail.time}
                                 </span>
                             </div>
                             <div

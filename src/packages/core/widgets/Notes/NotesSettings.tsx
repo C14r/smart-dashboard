@@ -1,19 +1,23 @@
 import React from 'react';
+import { useI18n } from '@/i18n';
 import type { WidgetSettingsProps } from '@/types/dashboard';
 
 export const NotesSettings: React.FC<WidgetSettingsProps> = ({
     widget,
     onUpdateWidget,
 }) => {
+    const { t } = useI18n();
     const content = widget.noteContent ?? '';
 
     return (
         <div className="space-y-3 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
             <div className="flex items-center justify-between gap-3">
                 <div>
-                    <div className="text-xs sm:text-sm font-medium">Notiz-Inhalt</div>
+                    <div className="text-xs sm:text-sm font-medium">
+                        {t('packages.core.notesContentTitle')}
+                    </div>
                     <div className="text-xs text-slate-500">
-                        Wird direkt in dieser Kachel gespeichert ({content.length}/4000 Zeichen)
+                        {t('packages.core.notesContentDesc', { count: content.length })}
                     </div>
                 </div>
                 <button
@@ -22,7 +26,7 @@ export const NotesSettings: React.FC<WidgetSettingsProps> = ({
                     onClick={() => onUpdateWidget({ noteContent: '' })}
                     className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-xs font-medium cursor-pointer shrink-0"
                 >
-                    Leeren
+                    {t('packages.core.notesClearBtn')}
                 </button>
             </div>
             <textarea
@@ -30,8 +34,8 @@ export const NotesSettings: React.FC<WidgetSettingsProps> = ({
                 maxLength={4000}
                 value={content}
                 onChange={(e) => onUpdateWidget({ noteContent: e.target.value })}
-                placeholder="Notiztext hier eingeben…"
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs leading-relaxed text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 resize-y"
+                placeholder={t('packages.core.notesSettingsPlaceholder')}
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs leading-relaxed text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-accent-500 resize-y"
             />
         </div>
     );

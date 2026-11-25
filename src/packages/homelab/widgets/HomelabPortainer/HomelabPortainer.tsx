@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/WidgetState';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+import { resolveWidgetText, useI18n } from '@/i18n';
 import {
     fetchPortainerContainers,
     togglePortainerContainer,
@@ -22,6 +23,8 @@ export const HomelabPortainer: React.FC<WidgetProps> = ({
     onEdit,
     onDelete,
 }) => {
+    const { lang, t } = useI18n();
+    const { title: widgetTitle } = resolveWidgetText(widget, lang);
     const endpointId = widget.detailValue || 'local-docker';
 
     const { data, isLoading, isFetching, error, refetch, setData } = useWidgetQuery({
@@ -75,7 +78,7 @@ export const HomelabPortainer: React.FC<WidgetProps> = ({
             <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-2 min-w-0">
                     <i className="ph-duotone ph-cube text-lg text-sky-600 dark:text-sky-400 shrink-0"></i>
-                    <h2 className="text-sm font-semibold truncate">{widget.title}</h2>
+                    <h2 className="text-sm font-semibold truncate">{widgetTitle}</h2>
                     <WidgetStatusDot isFetching={isFetching && !isLoading} error={data ? error : null} />
                 </div>
                 <span className="text-xs tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
@@ -83,7 +86,10 @@ export const HomelabPortainer: React.FC<WidgetProps> = ({
                         ? '...'
                         : isNetworkDetail
                           ? `${runningCount}/${containers.length}`
-                          : `${runningCount}/${containers.length} aktiv`}
+                          : t('packages.homelab.containersActiveCount', {
+                                running: runningCount,
+                                total: containers.length,
+                            })}
                 </span>
             </div>
 
@@ -118,7 +124,9 @@ export const HomelabPortainer: React.FC<WidgetProps> = ({
                                             : 'text-slate-400'
                                     }`}
                                 >
-                                    {c.running ? 'Aktiv' : 'Gestoppt'}
+                                    {c.running
+                                        ? t('common.active')
+                                        : t('packages.homelab.containerStopped')}
                                 </span>
                             ) : (
                                 <span className="flex items-center gap-2 shrink-0 tabular-nums text-[11px]">
@@ -130,7 +138,9 @@ export const HomelabPortainer: React.FC<WidgetProps> = ({
                                                 : 'text-slate-400'
                                         }
                                     >
-                                        {c.running ? 'Aktiv' : 'Stopp'}
+                                        {c.running
+                                            ? t('common.active')
+                                            : t('packages.homelab.containerActionStop')}
                                     </span>
                                 </span>
                             )}

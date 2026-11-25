@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { getMessages, useI18n } from '@/i18n';
 import {
     WASTE_COLOR_OPTIONS,
     buildSampleWasteCsvText,
@@ -10,8 +11,6 @@ import {
     toLocalIsoDate,
 } from '@/packages/calendar/wasteCsv';
 import type { WasteBinColor, WastePickupEntry, WidgetSettingsProps } from '@/types/dashboard';
-
-const QUICK_BIN_TYPES = ['Restmüll', 'Biomüll', 'Gelber Sack', 'Altpapier', 'Grünschnitt', 'Glas'];
 
 function triggerCsvDownload(filename: string, content: string): void {
     const blob = new Blob(['\uFEFF' + content], { type: 'text/csv;charset=utf-8' });
@@ -29,8 +28,12 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
     widget,
     onUpdateWidget,
 }) => {
+    const { lang, messages, t } = useI18n();
+    const quickBinTypes = messages.packages.calendar.wasteQuickTypes;
     const [newDate, setNewDate] = useState<string>(() => toLocalIsoDate(new Date()));
-    const [newType, setNewType] = useState<string>('Restmüll');
+    const [newType, setNewType] = useState<string>(
+        () => getMessages(lang).packages.calendar.wasteSampleBins.residual,
+    );
     const [newColor, setNewColor] = useState<WasteBinColor>('slate');
     const [importMode, setImportMode] = useState<'replace' | 'merge'>('replace');
     const [showPasteCsv, setShowPasteCsv] = useState(false);
@@ -51,9 +54,9 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
     const sortedEntries = useMemo(
         () =>
             [...entries].sort(
-                (a, b) => a.date.localeCompare(b.date) || a.type.localeCompare(b.type, 'de'),
+                (a, b) => a.date.localeCompare(b.date) || a.type.localeCompare(b.type, lang),
             ),
-        [entries],
+        [entries, lang],
     );
 
     const filteredEntries = useMemo(() => {
@@ -64,7 +67,7 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
 
     const commitEntries = (next: WastePickupEntry[]) => {
         const sorted = [...next].sort(
-            (a, b) => a.date.localeCompare(b.date) || a.type.localeCompare(b.type, 'de'),
+            (a, b) => a.date.localeCompare(b.date) || a.type.localeCompare(b.type, lang),
         );
         onUpdateWidget({ wasteEntries: sorted.slice(0, 300) });
     };
@@ -74,7 +77,7 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
         if (parsed.length === 0) {
             setFeedback({
                 tone: 'error',
-                text: 'Keine gültigen Termine erkannt. Erwartet werden Spalten mit Datum (z. B. 24.11.2026 oder 2026-11-24) und Tonne/Abfallart.',
+                text: t('packages.calendar.wasteCsvNoValid'),
             });
             return;
         }
@@ -85,13 +88,29 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
             commitEntries([...entries, ...added]);
             setFeedback({
                 tone: 'success',
-                text: `${added.length} neue Termine aus ${sourceLabel} ergänzt${skippedRows > 0 ? ` (${skippedRows} Zeilen übersprungen)` : ''}.`,
+                text: t('packages.calendar.wasteCsvMerged', {
+                    added: added.length,
+                    source: sourceLabel,
+                    skippedNote:
+                        skippedRows > 0
+                            ? t('packages.calendar.wasteCsvSkippedNote', { skipped: skippedRows })
+                            : '',
+                }),
             });
         } else {
             commitEntries(parsed);
             setFeedback({
                 tone: 'success',
-                text: `${parsed.length} Termine aus ${sourceLabel} übernommen${skippedRows > 0 ? ` (${skippedRows} Kopf-/Fehlerzeilen übersprungen)` : ''}.`,
+                text: t('packages.calendar.wasteCsvReplaced', {
+                    count: parsed.length,
+                    source: sourceLabel,
+                    skippedNote:
+                        skippedRows > 0
+                            ? t('packages.calendar.wasteCsvSkippedHeaderNote', {
+                                  skipped: skippedRows,
+                              })
+                            : '',
+                }),
             });
         }
     };
@@ -104,7 +123,7 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
         if (file.size > 1024 * 1024) {
             setFeedback({
                 tone: 'error',
-                text: 'Die CSV-Datei darf maximal 1 MB groß sein.',
+                text: t('packages.calendar.wasteCsvMaxSize1Mb'),
             });
             return;
         }
@@ -115,7 +134,7 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
         } catch {
             setFeedback({
                 tone: 'error',
-                text: 'Die CSV-Datei konnte nicht gelesen werden.',
+                text: t('packages.calendar.wasteCsvReadError'),
             });
         }
     };
@@ -135,7 +154,10 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
         commitEntries([...entries, nextEntry]);
         setFeedback({
             tone: 'success',
-            text: `Termin „${cleanType}“ am ${formatWasteFullDateDe(newDate)} gespeichert.`,
+            text: t('packages.calendar.wasteCsvManualAdded', {
+                type: cleanType,
+                date: formatWasteFullDateDe(newDate, lang),
+            }),
         });
     };
 
@@ -155,7 +177,7 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
         commitEntries(upcoming);
         setFeedback({
             tone: 'info',
-            text: `${removed} vergangene Termine entfernt.`,
+            text: t('packages.calendar.wasteCsvPastPruned', { count: removed }),
         });
     };
 
@@ -169,14 +191,14 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
             {/* Quelle / Bezeichnung */}
             <div>
                 <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                    Kalender-Bezeichnung / Entsorger
+                    {t('packages.calendar.wasteProviderLabel')}
                 </label>
                 <input
                     type="text"
                     value={widget.detailValue || ''}
                     onChange={(e) => onUpdateWidget({ detailValue: e.target.value })}
-                    placeholder="z. B. AWM Münster oder Musterstraße 12"
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500"
+                    placeholder={t('packages.calendar.wasteProviderPlaceholder')}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-accent-500"
                 />
             </div>
 
@@ -185,10 +207,10 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                            CSV-Datei importieren
+                            {t('packages.calendar.wasteImportCardTitle')}
                         </div>
                         <div className="text-[11px] text-slate-500">
-                            Unterstützt Semikolon (;), Komma (,) sowie deutsches (TT.MM.JJJJ) &amp; ISO-Datum
+                            {t('packages.calendar.wasteImportCardDesc')}
                         </div>
                     </div>
                     <div className="flex items-center gap-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-0.5 text-[11px]">
@@ -197,30 +219,30 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
                             onClick={() => setImportMode('replace')}
                             className={`${
                                 importMode === 'replace'
-                                    ? 'bg-blue-600 text-white'
+                                    ? 'bg-accent-600 text-accent-contrast'
                                     : 'text-slate-600 dark:text-slate-300'
                             } px-2 py-1 rounded-md font-medium cursor-pointer transition-colors`}
                         >
-                            Ersetzen
+                            {t('packages.calendar.wasteImportReplace')}
                         </button>
                         <button
                             type="button"
                             onClick={() => setImportMode('merge')}
                             className={`${
                                 importMode === 'merge'
-                                    ? 'bg-blue-600 text-white'
+                                    ? 'bg-accent-600 text-accent-contrast'
                                     : 'text-slate-600 dark:text-slate-300'
                             } px-2 py-1 rounded-md font-medium cursor-pointer transition-colors`}
                         >
-                            Ergänzen
+                            {t('packages.calendar.wasteImportMerge')}
                         </button>
                     </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                    <label className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors">
+                    <label className="px-3 py-1.5 rounded-xl bg-accent-600 hover:bg-accent-700 text-accent-contrast text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors">
                         <i className="ph ph-upload-simple text-sm"></i>
-                        <span>CSV hochladen</span>
+                        <span>{t('packages.calendar.wasteUploadCsvBtn')}</span>
                         <input
                             type="file"
                             accept=".csv,text/csv,.txt"
@@ -235,18 +257,21 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
                         className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
                     >
                         <i className="ph ph-clipboard-text text-sm"></i>
-                        <span>Text einfügen</span>
+                        <span>{t('packages.calendar.wastePasteTextBtn')}</span>
                     </button>
 
                     <button
                         type="button"
                         onClick={() =>
-                            triggerCsvDownload('muellabholung-vorlage.csv', buildSampleWasteCsvText())
+                            triggerCsvDownload(
+                                t('packages.calendar.wasteTemplateFilename'),
+                                buildSampleWasteCsvText(lang),
+                            )
                         }
                         className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
                     >
                         <i className="ph ph-download-simple text-sm"></i>
-                        <span>Vorlage</span>
+                        <span>{t('packages.calendar.wasteTemplateBtn')}</span>
                     </button>
                 </div>
 
@@ -256,8 +281,8 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
                             rows={4}
                             value={pasteCsvText}
                             onChange={(e) => setPasteCsvText(e.target.value)}
-                            placeholder={'Datum;Abfallart\n24.11.2026;Restmüll\n27.11.2026;Biomüll'}
-                            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono focus:outline-none focus:border-blue-500"
+                            placeholder={t('packages.calendar.wastePastePlaceholder')}
+                            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono focus:outline-none focus:border-accent-500"
                         />
                         <div className="flex justify-end gap-2">
                             <button
@@ -265,19 +290,22 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
                                 onClick={() => setShowPasteCsv(false)}
                                 className="px-2.5 py-1 rounded-lg text-xs text-slate-500 hover:text-slate-700 cursor-pointer"
                             >
-                                Schließen
+                                {t('common.close')}
                             </button>
                             <button
                                 type="button"
                                 disabled={!pasteCsvText.trim()}
                                 onClick={() => {
-                                    applyCsvText(pasteCsvText, 'Textfeld');
+                                    applyCsvText(
+                                        pasteCsvText,
+                                        t('packages.calendar.wasteTextFieldSource'),
+                                    );
                                     setPasteCsvText('');
                                     setShowPasteCsv(false);
                                 }}
-                                className="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white text-xs font-medium cursor-pointer"
+                                className="px-3 py-1 rounded-lg bg-accent-600 hover:bg-accent-700 disabled:opacity-40 text-accent-contrast text-xs font-medium cursor-pointer"
                             >
-                                CSV übernehmen
+                                {t('packages.calendar.wasteApplyCsvBtn')}
                             </button>
                         </div>
                     </div>
@@ -290,7 +318,7 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
                                 ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900/70 text-emerald-700 dark:text-emerald-300'
                                 : feedback.tone === 'error'
                                   ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900/70 text-red-700 dark:text-red-300'
-                                  : 'bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-900/70 text-blue-700 dark:text-blue-300'
+                                  : 'bg-accent-50 dark:bg-accent-950/40 border-accent-200 dark:border-accent-900/70 text-accent-700 dark:text-accent-300'
                         }`}
                     >
                         {feedback.text}
@@ -301,11 +329,11 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
             {/* Manuellen Termin hinzufügen */}
             <form onSubmit={handleAddManual} className="space-y-2.5">
                 <label className="block text-xs font-medium text-slate-500">
-                    Termin manuell hinzufügen
+                    {t('packages.calendar.wasteAddManualLabel')}
                 </label>
 
                 <div className="flex flex-wrap gap-1.5">
-                    {QUICK_BIN_TYPES.map((bin) => (
+                    {quickBinTypes.map((bin) => (
                         <button
                             key={bin}
                             type="button"
@@ -315,7 +343,7 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
                             }}
                             className={`${
                                 newType === bin
-                                    ? 'bg-blue-600 text-white'
+                                    ? 'bg-accent-600 text-accent-contrast'
                                     : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
                             } px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer transition-colors`}
                         >
@@ -329,8 +357,8 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
                         type="date"
                         value={newDate}
                         onChange={(e) => setNewDate(e.target.value)}
-                        aria-label="Abholdatum"
-                        className="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs tabular-nums focus:outline-none focus:border-blue-500"
+                        aria-label={t('packages.calendar.wasteDateAria')}
+                        className="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs tabular-nums focus:outline-none focus:border-accent-500"
                     />
                     <input
                         type="text"
@@ -340,36 +368,41 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
                             setNewType(val);
                             setNewColor(inferWasteBinColor(val));
                         }}
-                        placeholder="Abfallart (z. B. Restmüll)"
-                        aria-label="Abfallart"
-                        className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500"
+                        placeholder={t('packages.calendar.wasteTypeManualPlaceholder')}
+                        aria-label={t('packages.calendar.wasteTypeAria')}
+                        className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-accent-500"
                     />
                     <button
                         type="submit"
                         disabled={!newDate || !newType.trim()}
-                        className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap"
+                        className="px-3.5 py-2 rounded-xl bg-accent-600 hover:bg-accent-700 disabled:opacity-40 text-accent-contrast text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap"
                     >
-                        + Termin
+                        {t('packages.calendar.wasteAddEntryBtn')}
                     </button>
                 </div>
 
                 <div className="flex items-center gap-2 pt-0.5">
-                    <span className="text-[11px] text-slate-400">Tonnenfarbe:</span>
+                    <span className="text-[11px] text-slate-400">
+                        {t('packages.calendar.wasteBinColorLabel')}
+                    </span>
                     <div className="flex items-center gap-1.5">
-                        {WASTE_COLOR_OPTIONS.map((opt) => (
-                            <button
-                                key={opt.value}
-                                type="button"
-                                title={opt.label}
-                                aria-label={opt.label}
-                                onClick={() => setNewColor(opt.value)}
-                                className={`w-5 h-5 rounded-full ${opt.swatchClass} cursor-pointer transition-transform ${
-                                    newColor === opt.value
-                                        ? 'ring-2 ring-offset-2 ring-blue-500 dark:ring-offset-slate-900 scale-110'
-                                        : 'opacity-70 hover:opacity-100'
-                                }`}
-                            />
-                        ))}
+                        {WASTE_COLOR_OPTIONS.map((opt) => {
+                            const colorLabel = t(`packages.calendar.wasteColors.${opt.value}`);
+                            return (
+                                <button
+                                    key={opt.value}
+                                    type="button"
+                                    title={colorLabel}
+                                    aria-label={colorLabel}
+                                    onClick={() => setNewColor(opt.value)}
+                                    className={`w-5 h-5 rounded-full ${opt.swatchClass} cursor-pointer transition-transform ${
+                                        newColor === opt.value
+                                            ? 'ring-2 ring-offset-2 ring-accent-500 dark:ring-offset-slate-900 scale-110'
+                                            : 'opacity-70 hover:opacity-100'
+                                    }`}
+                                />
+                            );
+                        })}
                     </div>
                 </div>
             </form>
@@ -379,10 +412,12 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 text-xs">
                         <span className="font-medium text-slate-500">
-                            Gespeicherte Termine ({entries.length})
+                            {t('packages.calendar.wasteSavedCount', { count: entries.length })}
                         </span>
                         {!hasCustomEntries && (
-                            <span className="text-[11px] text-slate-400">· Demo-Kalender aktiv</span>
+                            <span className="text-[11px] text-slate-400">
+                                {t('packages.calendar.wasteDemoActive')}
+                            </span>
                         )}
                     </div>
 
@@ -399,10 +434,10 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
                                 } px-2 py-1 rounded-md font-medium cursor-pointer`}
                             >
                                 {tab === 'upcoming'
-                                    ? 'Anstehend'
+                                    ? t('packages.calendar.wasteFilterUpcoming')
                                     : tab === 'all'
-                                      ? 'Alle'
-                                      : 'Vergangen'}
+                                      ? t('packages.calendar.wasteFilterAll')
+                                      : t('packages.calendar.wasteFilterPast')}
                             </button>
                         ))}
                     </div>
@@ -411,25 +446,25 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
                 {!hasCustomEntries ? (
                     <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-700 p-4 text-center space-y-2">
                         <p className="text-xs text-slate-500 dark:text-slate-400">
-                            Aktuell werden automatische Demo-Termine angezeigt. Du kannst oben eine CSV-Datei laden, eigene Termine eintragen oder direkt mit editierbaren Beispielen starten.
+                            {t('packages.calendar.wasteDemoBanner')}
                         </p>
                         <button
                             type="button"
                             onClick={() => {
-                                commitEntries(buildSampleWasteEntries());
+                                commitEntries(buildSampleWasteEntries(lang));
                                 setFeedback({
                                     tone: 'info',
-                                    text: 'Editierbare Beispieltermine geladen.',
+                                    text: t('packages.calendar.wasteSamplesFeedback'),
                                 });
                             }}
                             className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium cursor-pointer"
                         >
-                            Beispieltermine übernehmen
+                            {t('packages.calendar.wasteLoadSamplesBtn')}
                         </button>
                     </div>
                 ) : filteredEntries.length === 0 ? (
                     <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 text-center text-xs text-slate-400">
-                        Keine Termine in dieser Ansicht.
+                        {t('packages.calendar.wasteEmptyFilter')}
                     </div>
                 ) : (
                     <div className="max-h-52 overflow-y-auto custom-scrollbar divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800">
@@ -441,7 +476,7 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
                                 <button
                                     type="button"
                                     onClick={() => handleTogglePlaced(entry.id)}
-                                    title="Als rausgestellt markieren"
+                                    title={t('packages.calendar.wasteMarkPlacedTitle')}
                                     className="flex items-center gap-2 min-w-0 text-left cursor-pointer"
                                 >
                                     <i
@@ -468,12 +503,15 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
                                                 : 'text-slate-500 dark:text-slate-400'
                                         }`}
                                     >
-                                        {formatWasteFullDateDe(entry.date)}
+                                        {formatWasteFullDateDe(entry.date, lang)}
                                     </span>
                                     <button
                                         type="button"
                                         onClick={() => handleRemoveEntry(entry.id)}
-                                        aria-label={`${entry.type} am ${entry.date} löschen`}
+                                        aria-label={t('packages.calendar.wasteDeleteEntryAria', {
+                                            type: entry.type,
+                                            date: entry.date,
+                                        })}
                                         className="w-6 h-6 rounded-md text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 flex items-center justify-center cursor-pointer"
                                     >
                                         <i className="ph ph-trash text-xs"></i>
@@ -491,13 +529,13 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
                                 type="button"
                                 onClick={() =>
                                     triggerCsvDownload(
-                                        'muellabholung-export.csv',
-                                        serializeWasteCsvText(entries),
+                                        t('packages.calendar.wasteExportFilename'),
+                                        serializeWasteCsvText(entries, lang),
                                     )
                                 }
-                                className="text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                                className="text-accent-600 dark:text-accent-400 hover:underline cursor-pointer"
                             >
-                                Als CSV exportieren
+                                {t('packages.calendar.wasteExportCsvLink')}
                             </button>
                             {entries.some((e) => e.date < todayIso) && (
                                 <button
@@ -505,7 +543,7 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
                                     onClick={handlePrunePast}
                                     className="text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:underline cursor-pointer"
                                 >
-                                    Vergangene entfernen
+                                    {t('packages.calendar.wastePrunePastLink')}
                                 </button>
                             )}
                         </div>
@@ -514,7 +552,7 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
                             onClick={() => onUpdateWidget({ wasteEntries: [] })}
                             className="text-red-600 dark:text-red-400 hover:underline cursor-pointer"
                         >
-                            Alle löschen
+                            {t('packages.calendar.wasteDeleteAllLink')}
                         </button>
                     </div>
                 )}

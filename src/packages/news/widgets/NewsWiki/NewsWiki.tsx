@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/WidgetState';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+import { resolveWidgetText, useI18n } from '@/i18n';
 import { fetchWikiArticle } from '@/packages/news/api';
 import { MOCK_WIKI_ARTICLE } from '@/packages/news/mock';
 import type { WidgetProps } from '@/types/dashboard';
@@ -20,6 +21,8 @@ export const NewsWiki: React.FC<WidgetProps> = ({
     onEdit,
     onDelete,
 }) => {
+    const { lang } = useI18n();
+    const resolved = resolveWidgetText(widget, lang);
     const wikiSlug = widget.detailValue || MOCK_WIKI_ARTICLE.defaultSlug;
     const effectiveLang = widget.wikiLang || settings.news.wikiLang;
     const fallbackHref = `https://${effectiveLang}.wikipedia.org/wiki/${encodeURIComponent(
@@ -61,14 +64,14 @@ export const NewsWiki: React.FC<WidgetProps> = ({
             {isLoading && !data ? (
                 <WidgetSkeleton
                     variant="card"
-                    title={`${widget.title} (${effectiveLang.toUpperCase()})`}
+                    title={`${resolved.title} (${effectiveLang.toUpperCase()})`}
                     icon="ph-duotone ph-article"
                     iconColor="text-slate-700 dark:text-slate-200"
                 />
             ) : error && !data ? (
                 <>
                     <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                        <span className="truncate">{widget.title}</span>
+                        <span className="truncate">{resolved.title}</span>
                         <i className="ph-duotone ph-article text-base"></i>
                     </div>
                     <WidgetError
@@ -84,7 +87,7 @@ export const NewsWiki: React.FC<WidgetProps> = ({
                             <span className="flex items-center gap-1.5 font-medium truncate">
                                 <i className="ph-duotone ph-article text-base text-slate-700 dark:text-slate-200 shrink-0"></i>
                                 <span className="truncate">
-                                    {`${widget.title} (${effectiveLang.toUpperCase()})`}
+                                    {`${resolved.title} (${effectiveLang.toUpperCase()})`}
                                 </span>
                                 <WidgetStatusDot isFetching={isFetching} error={error} />
                             </span>

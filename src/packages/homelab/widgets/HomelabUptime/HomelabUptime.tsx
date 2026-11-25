@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/WidgetState';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+import { resolveWidgetText, useI18n } from '@/i18n';
 import { fetchUptimeChecks } from '@/packages/homelab/api';
 import type { WidgetProps } from '@/types/dashboard';
 
@@ -19,6 +20,8 @@ export const HomelabUptime: React.FC<WidgetProps> = ({
     onEdit,
     onDelete,
 }) => {
+    const { lang, t } = useI18n();
+    const { title: widgetTitle } = resolveWidgetText(widget, lang);
     const timeoutMs = Number(widget.detailValue) || 2500;
     const customTargets = widget.uptimeTargets?.length ? widget.uptimeTargets : undefined;
     const targetSig = customTargets
@@ -52,7 +55,7 @@ export const HomelabUptime: React.FC<WidgetProps> = ({
                 <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
                     <span className="text-sm font-semibold flex items-center gap-2 min-w-0">
                         <i className="ph-duotone ph-globe text-lg text-emerald-500 shrink-0"></i>
-                        <span className="truncate">{widget.title}</span>
+                        <span className="truncate">{widgetTitle}</span>
                         <WidgetStatusDot isFetching={isFetching && !isLoading} error={data ? error : null} />
                     </span>
                     <button
@@ -63,9 +66,11 @@ export const HomelabUptime: React.FC<WidgetProps> = ({
                         onClick={() => {
                             if (!arrangeMode) void refetch();
                         }}
-                        className="text-xs text-blue-600 dark:text-blue-400 hover:underline cursor-pointer shrink-0"
+                        className="text-xs text-accent-600 dark:text-accent-400 hover:underline cursor-pointer shrink-0"
                     >
-                        {isFetching ? 'Prüft...' : 'Neu prüfen'}
+                        {isFetching
+                            ? t('packages.homelab.uptimeChecking')
+                            : t('packages.homelab.uptimeRecheck')}
                     </button>
                 </div>
 
@@ -92,7 +97,7 @@ export const HomelabUptime: React.FC<WidgetProps> = ({
                                             : 'text-red-500'
                                     }`}
                                 >
-                                    {svc.online ? `${svc.latencyMs} ms` : 'Offline'}
+                                    {svc.online ? `${svc.latencyMs} ms` : t('packages.homelab.uptimeOffline')}
                                 </span>
                             </div>
                         ))}
@@ -128,7 +133,7 @@ export const HomelabUptime: React.FC<WidgetProps> = ({
             {isLoading && !data ? (
                 <WidgetSkeleton
                     variant="bar"
-                    title={widget.title}
+                    title={widgetTitle}
                     icon="ph-duotone ph-globe"
                     iconColor="text-emerald-600 dark:text-emerald-400"
                 />
@@ -144,11 +149,13 @@ export const HomelabUptime: React.FC<WidgetProps> = ({
                     <div className="flex items-center justify-between w-full text-xs">
                         <span className="flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-200 truncate">
                             <i className="ph-duotone ph-globe text-base text-emerald-600 dark:text-emerald-400 shrink-0"></i>
-                            <span className="truncate">{widget.title}</span>
+                            <span className="truncate">{widgetTitle}</span>
                             <WidgetStatusDot isFetching={isFetching} error={error} />
                         </span>
                         <span className="text-[11px] text-slate-400 shrink-0">
-                            {isFetching ? 'Prüft...' : 'Prüfen'}
+                            {isFetching
+                                ? t('packages.homelab.uptimeChecking')
+                                : t('packages.homelab.uptimeCheckNow')}
                         </span>
                     </div>
                     <div className="flex items-center justify-between gap-2 text-xs">
@@ -164,7 +171,7 @@ export const HomelabUptime: React.FC<WidgetProps> = ({
                                             : 'text-red-500'
                                     }`}
                                 >
-                                    {svc.online ? `${svc.latencyMs}ms` : 'Down'}
+                                    {svc.online ? `${svc.latencyMs}ms` : t('packages.homelab.uptimeDown')}
                                 </span>
                             </div>
                         ))}

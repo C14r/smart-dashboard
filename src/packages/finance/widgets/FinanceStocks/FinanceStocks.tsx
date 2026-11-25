@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/WidgetState';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+import { useI18n } from '@/i18n';
 import { fetchStockQuote } from '@/packages/finance/api';
 import { MOCK_STOCKS } from '@/packages/finance/mock';
 import type { WidgetProps } from '@/types/dashboard';
@@ -20,6 +21,7 @@ export const FinanceStocks: React.FC<WidgetProps> = ({
     onEdit,
     onDelete,
 }) => {
+    const { t } = useI18n();
     const watchlist = useMemo(() => {
         const parsed = (widget.detailValue || '')
             .split(',')
@@ -111,7 +113,9 @@ export const FinanceStocks: React.FC<WidgetProps> = ({
                                 <div className="font-display text-xl font-bold tabular-nums mt-1">
                                     <span>{data.price}</span>
                                     <span className="text-xs font-normal text-slate-400 ml-0.5">
-                                        {data.unit}
+                                        {data.unit === 'Pkt'
+                                            ? t('packages.finance.unitPoints')
+                                            : data.unit}
                                     </span>
                                 </div>
                             </div>

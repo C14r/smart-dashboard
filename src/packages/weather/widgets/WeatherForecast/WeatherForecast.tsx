@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/WidgetState';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+import { resolveWidgetText, useI18n } from '@/i18n';
 import { fetchWeatherForecast } from '@/packages/weather/api';
 import { formatTemp } from '@/services/api';
 import type { WidgetProps } from '@/types/dashboard';
@@ -20,6 +21,8 @@ export const WeatherForecast: React.FC<WidgetProps> = ({
     onEdit,
     onDelete,
 }) => {
+    const { lang, t, messages } = useI18n();
+    const resolved = resolveWidgetText(widget, lang);
     const [weatherView, setWeatherView] = useState<'current' | 'forecast'>('current');
     const overrideCity = (widget.detailValue || '').trim();
     const effectiveMode = overrideCity ? 'manual' : settings.weather.locationMode;
@@ -48,10 +51,19 @@ export const WeatherForecast: React.FC<WidgetProps> = ({
     if (!widget.visible) return null;
 
     const unit = settings.weather.unit;
+    const isDefaultWeatherTitle =
+        widget.title === 'Wetter' ||
+        widget.title === 'Weather' ||
+        widget.title.startsWith('Wetter ·') ||
+        widget.title.startsWith('Weather ·');
     const displayTitle =
-        data?.city && (widget.title === 'Wetter' || widget.title.startsWith('Wetter ·'))
-            ? `Wetter · ${data.city}`
-            : widget.title;
+        data?.city && isDefaultWeatherTitle
+            ? `${t('packages.weather.prefix')} · ${data.city}`
+            : resolved.title;
+    const translateCondition = (cond: string): string =>
+        (messages.packages.weather.conditions as Record<string, string>)[cond] ?? cond;
+    const translateWeekday = (day: string): string =>
+        (messages.packages.weather.weekdays as Record<string, string>)[day] ?? day;
 
     return (
         <button
@@ -71,7 +83,7 @@ export const WeatherForecast: React.FC<WidgetProps> = ({
             {isLoading && !data ? (
                 <WidgetSkeleton
                     variant="card"
-                    title={widget.title}
+                    title={resolved.title}
                     icon="ph-duotone ph-cloud-sun"
                     iconColor="text-sky-500"
                 />
@@ -79,7 +91,7 @@ export const WeatherForecast: React.FC<WidgetProps> = ({
                 <>
                     <div className="flex items-start justify-between w-full">
                         <div className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
-                            {widget.title}
+                            {resolved.title}
                         </div>
                         <i className="ph-duotone ph-cloud-sun text-2xl text-sky-500"></i>
                     </div>
@@ -100,8 +112,8 @@ export const WeatherForecast: React.FC<WidgetProps> = ({
                                 </div>
                                 <div className="text-sm font-semibold mt-0.5">
                                     {weatherView === 'current'
-                                        ? data.current.condition
-                                        : '3-Tage-Vorschau'}
+                                        ? translateCondition(data.current.condition)
+                                        : t('packages.weather.forecast3Day')}
                                 </div>
                             </div>
                             <i
@@ -118,23 +130,29 @@ export const WeatherForecast: React.FC<WidgetProps> = ({
                                         {formatTemp(data.current.tempC, unit)}
                                     </span>
                                     <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                                        {`Min ${formatTemp(data.current.minC, unit)} / Max ${formatTemp(
-                                            data.current.maxC,
-                                            unit,
-                                        )}`}
+                                        {t('packages.weather.minMax', {
+                                            min: formatTemp(data.current.minC, unit),
+                                            max: formatTemp(data.current.maxC, unit),
+                                        })}
                                     </span>
                                 </div>
                                 <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs">
                                     <div>
-                                        <span className="block text-slate-400">Wind</span>
+                                        <span className="block text-slate-400">
+                                            {t('packages.weather.windLabel')}
+                                        </span>
                                         <span className="tabular-nums font-medium">{`${data.current.windKmh} km/h`}</span>
                                     </div>
                                     <div>
-                                        <span className="block text-slate-400">Feuchte</span>
+                                        <span className="block text-slate-400">
+                                            {t('packages.weather.humidityLabel')}
+                                        </span>
                                         <span className="tabular-nums font-medium">{`${data.current.humidityPct}%`}</span>
                                     </div>
                                     <div>
-                                        <span className="block text-slate-400">Regen</span>
+                                        <span className="block text-slate-400">
+                                            {t('packages.weather.rainLabel')}
+                                        </span>
                                         <span className="tabular-nums font-medium">{`${data.current.rainPct}%`}</span>
                                     </div>
                                 </div>
@@ -148,7 +166,9 @@ export const WeatherForecast: React.FC<WidgetProps> = ({
                                         key={item.day}
                                         className="py-1.5 flex items-center justify-between"
                                     >
-                                        <span className="font-medium">{item.day}</span>
+                                        <span className="font-medium">
+                                            {translateWeekday(item.day)}
+                                        </span>
                                         <span className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
                                             <i
                                                 className={`ph ${item.icon} text-sm ${item.iconColorClass}`}

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/WidgetState';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+import { resolveWidgetText, useI18n } from '@/i18n';
 import { fetchShopifyMetrics } from '@/packages/shop/api';
 import type { WidgetProps } from '@/types/dashboard';
 
@@ -19,6 +20,8 @@ export const ShopShopify: React.FC<WidgetProps> = ({
     onEdit,
     onDelete,
 }) => {
+    const { lang, t } = useI18n();
+    const { title: widgetTitle } = resolveWidgetText(widget, lang);
     const [period, setPeriod] = useState<'today' | 'week'>('today');
     const domain = widget.detailValue || settings.mailShop.shopifyDomain;
 
@@ -50,7 +53,7 @@ export const ShopShopify: React.FC<WidgetProps> = ({
             {isLoading && !data ? (
                 <WidgetSkeleton
                     variant="bar"
-                    title={widget.title}
+                    title={widgetTitle}
                     icon="ph-duotone ph-storefront"
                     iconColor="text-emerald-600 dark:text-emerald-400"
                 />
@@ -67,9 +70,15 @@ export const ShopShopify: React.FC<WidgetProps> = ({
                         <div>
                             <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
                                 <i className="ph-duotone ph-storefront text-base text-emerald-600 dark:text-emerald-400"></i>
-                                <span>{widget.title}</span>
+                                <span>{widgetTitle}</span>
                                 <span aria-hidden="true">·</span>
-                                <span>{data.label}</span>
+                                <span>
+                                    {data.label === 'Heute'
+                                        ? t('packages.shop.todayLabel')
+                                        : data.label === '7 Tage'
+                                          ? t('packages.shop.weekLabel')
+                                          : data.label}
+                                </span>
                                 <WidgetStatusDot isFetching={isFetching} error={error} />
                             </div>
                             <div className="font-display text-xl font-bold tabular-nums mt-1">
@@ -78,10 +87,22 @@ export const ShopShopify: React.FC<WidgetProps> = ({
                         </div>
                         <div className="text-right text-xs shrink-0">
                             <div className="tabular-nums font-semibold text-slate-800 dark:text-slate-200">
-                                {data.ordersLabel}
+                                {(() => {
+                                    const m = /^(\d+)\s+(?:Orders|Bestellungen)$/i.exec(
+                                        data.ordersLabel.trim(),
+                                    );
+                                    return m
+                                        ? t('packages.shop.ordersCount', { count: m[1] })
+                                        : data.ordersLabel;
+                                })()}
                             </div>
                             <div className="text-amber-600 dark:text-amber-400">
-                                {data.openOrdersLabel}
+                                {(() => {
+                                    const m = /^(\d+)\s+offen$/i.exec(data.openOrdersLabel.trim());
+                                    return m
+                                        ? t('packages.shop.openOrdersCount', { count: m[1] })
+                                        : data.openOrdersLabel;
+                                })()}
                             </div>
                         </div>
                     </>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/WidgetState';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+import { resolveWidgetText, useI18n } from '@/i18n';
 import { fetchCalendarEvents } from '@/packages/calendar/api';
 import type { WidgetProps } from '@/types/dashboard';
 
@@ -18,10 +19,10 @@ function calendarAccentClass(color?: string): string {
     }
 }
 
-function getDateFormatted(offset: number): string {
+function getDateFormatted(offset: number, intlLocale: string): string {
     const d = new Date();
     d.setDate(d.getDate() + offset);
-    return d.toLocaleDateString('de-DE', {
+    return d.toLocaleDateString(intlLocale, {
         weekday: 'short',
         day: '2-digit',
         month: '2-digit',
@@ -42,6 +43,8 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
     onEdit,
     onDelete,
 }) => {
+    const { lang, intlLocale, t } = useI18n();
+    const { title: widgetTitle } = resolveWidgetText(widget, lang);
     const [offsetDays, setOffsetDays] = useState(0);
     const calendarPath = widget.detailValue || '';
 
@@ -83,7 +86,7 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
                     )}`}
                 >
                     <i className="ph-duotone ph-calendar text-base shrink-0"></i>
-                    <span className="truncate">{widget.title}</span>
+                    <span className="truncate">{widgetTitle}</span>
                     <WidgetStatusDot isFetching={isFetching && !isLoading} error={data ? error : null} />
                 </h2>
                 <div className="flex items-center gap-1 text-xs text-slate-500 shrink-0">
@@ -95,13 +98,13 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
                         onClick={() => {
                             if (!arrangeMode) setOffsetDays((prev) => prev - 1);
                         }}
-                        aria-label="Vorheriger Tag"
+                        aria-label={t('packages.calendar.prevDayAria')}
                         className="w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
                     >
                         <i className="ph ph-caret-left"></i>
                     </button>
                     <span className="tabular-nums text-[11px] font-medium text-slate-700 dark:text-slate-300 px-1 whitespace-nowrap">
-                        {getDateFormatted(offsetDays)}
+                        {getDateFormatted(offsetDays, intlLocale)}
                     </span>
                     <button
                         type="button"
@@ -111,7 +114,7 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
                         onClick={() => {
                             if (!arrangeMode) setOffsetDays((prev) => prev + 1);
                         }}
-                        aria-label="Nächster Tag"
+                        aria-label={t('packages.calendar.nextDayAria')}
                         className="w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
                     >
                         <i className="ph ph-caret-right"></i>

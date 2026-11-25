@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
+import { resolveWidgetText, useI18n } from '@/i18n';
 import type { WidgetProps } from '@/types/dashboard';
 
 export const ThemeTile: React.FC<WidgetProps> = ({
@@ -17,7 +18,10 @@ export const ThemeTile: React.FC<WidgetProps> = ({
     onDelete,
     onToggleDarkMode,
 }) => {
+    const { lang, t } = useI18n();
     if (!widget.visible) return null;
+
+    const resolved = resolveWidgetText(widget, lang);
 
     return (
         <button
@@ -30,15 +34,17 @@ export const ThemeTile: React.FC<WidgetProps> = ({
             onClick={() => {
                 if (!arrangeMode) onToggleDarkMode();
             }}
-            className={`${spanClass} ${dragClass} tile-interactive bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-400 rounded-2xl p-3 flex flex-col items-center justify-center text-center cursor-pointer`.trim()}
+            className={`${spanClass} ${dragClass} tile-interactive bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-accent-400 dark:hover:border-accent-500 rounded-2xl p-3 flex flex-col items-center justify-center text-center cursor-pointer`.trim()}
         >
             <i
-                className={`ph-duotone text-2xl mb-1.5 text-amber-500 dark:text-amber-400 ${
+                className={`ph-duotone text-2xl mb-1.5 ${widget.iconColor || 'text-accent-500 dark:text-accent-400'} ${
                     darkMode ? 'ph-sun' : 'ph-moon'
                 }`}
             ></i>
-            <span className="text-xs font-semibold leading-tight">{widget.title}</span>
-            <span className="text-[11px] text-slate-400 mt-0.5">{darkMode ? 'Hell' : 'Dunkel'}</span>
+            <span className="text-xs font-semibold leading-tight">{resolved.title}</span>
+            <span className="text-[11px] text-slate-400 mt-0.5">
+                {darkMode ? t('packages.core.themeModeLight') : t('packages.core.themeModeDark')}
+            </span>
 
             <ArrangeTileOverlay
                 widget={widget}

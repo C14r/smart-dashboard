@@ -4,6 +4,7 @@ import {
     MOCK_TODO_ITEMS,
 } from '@/packages/core/mock';
 import type {
+    AccentPreset,
     AppProfile,
     ColorOption,
     DashboardSettings,
@@ -209,7 +210,32 @@ export const WIDGET_ICON_OPTIONS: IconOption[] = [
     { value: 'ph-duotone ph-star', label: 'Favorit' },
 ];
 
+export interface AccentPresetOption {
+    key: AccentPreset;
+    label: string;
+    swatchHex: string;
+}
+
+export const ACCENT_PRESETS: AccentPresetOption[] = [
+    { key: 'blue', label: 'Ozeanblau', swatchHex: '#2563eb' },
+    { key: 'indigo', label: 'Indigo', swatchHex: '#4f46e5' },
+    { key: 'emerald', label: 'Smaragd', swatchHex: '#059669' },
+    { key: 'teal', label: 'Petrol', swatchHex: '#0d9488' },
+    { key: 'sky', label: 'Himmelblau', swatchHex: '#0284c7' },
+    { key: 'violet', label: 'Violett', swatchHex: '#7c3aed' },
+    { key: 'amber', label: 'Bernstein', swatchHex: '#b45309' },
+    { key: 'slate', label: 'Schiefer', swatchHex: '#334155' },
+];
+
+export const VALID_ACCENT_PRESETS = new Set<AccentPreset>(ACCENT_PRESETS.map((p) => p.key));
+
 export const WIDGET_COLOR_OPTIONS: ColorOption[] = [
+    {
+        value: 'text-accent-500',
+        label: 'Akzentfarbe (Global)',
+        swatchClass: 'bg-accent-500',
+        solidCardClass: 'bg-accent-600 hover:bg-accent-700 border-accent-500',
+    },
     {
         value: 'text-blue-500',
         label: 'Blau',
@@ -313,6 +339,10 @@ export function resolveWidgetColorOption(iconColor?: string): ColorOption {
     const exact = WIDGET_COLOR_OPTIONS.find((opt) => opt.value === clean);
     if (exact) return exact;
 
+    if (clean.includes('accent-')) {
+        return WIDGET_COLOR_OPTIONS[0];
+    }
+
     const familyMatch = clean.match(/text-(blue|indigo|violet|sky|emerald|teal|amber|orange|rose|red|slate)-/);
     if (familyMatch) {
         const family = familyMatch[1] === 'red' ? 'rose' : familyMatch[1];
@@ -323,7 +353,9 @@ export function resolveWidgetColorOption(iconColor?: string): ColorOption {
 }
 
 export const DEFAULT_SETTINGS: DashboardSettings = {
+    language: 'de',
     themeMode: 'system',
+    accentColor: 'blue',
     glassMode: true,
     openLinksNewTab: true,
     search: {
@@ -409,7 +441,7 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
         screen: 'main',
         title: 'Uhrzeit & Datum',
         icon: 'ph-duotone ph-clock',
-        iconColor: 'text-blue-500',
+        iconColor: 'text-accent-500',
         visible: true,
         size: '2x1',
         availableSizes: BAR_SIZES,
@@ -461,7 +493,7 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
         screen: 'main',
         title: 'Stoppuhr',
         icon: 'ph-duotone ph-timer',
-        iconColor: 'text-blue-500',
+        iconColor: 'text-accent-500',
         visible: true,
         size: '2x1',
         availableSizes: BAR_SIZES,
@@ -472,7 +504,7 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
         screen: 'main',
         title: 'Countdown',
         icon: 'ph-duotone ph-hourglass',
-        iconColor: 'text-violet-500',
+        iconColor: 'text-accent-500',
         visible: true,
         size: '2x1',
         availableSizes: BAR_SIZES,
@@ -483,7 +515,7 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
         screen: 'main',
         title: 'To-Do-Liste',
         icon: 'ph-duotone ph-check-square',
-        iconColor: 'text-emerald-500',
+        iconColor: 'text-accent-500',
         visible: true,
         size: '2x2',
         availableSizes: COMPACT_SIZES,
@@ -495,7 +527,7 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
         screen: 'main',
         title: 'Notizfeld',
         icon: 'ph-duotone ph-note-pencil',
-        iconColor: 'text-amber-500',
+        iconColor: 'text-accent-500',
         visible: true,
         size: '2x2',
         availableSizes: NOTE_SIZES,
@@ -507,7 +539,7 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
         screen: 'main',
         title: 'Netzwerk',
         icon: 'ph-duotone ph-hard-drives',
-        iconColor: 'text-blue-500',
+        iconColor: 'text-accent-500',
         visible: true,
         size: '1x1',
         availableSizes: COMPACT_SIZES,
@@ -520,7 +552,7 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
         screen: 'main',
         title: 'Lesezeichen',
         icon: 'ph-duotone ph-bookmarks',
-        iconColor: 'text-amber-500',
+        iconColor: 'text-accent-500',
         visible: true,
         size: '1x1',
         availableSizes: COMPACT_SIZES,
@@ -533,7 +565,7 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
         screen: 'main',
         title: 'Einstellungen',
         icon: 'ph-duotone ph-gear',
-        iconColor: 'text-slate-500',
+        iconColor: 'text-accent-500',
         visible: true,
         size: '1x1',
         availableSizes: COMPACT_SIZES,
@@ -715,7 +747,7 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
         screen: 'main',
         title: 'Tagesschau',
         icon: 'ph-duotone ph-newspaper',
-        iconColor: 'text-blue-600 dark:text-blue-400',
+        iconColor: 'text-accent-600 dark:text-accent-400',
         visible: true,
         size: '1x1',
         availableSizes: COMPACT_SIZES,
@@ -728,7 +760,7 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
         screen: 'main',
         title: 'Hell / Dunkel',
         icon: 'ph-duotone ph-moon',
-        iconColor: 'text-amber-500',
+        iconColor: 'text-accent-500',
         visible: true,
         size: '1x1',
         availableSizes: COMPACT_SIZES,
@@ -739,7 +771,7 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
         screen: 'main',
         title: 'Bibelvers des Tages',
         icon: 'ph-duotone ph-quotes',
-        iconColor: 'text-amber-500',
+        iconColor: 'text-accent-500',
         visible: true,
         size: '3x1',
         availableSizes: WIDE_BAR_SIZES,
@@ -801,7 +833,7 @@ export const WIDGET_CATALOG: WidgetCatalogItem[] = [
         description: 'Live-Uhrzeit mit optionalen Sekunden und Tagesdatum',
         keywords: 'kern uhr uhrzeit zeit datum clock',
         icon: 'ph-duotone ph-clock',
-        iconColor: 'text-blue-500',
+        iconColor: 'text-accent-500',
         defaultSize: '2x1',
         availableSizes: BAR_SIZES,
         detailLabel: 'Zeitzone',
@@ -817,7 +849,7 @@ export const WIDGET_CATALOG: WidgetCatalogItem[] = [
         description: 'Kompakte Stoppuhr mit Start, Pause und Zurücksetzen',
         keywords: 'kern stoppuhr timer zeitmessung',
         icon: 'ph-duotone ph-timer',
-        iconColor: 'text-blue-500',
+        iconColor: 'text-accent-500',
         defaultSize: '2x1',
         availableSizes: BAR_SIZES,
         prodReady: true,
@@ -831,7 +863,7 @@ export const WIDGET_CATALOG: WidgetCatalogItem[] = [
         description: 'Schnelltimer mit wechselbaren Zeitvorgaben',
         keywords: 'kern countdown timer wecker minuten',
         icon: 'ph-duotone ph-hourglass',
-        iconColor: 'text-violet-500',
+        iconColor: 'text-accent-500',
         defaultSize: '2x1',
         availableSizes: BAR_SIZES,
         prodReady: true,
@@ -845,7 +877,7 @@ export const WIDGET_CATALOG: WidgetCatalogItem[] = [
         description: 'Kompakte Aufgabenliste zum schnellen Abhaken direkt auf dem Dashboard',
         keywords: 'kern todo to-do-liste aufgaben liste checkliste tasks',
         icon: 'ph-duotone ph-check-square',
-        iconColor: 'text-emerald-500',
+        iconColor: 'text-accent-500',
         defaultSize: '2x2',
         availableSizes: COMPACT_SIZES,
         subtitle: 'Checkliste',
@@ -860,7 +892,7 @@ export const WIDGET_CATALOG: WidgetCatalogItem[] = [
         description: 'Kompaktes Textfeld für schnelle Notizen, Merksätze oder Einkaufszettel',
         keywords: 'kern notiz notizen notizfeld zettel merkzettel text memo notes',
         icon: 'ph-duotone ph-note-pencil',
-        iconColor: 'text-amber-500',
+        iconColor: 'text-accent-500',
         defaultSize: '2x2',
         availableSizes: NOTE_SIZES,
         noteContent: '',
@@ -875,7 +907,7 @@ export const WIDGET_CATALOG: WidgetCatalogItem[] = [
         description: 'Schnellzugriff auf einen lokalen Dienst oder eine Website',
         keywords: 'kern link url webseite lesezeichen bookmark service app navigation',
         icon: 'ph-duotone ph-globe',
-        iconColor: 'text-blue-600 dark:text-blue-400',
+        iconColor: 'text-accent-600 dark:text-accent-400',
         defaultSize: '2x1',
         availableSizes: WIDE_BOOKMARK_SIZES,
         subtitle: 'home.arpa',
@@ -892,7 +924,7 @@ export const WIDGET_CATALOG: WidgetCatalogItem[] = [
         description: 'Direkter Sprung auf ein anderes Dashboard',
         keywords: 'kern dashboard link verknüpfung wechsel navigation',
         icon: 'ph-duotone ph-squares-four',
-        iconColor: 'text-blue-500',
+        iconColor: 'text-accent-500',
         defaultSize: '1x1',
         availableSizes: COMPACT_SIZES,
         detailLabel: 'Ziel-Dashboard',
@@ -908,7 +940,7 @@ export const WIDGET_CATALOG: WidgetCatalogItem[] = [
         description: 'Tagesvers mit direktem Weiterblättern',
         keywords: 'kern vers bibelvers tageslosung zitat glaube alltag',
         icon: 'ph-duotone ph-quotes',
-        iconColor: 'text-amber-500',
+        iconColor: 'text-accent-500',
         defaultSize: '3x1',
         availableSizes: WIDE_BAR_SIZES,
         detailLabel: 'Übersetzung',
@@ -938,7 +970,7 @@ export const WIDGET_CATALOG: WidgetCatalogItem[] = [
         description: 'Direktzugriff auf die Dashboard-Einstellungen',
         keywords: 'kern einstellungen settings konfiguration system',
         icon: 'ph-duotone ph-gear',
-        iconColor: 'text-slate-500',
+        iconColor: 'text-accent-500',
         defaultSize: '1x1',
         availableSizes: COMPACT_SIZES,
         prodReady: true,
@@ -952,7 +984,7 @@ export const WIDGET_CATALOG: WidgetCatalogItem[] = [
         description: 'Schneller Farbmodus-Umschalter als eigene Kachel',
         keywords: 'kern dark mode dunkel hell theme farbe system',
         icon: 'ph-duotone ph-moon',
-        iconColor: 'text-amber-500',
+        iconColor: 'text-accent-500',
         defaultSize: '1x1',
         availableSizes: COMPACT_SIZES,
         prodReady: true,

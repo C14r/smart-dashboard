@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
+import { resolveWidgetText, useI18n } from '@/i18n';
 import type { WidgetProps } from '@/types/dashboard';
 
 const CD_PRESET_MINUTES = [1, 3, 5, 10, 15, 25, 30] as const;
@@ -104,6 +105,8 @@ export const Countdown: React.FC<WidgetProps> = ({
     onEdit,
     onDelete,
 }) => {
+    const { lang, t } = useI18n();
+    const resolved = resolveWidgetText(widget, lang);
     const storageKey = `smart_dash_cd:${widget.id}`;
     const configuredMin = Math.max(
         1,
@@ -240,10 +243,10 @@ export const Countdown: React.FC<WidgetProps> = ({
                         className={`${widget.icon || 'ph ph-hourglass'} ${
                             cdState.finished
                                 ? 'text-emerald-600 dark:text-emerald-400'
-                                : widget.iconColor || 'text-violet-600 dark:text-violet-400'
+                                : widget.iconColor || 'text-accent-600 dark:text-accent-400'
                         } text-sm shrink-0`}
                     ></i>
-                    <span className="truncate">{widget.title}</span>
+                    <span className="truncate">{resolved.title}</span>
                     <span aria-hidden="true">·</span>
                     <button
                         type="button"
@@ -251,10 +254,10 @@ export const Countdown: React.FC<WidgetProps> = ({
                             if (!arrangeMode) e.stopPropagation();
                         }}
                         onClick={cycleCountdownPreset}
-                        title="Dauer durchschalten"
-                        className="text-blue-600 dark:text-blue-400 hover:underline tabular-nums cursor-pointer whitespace-nowrap"
+                        title={t('packages.core.countdownDurationCycleTitle')}
+                        className="text-accent-600 dark:text-accent-400 hover:underline tabular-nums cursor-pointer whitespace-nowrap"
                     >
-                        {`${cdState.durationMin}m`}
+                        {t('common.minCompact', { min: cdState.durationMin })}
                     </button>
                 </div>
                 <div className="flex items-baseline gap-2 mt-1">
@@ -267,7 +270,7 @@ export const Countdown: React.FC<WidgetProps> = ({
                     </span>
                     {cdState.finished && (
                         <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 animate-pulse">
-                            Fertig!
+                            {t('packages.core.countdownFinished')}
                         </span>
                     )}
                 </div>
@@ -279,7 +282,11 @@ export const Countdown: React.FC<WidgetProps> = ({
                         if (!arrangeMode) e.stopPropagation();
                     }}
                     onClick={toggleCountdown}
-                    aria-label={cdState.running ? 'Timer pausieren' : 'Timer starten'}
+                    aria-label={
+                        cdState.running
+                            ? t('packages.core.countdownPauseAria')
+                            : t('packages.core.countdownStartAria')
+                    }
                     className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
                         cdState.running
                             ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
@@ -294,7 +301,7 @@ export const Countdown: React.FC<WidgetProps> = ({
                         if (!arrangeMode) e.stopPropagation();
                     }}
                     onClick={resetCountdown}
-                    aria-label="Timer zurücksetzen"
+                    aria-label={t('packages.core.countdownResetAria')}
                     className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition-colors cursor-pointer"
                 >
                     <i className="ph ph-arrow-counter-clockwise text-base"></i>

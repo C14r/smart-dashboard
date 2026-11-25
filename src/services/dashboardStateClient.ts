@@ -7,13 +7,18 @@ import {
     DEFAULT_TODO_ITEMS,
     DEFAULT_WIDGET_INSTANCES,
     SEARCH_BANGS,
+    VALID_ACCENT_PRESETS,
+    WIDGET_DEFAULTS_MAP,
     buildDefaultSizesForScreen,
     cloneDefaultOrders,
     cloneDefaultTileSizes,
     createInitialScreensConfig,
     createInitialWidgetInstances,
 } from '@/services/api';
+import { translate } from '@/i18n';
 import type {
+    AccentPreset,
+    AppLanguage,
     AppProfile,
     DashboardSettings,
     DirectJump,
@@ -26,7 +31,7 @@ import type {
 } from '@/types/dashboard';
 
 export interface PersistedDashboardState {
-    version: 1 | 2;
+    version: 1 | 2 | 3;
     updatedAt?: number;
     activeProfile?: AppProfile;
     screenOrder: ScreenKey[];
@@ -66,13 +71,26 @@ export function mergeSettingsWithDefaults(
         };
     }
 
+    const accentColor: AccentPreset =
+        typeof partial.accentColor === 'string' &&
+        VALID_ACCENT_PRESETS.has(partial.accentColor as AccentPreset)
+            ? (partial.accentColor as AccentPreset)
+            : DEFAULT_SETTINGS.accentColor;
+
+    const language =
+        partial.language === 'de' || partial.language === 'en'
+            ? partial.language
+            : DEFAULT_SETTINGS.language;
+
     return {
+        language,
         themeMode:
             partial.themeMode === 'light' ||
             partial.themeMode === 'dark' ||
             partial.themeMode === 'system'
                 ? partial.themeMode
                 : DEFAULT_SETTINGS.themeMode,
+        accentColor,
         glassMode:
             typeof partial.glassMode === 'boolean'
                 ? partial.glassMode
@@ -111,7 +129,7 @@ export function buildPresetDashboardState(profile: AppProfile): PersistedDashboa
         }
 
         return {
-            version: 2,
+            version: 3,
             activeProfile: 'prod',
             screenOrder: ['main'],
             screensConfig: {
@@ -136,7 +154,7 @@ export function buildPresetDashboardState(profile: AppProfile): PersistedDashboa
     }
 
     return {
-        version: 2,
+        version: 3,
         activeProfile: 'demo',
         screenOrder: [...DEFAULT_SCREEN_ORDER],
         screensConfig: createInitialScreensConfig(),
@@ -157,6 +175,30 @@ export function buildDefaultDashboardState(
 }
 
 const LEGACY_REMOVED_SCREENS_V2 = new Set<string>(['bible', 'network', 'bookmarks']);
+
+const LEGACY_CORE_DEFAULT_COLORS: Record<string, string[]> = {
+    'w-clock': ['text-blue-500'],
+    'm-stopwatch': ['text-blue-500'],
+    'm-countdown': ['text-violet-500'],
+    'm-todo': ['text-emerald-500'],
+    'm-notes': ['text-amber-500'],
+    'm-nav-network': ['text-blue-500', 'text-sky-500'],
+    'm-nav-bookmarks': ['text-amber-500', 'text-indigo-500'],
+    'm-nav-settings': ['text-slate-500'],
+    'm-bm-tagesschau': ['text-blue-600 dark:text-blue-400', 'text-blue-500'],
+    'm-darkmode': ['text-amber-500', 'text-slate-600 dark:text-slate-300'],
+    'm-verse': ['text-amber-500'],
+    'pkg-core-clock': ['text-blue-500'],
+    'pkg-core-stopwatch': ['text-blue-500'],
+    'pkg-core-countdown': ['text-violet-500'],
+    'pkg-core-todo': ['text-emerald-500'],
+    'pkg-core-notes': ['text-amber-500'],
+    'pkg-core-bookmark': ['text-blue-600 dark:text-blue-400', 'text-blue-500'],
+    'pkg-core-dashboard': ['text-indigo-500', 'text-blue-500'],
+    'pkg-core-daily-verse': ['text-amber-500'],
+    'pkg-core-settings': ['text-slate-500'],
+    'pkg-core-theme': ['text-amber-500'],
+};
 
 function remapLegacyScreenTarget(target: string | undefined): string | undefined {
     if (target === 'network') return 'homelab';
@@ -179,9 +221,10 @@ export function normalizeHydratedStateWithMeta(
             ? remote.activeProfile
             : fallbackProfile;
 
-    const remoteVersion = remote.version === 2 ? 2 : 1;
+    const remoteVersion = remote.version === 3 ? 3 : remote.version === 2 ? 2 : 1;
     const shouldMigrateDemoV1ToV2 = remoteVersion < 2 && activeProfile === 'demo';
-    const shouldBumpVersion = remoteVersion < 2;
+    const shouldMigrateToV3 = remoteVersion < 3;
+    const shouldBumpVersion = remoteVersion < 3;
 
     const removedScreens = shouldMigrateDemoV1ToV2
         ? LEGACY_REMOVED_SCREENS_V2
@@ -261,9 +304,20 @@ export function normalizeHydratedStateWithMeta(
                           shouldMigrateDemoV1ToV2 && w.type === 'dashboard'
                               ? remapLegacyScreenTarget(w.detailValue)
                               : w.detailValue;
+                      const legacyColors = shouldMigrateToV3
+                          ? LEGACY_CORE_DEFAULT_COLORS[w.id]
+                          : undefined;
+                      const defaultColor = WIDGET_DEFAULTS_MAP.get(w.id)?.iconColor;
+                      const nextIconColor =
+                          legacyColors &&
+                          defaultColor &&
+                          legacyColors.includes((w.iconColor || '').trim())
+                              ? defaultColor
+                              : w.iconColor;
                       return {
                           ...w,
                           type: w.type === 'bible:daily' ? 'daily-verse' : w.type,
+                          iconColor: nextIconColor,
                           ...(nextDetailValue !== undefined ? { detailValue: nextDetailValue } : {}),
                           size: tileSizes[w.screen]?.[w.id] || w.size,
                       };
@@ -298,7 +352,7 @@ export function normalizeHydratedStateWithMeta(
     return {
         migrated: shouldBumpVersion || addedScreenKeys.length > 0,
         state: {
-            version: 2,
+            version: 3,
             updatedAt: remote.updatedAt,
             activeProfile,
             screenOrder: effectiveScreenOrder,
@@ -323,6 +377,7 @@ export function normalizeHydratedState(
 
 export async function fetchDashboardState(
     signal?: AbortSignal,
+    lang: AppLanguage = 'de',
 ): Promise<{
     serverProfile: AppProfile;
     initialized: boolean;
@@ -335,7 +390,7 @@ export async function fetchDashboardState(
         signal,
     });
     if (!res.ok) {
-        throw new Error(`HTTP ${res.status} beim Laden des Dashboard-Status`);
+        throw new Error(translate(lang, 'errors.loadStateHttp', { status: res.status }));
     }
     const payload = (await res.json()) as {
         serverProfile?: string;
@@ -364,8 +419,9 @@ export async function fetchDashboardState(
 
 export async function saveDashboardState(
     state: PersistedDashboardState,
-    options?: { keepalive?: boolean; signal?: AbortSignal },
+    options?: { keepalive?: boolean; signal?: AbortSignal; lang?: AppLanguage },
 ): Promise<void> {
+    const lang = options?.lang || 'de';
     const res = await fetch(stateUrl(), {
         method: 'PUT',
         headers: {
@@ -377,7 +433,7 @@ export async function saveDashboardState(
         signal: options?.signal,
     });
     if (!res.ok) {
-        let message = `HTTP ${res.status} beim Speichern`;
+        let message = translate(lang, 'errors.saveStateHttp', { status: res.status });
         try {
             const errBody = (await res.json()) as { error?: string };
             if (errBody?.error) message = errBody.error;
@@ -388,7 +444,10 @@ export async function saveDashboardState(
     }
 }
 
-export async function uploadDashboardWallpaper(file: File): Promise<string> {
+export async function uploadDashboardWallpaper(
+    file: File,
+    lang: AppLanguage = 'de',
+): Promise<string> {
     const res = await fetch(stateUrl('/wallpaper'), {
         method: 'POST',
         headers: {
@@ -399,7 +458,7 @@ export async function uploadDashboardWallpaper(file: File): Promise<string> {
     });
 
     if (!res.ok) {
-        let message = 'Wallpaper konnte nicht hochgeladen werden.';
+        let message = translate(lang, 'errors.wallpaperUploadFailed');
         try {
             const errBody = (await res.json()) as { error?: string };
             if (errBody?.error) message = errBody.error;
@@ -411,7 +470,7 @@ export async function uploadDashboardWallpaper(file: File): Promise<string> {
 
     const data = (await res.json()) as { url?: string };
     if (!data?.url) {
-        throw new Error('Server hat keine Bild-URL zurückgegeben.');
+        throw new Error(translate(lang, 'errors.wallpaperNoUrl'));
     }
     return data.url;
 }
@@ -425,16 +484,19 @@ export interface BackupPreviewSummary {
     exportedAt?: string;
 }
 
-export function parseBackupFileText(text: string): BackupPreviewSummary {
+export function parseBackupFileText(
+    text: string,
+    lang: AppLanguage = 'de',
+): BackupPreviewSummary {
     let parsed: unknown;
     try {
         parsed = JSON.parse(text);
     } catch {
-        throw new Error('Die ausgewählte Datei enthält kein gültiges JSON.');
+        throw new Error(translate(lang, 'errors.backupInvalidJson'));
     }
 
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        throw new Error('Ungültige Backup-Datei: Objektstruktur erwartet.');
+        throw new Error(translate(lang, 'errors.backupInvalidObject'));
     }
 
     const record = parsed as Record<string, unknown>;
@@ -444,7 +506,7 @@ export function parseBackupFileText(text: string): BackupPreviewSummary {
 
     if (record.format === 'smart-local-dashboard-backup') {
         if (record.backupVersion !== 1) {
-            throw new Error('Diese Backup-Version wird nicht unterstützt.');
+            throw new Error(translate(lang, 'errors.backupUnsupportedVersion'));
         }
         if (
             record.state &&
@@ -475,7 +537,7 @@ export function parseBackupFileText(text: string): BackupPreviewSummary {
         typeof candidateState.screensConfig !== 'object' ||
         !Array.isArray(candidateState.widgetInstances)
     ) {
-        throw new Error('Ungültiges Backup-Format: Es wurden keine Dashboard-Daten gefunden.');
+        throw new Error(translate(lang, 'errors.backupNoDashboardData'));
     }
 
     const activeProfile =
@@ -495,16 +557,17 @@ export function parseBackupFileText(text: string): BackupPreviewSummary {
 
 export async function exportDashboardBackup(
     currentSnapshot: PersistedDashboardState,
+    lang: AppLanguage = 'de',
 ): Promise<{ filename: string }> {
     // Persist latest in-memory snapshot so export always includes current dashboards & edits
-    await saveDashboardState(currentSnapshot);
+    await saveDashboardState(currentSnapshot, { lang });
 
     const res = await fetch(stateUrl('/backup'), {
         method: 'GET',
         headers: { Accept: 'application/json' },
     });
     if (!res.ok) {
-        let message = 'Backup konnte nicht erstellt werden.';
+        let message = translate(lang, 'errors.backupExportFailed');
         try {
             const errBody = (await res.json()) as { error?: string };
             if (errBody?.error) message = errBody.error;
@@ -535,6 +598,7 @@ export async function exportDashboardBackup(
 export async function importDashboardBackup(
     rawPayload: unknown,
     fallbackProfile: AppProfile,
+    lang: AppLanguage = 'de',
 ): Promise<{ state: PersistedDashboardState; restoredWallpapers: number }> {
     const res = await fetch(stateUrl('/backup'), {
         method: 'POST',
@@ -546,7 +610,7 @@ export async function importDashboardBackup(
     });
 
     if (!res.ok) {
-        let message = 'Backup konnte nicht importiert werden.';
+        let message = translate(lang, 'errors.backupImportFailed');
         try {
             const errBody = (await res.json()) as { error?: string };
             if (errBody?.error) message = errBody.error;
@@ -561,7 +625,7 @@ export async function importDashboardBackup(
         restoredWallpapers?: number;
     };
     if (!data?.state) {
-        throw new Error('Server hat keinen gültigen Backup-Zustand zurückgegeben.');
+        throw new Error(translate(lang, 'errors.backupInvalidServerState'));
     }
 
     const { state: migratedState, migrated } = normalizeHydratedStateWithMeta(
@@ -569,7 +633,7 @@ export async function importDashboardBackup(
         fallbackProfile,
     );
     if (migrated) {
-        await saveDashboardState(migratedState);
+        await saveDashboardState(migratedState, { lang });
     }
 
     return {
@@ -577,4 +641,5 @@ export async function importDashboardBackup(
         restoredWallpapers: Number(data.restoredWallpapers) || 0,
     };
 }
+
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useI18n } from '@/i18n';
 
 const APP_VERSION =
     import.meta.env.VITE_APP_VERSION ||
@@ -12,6 +13,8 @@ interface DashboardFooterProps {
 }
 
 export const DashboardFooter: React.FC<DashboardFooterProps> = ({ hasBackground }) => {
+    const { t } = useI18n();
+
     return (
         <footer
             data-glass-chrome={hasBackground ? '1' : undefined}
@@ -33,21 +36,21 @@ export const DashboardFooter: React.FC<DashboardFooterProps> = ({ hasBackground 
                     href={GITHUB_REPO_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-medium text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 underline decoration-slate-300 dark:decoration-slate-700 underline-offset-4 transition-colors"
+                    className="inline-flex items-center gap-1 font-medium text-slate-700 dark:text-slate-300 hover:text-accent-600 dark:hover:text-accent-400 underline decoration-slate-300 dark:decoration-slate-700 underline-offset-4 transition-colors"
                 >
                     <i className="ph ph-github-logo text-sm" aria-hidden="true"></i>
                     <span>GitHub</span>
                 </a>
             </div>
             <span className="inline-flex items-center gap-1.5">
-                <span>Mit</span>
+                <span>{t('shell.footerMadePrefix')}</span>
                 <i className="ph-fill ph-heart text-rose-500 text-xs" aria-hidden="true"></i>
-                <span>gemacht von</span>
+                <span>{t('shell.footerMadeBy')}</span>
                 <a
                     href="https://c14r.de"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-medium text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 underline decoration-slate-300 dark:decoration-slate-700 underline-offset-4 transition-colors"
+                    className="font-medium text-slate-700 dark:text-slate-300 hover:text-accent-600 dark:hover:text-accent-400 underline decoration-slate-300 dark:decoration-slate-700 underline-offset-4 transition-colors"
                 >
                     C14r
                 </a>

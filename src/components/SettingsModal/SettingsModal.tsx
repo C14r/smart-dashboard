@@ -1,9 +1,13 @@
 import React from 'react';
-import { AppearanceSettingsTab } from '@/components/SettingsModal/AppearanceSettingsTab';
+import { DesignSettingsTab } from '@/components/SettingsModal/DesignSettingsTab';
 import { DocsTab } from '@/components/SettingsModal/DocsTab';
 import { ScreenSettingsTab } from '@/components/SettingsModal/ScreenSettingsTab';
 import { SearchSettingsTab } from '@/components/SettingsModal/SearchSettingsTab';
+import { SystemSettingsTab } from '@/components/SettingsModal/SystemSettingsTab';
+import { getLocalizedPackageName, resolveScreenTitle, useI18n } from '@/i18n';
 import type {
+    AccentPreset,
+    AppLanguage,
     AppProfile,
     DashboardPackageManifest,
     DashboardSettings,
@@ -32,7 +36,9 @@ interface SettingsModalProps {
     onImportBackup: (rawPayload: unknown) => Promise<{ restoredWallpapers: number }>;
     settings: DashboardSettings;
     onUpdateSettings: React.Dispatch<React.SetStateAction<DashboardSettings>>;
+    onSetLanguage: (lang: AppLanguage) => void;
     onSetThemeMode: (mode: 'system' | 'light' | 'dark') => void;
+    onSetAccentColor: (accent: AccentPreset) => void;
     onToggleGlassMode: () => void;
     screenOrder: ScreenKey[];
     screensConfig: Record<ScreenKey, ScreenConfig>;
@@ -146,7 +152,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     onImportBackup,
     settings,
     onUpdateSettings,
+    onSetLanguage,
     onSetThemeMode,
+    onSetAccentColor,
     onToggleGlassMode,
     screenOrder,
     screensConfig,
@@ -215,10 +223,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     todos,
     onUpdateTodos,
 }) => {
+    const { t, lang } = useI18n();
+
     if (!open) return null;
 
-    const activePkgSlug = settingsTab.startsWith('pkg-')
-        ? settingsTab.replace('pkg-', '')
+    const normalizedTab = settingsTab === 'appearance' ? 'design' : settingsTab;
+    const activePkgSlug = normalizedTab.startsWith('pkg-')
+        ? normalizedTab.replace('pkg-', '')
         : '';
     const activePkgManifest = activePkgSlug ? registeredPackages[activePkgSlug] : undefined;
     const activePkgMeta = packages.find((p) => p.slug === activePkgSlug);
@@ -233,19 +244,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div
                 role="dialog"
                 aria-modal="true"
-                aria-label="Dashboard Einstellungen"
+                aria-label={t('settings.modalAria')}
                 className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-5xl h-[86vh] max-h-[740px] flex flex-col overflow-hidden"
             >
                 {/* Modal Header */}
                 <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
                     <div className="flex items-center gap-2.5">
-                        <i className="ph-duotone ph-sliders-horizontal text-lg text-blue-600 dark:text-blue-400"></i>
-                        <h2 className="font-display text-base font-bold">Einstellungen</h2>
+                        <i className="ph-duotone ph-sliders-horizontal text-lg text-accent-600 dark:text-accent-400"></i>
+                        <h2 className="font-display text-base font-bold">
+                            {t('settings.modalTitle')}
+                        </h2>
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Einstellungen schließen"
+                        aria-label={t('settings.closeAria')}
                         className="w-9 h-9 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
                     >
                         <i className="ph-bold ph-x text-base"></i>
@@ -258,20 +271,33 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <aside className="w-full md:w-64 shrink-0 border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 overflow-x-auto md:overflow-y-auto custom-scrollbar p-3">
                         <nav className="flex md:flex-col gap-1 min-w-max md:min-w-0">
                             <div className="hidden md:block px-2.5 pt-1 pb-1 text-[11px] font-semibold text-slate-400">
-                                Allgemein
+                                {t('settings.groupGeneral')}
                             </div>
 
                             <button
                                 type="button"
-                                onClick={() => setSettingsTab('appearance')}
+                                onClick={() => setSettingsTab('design')}
                                 className={`${
-                                    settingsTab === 'appearance'
-                                        ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
+                                    normalizedTab === 'design'
+                                        ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
                                         : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60'
                                 } px-3 py-2 rounded-xl border text-xs flex items-center gap-2.5 whitespace-nowrap cursor-pointer text-left`}
                             >
-                                <i className="ph ph-sun text-base shrink-0"></i>
-                                <span>Design &amp; System</span>
+                                <i className="ph ph-palette text-base shrink-0"></i>
+                                <span>{t('settings.tabDesign')}</span>
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => setSettingsTab('system')}
+                                className={`${
+                                    normalizedTab === 'system'
+                                        ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
+                                        : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60'
+                                } px-3 py-2 rounded-xl border text-xs flex items-center gap-2.5 whitespace-nowrap cursor-pointer text-left`}
+                            >
+                                <i className="ph ph-gear-six text-base shrink-0"></i>
+                                <span>{t('settings.tabSystem')}</span>
                             </button>
 
                             <button
@@ -282,38 +308,40 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     setShortcutFormError('');
                                 }}
                                 className={`${
-                                    settingsTab === 'search'
-                                        ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
+                                    normalizedTab === 'search'
+                                        ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
                                         : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60'
                                 } px-3 py-2 rounded-xl border text-xs flex items-center gap-2.5 whitespace-nowrap cursor-pointer text-left`}
                             >
                                 <i className="ph ph-magnifying-glass text-base shrink-0"></i>
-                                <span>Suchfeld</span>
+                                <span>{t('settings.tabSearch')}</span>
                             </button>
 
                             <button
                                 type="button"
                                 onClick={() => setSettingsTab('docs')}
                                 className={`${
-                                    settingsTab === 'docs'
-                                        ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
+                                    normalizedTab === 'docs'
+                                        ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
                                         : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60'
                                 } px-3 py-2 rounded-xl border text-xs flex items-center gap-2.5 whitespace-nowrap cursor-pointer text-left`}
                             >
                                 <i className="ph ph-book-open text-base shrink-0"></i>
-                                <span>Dokumentation</span>
+                                <span>{t('settings.tabDocs')}</span>
                             </button>
 
                             <div className="hidden md:flex items-center justify-between px-2.5 pt-3.5 pb-1">
-                                <span className="text-[11px] font-semibold text-slate-400">Dashboards</span>
+                                <span className="text-[11px] font-semibold text-slate-400">
+                                    {t('settings.groupDashboards')}
+                                </span>
                                 <button
                                     type="button"
                                     onClick={onCreateNewScreen}
-                                    title="Neues Dashboard anlegen"
-                                    className="text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
+                                    title={t('settings.newDashboardTitle')}
+                                    className="text-[11px] font-medium text-accent-600 dark:text-accent-400 hover:underline flex items-center gap-1 cursor-pointer"
                                 >
                                     <i className="ph-bold ph-plus text-[10px]"></i>
-                                    <span>Neu</span>
+                                    <span>{t('settings.newDashboardShort')}</span>
                                 </button>
                             </div>
 
@@ -326,14 +354,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                         type="button"
                                         onClick={() => onSelectSettingsScreen(sk)}
                                         className={`${
-                                            settingsTab === `screen-${sk}`
-                                                ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
+                                            normalizedTab === `screen-${sk}`
+                                                ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
                                                 : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60'
                                         } px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 whitespace-nowrap cursor-pointer text-left`}
                                     >
                                         <span className="flex items-center gap-2.5 min-w-0">
                                             <i className={`ph text-base shrink-0 ${cfg.icon}`}></i>
-                                            <span className="truncate">{cfg.title}</span>
+                                            <span className="truncate">
+                                                {resolveScreenTitle(cfg, lang)}
+                                            </span>
                                         </span>
                                         <span className="text-[10px] text-slate-400 tabular-nums shrink-0">
                                             {widgetsForScreen(sk).length}
@@ -343,7 +373,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             })}
 
                             <div className="hidden md:block px-2.5 pt-3.5 pb-1 text-[11px] font-semibold text-slate-400">
-                                Pakete
+                                {t('settings.groupPackages')}
                             </div>
 
                             {packages.map((pkg) => (
@@ -352,17 +382,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     type="button"
                                     onClick={() => setSettingsTab(`pkg-${pkg.slug}`)}
                                     className={`${
-                                        settingsTab === `pkg-${pkg.slug}`
-                                            ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
+                                        normalizedTab === `pkg-${pkg.slug}`
+                                            ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
                                             : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60'
                                     } px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 whitespace-nowrap cursor-pointer text-left`}
                                 >
                                     <span className="flex items-center gap-2.5 min-w-0">
                                         <i className={`text-base shrink-0 ${pkg.icon}`}></i>
-                                        <span className="truncate">{pkg.name}</span>
+                                        <span className="truncate">
+                                            {getLocalizedPackageName(pkg.slug, lang)}
+                                        </span>
                                     </span>
                                     <span className="text-[10px] text-slate-400 tabular-nums shrink-0">
-                                        {pkg.slug === 'core' ? 'Basis' : catalogCountForPackage(pkg.slug)}
+                                        {pkg.slug === 'core'
+                                            ? t('settings.coreBadge')
+                                            : catalogCountForPackage(pkg.slug)}
                                     </span>
                                 </button>
                             ))}
@@ -371,7 +405,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                     {/* Right Settings Content Pane */}
                     <div className="flex-1 overflow-y-auto custom-scrollbar p-5 sm:p-6">
-                        {settingsTab.startsWith('screen-') && (
+                        {normalizedTab.startsWith('screen-') && (
                             <ScreenSettingsTab
                                 activeSettingsScreenKey={activeSettingsScreenKey}
                                 activeSettingsScreen={activeSettingsScreen}
@@ -417,13 +451,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             />
                         )}
 
-                        {settingsTab === 'appearance' && (
-                            <AppearanceSettingsTab
+                        {normalizedTab === 'design' && (
+                            <DesignSettingsTab
+                                settings={settings}
+                                onSetThemeMode={onSetThemeMode}
+                                onSetAccentColor={onSetAccentColor}
+                                onToggleGlassMode={onToggleGlassMode}
+                            />
+                        )}
+
+                        {normalizedTab === 'system' && (
+                            <SystemSettingsTab
                                 settings={settings}
                                 serverProfile={serverProfile}
                                 activeProfile={activeProfile}
-                                onSetThemeMode={onSetThemeMode}
-                                onToggleGlassMode={onToggleGlassMode}
+                                onSetLanguage={onSetLanguage}
                                 onUpdateSettings={onUpdateSettings}
                                 onApplyProfilePreset={onApplyProfilePreset}
                                 onExportBackup={onExportBackup}
@@ -431,7 +473,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             />
                         )}
 
-                        {settingsTab === 'search' && (
+                        {normalizedTab === 'search' && (
                             <SearchSettingsTab
                                 settings={settings}
                                 onUpdateSettings={onUpdateSettings}
@@ -459,7 +501,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             />
                         )}
 
-                        {settingsTab === 'docs' && <DocsTab />}
+                        {normalizedTab === 'docs' && <DocsTab />}
 
                         {activePkgSlug && activePkgManifest && (
                             <activePkgManifest.PackageSettings
@@ -480,10 +522,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             <div className="space-y-6">
                                 <div>
                                     <h3 className="font-display text-base font-bold">
-                                        {activePkgMeta.name}
+                                        {getLocalizedPackageName(activePkgMeta.slug, lang)}
                                     </h3>
                                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                        Paket {activePkgMeta.slug} ·{' '}
+                                        {t('settings.packageMeta', { slug: activePkgMeta.slug })}
                                         <span className="font-medium text-slate-600 dark:text-slate-300">
                                             {catalogForPackage(activePkgMeta.slug)
                                                 .map((i) => i.type)
@@ -492,8 +534,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     </p>
                                 </div>
                                 <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300">
-                                    Dieses Paket wird im nächsten Schritt der schrittweisen
-                                    React-Migration inkl. aller Widgets und Einstellungen umgesetzt.
+                                    {t('settings.packageFallbackNotice')}
                                 </div>
                             </div>
                         )}

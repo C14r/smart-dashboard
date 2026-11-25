@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
+import { resolveWidgetText, useI18n } from '@/i18n';
 import type { WidgetProps } from '@/types/dashboard';
 
 export const Notes: React.FC<WidgetProps> = ({
@@ -16,8 +17,10 @@ export const Notes: React.FC<WidgetProps> = ({
     onDelete,
     onUpdateWidget,
 }) => {
+    const { lang, t } = useI18n();
     if (!widget.visible) return null;
 
+    const resolved = resolveWidgetText(widget, lang);
     const noteContent = widget.noteContent ?? '';
     const trimmed = noteContent.trim();
     const lineCount = trimmed ? trimmed.split(/\r?\n/).length : 0;
@@ -45,16 +48,20 @@ export const Notes: React.FC<WidgetProps> = ({
                 >
                     <div className="flex items-center justify-between w-full gap-1.5">
                         <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
-                            {widget.title}
+                            {resolved.title}
                         </span>
-                        <i className="ph-duotone ph-note-pencil text-base text-amber-500 shrink-0"></i>
+                        <i className={`${widget.icon || 'ph-duotone ph-note-pencil'} text-base ${widget.iconColor || 'text-accent-500'} shrink-0`}></i>
                     </div>
                     <div className="min-w-0">
                         <div className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2 leading-snug">
-                            {trimmed || 'Notiz hinzufügen…'}
+                            {trimmed || t('packages.core.notesAddPlaceholder')}
                         </div>
                         <div className="text-[10px] text-slate-400 tabular-nums mt-1">
-                            {trimmed ? `${lineCount} ${lineCount === 1 ? 'Zeile' : 'Zeilen'}` : 'Leer'}
+                            {trimmed
+                                ? lineCount === 1
+                                    ? t('packages.core.notesLinesSingular')
+                                    : t('packages.core.notesLinesPlural', { count: lineCount })
+                                : t('packages.core.notesEmptyBadge')}
                         </div>
                     </div>
                 </button>
@@ -62,9 +69,9 @@ export const Notes: React.FC<WidgetProps> = ({
                 <div className="flex flex-col h-full min-h-0 gap-2">
                     <div className="flex items-center justify-between gap-2 shrink-0">
                         <div className="flex items-center gap-1.5 min-w-0">
-                            <i className="ph-duotone ph-note-pencil text-base text-amber-500 shrink-0"></i>
+                            <i className={`${widget.icon || 'ph-duotone ph-note-pencil'} text-base ${widget.iconColor || 'text-accent-500'} shrink-0`}></i>
                             <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
-                                {widget.title}
+                                {resolved.title}
                             </span>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
@@ -79,10 +86,10 @@ export const Notes: React.FC<WidgetProps> = ({
                                         if (arrangeMode) return;
                                         onUpdateWidget?.(widget.id, { noteContent: '' });
                                     }}
-                                    title="Notiz leeren"
+                                    title={t('packages.core.notesClearTitle')}
                                     className="text-[11px] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
                                 >
-                                    Leeren
+                                    {t('packages.core.notesClearBtn')}
                                 </button>
                             )}
                             <span className="text-[11px] tabular-nums text-slate-400">
@@ -105,9 +112,9 @@ export const Notes: React.FC<WidgetProps> = ({
                             if (arrangeMode) return;
                             onUpdateWidget?.(widget.id, { noteContent: e.target.value });
                         }}
-                        placeholder="Kurze Notiz, Einkaufsliste oder Merkzettel…"
-                        aria-label={`${widget.title} Textfeld`}
-                        className="flex-1 min-h-0 w-full resize-none rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/70 px-2.5 py-2 text-xs leading-relaxed text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-amber-500 dark:focus:border-amber-400 custom-scrollbar"
+                        placeholder={t('packages.core.notesFullPlaceholder')}
+                        aria-label={t('packages.core.notesTextAreaAria', { title: resolved.title })}
+                        className="flex-1 min-h-0 w-full resize-none rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/70 px-2.5 py-2 text-xs leading-relaxed text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-accent-500 dark:focus:border-accent-400 custom-scrollbar"
                     />
                 </div>
             )}

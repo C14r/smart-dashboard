@@ -1,4 +1,5 @@
 import React from 'react';
+import { useI18n } from '@/i18n';
 import { MOCK_FX_PAIRS, MOCK_STOCKS } from '@/packages/finance/mock';
 import type { PackageSettingsProps } from '@/types/dashboard';
 
@@ -7,6 +8,8 @@ export const FinancePackageSettings: React.FC<PackageSettingsProps> = ({
     widgetTypes,
     onUpdateSettings,
 }) => {
+    const { t } = useI18n();
+
     const cycleDefaultStock = () => {
         const idx = MOCK_STOCKS.findIndex(
             (s) => s.symbol === settings.finance.defaultStockSymbol,
@@ -30,9 +33,9 @@ export const FinancePackageSettings: React.FC<PackageSettingsProps> = ({
     return (
         <div className="space-y-6">
             <div>
-                <h3 className="font-display text-base font-bold">Finanzen &amp; Kurse</h3>
+                <h3 className="font-display text-base font-bold">{t('packages.finance.name')}</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Paket finance ·{' '}
+                    {t('settings.packageMeta', { slug: 'finance' })}
                     <span className="font-medium text-slate-600 dark:text-slate-300">
                         {widgetTypes.join(' · ')}
                     </span>
@@ -40,11 +43,11 @@ export const FinancePackageSettings: React.FC<PackageSettingsProps> = ({
             </div>
             <div className="divide-y divide-slate-100 dark:divide-slate-800 border-y border-slate-100 dark:border-slate-800 text-sm">
                 <div className="py-4 flex items-center justify-between">
-                    <span className="font-medium">Datenquelle</span>
+                    <span className="font-medium">{t('packages.finance.dataSource')}</span>
                     <span className="text-xs text-slate-500">{settings.finance.provider}</span>
                 </div>
                 <div className="py-4 flex items-center justify-between">
-                    <span className="font-medium">Standard-Ticker</span>
+                    <span className="font-medium">{t('packages.finance.defaultTicker')}</span>
                     <button
                         type="button"
                         onClick={cycleDefaultStock}
@@ -54,7 +57,7 @@ export const FinancePackageSettings: React.FC<PackageSettingsProps> = ({
                     </button>
                 </div>
                 <div className="py-4 flex items-center justify-between">
-                    <span className="font-medium">Währungspaar</span>
+                    <span className="font-medium">{t('packages.finance.fxPair')}</span>
                     <button
                         type="button"
                         onClick={cycleDefaultFxPair}
@@ -64,7 +67,7 @@ export const FinancePackageSettings: React.FC<PackageSettingsProps> = ({
                     </button>
                 </div>
                 <div className="py-4 flex items-center justify-between">
-                    <span className="font-medium">Cache-Intervall</span>
+                    <span className="font-medium">{t('packages.finance.cacheInterval')}</span>
                     <button
                         type="button"
                         onClick={() =>
@@ -75,7 +78,7 @@ export const FinancePackageSettings: React.FC<PackageSettingsProps> = ({
                         }
                         className="px-3.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs tabular-nums font-medium cursor-pointer"
                     >
-                        {`alle ${settings.finance.pollMin} Min`}
+                        {t('common.everyMinutes', { min: settings.finance.pollMin })}
                     </button>
                 </div>
             </div>

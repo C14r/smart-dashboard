@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/WidgetState';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+import { resolveWidgetText, useI18n } from '@/i18n';
 import { fetchRssFeed } from '@/packages/news/api';
 import type { WidgetProps } from '@/types/dashboard';
 
@@ -19,6 +20,8 @@ export const NewsRss: React.FC<WidgetProps> = ({
     onEdit,
     onDelete,
 }) => {
+    const { lang, t } = useI18n();
+    const resolved = resolveWidgetText(widget, lang);
     const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
     const isHeiseFeed =
@@ -73,11 +76,11 @@ export const NewsRss: React.FC<WidgetProps> = ({
                             isHeiseFeed ? 'text-orange-500' : 'text-blue-600 dark:text-blue-400'
                         }`}
                     ></i>
-                    <h2 className="text-sm font-bold tracking-tight truncate">{widget.title}</h2>
+                    <h2 className="text-sm font-bold tracking-tight truncate">{resolved.title}</h2>
                     <WidgetStatusDot isFetching={isFetching && !isLoading} error={data ? error : null} />
                 </div>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
-                    {`RSS · ${articleLimit} Artikel`}
+                    {t('packages.news.rssBadge', { count: articleLimit })}
                 </span>
             </div>
 
@@ -152,9 +155,9 @@ export const NewsRss: React.FC<WidgetProps> = ({
                                     href={art.url}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-blue-600 dark:text-blue-400 font-medium text-xs inline-flex items-center gap-1 hover:underline w-fit"
+                                    className="text-accent-600 dark:text-accent-400 font-medium text-xs inline-flex items-center gap-1 hover:underline w-fit"
                                 >
-                                    <span>Weiterlesen</span>
+                                    <span>{t('packages.news.readMore')}</span>
                                     <i className="ph ph-arrow-up-right text-xs"></i>
                                 </a>
                             </article>

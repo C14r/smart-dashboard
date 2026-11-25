@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useI18n } from '@/i18n';
 import {
     discoverHueBridges,
     fetchHueCatalog,
@@ -15,6 +16,7 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
     widgetTypes,
     onUpdateSettings,
 }) => {
+    const { t } = useI18n();
     const [showToken, setShowToken] = useState(false);
     const [discovering, setDiscovering] = useState(false);
     const [discovered, setDiscovered] = useState<HueDiscoveredBridge[] | null>(null);
@@ -34,7 +36,7 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
             if (res.bridges.length === 0) {
                 setStatusMsg({
                     tone: 'info',
-                    text: 'Keine Bridge über meethue-Discovery gefunden. Bitte IP-Adresse direkt eingeben.',
+                    text: t('packages.hue.discoverNone'),
                 });
             } else if (res.bridges.length === 1) {
                 onUpdateSettings((prev) => ({
@@ -43,13 +45,13 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
                 }));
                 setStatusMsg({
                     tone: 'success',
-                    text: `Hue Bridge gefunden und übernommen (${res.bridges[0].internalIp}).`,
+                    text: t('packages.hue.discoverFoundOne', { ip: res.bridges[0].internalIp }),
                 });
             }
         } catch (err) {
             setStatusMsg({
                 tone: 'error',
-                text: err instanceof Error ? err.message : 'Bridge-Suche fehlgeschlagen.',
+                text: err instanceof Error ? err.message : t('packages.hue.discoverFailed'),
             });
         } finally {
             setDiscovering(false);
@@ -71,15 +73,12 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
             }));
             setStatusMsg({
                 tone: 'success',
-                text: 'Bridge erfolgreich gekoppelt und API-Token gespeichert.',
+                text: t('packages.hue.pairSuccess'),
             });
         } catch (err) {
             setStatusMsg({
                 tone: 'error',
-                text:
-                    err instanceof Error
-                        ? err.message
-                        : 'Kopplung fehlgeschlagen. Bitte Link-Button auf der Bridge drücken.',
+                text: err instanceof Error ? err.message : t('packages.hue.pairFailed'),
             });
         } finally {
             setPairing(false);
@@ -98,13 +97,22 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
             setStatusMsg({
                 tone: catalog.demo ? 'info' : 'success',
                 text: catalog.demo
-                    ? `Demo-Simulator aktiv (${catalog.rooms.length} Räume · ${catalog.lights.length} Lampen · ${catalog.scenes.length} Szenen). Für echte Hardware bitte koppeln.`
-                    : `Live mit Bridge ${catalog.bridgeIp} verbunden (${catalog.rooms.length} Räume · ${catalog.lights.length} Lampen · ${catalog.scenes.length} Szenen).`,
+                    ? t('packages.hue.testSuccessDemo', {
+                          rooms: catalog.rooms.length,
+                          lights: catalog.lights.length,
+                          scenes: catalog.scenes.length,
+                      })
+                    : t('packages.hue.testSuccessLive', {
+                          ip: catalog.bridgeIp,
+                          rooms: catalog.rooms.length,
+                          lights: catalog.lights.length,
+                          scenes: catalog.scenes.length,
+                      }),
             });
         } catch (err) {
             setStatusMsg({
                 tone: 'error',
-                text: err instanceof Error ? err.message : 'Verbindungstest fehlgeschlagen.',
+                text: err instanceof Error ? err.message : t('packages.hue.testFailed'),
             });
         } finally {
             setTesting(false);
@@ -117,9 +125,9 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
     return (
         <div className="space-y-6">
             <div>
-                <h3 className="font-display text-base font-bold">Philips Hue</h3>
+                <h3 className="font-display text-base font-bold">{t('packages.hue.name')}</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Paket hue ·{' '}
+                    {t('settings.packageMeta', { slug: 'hue' })}
                     <span className="font-medium text-slate-600 dark:text-slate-300">
                         {widgetTypes.join(' · ')}
                     </span>
@@ -129,7 +137,7 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
             <div className="space-y-4 text-sm">
                 <div>
                     <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                        Bridge IP-Adresse / Hostname
+                        {t('packages.hue.bridgeIpLabel')}
                     </label>
                     <div className="flex flex-wrap items-center gap-2">
                         <input
@@ -142,7 +150,7 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
                                 }))
                             }
                             placeholder="192.168.178.20"
-                            className="flex-1 min-w-[180px] max-w-xs px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm tabular-nums focus:outline-none focus:border-blue-500"
+                            className="flex-1 min-w-[180px] max-w-xs px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm tabular-nums focus:outline-none focus:border-accent-500"
                         />
                         <button
                             type="button"
@@ -151,7 +159,11 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
                             className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 text-xs font-medium cursor-pointer transition-colors flex items-center gap-1.5 whitespace-nowrap"
                         >
                             <i className="ph ph-magnifying-glass text-sm"></i>
-                            <span>{discovering ? 'Suche...' : 'Bridge suchen'}</span>
+                            <span>
+                                {discovering
+                                    ? t('packages.hue.searchingBtn')
+                                    : t('packages.hue.searchBridgeBtn')}
+                            </span>
                         </button>
                     </div>
 
@@ -169,7 +181,7 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
                                     }
                                     className={`${
                                         settings.hue.bridgeIp === b.internalIp
-                                            ? 'bg-blue-600 text-white'
+                                            ? 'bg-accent-600 text-accent-contrast'
                                             : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                                     } px-2.5 py-1 rounded-lg text-xs tabular-nums cursor-pointer`}
                                 >
@@ -183,7 +195,7 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
                 <div>
                     <div className="flex items-center justify-between gap-2 max-w-md mb-1.5">
                         <label className="block text-xs font-medium text-slate-500">
-                            API Token / Benutzer
+                            {t('packages.hue.apiTokenLabel')}
                         </label>
                         {!isDemoToken && (
                             <button
@@ -196,7 +208,7 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
                                 }
                                 className="text-[11px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                             >
-                                Demo-Token setzen
+                                {t('packages.hue.setDemoToken')}
                             </button>
                         )}
                     </div>
@@ -212,12 +224,16 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
                                     }))
                                 }
                                 placeholder="hue-demo-token"
-                                className="w-full pl-3 pr-9 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-blue-500"
+                                className="w-full pl-3 pr-9 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-accent-500"
                             />
                             <button
                                 type="button"
                                 onClick={() => setShowToken((prev) => !prev)}
-                                aria-label={showToken ? 'Token verbergen' : 'Token anzeigen'}
+                                aria-label={
+                                    showToken
+                                        ? t('packages.hue.hideTokenAria')
+                                        : t('packages.hue.showTokenAria')
+                                }
                                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                             >
                                 <i className={`ph text-sm ${showToken ? 'ph-eye-slash' : 'ph-eye'}`}></i>
@@ -231,7 +247,9 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
                             className="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-slate-950 text-xs font-semibold cursor-pointer transition-colors flex items-center gap-1.5 whitespace-nowrap"
                         >
                             <i className="ph-bold ph-link text-sm"></i>
-                            <span>{pairing ? 'Koppelt...' : 'Link-Button koppeln'}</span>
+                            <span>
+                                {pairing ? t('packages.hue.pairingBtn') : t('packages.hue.pairBtn')}
+                            </span>
                         </button>
 
                         <button
@@ -240,11 +258,13 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
                             onClick={() => void handleTestConnection()}
                             className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 text-xs font-medium cursor-pointer transition-colors whitespace-nowrap"
                         >
-                            {testing ? 'Prüft...' : 'Verbindung testen'}
+                            {testing
+                                ? t('packages.hue.testingBtn')
+                                : t('packages.hue.testConnectionBtn')}
                         </button>
                     </div>
                     <p className="text-[11px] text-slate-400 mt-1.5">
-                        Für die Kopplung zuerst den runden Button auf der Hue Bridge drücken und innerhalb von 30 Sekunden auf „Link-Button koppeln“ klicken.
+                        {t('packages.hue.pairHint')}
                     </p>
                 </div>
 
@@ -255,7 +275,7 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
                                 ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900/70 text-emerald-700 dark:text-emerald-300'
                                 : statusMsg.tone === 'error'
                                   ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900/70 text-red-700 dark:text-red-300'
-                                  : 'bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-900/70 text-blue-700 dark:text-blue-300'
+                                  : 'bg-accent-50 dark:bg-accent-950/40 border-accent-200 dark:border-accent-900/70 text-accent-700 dark:text-accent-300'
                         }`}
                     >
                         {statusMsg.text}
@@ -264,8 +284,8 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
 
                 <div className="flex flex-wrap items-center justify-between gap-3 py-3 border-t border-slate-100 dark:border-slate-800">
                     <div>
-                        <div className="font-medium">Abruf-Intervall</div>
-                        <div className="text-xs text-slate-500">Status-Synchronisation mit der Bridge</div>
+                        <div className="font-medium">{t('packages.hue.pollInterval')}</div>
+                        <div className="text-xs text-slate-500">{t('packages.hue.pollIntervalDesc')}</div>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                         {POLL_OPTIONS.map((sec) => (
@@ -280,7 +300,7 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
                                 }
                                 className={`px-3 py-1.5 rounded-lg text-xs tabular-nums font-medium cursor-pointer transition-colors ${
                                     settings.hue.pollSec === sec
-                                        ? 'bg-blue-600 text-white'
+                                        ? 'bg-accent-600 text-accent-contrast'
                                         : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                                 }`}
                             >
@@ -292,8 +312,8 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
 
                 <div className="flex flex-wrap items-center justify-between gap-3 py-3 border-t border-slate-100 dark:border-slate-800">
                     <div>
-                        <div className="font-medium">Übergangszeit (Transition)</div>
-                        <div className="text-xs text-slate-500">Dimm-Dauer beim Schalten und Szenenwechsel</div>
+                        <div className="font-medium">{t('packages.hue.transitionTitle')}</div>
+                        <div className="text-xs text-slate-500">{t('packages.hue.transitionDesc')}</div>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                         {TRANSITION_OPTIONS.map((ms) => (
@@ -308,7 +328,7 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
                                 }
                                 className={`px-3 py-1.5 rounded-lg text-xs tabular-nums font-medium cursor-pointer transition-colors ${
                                     settings.hue.transitionMs === ms
-                                        ? 'bg-blue-600 text-white'
+                                        ? 'bg-accent-600 text-accent-contrast'
                                         : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                                 }`}
                             >

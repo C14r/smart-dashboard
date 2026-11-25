@@ -2,8 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/WidgetState';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+import { resolveWidgetText, useI18n } from '@/i18n';
 import { fetchWasteSchedule, toggleWasteBinPlaced } from '@/packages/calendar/api';
-import { buildUpcomingWasteItems } from '@/packages/calendar/wasteCsv';
+import { buildUpcomingWasteItems, formatWasteDateLabel } from '@/packages/calendar/wasteCsv';
 import type { WasteItem, WidgetProps } from '@/types/dashboard';
 
 export const CalendarWaste: React.FC<WidgetProps> = ({
@@ -21,6 +22,8 @@ export const CalendarWaste: React.FC<WidgetProps> = ({
     onDelete,
     onUpdateWidget,
 }) => {
+    const { lang, t } = useI18n();
+    const { title: widgetTitle } = resolveWidgetText(widget, lang);
     const source = widget.detailValue || 'AWM Münster';
     const hasCustomEntries = Array.isArray(widget.wasteEntries);
     const maxItems = tileSize.endsWith('x3') || tileSize.endsWith('x4') ? 6 : 4;
@@ -44,12 +47,28 @@ export const CalendarWaste: React.FC<WidgetProps> = ({
 
     const customSchedule = useMemo<WasteItem[]>(() => {
         if (!hasCustomEntries) return [];
-        return buildUpcomingWasteItems(widget.wasteEntries ?? [], maxItems, nowMs);
-    }, [hasCustomEntries, widget.wasteEntries, maxItems, nowMs]);
+        return buildUpcomingWasteItems(widget.wasteEntries ?? [], maxItems, nowMs, lang);
+    }, [hasCustomEntries, widget.wasteEntries, maxItems, nowMs, lang]);
 
     if (!widget.visible) return null;
 
-    const wasteSchedule = hasCustomEntries ? customSchedule : (data ?? []).slice(0, maxItems);
+    const localizedRemoteSchedule = (data ?? []).slice(0, maxItems).map((item) => {
+        const typeMap: Record<string, string> = {
+            Restmüll: t('packages.calendar.wasteSampleBins.residual'),
+            Biomüll: t('packages.calendar.wasteSampleBins.organic'),
+            'Gelber Sack': t('packages.calendar.wasteSampleBins.packaging'),
+            Altpapier: t('packages.calendar.wasteSampleBins.paper'),
+        };
+        const targetDate = new Date();
+        targetDate.setDate(targetDate.getDate() + item.daysLeft);
+        return {
+            ...item,
+            type: typeMap[item.type] || item.type,
+            dateLabel: formatWasteDateLabel(targetDate, item.daysLeft, lang),
+        };
+    });
+
+    const wasteSchedule = hasCustomEntries ? customSchedule : localizedRemoteSchedule;
 
     const handleToggleWasteBin = (target: WasteItem) => {
         if (hasCustomEntries && onUpdateWidget && target.id) {
@@ -98,7 +117,7 @@ export const CalendarWaste: React.FC<WidgetProps> = ({
                         } text-lg shrink-0`}
                     ></i>
                     <div className="min-w-0">
-                        <h2 className="text-sm font-semibold truncate">{widget.title}</h2>
+                        <h2 className="text-sm font-semibold truncate">{widgetTitle}</h2>
                     </div>
                     {!hasCustomEntries && (
                         <WidgetStatusDot
@@ -108,7 +127,11 @@ export const CalendarWaste: React.FC<WidgetProps> = ({
                     )}
                 </div>
                 <span className="text-[11px] text-slate-400 shrink-0 truncate max-w-[110px]">
-                    {hasCustomEntries ? source : settings.calendar.wasteReminder ? 'Erinnerung an' : 'Stumm'}
+                    {hasCustomEntries
+                        ? source
+                        : settings.calendar.wasteReminder
+                          ? t('packages.calendar.reminderOn')
+                          : t('packages.calendar.reminderMuted')}
                 </span>
             </div>
 
@@ -124,7 +147,7 @@ export const CalendarWaste: React.FC<WidgetProps> = ({
                 <div className="flex-1 flex flex-col items-center justify-center text-center py-4 gap-1.5">
                     <i className="ph ph-calendar-blank text-xl text-slate-400"></i>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Keine anstehenden Abfuhrtermine
+                        {t('packages.calendar.wasteNoUpcomingTile')}
                     </p>
                     <button
                         type="button"
@@ -132,9 +155,9 @@ export const CalendarWaste: React.FC<WidgetProps> = ({
                             if (!arrangeMode) e.stopPropagation();
                         }}
                         onClick={() => onEdit(screen, widget.id)}
-                        className="text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                        className="text-[11px] font-medium text-accent-600 dark:text-accent-400 hover:underline cursor-pointer"
                     >
-                        Termine eintragen oder CSV laden
+                        {t('packages.calendar.wasteAddOrCsvCta')}
                     </button>
                 </div>
             ) : (

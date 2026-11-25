@@ -1,16 +1,23 @@
 import React from 'react';
+import { useI18n } from '@/i18n';
 import type { WidgetSettingsProps } from '@/types/dashboard';
 
 export const ThemeTileSettings: React.FC<WidgetSettingsProps> = ({
     settings,
     onUpdateSettings,
 }) => {
+    const { t } = useI18n();
+
     return (
         <div className="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 px-4">
             <div className="py-3 flex items-center justify-between gap-4">
                 <div>
-                    <div className="text-xs sm:text-sm font-medium">Farbschema</div>
-                    <div className="text-xs text-slate-500">Hell, Dunkel oder Systemvorgabe</div>
+                    <div className="text-xs sm:text-sm font-medium">
+                        {t('packages.core.themeTileSchemaTitle')}
+                    </div>
+                    <div className="text-xs text-slate-500">
+                        {t('packages.core.themeTileSchemaDesc')}
+                    </div>
                 </div>
                 <div className="flex gap-1.5 text-xs">
                     {(['system', 'light', 'dark'] as const).map((mode) => (
@@ -25,19 +32,27 @@ export const ThemeTileSettings: React.FC<WidgetSettingsProps> = ({
                             }
                             className={`px-2.5 py-1.5 rounded-lg font-medium cursor-pointer ${
                                 settings.themeMode === mode
-                                    ? 'bg-blue-600 text-white'
+                                    ? 'bg-accent-600 text-accent-contrast'
                                     : 'bg-slate-100 dark:bg-slate-800'
                             }`}
                         >
-                            {mode === 'system' ? 'System' : mode === 'light' ? 'Hell' : 'Dunkel'}
+                            {mode === 'system'
+                                ? t('design.themeSystem')
+                                : mode === 'light'
+                                  ? t('design.themeLight')
+                                  : t('design.themeDark')}
                         </button>
                     ))}
                 </div>
             </div>
             <div className="py-3 flex items-center justify-between gap-4">
                 <div>
-                    <div className="text-xs sm:text-sm font-medium">Glas-Modus</div>
-                    <div className="text-xs text-slate-500">Halbtransparente Kacheln mit Unschärfe</div>
+                    <div className="text-xs sm:text-sm font-medium">
+                        {t('packages.core.themeGlassLabel')}
+                    </div>
+                    <div className="text-xs text-slate-500">
+                        {t('packages.core.themeGlassDesc')}
+                    </div>
                 </div>
                 <button
                     type="button"
@@ -48,10 +63,10 @@ export const ThemeTileSettings: React.FC<WidgetSettingsProps> = ({
                         }))
                     }
                     className={`px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
-                        settings.glassMode ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-800'
+                        settings.glassMode ? 'bg-accent-600 text-accent-contrast' : 'bg-slate-100 dark:bg-slate-800'
                     }`}
                 >
-                    {settings.glassMode ? 'An' : 'Aus'}
+                    {settings.glassMode ? t('common.on') : t('common.off')}
                 </button>
             </div>
         </div>

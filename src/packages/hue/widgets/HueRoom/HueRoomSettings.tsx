@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useI18n } from '@/i18n';
 import { fetchHueCatalog, type HueRoomCatalogItem } from '@/packages/hue/api';
 import type { WidgetSettingsProps } from '@/types/dashboard';
 
@@ -7,6 +8,7 @@ export const HueRoomSettings: React.FC<WidgetSettingsProps> = ({
     settings,
     onUpdateWidget,
 }) => {
+    const { t } = useI18n();
     const [rooms, setRooms] = useState<HueRoomCatalogItem[]>([]);
     const [loading, setLoading] = useState(false);
 
@@ -37,9 +39,13 @@ export const HueRoomSettings: React.FC<WidgetSettingsProps> = ({
             <div>
                 <div className="flex items-center justify-between gap-2 mb-1.5">
                     <label className="block text-xs font-medium text-slate-500">
-                        Hue Raum / Zone auswählen
+                        {t('packages.hue.roomZoneSelectLabel')}
                     </label>
-                    {loading && <span className="text-[11px] text-slate-400">Lädt Räume...</span>}
+                    {loading && (
+                        <span className="text-[11px] text-slate-400">
+                            {t('packages.hue.loadingRooms')}
+                        </span>
+                    )}
                 </div>
 
                 {rooms.length > 0 && (
@@ -53,34 +59,43 @@ export const HueRoomSettings: React.FC<WidgetSettingsProps> = ({
                                 detailValue: nextId,
                                 ...(chosen &&
                                 (widget.title === 'Wohnzimmer' ||
+                                    widget.title === 'Living Room' ||
                                     widget.title === 'Hue Raumschalter' ||
+                                    widget.title === 'Hue Room Switch' ||
                                     rooms.some((r) => r.name === widget.title))
                                     ? { title: chosen.name }
                                     : {}),
                             });
                         }}
-                        className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500 mb-2"
+                        className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-accent-500 mb-2"
                     >
                         {!hasMatchInCatalog && (
-                            <option value="__custom__">Benutzerdefiniert ({currentId})</option>
+                            <option value="__custom__">
+                                {t('packages.hue.customOptionLabel', { id: currentId })}
+                            </option>
                         )}
                         {rooms.map((room) => (
                             <option key={room.id} value={room.id}>
-                                {room.name} ({room.type} · {room.lightsCount} Lampen · ID {room.id})
+                                {t('packages.hue.roomOptionSummary', {
+                                    name: room.name,
+                                    type: room.type,
+                                    count: room.lightsCount,
+                                    id: room.id,
+                                })}
                             </option>
                         ))}
                     </select>
                 )}
 
                 <label className="block text-[11px] font-medium text-slate-400 mb-1">
-                    Raum-ID (manuell oder von Bridge)
+                    {t('packages.hue.roomIdManualLabel')}
                 </label>
                 <input
                     type="text"
                     value={currentId}
                     onChange={(e) => onUpdateWidget({ detailValue: e.target.value })}
-                    placeholder="z. B. 1 oder room-1"
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs tabular-nums focus:outline-none focus:border-blue-500"
+                    placeholder={t('packages.hue.roomIdManualPlaceholder')}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs tabular-nums focus:outline-none focus:border-accent-500"
                 />
             </div>
         </div>

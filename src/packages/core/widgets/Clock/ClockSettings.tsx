@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { useI18n } from '@/i18n';
 import { CLOCK_TIMEZONE_OPTIONS } from '@/services/api';
 import type { WidgetSettingsProps } from '@/types/dashboard';
 
@@ -8,35 +9,41 @@ export const ClockSettings: React.FC<WidgetSettingsProps> = ({
     onUpdateWidget,
     onUpdateSettings,
 }) => {
+    const { t, messages } = useI18n();
     const currentZone = (widget.detailValue || 'Europe/Berlin').trim() || 'Europe/Berlin';
 
     const timezoneOptions = useMemo(() => {
-        if (CLOCK_TIMEZONE_OPTIONS.some((opt) => opt.value === currentZone)) {
-            return CLOCK_TIMEZONE_OPTIONS;
+        const localized = CLOCK_TIMEZONE_OPTIONS.map((opt) => ({
+            value: opt.value,
+            label:
+                (messages.timezones as Record<string, string>)[opt.value] ?? opt.label,
+        }));
+        if (localized.some((opt) => opt.value === currentZone)) {
+            return localized;
         }
         return [
-            { value: currentZone, label: `${currentZone} (Benutzerdefiniert)` },
-            ...CLOCK_TIMEZONE_OPTIONS,
+            { value: currentZone, label: `${currentZone}${messages.timezones.customSuffix}` },
+            ...localized,
         ];
-    }, [currentZone]);
+    }, [currentZone, messages.timezones]);
 
     return (
         <div className="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 px-4">
             <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4">
                 <div>
-                    <div className="text-xs sm:text-sm font-medium">Zeitzone</div>
-                    <div className="text-xs text-slate-500">Zeitzone für diese Uhr-Kachel</div>
+                    <div className="text-xs sm:text-sm font-medium">{t('packages.core.timezone')}</div>
+                    <div className="text-xs text-slate-500">{t('packages.core.timezoneTileDesc')}</div>
                 </div>
                 <select
                     value={currentZone}
                     onChange={(e) =>
                         onUpdateWidget({
-                            detailLabel: 'Zeitzone',
+                            detailLabel: t('packages.core.timezone'),
                             detailValue: e.target.value,
                         })
                     }
-                    aria-label="Zeitzone auswählen"
-                    className="w-full sm:w-auto sm:max-w-[240px] px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-500 cursor-pointer"
+                    aria-label={t('packages.core.selectTimezoneAria')}
+                    className="w-full sm:w-auto sm:max-w-[240px] px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-accent-500 cursor-pointer"
                 >
                     {timezoneOptions.map((tz) => (
                         <option key={tz.value} value={tz.value}>
@@ -47,8 +54,8 @@ export const ClockSettings: React.FC<WidgetSettingsProps> = ({
             </div>
             <div className="py-3 flex items-center justify-between gap-4">
                 <div>
-                    <div className="text-xs sm:text-sm font-medium">Sekunden anzeigen</div>
-                    <div className="text-xs text-slate-500">Sekundenanzeige in der Uhrzeit-Kachel</div>
+                    <div className="text-xs sm:text-sm font-medium">{t('packages.core.showSeconds')}</div>
+                    <div className="text-xs text-slate-500">{t('packages.core.showSecondsTileDesc')}</div>
                 </div>
                 <button
                     type="button"
@@ -59,16 +66,16 @@ export const ClockSettings: React.FC<WidgetSettingsProps> = ({
                         }))
                     }
                     className={`px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 ${
-                        settings.clock.showSeconds ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-800'
+                        settings.clock.showSeconds ? 'bg-accent-600 text-accent-contrast' : 'bg-slate-100 dark:bg-slate-800'
                     }`}
                 >
-                    {settings.clock.showSeconds ? 'An' : 'Aus'}
+                    {settings.clock.showSeconds ? t('common.on') : t('common.off')}
                 </button>
             </div>
             <div className="py-3 flex items-center justify-between gap-4">
                 <div>
-                    <div className="text-xs sm:text-sm font-medium">Zeitformat</div>
-                    <div className="text-xs text-slate-500">24-Stunden- oder 12-Stunden-Anzeige</div>
+                    <div className="text-xs sm:text-sm font-medium">{t('packages.core.timeFormat')}</div>
+                    <div className="text-xs text-slate-500">{t('packages.core.timeFormatDesc')}</div>
                 </div>
                 <button
                     type="button"
@@ -80,7 +87,9 @@ export const ClockSettings: React.FC<WidgetSettingsProps> = ({
                     }
                     className="px-3.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-medium tabular-nums cursor-pointer shrink-0"
                 >
-                    {settings.clock.format24h ? '24 Stunden' : '12 Stunden'}
+                    {settings.clock.format24h
+                        ? t('packages.core.format24h')
+                        : t('packages.core.format12h')}
                 </button>
             </div>
         </div>

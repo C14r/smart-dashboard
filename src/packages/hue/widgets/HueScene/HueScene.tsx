@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import { WidgetError, WidgetSkeleton } from '@/components/WidgetState';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+import { resolveWidgetText, useI18n } from '@/i18n';
 import { activateHueScene, fetchHueSceneState } from '@/packages/hue/api';
 import { MOCK_HUE_SCENES } from '@/packages/hue/mock';
 import type { WidgetProps } from '@/types/dashboard';
@@ -20,8 +21,12 @@ export const HueScene: React.FC<WidgetProps> = ({
     onEdit,
     onDelete,
 }) => {
+    const { lang, messages } = useI18n();
+    const resolved = resolveWidgetText(widget, lang);
     const defaultScene = widget.detailValue || MOCK_HUE_SCENES[0];
     const groupId = widget.hueGroupId || undefined;
+    const translateScene = (sceneName: string): string =>
+        (messages.packages.hue.scenes as Record<string, string>)[sceneName] ?? sceneName;
 
     const { data, isLoading, error, refetch, setData } = useWidgetQuery({
         queryKey: `hue-scene:${settings.hue.bridgeIp}:${settings.hue.apiUser}:${groupId || 'all'}:${defaultScene}`,
@@ -108,7 +113,7 @@ export const HueScene: React.FC<WidgetProps> = ({
             {isLoading && !data ? (
                 <WidgetSkeleton
                     variant="compact"
-                    title={widget.title}
+                    title={resolved.title}
                     icon="ph-duotone ph-palette"
                     iconColor="text-amber-500"
                 />
@@ -123,10 +128,10 @@ export const HueScene: React.FC<WidgetProps> = ({
                     <div className="flex items-center justify-between gap-2">
                         <span className="flex items-center gap-1.5 text-xs font-semibold truncate">
                             <i className="ph-duotone ph-palette text-lg text-amber-500 shrink-0"></i>
-                            <span className="truncate">{widget.title}</span>
+                            <span className="truncate">{resolved.title}</span>
                         </span>
                         <span className="text-[11px] font-medium text-amber-600 dark:text-amber-400 truncate">
-                            {activeScene}
+                            {translateScene(activeScene)}
                         </span>
                     </div>
                     <div className="grid grid-cols-2 gap-1.5 mt-2">
@@ -147,7 +152,7 @@ export const HueScene: React.FC<WidgetProps> = ({
                                         : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
                                 } px-2 py-1.5 rounded-lg text-xs truncate cursor-pointer transition-colors`}
                             >
-                                {sc}
+                                {translateScene(sc)}
                             </button>
                         ))}
                     </div>
@@ -156,10 +161,10 @@ export const HueScene: React.FC<WidgetProps> = ({
                 <>
                     <i className="ph-duotone ph-palette text-2xl mb-1.5 text-amber-500"></i>
                     <span className="text-xs font-semibold leading-tight truncate max-w-full">
-                        {widget.title}
+                        {resolved.title}
                     </span>
                     <span className="text-[11px] mt-0.5 text-slate-500 dark:text-slate-400 truncate max-w-full">
-                        {activeScene}
+                        {translateScene(activeScene)}
                     </span>
                 </>
             )}

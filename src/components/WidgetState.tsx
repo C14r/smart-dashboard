@@ -1,4 +1,5 @@
 import React from 'react';
+import { useI18n } from '@/i18n';
 
 interface WidgetSkeletonProps {
     variant?: 'compact' | 'bar' | 'card' | 'feed';
@@ -122,6 +123,7 @@ export const WidgetError: React.FC<WidgetErrorProps> = ({
     onRetry,
     arrangeMode = false,
 }) => {
+    const { t } = useI18n();
     const textMuted =
         surface === 'dark' ? 'text-slate-400' : 'text-slate-500 dark:text-slate-400';
 
@@ -146,7 +148,7 @@ export const WidgetError: React.FC<WidgetErrorProps> = ({
                         }}
                         className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[11px] font-medium shrink-0 cursor-pointer"
                     >
-                        Neu laden
+                        {t('common.reload')}
                     </button>
                 )}
             </div>
@@ -173,7 +175,7 @@ export const WidgetError: React.FC<WidgetErrorProps> = ({
                     }}
                     className="mt-0.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[11px] font-medium text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                 >
-                    Erneut versuchen
+                    {t('common.retry')}
                 </button>
             )}
         </div>
@@ -186,10 +188,12 @@ interface WidgetStatusDotProps {
 }
 
 export const WidgetStatusDot: React.FC<WidgetStatusDotProps> = ({ isFetching, error }) => {
+    const { t } = useI18n();
+
     if (error) {
         return (
             <span
-                title={`Aktualisierung fehlgeschlagen: ${error}`}
+                title={t('common.updateFailed', { error })}
                 className="inline-block w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"
             />
         );
@@ -197,7 +201,7 @@ export const WidgetStatusDot: React.FC<WidgetStatusDotProps> = ({ isFetching, er
     if (isFetching) {
         return (
             <i
-                title="Wird aktualisiert..."
+                title={t('common.updating')}
                 className="ph ph-arrows-clockwise text-[11px] text-slate-400 animate-spin shrink-0"
             />
         );

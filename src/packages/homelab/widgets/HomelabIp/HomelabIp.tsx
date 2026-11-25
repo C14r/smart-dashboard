@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/WidgetState';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+import { resolveWidgetText, useI18n } from '@/i18n';
 import { fetchNetworkIpInfo } from '@/packages/homelab/api';
 import type { WidgetProps } from '@/types/dashboard';
 
@@ -19,6 +20,8 @@ export const HomelabIp: React.FC<WidgetProps> = ({
     onEdit,
     onDelete,
 }) => {
+    const { lang, t } = useI18n();
+    const { title: widgetTitle } = resolveWidgetText(widget, lang);
     const [revealPublicIp, setRevealPublicIp] = useState(false);
     const [ipCopied, setIpCopied] = useState(false);
     const copyTimerRef = useRef<number | null>(null);
@@ -77,7 +80,7 @@ export const HomelabIp: React.FC<WidgetProps> = ({
             >
                 <WidgetSkeleton
                     variant="bar"
-                    title={widget.title}
+                    title={widgetTitle}
                     icon="ph ph-map-pin"
                     iconColor="text-blue-600 dark:text-blue-400"
                 />
@@ -137,7 +140,7 @@ export const HomelabIp: React.FC<WidgetProps> = ({
             >
                 <div className="min-w-0 pr-2">
                     <span className="text-xs text-slate-400 flex items-center gap-1.5">
-                        <span className="truncate">{`${widget.title} · ${locationLabel}`}</span>
+                        <span className="truncate">{`${widgetTitle} · ${locationLabel}`}</span>
                         <WidgetStatusDot isFetching={isFetching} error={error} />
                     </span>
                     <span className="text-sm font-semibold tabular-nums">{localIp}</span>
@@ -152,7 +155,7 @@ export const HomelabIp: React.FC<WidgetProps> = ({
                     }}
                     className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-medium hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer shrink-0"
                 >
-                    {ipCopied ? 'Kopiert' : 'Kopieren'}
+                    {ipCopied ? t('common.copied') : t('common.copy')}
                 </button>
 
                 <ArrangeTileOverlay
@@ -191,16 +194,16 @@ export const HomelabIp: React.FC<WidgetProps> = ({
                     onClick={() => {
                         if (!arrangeMode) setRevealPublicIp((prev) => !prev);
                     }}
-                    className="tabular-nums text-[11px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer shrink-0 max-w-[140px] truncate"
+                    className="tabular-nums text-[11px] text-accent-600 dark:text-accent-400 hover:underline cursor-pointer shrink-0 max-w-[140px] truncate"
                 >
                     {revealPublicIp || !settings.network.maskPublicIp
                         ? data.publicWanIp
-                        : 'WAN anzeigen'}
+                        : t('packages.homelab.wanReveal')}
                 </button>
             </div>
             <div className="flex items-center justify-between">
                 <div>
-                    <span className="text-[11px] text-slate-400 block">{widget.title}</span>
+                    <span className="text-[11px] text-slate-400 block">{widgetTitle}</span>
                     <span className="text-sm font-semibold tabular-nums">{localIp}</span>
                 </div>
                 <button
@@ -213,7 +216,7 @@ export const HomelabIp: React.FC<WidgetProps> = ({
                     }}
                     className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                 >
-                    {ipCopied ? 'Kopiert' : 'Kopieren'}
+                    {ipCopied ? t('common.copied') : t('common.copy')}
                 </button>
             </div>
 

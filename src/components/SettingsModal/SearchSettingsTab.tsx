@@ -1,4 +1,5 @@
 import React from 'react';
+import { resolveScreenTitle, resolveSearchPlaceholder, useI18n } from '@/i18n';
 import { normalizeBangPrefix, normalizeDirectJumpPrefix } from '@/services/api';
 import type {
     DashboardSettings,
@@ -87,21 +88,24 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
     onRemoveDirectJump,
     onResetDirectJumps,
 }) => {
+    const { t, lang } = useI18n();
+    const resolvedPlaceholderValue = resolveSearchPlaceholder(settings.search.placeholder, lang);
+
     return (
         <div className="space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h3 className="font-display text-base font-bold">Suchfeld</h3>
+                    <h3 className="font-display text-base font-bold">{t('searchSettings.title')}</h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        Suchanbieter, Platzhaltertext, Bangs (
+                        {t('searchSettings.subtitlePrefix')}
                         <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
                             ?
                         </span>
-                        ) und Direktaufrufe (
+                        {t('searchSettings.subtitleMid')}
                         <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
                             !
                         </span>
-                        ) zentral verwalten.
+                        {t('searchSettings.subtitleSuffix')}
                     </p>
                 </div>
                 <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs shrink-0">
@@ -117,7 +121,7 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
                         } px-3 py-1.5 rounded-lg cursor-pointer transition-colors`}
                     >
-                        Allgemein
+                        {t('searchSettings.tabGeneral')}
                     </button>
                     <button
                         type="button"
@@ -131,7 +135,7 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
                         } px-3 py-1.5 rounded-lg flex items-center gap-1.5 cursor-pointer transition-colors`}
                     >
-                        <span>Bangs</span>
+                        <span>{t('searchSettings.tabBangs')}</span>
                         <span className="tabular-nums text-[11px] opacity-70">
                             {searchBangs.length}
                         </span>
@@ -148,7 +152,7 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
                         } px-3 py-1.5 rounded-lg flex items-center gap-1.5 cursor-pointer transition-colors`}
                     >
-                        <span>Direktaufrufe</span>
+                        <span>{t('searchSettings.tabJumps')}</span>
                         <span className="tabular-nums text-[11px] opacity-70">
                             {directJumps.length}
                         </span>
@@ -160,7 +164,7 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                 <div className="space-y-4 text-sm">
                     <div>
                         <label className="block text-xs font-medium text-slate-500 mb-2">
-                            Suchanbieter
+                            {t('searchSettings.engineLabel')}
                         </label>
                         <div className="flex flex-wrap gap-1.5 text-xs">
                             {(
@@ -169,7 +173,7 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                     { id: 'duckduckgo', label: 'DuckDuckGo' },
                                     { id: 'ecosia', label: 'Ecosia' },
                                     { id: 'startpage', label: 'Startpage' },
-                                    { id: 'custom', label: 'Benutzerdefiniert' },
+                                    { id: 'custom', label: t('searchSettings.engineCustom') },
                                 ] as const
                             ).map((eng) => (
                                 <button
@@ -183,7 +187,7 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                     }
                                     className={`${
                                         settings.search.engine === eng.id
-                                            ? 'bg-blue-600 text-white'
+                                            ? 'bg-accent-600 text-accent-contrast'
                                             : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                                     } px-3 py-1.5 rounded-lg font-medium cursor-pointer transition-colors`}
                                 >
@@ -196,7 +200,7 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                     {settings.search.engine === 'custom' && (
                         <div>
                             <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                                Benutzerdefinierte Such-URL ({'{query}'})
+                                {t('searchSettings.customUrlLabel', { query: '{query}' })}
                             </label>
                             <input
                                 type="text"
@@ -208,26 +212,26 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                     }))
                                 }
                                 placeholder="https://search.home.arpa/?q={query}"
-                                className="w-full max-w-md px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs sm:text-sm focus:outline-none focus:border-blue-500"
+                                className="w-full max-w-md px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs sm:text-sm focus:outline-none focus:border-accent-500"
                             />
                         </div>
                     )}
 
                     <div>
                         <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                            Platzhaltertext im Suchfeld
+                            {t('searchSettings.placeholderLabel')}
                         </label>
                         <input
                             type="text"
-                            value={settings.search.placeholder}
+                            value={resolvedPlaceholderValue}
                             onChange={(e) =>
                                 onUpdateSettings((prev) => ({
                                     ...prev,
                                     search: { ...prev.search, placeholder: e.target.value },
                                 }))
                             }
-                            placeholder="Suche, ?Bang oder !Direktaufruf..."
-                            className="w-full max-w-md px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-blue-500"
+                            placeholder={t('shell.searchPlaceholderDefault')}
+                            className="w-full max-w-md px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-accent-500"
                         />
                     </div>
 
@@ -235,10 +239,10 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                         <div className="py-3.5 flex items-center justify-between gap-4">
                             <div>
                                 <div className="font-medium text-xs sm:text-sm">
-                                    URLs direkt öffnen
+                                    {t('searchSettings.autoOpenUrlsTitle')}
                                 </div>
                                 <div className="text-xs text-slate-500 dark:text-slate-400">
-                                    Erkennt Domains automatisch und ruft sie ohne Suche auf
+                                    {t('searchSettings.autoOpenUrlsDesc')}
                                 </div>
                             </div>
                             <button
@@ -254,21 +258,21 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                 }
                                 className={`${
                                     settings.search.autoOpenUrls
-                                        ? 'bg-blue-600 text-white'
+                                        ? 'bg-accent-600 text-accent-contrast'
                                         : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                                 } px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 transition-colors`}
                             >
-                                {settings.search.autoOpenUrls ? 'An' : 'Aus'}
+                                {settings.search.autoOpenUrls ? t('common.on') : t('common.off')}
                             </button>
                         </div>
 
                         <div className="py-3.5 flex items-center justify-between gap-4">
                             <div>
                                 <div className="font-medium text-xs sm:text-sm">
-                                    Suche in neuem Tab öffnen
+                                    {t('searchSettings.openNewTabTitle')}
                                 </div>
                                 <div className="text-xs text-slate-500 dark:text-slate-400">
-                                    Dashboard bleibt im Hintergrund geöffnet
+                                    {t('searchSettings.openNewTabDesc')}
                                 </div>
                             </div>
                             <button
@@ -284,11 +288,13 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                 }
                                 className={`${
                                     settings.search.openNewTab
-                                        ? 'bg-blue-600 text-white'
+                                        ? 'bg-accent-600 text-accent-contrast'
                                         : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                                 } px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 transition-colors`}
                             >
-                                {settings.search.openNewTab ? 'Neuer Tab' : 'Gleicher Tab'}
+                                {settings.search.openNewTab
+                                    ? t('searchSettings.openNewTabYes')
+                                    : t('searchSettings.openNewTabNo')}
                             </button>
                         </div>
                     </div>
@@ -300,10 +306,10 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                     <div className="py-3.5 px-4 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
                         <div>
                             <div className="font-medium text-xs sm:text-sm">
-                                Bangs mit „?“ aktivieren
+                                {t('searchSettings.enableBangsTitle')}
                             </div>
                             <div className="text-xs text-slate-500 dark:text-slate-400">
-                                z. B. „?yt lo-fi“ oder „?gh react“ direkt im Suchfeld verwenden
+                                {t('searchSettings.enableBangsDesc')}
                             </div>
                         </div>
                         <button
@@ -318,11 +324,11 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                             }}
                             className={`${
                                 settings.search.enableBangs
-                                    ? 'bg-blue-600 text-white'
+                                    ? 'bg-accent-600 text-accent-contrast'
                                     : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                             } px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 transition-colors`}
                         >
-                            {settings.search.enableBangs ? 'Aktiv' : 'Aus'}
+                            {settings.search.enableBangs ? t('common.active') : t('common.off')}
                         </button>
                     </div>
 
@@ -345,8 +351,8 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                         setSearchBangs(next);
                                         onPersistShortcuts(next, directJumps);
                                     }}
-                                    aria-label="Bang-Kürzel"
-                                    className="w-full sm:w-20 h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-semibold text-blue-600 dark:text-blue-400 focus:outline-none focus:border-blue-500"
+                                    aria-label={t('searchSettings.bangPrefixAria')}
+                                    className="w-full sm:w-20 h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-semibold text-accent-600 dark:text-accent-400 focus:outline-none focus:border-accent-500"
                                 />
                                 <input
                                     type="text"
@@ -358,9 +364,9 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                         setSearchBangs(next);
                                         onPersistShortcuts(next, directJumps);
                                     }}
-                                    placeholder="Name"
-                                    aria-label="Suchdienst-Name"
-                                    className="w-full sm:w-32 h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                                    placeholder={t('searchSettings.bangNamePlaceholder')}
+                                    aria-label={t('searchSettings.bangNameAria')}
+                                    className="w-full sm:w-32 h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-accent-500"
                                 />
                                 <input
                                     type="text"
@@ -372,15 +378,17 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                         setSearchBangs(next);
                                         onPersistShortcuts(next, directJumps);
                                     }}
-                                    placeholder="https://...?q={query}"
-                                    aria-label="Such-URL mit {query}"
-                                    className="flex-1 min-w-0 h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:border-blue-500"
+                                    placeholder={t('searchSettings.bangUrlPlaceholder')}
+                                    aria-label={t('searchSettings.bangUrlAria', {
+                                        query: '{query}',
+                                    })}
+                                    className="flex-1 min-w-0 h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:border-accent-500"
                                 />
                                 <button
                                     type="button"
                                     onClick={() => onRemoveSearchBang(bang.prefix)}
-                                    title="Bang entfernen"
-                                    aria-label="Bang entfernen"
+                                    title={t('searchSettings.removeBangTitle')}
+                                    aria-label={t('searchSettings.removeBangTitle')}
                                     className="h-9 w-9 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-red-500 hover:border-red-300 dark:hover:border-red-800 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
                                 >
                                     <i className="ph ph-trash text-sm"></i>
@@ -389,7 +397,7 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                         ))}
                         {searchBangs.length === 0 && (
                             <div className="p-4 text-center text-xs text-slate-400">
-                                Keine Bangs hinterlegt.
+                                {t('searchSettings.noBangs')}
                             </div>
                         )}
                     </div>
@@ -400,14 +408,14 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                     >
                         <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                                Neuen Bang hinzufügen
+                                {t('searchSettings.addBangTitle')}
                             </span>
                             <button
                                 type="button"
                                 onClick={onResetSearchBangs}
                                 className="text-[11px] font-medium text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
                             >
-                                Standard wiederherstellen
+                                {t('common.restoreDefaults')}
                             </button>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
@@ -418,8 +426,8 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                     setNewBangForm((f) => ({ ...f, prefix: e.target.value }))
                                 }
                                 placeholder="?lar"
-                                aria-label="Neues Bang-Kürzel"
-                                className="sm:col-span-2 h-9 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-xs focus:outline-none focus:border-blue-500"
+                                aria-label={t('searchSettings.newBangPrefixAria')}
+                                className="sm:col-span-2 h-9 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-xs focus:outline-none focus:border-accent-500"
                             />
                             <input
                                 type="text"
@@ -427,9 +435,9 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                 onChange={(e) =>
                                     setNewBangForm((f) => ({ ...f, name: e.target.value }))
                                 }
-                                placeholder="Name (z. B. Laravel)"
-                                aria-label="Name des Suchdienstes"
-                                className="sm:col-span-3 h-9 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500"
+                                placeholder={t('searchSettings.newBangNamePlaceholder')}
+                                aria-label={t('searchSettings.newBangNameAria')}
+                                className="sm:col-span-3 h-9 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-accent-500"
                             />
                             <input
                                 type="text"
@@ -437,16 +445,16 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                 onChange={(e) =>
                                     setNewBangForm((f) => ({ ...f, urlTemplate: e.target.value }))
                                 }
-                                placeholder="https://beispiel.de/search?q={query}"
-                                aria-label="Such-URL Vorlage"
-                                className="sm:col-span-5 h-9 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-xs focus:outline-none focus:border-blue-500"
+                                placeholder={t('searchSettings.newBangUrlPlaceholder')}
+                                aria-label={t('searchSettings.newBangUrlAria')}
+                                className="sm:col-span-5 h-9 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-xs focus:outline-none focus:border-accent-500"
                             />
                             <button
                                 type="submit"
-                                className="sm:col-span-2 h-9 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer transition-colors"
+                                className="sm:col-span-2 h-9 px-3 rounded-lg bg-accent-600 hover:bg-accent-700 text-accent-contrast text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer transition-colors"
                             >
                                 <i className="ph-bold ph-plus text-xs"></i>
-                                <span>Hinzufügen</span>
+                                <span>{t('common.add')}</span>
                             </button>
                         </div>
                         {shortcutFormError && (
@@ -462,10 +470,10 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                         <div className="py-3.5 flex items-center justify-between gap-4">
                             <div>
                                 <div className="font-medium text-xs sm:text-sm">
-                                    Direktaufrufe mit „!“ aktivieren
+                                    {t('searchSettings.enableJumpsTitle')}
                                 </div>
                                 <div className="text-xs text-slate-500 dark:text-slate-400">
-                                    Springt mit vorangestelltem „!“ ohne Umweg zum passenden Ziel
+                                    {t('searchSettings.enableJumpsDesc')}
                                 </div>
                             </div>
                             <button
@@ -480,21 +488,22 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                 }}
                                 className={`${
                                     settings.search.enableDirectJumps
-                                        ? 'bg-blue-600 text-white'
+                                        ? 'bg-accent-600 text-accent-contrast'
                                         : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                                 } px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 transition-colors`}
                             >
-                                {settings.search.enableDirectJumps ? 'Aktiv' : 'Aus'}
+                                {settings.search.enableDirectJumps
+                                    ? t('common.active')
+                                    : t('common.off')}
                             </button>
                         </div>
                         <div className="py-3.5 flex items-center justify-between gap-4">
                             <div>
                                 <div className="font-medium text-xs sm:text-sm">
-                                    Dashboards &amp; Lesezeichen automatisch einbeziehen
+                                    {t('searchSettings.includeLocalTitle')}
                                 </div>
                                 <div className="text-xs text-slate-500 dark:text-slate-400">
-                                    Erkennt z. B. „!netzwerk“ oder „!github“ zusätzlich zu eigenen
-                                    Kürzeln
+                                    {t('searchSettings.includeLocalDesc')}
                                 </div>
                             </div>
                             <button
@@ -510,11 +519,13 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                 }}
                                 className={`${
                                     settings.search.includeLocalInDirectJumps
-                                        ? 'bg-blue-600 text-white'
+                                        ? 'bg-accent-600 text-accent-contrast'
                                         : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                                 } px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 transition-colors`}
                             >
-                                {settings.search.includeLocalInDirectJumps ? 'Aktiv' : 'Aus'}
+                                {settings.search.includeLocalInDirectJumps
+                                    ? t('common.active')
+                                    : t('common.off')}
                             </button>
                         </div>
                     </div>
@@ -538,8 +549,8 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                         setDirectJumps(next);
                                         onPersistShortcuts(searchBangs, next);
                                     }}
-                                    aria-label="Direktaufruf-Kürzel"
-                                    className="w-full sm:w-20 h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-semibold text-blue-600 dark:text-blue-400 focus:outline-none focus:border-blue-500"
+                                    aria-label={t('searchSettings.jumpPrefixAria')}
+                                    className="w-full sm:w-20 h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-semibold text-accent-600 dark:text-accent-400 focus:outline-none focus:border-accent-500"
                                 />
                                 <input
                                     type="text"
@@ -551,9 +562,9 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                         setDirectJumps(next);
                                         onPersistShortcuts(searchBangs, next);
                                     }}
-                                    placeholder="Bezeichnung"
-                                    aria-label="Bezeichnung"
-                                    className="w-full sm:w-32 h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                                    placeholder={t('searchSettings.jumpTitlePlaceholder')}
+                                    aria-label={t('searchSettings.jumpTitleAria')}
+                                    className="w-full sm:w-32 h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-accent-500"
                                 />
                                 <select
                                     value={jump.targetType}
@@ -572,11 +583,13 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                         setDirectJumps(next);
                                         onPersistShortcuts(searchBangs, next);
                                     }}
-                                    aria-label="Zieltyp"
-                                    className="w-full sm:w-28 h-9 px-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:border-blue-500"
+                                    aria-label={t('searchSettings.jumpTypeAria')}
+                                    className="w-full sm:w-28 h-9 px-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:border-accent-500"
                                 >
-                                    <option value="url">URL</option>
-                                    <option value="dashboard">Dashboard</option>
+                                    <option value="url">{t('searchSettings.jumpTypeUrl')}</option>
+                                    <option value="dashboard">
+                                        {t('searchSettings.jumpTypeDashboard')}
+                                    </option>
                                 </select>
                                 {jump.targetType === 'url' ? (
                                     <input
@@ -589,9 +602,9 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                             setDirectJumps(next);
                                             onPersistShortcuts(searchBangs, next);
                                         }}
-                                        placeholder="https://..."
-                                        aria-label="Ziel-URL"
-                                        className="flex-1 min-w-0 h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:border-blue-500"
+                                        placeholder={t('searchSettings.jumpUrlPlaceholder')}
+                                        aria-label={t('searchSettings.jumpUrlAria')}
+                                        className="flex-1 min-w-0 h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:border-accent-500"
                                     />
                                 ) : (
                                     <select
@@ -603,12 +616,14 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                             setDirectJumps(next);
                                             onPersistShortcuts(searchBangs, next);
                                         }}
-                                        aria-label="Ziel-Dashboard"
-                                        className="flex-1 min-w-0 h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:border-blue-500"
+                                        aria-label={t('searchSettings.jumpDashboardAria')}
+                                        className="flex-1 min-w-0 h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:border-accent-500"
                                     >
                                         {screenOrder.map((sk) => (
                                             <option key={sk} value={sk}>
-                                                {screensConfig[sk]?.title || sk}
+                                                {screensConfig[sk]
+                                                    ? resolveScreenTitle(screensConfig[sk], lang)
+                                                    : sk}
                                             </option>
                                         ))}
                                     </select>
@@ -616,8 +631,8 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                 <button
                                     type="button"
                                     onClick={() => onRemoveDirectJump(jump.id)}
-                                    title="Direktaufruf entfernen"
-                                    aria-label="Direktaufruf entfernen"
+                                    title={t('searchSettings.removeJumpTitle')}
+                                    aria-label={t('searchSettings.removeJumpTitle')}
                                     className="h-9 w-9 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-red-500 hover:border-red-300 dark:hover:border-red-800 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
                                 >
                                     <i className="ph ph-trash text-sm"></i>
@@ -626,7 +641,7 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                         ))}
                         {directJumps.length === 0 && (
                             <div className="p-4 text-center text-xs text-slate-400">
-                                Keine eigenen Direktaufrufe hinterlegt.
+                                {t('searchSettings.noJumps')}
                             </div>
                         )}
                     </div>
@@ -637,14 +652,14 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                     >
                         <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                                Neuen Direktaufruf hinzufügen
+                                {t('searchSettings.addJumpTitle')}
                             </span>
                             <button
                                 type="button"
                                 onClick={onResetDirectJumps}
                                 className="text-[11px] font-medium text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
                             >
-                                Standard wiederherstellen
+                                {t('common.restoreDefaults')}
                             </button>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
@@ -655,8 +670,8 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                     setNewJumpForm((f) => ({ ...f, prefix: e.target.value }))
                                 }
                                 placeholder="!pve"
-                                aria-label="Neues Direktaufruf-Kürzel"
-                                className="sm:col-span-2 h-9 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-xs focus:outline-none focus:border-blue-500"
+                                aria-label={t('searchSettings.newJumpPrefixAria')}
+                                className="sm:col-span-2 h-9 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-xs focus:outline-none focus:border-accent-500"
                             />
                             <input
                                 type="text"
@@ -664,9 +679,9 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                 onChange={(e) =>
                                     setNewJumpForm((f) => ({ ...f, title: e.target.value }))
                                 }
-                                placeholder="Bezeichnung"
-                                aria-label="Bezeichnung"
-                                className="sm:col-span-3 h-9 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500"
+                                placeholder={t('searchSettings.newJumpTitlePlaceholder')}
+                                aria-label={t('searchSettings.newJumpTitleAria')}
+                                className="sm:col-span-3 h-9 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-accent-500"
                             />
                             <select
                                 value={newJumpForm.targetType}
@@ -680,11 +695,13 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                             nextType === 'dashboard' ? screenOrder[0] || 'main' : '',
                                     }));
                                 }}
-                                aria-label="Zieltyp"
-                                className="sm:col-span-2 h-9 px-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500"
+                                aria-label={t('searchSettings.jumpTypeAria')}
+                                className="sm:col-span-2 h-9 px-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-accent-500"
                             >
-                                <option value="url">URL</option>
-                                <option value="dashboard">Dashboard</option>
+                                <option value="url">{t('searchSettings.jumpTypeUrl')}</option>
+                                <option value="dashboard">
+                                    {t('searchSettings.jumpTypeDashboard')}
+                                </option>
                             </select>
                             {newJumpForm.targetType === 'url' ? (
                                 <input
@@ -694,8 +711,8 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                         setNewJumpForm((f) => ({ ...f, target: e.target.value }))
                                     }
                                     placeholder="https://192.168.178.102:8006"
-                                    aria-label="Ziel-URL"
-                                    className="sm:col-span-3 h-9 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-xs focus:outline-none focus:border-blue-500"
+                                    aria-label={t('searchSettings.newJumpTargetUrlAria')}
+                                    className="sm:col-span-3 h-9 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-xs focus:outline-none focus:border-accent-500"
                                 />
                             ) : (
                                 <select
@@ -703,22 +720,24 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                     onChange={(e) =>
                                         setNewJumpForm((f) => ({ ...f, target: e.target.value }))
                                     }
-                                    aria-label="Ziel-Dashboard"
-                                    className="sm:col-span-3 h-9 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500"
+                                    aria-label={t('searchSettings.newJumpTargetDashAria')}
+                                    className="sm:col-span-3 h-9 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-accent-500"
                                 >
                                     {screenOrder.map((sk) => (
                                         <option key={sk} value={sk}>
-                                            {screensConfig[sk]?.title || sk}
+                                            {screensConfig[sk]
+                                                ? resolveScreenTitle(screensConfig[sk], lang)
+                                                : sk}
                                         </option>
                                     ))}
                                 </select>
                             )}
                             <button
                                 type="submit"
-                                className="sm:col-span-2 h-9 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer transition-colors"
+                                className="sm:col-span-2 h-9 px-3 rounded-lg bg-accent-600 hover:bg-accent-700 text-accent-contrast text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer transition-colors"
                             >
                                 <i className="ph-bold ph-plus text-xs"></i>
-                                <span>Hinzufügen</span>
+                                <span>{t('common.add')}</span>
                             </button>
                         </div>
                         {shortcutFormError && (
@@ -730,3 +749,4 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
         </div>
     );
 };
+

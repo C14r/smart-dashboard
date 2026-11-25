@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useI18n } from '@/i18n';
 import {
     fetchHueCatalog,
     type HueRoomCatalogItem,
@@ -11,6 +12,7 @@ export const HueSceneSettings: React.FC<WidgetSettingsProps> = ({
     settings,
     onUpdateWidget,
 }) => {
+    const { t, messages } = useI18n();
     const [rooms, setRooms] = useState<HueRoomCatalogItem[]>([]);
     const [scenes, setScenes] = useState<HueSceneCatalogItem[]>([]);
     const [loading, setLoading] = useState(false);
@@ -50,22 +52,28 @@ export const HueSceneSettings: React.FC<WidgetSettingsProps> = ({
     }, [scenes, selectedGroup]);
 
     const currentScene = widget.detailValue || 'Abend';
+    const translateScene = (sceneName: string): string =>
+        (messages.packages.hue.scenes as Record<string, string>)[sceneName] ?? sceneName;
 
     return (
         <div className="space-y-4 pt-2 border-t border-slate-100 dark:border-slate-800">
             <div>
                 <div className="flex items-center justify-between gap-2 mb-1.5">
                     <label className="block text-xs font-medium text-slate-500">
-                        Ziel-Raum / Gruppe für Szenen
+                        {t('packages.hue.sceneTargetGroupLabel')}
                     </label>
-                    {loading && <span className="text-[11px] text-slate-400">Lädt Katalog...</span>}
+                    {loading && (
+                        <span className="text-[11px] text-slate-400">
+                            {t('packages.hue.loadingCatalog')}
+                        </span>
+                    )}
                 </div>
                 <select
                     value={selectedGroup}
                     onChange={(e) => onUpdateWidget({ hueGroupId: e.target.value || undefined })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-accent-500"
                 >
-                    <option value="">Alle Räume / Automatik</option>
+                    <option value="">{t('packages.hue.allRoomsAuto')}</option>
                     {rooms.map((r) => (
                         <option key={r.id} value={r.id}>
                             {r.name} (ID {r.id})
@@ -76,7 +84,7 @@ export const HueSceneSettings: React.FC<WidgetSettingsProps> = ({
 
             <div>
                 <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                    Standard-Szene
+                    {t('packages.hue.sceneDefaultLabel')}
                 </label>
 
                 {filteredScenes.length > 0 && (
@@ -92,7 +100,7 @@ export const HueSceneSettings: React.FC<WidgetSettingsProps> = ({
                                         : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
                                 } px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition-colors`}
                             >
-                                {sc}
+                                {translateScene(sc)}
                             </button>
                         ))}
                     </div>
@@ -102,8 +110,8 @@ export const HueSceneSettings: React.FC<WidgetSettingsProps> = ({
                     type="text"
                     value={currentScene}
                     onChange={(e) => onUpdateWidget({ detailValue: e.target.value })}
-                    placeholder="z. B. Abend, Fokus, Kino"
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500"
+                    placeholder={t('packages.hue.scenePlaceholder')}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-accent-500"
                 />
             </div>
         </div>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useI18n } from '@/i18n';
 import { MOCK_SERVICES } from '@/packages/homelab/mock';
 import type { WidgetSettingsProps } from '@/types/dashboard';
 
@@ -13,6 +14,7 @@ export const HomelabUptimeSettings: React.FC<WidgetSettingsProps> = ({
     widget,
     onUpdateWidget,
 }) => {
+    const { t } = useI18n();
     const [newName, setNewName] = useState('');
     const [newUrl, setNewUrl] = useState('');
 
@@ -46,7 +48,7 @@ export const HomelabUptimeSettings: React.FC<WidgetSettingsProps> = ({
         <div className="space-y-4 pt-2 border-t border-slate-100 dark:border-slate-800">
             <div>
                 <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                    Antwort-Timeout
+                    {t('packages.homelab.uptimeResponseTimeout')}
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                     {TIMEOUT_OPTIONS.map((ms) => (
@@ -56,7 +58,7 @@ export const HomelabUptimeSettings: React.FC<WidgetSettingsProps> = ({
                             onClick={() => onUpdateWidget({ detailValue: String(ms) })}
                             className={`${
                                 timeoutMs === ms
-                                    ? 'bg-blue-600 text-white'
+                                    ? 'bg-accent-600 text-accent-contrast'
                                     : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
                             } px-3 py-1.5 rounded-lg text-xs font-medium tabular-nums cursor-pointer transition-colors`}
                         >
@@ -69,15 +71,15 @@ export const HomelabUptimeSettings: React.FC<WidgetSettingsProps> = ({
             <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                     <label className="block text-xs font-medium text-slate-500">
-                        Überwachte Dienste ({activeTargets.length}/8)
+                        {t('packages.homelab.uptimeMonitoredLimit', { count: activeTargets.length })}
                     </label>
                     {hasCustomTargets && (
                         <button
                             type="button"
                             onClick={() => onUpdateWidget({ uptimeTargets: undefined })}
-                            className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                            className="text-[11px] text-accent-600 dark:text-accent-400 hover:underline cursor-pointer"
                         >
-                            Standard wiederherstellen
+                            {t('packages.homelab.uptimeResetDefaults')}
                         </button>
                     )}
                 </div>
@@ -97,7 +99,9 @@ export const HomelabUptimeSettings: React.FC<WidgetSettingsProps> = ({
                             <button
                                 type="button"
                                 onClick={() => handleRemoveTarget(idx)}
-                                aria-label={`${target.name} entfernen`}
+                                aria-label={t('packages.homelab.uptimeRemoveServiceAria', {
+                                    name: target.name,
+                                })}
                                 className="w-7 h-7 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
                             >
                                 <i className="ph ph-trash text-sm"></i>
@@ -112,24 +116,24 @@ export const HomelabUptimeSettings: React.FC<WidgetSettingsProps> = ({
                             type="text"
                             value={newName}
                             onChange={(e) => setNewName(e.target.value)}
-                            placeholder="Name (z. B. Proxmox)"
-                            aria-label="Dienstname"
-                            className="px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500"
+                            placeholder={t('packages.homelab.uptimeNewNamePlaceholder')}
+                            aria-label={t('packages.homelab.uptimeNewNameAria')}
+                            className="px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-accent-500"
                         />
                         <input
                             type="text"
                             value={newUrl}
                             onChange={(e) => setNewUrl(e.target.value)}
-                            placeholder="Host / URL (z. B. 192.168.178.10:8006)"
-                            aria-label="Dienst-URL oder Host"
-                            className="px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500"
+                            placeholder={t('packages.homelab.uptimeNewUrlPlaceholder')}
+                            aria-label={t('packages.homelab.uptimeNewUrlAria')}
+                            className="px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-accent-500"
                         />
                         <button
                             type="submit"
                             disabled={!newName.trim() || !newUrl.trim()}
-                            className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-medium cursor-pointer transition-colors whitespace-nowrap"
+                            className="px-3 py-1.5 rounded-xl bg-accent-600 hover:bg-accent-700 disabled:opacity-40 disabled:cursor-not-allowed text-accent-contrast text-xs font-medium cursor-pointer transition-colors whitespace-nowrap"
                         >
-                            Hinzufügen
+                            {t('common.add')}
                         </button>
                     </form>
                 )}

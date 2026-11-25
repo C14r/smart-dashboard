@@ -9,6 +9,15 @@ import { QuickEditModal } from '@/components/QuickEditModal';
 import { SettingsModal } from '@/components/SettingsModal/SettingsModal';
 import { openTargetUrl, useDashboardSearch } from '@/hooks/useDashboardSearch';
 import { useTileDragResize } from '@/hooks/useTileDragResize';
+import {
+    I18nProvider,
+    getLocalizedPackageName,
+    normalizeAppLanguage,
+    resolveCatalogItemText,
+    resolveScreenTitle,
+    resolveWidgetText,
+    useI18n,
+} from '@/i18n';
 import { calendarPackageManifest } from '@/packages/calendar';
 import { corePackageManifest } from '@/packages/core';
 import { financePackageManifest } from '@/packages/finance';
@@ -30,7 +39,6 @@ import {
     DEFAULT_WIDGET_INSTANCES,
     DEMO_WALLPAPER_URL,
     SEARCH_BANGS,
-    WIDGET_CATALOG,
     WIDGET_DEFAULTS_MAP,
     cloneDefaultOrders,
     cloneDefaultTileSizes,
@@ -52,6 +60,8 @@ import {
     type PersistedDashboardState,
 } from '@/services/dashboardStateClient';
 import type {
+    AccentPreset,
+    AppLanguage,
     AppProfile,
     DashboardPackageManifest,
     DashboardSettings,
@@ -114,7 +124,28 @@ function getNextCustomWidgetSeq(widgets: WidgetInstanceConfig[], screenKey: stri
     return maxSeq + 1;
 }
 
+interface DashboardWorkspaceProps {
+    settings: DashboardSettings;
+    setSettings: React.Dispatch<React.SetStateAction<DashboardSettings>>;
+}
+
 export default function App() {
+    const [settings, setSettings] = useState<DashboardSettings>(() => ({
+        ...DEFAULT_SETTINGS,
+    }));
+
+    return (
+        <I18nProvider language={settings.language}>
+            <DashboardWorkspace settings={settings} setSettings={setSettings} />
+        </I18nProvider>
+    );
+}
+
+function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) {
+    const { lang, intlLocale, t } = useI18n();
+    const langRef = useRef<AppLanguage>(lang);
+    langRef.current = lang;
+
     const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() =>
         typeof window !== 'undefined' && window.matchMedia
             ? window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -130,10 +161,6 @@ export default function App() {
     const [screensConfig, setScreensConfig] = useState<Record<ScreenKey, ScreenConfig>>(() =>
         createInitialScreensConfig(),
     );
-
-    const [settings, setSettings] = useState<DashboardSettings>(() => ({
-        ...DEFAULT_SETTINGS,
-    }));
 
     const [tileOrders, setTileOrders] = useState<Record<ScreenKey, string[]>>(() =>
         cloneDefaultOrders(),
@@ -301,7 +328,7 @@ export default function App() {
     useEffect(() => {
         const controller = new AbortController();
 
-        fetchDashboardState(controller.signal)
+        fetchDashboardState(controller.signal, langRef.current)
             .then(({ serverProfile: srvProfile, migrated, state }) => {
                 if (controller.signal.aborted) return;
 
@@ -322,7 +349,7 @@ export default function App() {
                 );
 
                 const snapshot: PersistedDashboardState = {
-                    version: 2,
+                    version: 3,
                     activeProfile: resolvedProfile,
                     screenOrder: state.screenOrder,
                     screensConfig: state.screensConfig,
@@ -341,7 +368,9 @@ export default function App() {
                 setIsHydratingState(false);
 
                 if (migrated) {
-                    void saveDashboardState(snapshot)
+                    void saveDashboardState(snapshot, {
+                        lang: normalizeAppLanguage(state.settings.language),
+                    })
                         .then(() => {
                             lastSavedJsonRef.current = snapshotJson;
                         })
@@ -355,14 +384,14 @@ export default function App() {
             });
 
         return () => controller.abort();
-    }, [setDirectJumps, setSearchBangs]);
+    }, [setDirectJumps, setSearchBangs, setSettings]);
 
     // Debounced auto-save to backend whenever any persisted dashboard state changes
     useEffect(() => {
         if (!isHydratedRef.current) return;
 
         const payload: PersistedDashboardState = {
-            version: 2,
+            version: 3,
             activeProfile,
             screenOrder,
             screensConfig,
@@ -380,7 +409,7 @@ export default function App() {
         if (serialized === lastSavedJsonRef.current) return;
 
         const timer = window.setTimeout(() => {
-            saveDashboardState(payload)
+            saveDashboardState(payload, { lang: langRef.current })
                 .then(() => {
                     lastSavedJsonRef.current = serialized;
                 })
@@ -410,9 +439,10 @@ export default function App() {
             const serialized = JSON.stringify(latestPersistedStateRef.current);
             if (serialized === lastSavedJsonRef.current) return;
             lastSavedJsonRef.current = serialized;
-            void saveDashboardState(latestPersistedStateRef.current, { keepalive: true }).catch(
-                () => undefined,
-            );
+            void saveDashboardState(latestPersistedStateRef.current, {
+                keepalive: true,
+                lang: langRef.current,
+            }).catch(() => undefined);
         };
 
         const onVisibilityChange = () => {
@@ -452,6 +482,10 @@ export default function App() {
     }, [settings.glassMode]);
 
     useEffect(() => {
+        document.documentElement.dataset.accent = settings.accentColor || 'blue';
+    }, [settings.accentColor]);
+
+    useEffect(() => {
         const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
         document.addEventListener('fullscreenchange', onFsChange);
         return () => document.removeEventListener('fullscreenchange', onFsChange);
@@ -460,8 +494,9 @@ export default function App() {
     const updateClock = useCallback(() => {
         const now = new Date();
         const hour12 = !settings.clock.format24h;
+        const effectiveLocale = settings.clock.locale || intlLocale;
         setCurrentTime(
-            now.toLocaleTimeString(settings.clock.locale, {
+            now.toLocaleTimeString(effectiveLocale, {
                 hour: '2-digit',
                 minute: '2-digit',
                 second: '2-digit',
@@ -469,21 +504,21 @@ export default function App() {
             }),
         );
         setCurrentTimeShort(
-            now.toLocaleTimeString(settings.clock.locale, {
+            now.toLocaleTimeString(effectiveLocale, {
                 hour: '2-digit',
                 minute: '2-digit',
                 hour12,
             }),
         );
         setCurrentDate(
-            now.toLocaleDateString(settings.clock.locale, {
+            now.toLocaleDateString(effectiveLocale, {
                 weekday: 'long',
                 day: '2-digit',
                 month: '2-digit',
                 year: 'numeric',
             }),
         );
-    }, [settings.clock.format24h, settings.clock.locale]);
+    }, [intlLocale, settings.clock.format24h, settings.clock.locale]);
 
     useEffect(() => {
         updateClock();
@@ -527,9 +562,32 @@ export default function App() {
         settingsOpen,
     ]);
 
-    // Theme & Screen & Widget Actions
+    // Theme, Language & Screen & Widget Actions
+    const setLanguage = (nextLangInput: AppLanguage) => {
+        const nextLang = normalizeAppLanguage(nextLangInput);
+        setSettings((prev) => {
+            const currentLocale = prev.clock?.locale;
+            let nextClockLocale = currentLocale;
+            if (!currentLocale || currentLocale === 'de-DE' || currentLocale === 'en-US') {
+                nextClockLocale = nextLang === 'en' ? 'en-US' : 'de-DE';
+            }
+            return {
+                ...prev,
+                language: nextLang,
+                clock: {
+                    ...prev.clock,
+                    locale: nextClockLocale,
+                },
+            };
+        });
+    };
+
     const setThemeMode = (mode: 'system' | 'light' | 'dark') => {
         setSettings((prev) => ({ ...prev, themeMode: mode }));
+    };
+
+    const setAccentColor = (accentColor: AccentPreset) => {
+        setSettings((prev) => ({ ...prev, accentColor }));
     };
 
     const toggleDarkMode = () => {
@@ -564,7 +622,10 @@ export default function App() {
         finishInteractions();
         const seq = getNextCustomScreenSeq(Object.keys(screensConfig));
         const newKey = `custom-${seq}`;
-        const title = seq === 1 ? 'Neues Dashboard' : `Neues Dashboard ${seq}`;
+        const title =
+            seq === 1
+                ? t('screens.customDefaultTitle')
+                : t('screens.customDefaultTitleWithSeq', { seq });
         const backId = `${newKey}-back`;
         const settingsId = `${newKey}-settings`;
 
@@ -574,7 +635,7 @@ export default function App() {
                 key: newKey,
                 title,
                 icon: 'ph-squares-four',
-                description: 'Benutzerdefiniertes Dashboard mit eigenen Kacheln und freiem Layout',
+                description: t('screens.customDefaultDesc'),
                 tileSize: 116,
                 gridGap: 14,
                 backgroundImage: '',
@@ -588,7 +649,7 @@ export default function App() {
                 id: backId,
                 type: 'back',
                 screen: newKey,
-                title: 'Zurück',
+                title: t('catalog.defaultWidgets.backBuiltin.title'),
                 icon: 'ph-bold ph-caret-left',
                 iconColor: 'text-slate-700 dark:text-slate-200',
                 visible: true,
@@ -599,7 +660,7 @@ export default function App() {
                 id: settingsId,
                 type: 'settings',
                 screen: newKey,
-                title: 'Einstellungen',
+                title: t('catalog.defaultWidgets.settingsBuiltin.title'),
                 icon: 'ph-duotone ph-gear',
                 iconColor: 'text-slate-500',
                 visible: true,
@@ -712,12 +773,13 @@ export default function App() {
         const newId = `${sk}-w-${seq}`;
         const isSpacer = src.type === 'empty' || src.type === 'recessed';
         const currentSize = getTileSize(sk, tileId);
+        const resolvedTitle = resolveWidgetText(src, lang).title;
 
         const copy: WidgetInstanceConfig = {
             ...src,
             id: newId,
             screen: sk,
-            title: isSpacer ? src.title : `${src.title} (Kopie)`,
+            title: isSpacer ? src.title : `${resolvedTitle}${t('common.copySuffix')}`,
             visible: true,
             size: currentSize,
             availableSizes: [...src.availableSizes],
@@ -777,11 +839,24 @@ export default function App() {
         async (nextProfile: AppProfile) => {
             finishInteractions();
             const nextState = buildPresetDashboardState(nextProfile);
+            const activeLang = normalizeAppLanguage(langRef.current);
+            const nextClockLocale =
+                activeLang === 'en' && nextState.settings.clock.locale === 'de-DE'
+                    ? 'en-US'
+                    : nextState.settings.clock.locale;
             const snapshot: PersistedDashboardState = {
                 ...nextState,
+                settings: {
+                    ...nextState.settings,
+                    language: activeLang,
+                    clock: {
+                        ...nextState.settings.clock,
+                        locale: nextClockLocale,
+                    },
+                },
             };
 
-            await saveDashboardState(snapshot);
+            await saveDashboardState(snapshot, { lang: activeLang });
 
             lastSavedJsonRef.current = JSON.stringify(snapshot);
             latestPersistedStateRef.current = snapshot;
@@ -801,12 +876,12 @@ export default function App() {
             setWidgetPackageFilter('all');
             setConfirmDeleteScreenKey(null);
         },
-        [finishInteractions, setDirectJumps, setSearchBangs],
+        [finishInteractions, setDirectJumps, setSearchBangs, setSettings],
     );
 
     const exportBackup = useCallback(async () => {
         const currentSnapshot: PersistedDashboardState = latestPersistedStateRef.current || {
-            version: 2,
+            version: 3,
             activeProfile,
             screenOrder,
             screensConfig,
@@ -818,7 +893,7 @@ export default function App() {
             searchBangs: search.searchBangs,
             directJumps: search.directJumps,
         };
-        const result = await exportDashboardBackup(currentSnapshot);
+        const result = await exportDashboardBackup(currentSnapshot, langRef.current);
         lastSavedJsonRef.current = JSON.stringify(currentSnapshot);
         latestPersistedStateRef.current = currentSnapshot;
         return result;
@@ -842,6 +917,7 @@ export default function App() {
             const { state: restored, restoredWallpapers } = await importDashboardBackup(
                 rawPayload,
                 fallbackProfile,
+                langRef.current,
             );
             const resolvedProfile: AppProfile = restored.activeProfile || fallbackProfile;
 
@@ -874,7 +950,7 @@ export default function App() {
 
             return { restoredWallpapers };
         },
-        [activeProfile, finishInteractions, serverProfile, setDirectJumps, setSearchBangs],
+        [activeProfile, finishInteractions, serverProfile, setDirectJumps, setSearchBangs, setSettings],
     );
 
     const catalogForPackage = useCallback(
@@ -912,17 +988,23 @@ export default function App() {
             if (!pkgMatch) return false;
             if (!q) return true;
             const pkgName = getPackageNameBySlug(item.pkg).toLowerCase();
+            const localizedPkgName = getLocalizedPackageName(item.pkg, lang).toLowerCase();
+            const resolved = resolveCatalogItemText(item, lang);
             return (
                 item.title.toLowerCase().includes(q) ||
+                resolved.title.toLowerCase().includes(q) ||
                 item.pkg.toLowerCase().includes(q) ||
                 (item.category || '').toLowerCase().includes(q) ||
+                (resolved.category || '').toLowerCase().includes(q) ||
                 pkgName.includes(q) ||
+                localizedPkgName.includes(q) ||
                 item.description.toLowerCase().includes(q) ||
+                resolved.description.toLowerCase().includes(q) ||
                 item.keywords.toLowerCase().includes(q) ||
                 item.type.toLowerCase().includes(q)
             );
         });
-    }, [visibleCatalog, widgetPackageFilter, widgetSearchQuery]);
+    }, [lang, visibleCatalog, widgetPackageFilter, widgetSearchQuery]);
 
     const addWidgetFromCatalog = (item: WidgetCatalogItem) => {
         const sk = addWidgetTargetScreen || screen;
@@ -948,13 +1030,17 @@ export default function App() {
                 !screensConfig[item.detailValue]
                     ? screenOrder[0] || 'main'
                     : item.detailValue;
+            const resolvedCatalog = resolveCatalogItemText(item, lang);
             newWidget = {
                 id: `${sk}-w-${seq}`,
                 type: item.type,
                 screen: sk,
-                title: item.type === 'bookmark' ? `Neuer Link ${seq}` : item.title,
-                subtitle: item.subtitle,
-                detailLabel: item.detailLabel,
+                title:
+                    item.type === 'bookmark'
+                        ? t('catalog.newLinkTitle', { seq })
+                        : resolvedCatalog.title,
+                subtitle: resolvedCatalog.subtitle,
+                detailLabel: resolvedCatalog.detailLabel,
                 detailValue: fallbackDetailValue,
                 articleLimit: item.articleLimit,
                 ...(item.sportLeague ? { sportLeague: item.sportLeague } : {}),
@@ -1072,15 +1158,21 @@ export default function App() {
         const q = widgetSettingsSearch.trim().toLowerCase();
         if (!q) return list;
         return list.filter((w) => {
+            const pkgSlug = w.type.includes(':') ? w.type.split(':')[0] : 'core';
             const pkgName = getWidgetPackageLabel(w.type).toLowerCase();
+            const localizedPkgName = getLocalizedPackageName(pkgSlug, lang).toLowerCase();
+            const resolved = resolveWidgetText(w, lang);
             return (
                 w.title.toLowerCase().includes(q) ||
+                resolved.title.toLowerCase().includes(q) ||
                 w.type.toLowerCase().includes(q) ||
                 pkgName.includes(q) ||
-                (w.subtitle && w.subtitle.toLowerCase().includes(q))
+                localizedPkgName.includes(q) ||
+                (w.subtitle && w.subtitle.toLowerCase().includes(q)) ||
+                (resolved.subtitle && resolved.subtitle.toLowerCase().includes(q))
             );
         });
-    }, [activeSettingsScreenKey, widgetSettingsSearch, widgetsForScreen]);
+    }, [activeSettingsScreenKey, lang, widgetSettingsSearch, widgetsForScreen]);
 
     const selectedWidget = useMemo(() => getWidget(selectedWidgetId), [getWidget, selectedWidgetId]);
     const quickEditWidget = useMemo(() => getWidget(quickEditWidgetId), [getWidget, quickEditWidgetId]);
@@ -1127,12 +1219,12 @@ export default function App() {
 
         const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif'];
         if (!allowedTypes.includes(file.type)) {
-            setBgUploadError('Bitte wähle eine gültige Bilddatei (PNG, JPG, WebP oder GIF).');
+            setBgUploadError(t('shell.uploadInvalidType'));
             input.value = '';
             return;
         }
         if (file.size > 6 * 1024 * 1024) {
-            setBgUploadError('Die Datei ist größer als 6 MB. Bitte wähle ein kleineres Bild.');
+            setBgUploadError(t('shell.uploadTooLarge'));
             input.value = '';
             return;
         }
@@ -1140,14 +1232,13 @@ export default function App() {
         setBgUploadError('');
         setBgImageLoadError(false);
         try {
-            const uploadedUrl = await uploadDashboardWallpaper(file);
+            const uploadedUrl = await uploadDashboardWallpaper(file, lang);
             setScreensConfig((prev) => {
                 if (!prev[sk]) return prev;
                 return { ...prev, [sk]: { ...prev[sk], backgroundImage: uploadedUrl } };
             });
         } catch (err) {
-            const msg =
-                err instanceof Error ? err.message : 'Die Bilddatei konnte nicht gespeichert werden.';
+            const msg = err instanceof Error ? err.message : t('shell.uploadFailed');
             setBgUploadError(msg);
         } finally {
             input.value = '';
@@ -1238,8 +1329,8 @@ export default function App() {
         return (
             <div className="min-h-screen flex items-center justify-center bg-[#F4F6F8] dark:bg-[#090D16] text-slate-500 dark:text-slate-400">
                 <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <i className="ph ph-spinner-gap animate-spin text-lg text-blue-600"></i>
-                    <span className="text-sm font-medium">Dashboard wird geladen…</span>
+                    <i className="ph ph-spinner-gap animate-spin text-lg text-accent-600 dark:text-accent-400"></i>
+                    <span className="text-sm font-medium">{t('shell.loadingDashboard')}</span>
                 </div>
             </div>
         );
@@ -1297,7 +1388,7 @@ export default function App() {
 
                 {arrangeMode && (
                     <ArrangeToolbar
-                        screenTitle={activeScreenConfig.title}
+                        screenTitle={resolveScreenTitle(activeScreenConfig, lang)}
                         hasCustomOrder={hasCustomTileOrder(screen)}
                         onAddWidget={() => openAddWidgetModal(screen)}
                         onResetOrder={() => resetTileOrder(screen)}
@@ -1382,10 +1473,12 @@ export default function App() {
                             <button
                                 type="button"
                                 onClick={() => openAddWidgetModal(screen)}
-                                className="order-[9999] col-span-1 row-span-1 bg-white/60 dark:bg-slate-900/60 border border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 dark:hover:border-blue-400 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 rounded-2xl p-3 flex flex-col items-center justify-center text-center transition-colors cursor-pointer"
+                                className="order-[9999] col-span-1 row-span-1 bg-white/60 dark:bg-slate-900/60 border border-dashed border-slate-300 dark:border-slate-700 hover:border-accent-500 dark:hover:border-accent-400 text-slate-500 dark:text-slate-400 hover:text-accent-600 dark:hover:text-accent-400 rounded-2xl p-3 flex flex-col items-center justify-center text-center transition-colors cursor-pointer"
                             >
                                 <i className="ph-bold ph-plus text-xl mb-1.5"></i>
-                                <span className="text-xs font-medium leading-tight">Kachel hinzufügen</span>
+                                <span className="text-xs font-medium leading-tight">
+                                    {t('shell.addTileCard')}
+                                </span>
                             </button>
                         )}
                     </div>
@@ -1405,7 +1498,9 @@ export default function App() {
                     onImportBackup={importBackup}
                     settings={settings}
                     onUpdateSettings={setSettings}
+                    onSetLanguage={setLanguage}
                     onSetThemeMode={setThemeMode}
+                    onSetAccentColor={setAccentColor}
                     onToggleGlassMode={() => toggleGlassMode()}
                     screenOrder={screenOrder}
                     screensConfig={screensConfig}
@@ -1494,7 +1589,11 @@ export default function App() {
 
                 <AddWidgetModal
                     open={addWidgetOpen}
-                    targetScreenTitle={screensConfig[addWidgetTargetScreen]?.title || 'Dashboard'}
+                    targetScreenTitle={
+                        screensConfig[addWidgetTargetScreen]
+                            ? resolveScreenTitle(screensConfig[addWidgetTargetScreen], lang)
+                            : t('common.dashboard')
+                    }
                     packages={visiblePackages}
                     widgetPackageFilter={widgetPackageFilter}
                     setWidgetPackageFilter={setWidgetPackageFilter}

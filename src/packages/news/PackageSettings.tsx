@@ -1,4 +1,5 @@
 import React from 'react';
+import { useI18n } from '@/i18n';
 import type { PackageSettingsProps } from '@/types/dashboard';
 
 export const NewsPackageSettings: React.FC<PackageSettingsProps> = ({
@@ -6,12 +7,14 @@ export const NewsPackageSettings: React.FC<PackageSettingsProps> = ({
     widgetTypes,
     onUpdateSettings,
 }) => {
+    const { t } = useI18n();
+
     return (
         <div className="space-y-6">
             <div>
-                <h3 className="font-display text-base font-bold">Nachrichten &amp; Wissen</h3>
+                <h3 className="font-display text-base font-bold">{t('packages.news.name')}</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Paket news ·{' '}
+                    {t('settings.packageMeta', { slug: 'news' })}
                     <span className="font-medium text-slate-600 dark:text-slate-300">
                         {widgetTypes.join(' · ')}
                     </span>
@@ -20,8 +23,8 @@ export const NewsPackageSettings: React.FC<PackageSettingsProps> = ({
             <div className="divide-y divide-slate-100 dark:divide-slate-800 border-y border-slate-100 dark:border-slate-800 text-sm">
                 <div className="py-4 flex items-center justify-between">
                     <div>
-                        <div className="font-medium">Artikelbilder laden</div>
-                        <div className="text-xs text-slate-500">Vorschaubilder in allen RSS-Feeds anzeigen</div>
+                        <div className="font-medium">{t('packages.news.showImages')}</div>
+                        <div className="text-xs text-slate-500">{t('packages.news.showImagesDesc')}</div>
                     </div>
                     <button
                         type="button"
@@ -32,16 +35,16 @@ export const NewsPackageSettings: React.FC<PackageSettingsProps> = ({
                             }))
                         }
                         className={`${
-                            settings.news.showImages ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-800'
+                            settings.news.showImages ? 'bg-accent-600 text-accent-contrast' : 'bg-slate-100 dark:bg-slate-800'
                         } px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer`}
                     >
-                        {settings.news.showImages ? 'An' : 'Aus'}
+                        {settings.news.showImages ? t('common.on') : t('common.off')}
                     </button>
                 </div>
                 <div className="py-4 flex items-center justify-between">
                     <div>
-                        <div className="font-medium">Feed-Refresh (Cache)</div>
-                        <div className="text-xs text-slate-500">Aktualisierungszyklus im Hintergrund</div>
+                        <div className="font-medium">{t('packages.news.feedRefresh')}</div>
+                        <div className="text-xs text-slate-500">{t('packages.news.feedRefreshDesc')}</div>
                     </div>
                     <button
                         type="button"
@@ -53,13 +56,13 @@ export const NewsPackageSettings: React.FC<PackageSettingsProps> = ({
                         }
                         className="px-3.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs tabular-nums font-medium cursor-pointer"
                     >
-                        {`alle ${settings.news.pollMin} Min`}
+                        {t('common.everyMinutes', { min: settings.news.pollMin })}
                     </button>
                 </div>
                 <div className="py-4 flex items-center justify-between">
                     <div>
-                        <div className="font-medium">Wikipedia-Sprache</div>
-                        <div className="text-xs text-slate-500">Standard-Edition für Artikel des Tages</div>
+                        <div className="font-medium">{t('packages.news.wikiLangLabel')}</div>
+                        <div className="text-xs text-slate-500">{t('packages.news.wikiLangDesc')}</div>
                     </div>
                     <div className="flex gap-1.5 text-xs">
                         <button
@@ -72,7 +75,7 @@ export const NewsPackageSettings: React.FC<PackageSettingsProps> = ({
                             }
                             className={`${
                                 settings.news.wikiLang === 'de'
-                                    ? 'bg-blue-600 text-white'
+                                    ? 'bg-accent-600 text-accent-contrast'
                                     : 'bg-slate-100 dark:bg-slate-800'
                             } px-3 py-1.5 rounded-lg font-medium cursor-pointer`}
                         >
@@ -88,7 +91,7 @@ export const NewsPackageSettings: React.FC<PackageSettingsProps> = ({
                             }
                             className={`${
                                 settings.news.wikiLang === 'en'
-                                    ? 'bg-blue-600 text-white'
+                                    ? 'bg-accent-600 text-accent-contrast'
                                     : 'bg-slate-100 dark:bg-slate-800'
                             } px-3 py-1.5 rounded-lg font-medium cursor-pointer`}
                         >

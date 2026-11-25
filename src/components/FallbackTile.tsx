@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
-import { getWidgetPackageLabel } from '@/services/api';
+import { getLocalizedPackageName, resolveWidgetText, useI18n } from '@/i18n';
 import type { ScreenKey, TileSize, WidgetInstanceConfig } from '@/types/dashboard';
 
 interface FallbackTileProps {
@@ -41,9 +41,9 @@ const dynamicTileClass = (sk: ScreenKey, currentScreen: ScreenKey, arrangeMode: 
         return 'tile-interactive bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90 rounded-2xl p-3.5 flex flex-col items-center justify-center text-center cursor-pointer';
     }
     if (w.type === 'homelab:proxmox') {
-        return 'tile-interactive bg-slate-900 text-white border border-slate-800 hover:border-blue-500/60 rounded-2xl p-3.5 flex flex-col justify-between text-left cursor-pointer';
+        return 'tile-interactive bg-slate-900 text-white border border-slate-800 hover:border-accent-500/60 rounded-2xl p-3.5 flex flex-col justify-between text-left cursor-pointer';
     }
-    return 'tile-interactive bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-500 rounded-2xl p-3.5 flex flex-col justify-between text-left cursor-pointer';
+    return 'tile-interactive bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-accent-400 dark:hover:border-accent-500 rounded-2xl p-3.5 flex flex-col justify-between text-left cursor-pointer';
 };
 
 export const FallbackTile: React.FC<FallbackTileProps> = ({
@@ -60,10 +60,14 @@ export const FallbackTile: React.FC<FallbackTileProps> = ({
     onDelete,
     onClick,
 }) => {
+    const { lang } = useI18n();
     if (!w.visible) return null;
 
     const isLayoutTile = w.type === 'empty' || w.type === 'recessed';
     const surface = dynamicTileSurface(w);
+    const resolved = resolveWidgetText(w, lang);
+    const pkgSlug = w.type.includes(':') ? w.type.split(':')[0] : 'core';
+    const pkgLabel = getLocalizedPackageName(pkgSlug, lang);
 
     return (
         <button
@@ -88,7 +92,7 @@ export const FallbackTile: React.FC<FallbackTileProps> = ({
                                         : 'text-slate-500 dark:text-slate-400'
                             }`}
                         >
-                            {w.title}
+                            {resolved.title}
                         </span>
                         <i className={`text-lg shrink-0 ${w.icon} ${w.iconColor}`}></i>
                     </span>
@@ -102,7 +106,7 @@ export const FallbackTile: React.FC<FallbackTileProps> = ({
                                         : 'text-slate-900 dark:text-slate-100'
                             }`}
                         >
-                            {w.subtitle || w.detailValue || w.title}
+                            {resolved.subtitle || w.detailValue || resolved.title}
                         </span>
                         <span
                             className={`block text-[11px] truncate mt-0.5 ${
@@ -113,7 +117,7 @@ export const FallbackTile: React.FC<FallbackTileProps> = ({
                                         : 'text-slate-500 dark:text-slate-400'
                             }`}
                         >
-                            {getWidgetPackageLabel(w.type)} · {w.type}
+                            {pkgLabel} · {w.type}
                         </span>
                     </span>
                 </>

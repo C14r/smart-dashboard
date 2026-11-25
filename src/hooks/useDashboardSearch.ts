@@ -1,4 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
+import { useI18n } from '@/i18n';
 import {
     DEFAULT_DIRECT_JUMPS,
     SEARCH_BANGS,
@@ -30,6 +31,7 @@ export function useDashboardSearch({
     initialJumps,
     searchSettings,
 }: UseDashboardSearchParams) {
+    const { t } = useI18n();
     const [searchBangs, setSearchBangs] = useState<SearchBang[]>(initialBangs);
     const [directJumps, setDirectJumps] = useState<DirectJump[]>(initialJumps);
     const [searchSettingsTab, setSearchSettingsTab] = useState<'general' | 'bangs' | 'jumps'>(
@@ -73,10 +75,10 @@ export function useDashboardSearch({
         const prefix = normalizeBangPrefix(newBangForm.prefix);
         const name = newBangForm.name.trim();
         let urlTemplate = newBangForm.urlTemplate.trim();
-        const hint = newBangForm.hint.trim() || 'Suchkürzel';
+        const hint = newBangForm.hint.trim() || t('searchSettings.defaultHint');
 
         if (!prefix || !name || !urlTemplate) {
-            setShortcutFormError('Bitte Kürzel, Name und Such-URL ausfüllen.');
+            setShortcutFormError(t('searchSettings.bangFillRequired'));
             return;
         }
         if (!/^https?:\/\//i.test(urlTemplate)) {
@@ -86,7 +88,7 @@ export function useDashboardSearch({
             urlTemplate += urlTemplate.includes('?') ? '&q={query}' : '?q={query}';
         }
         if (searchBangs.some((b) => b.prefix === prefix)) {
-            setShortcutFormError(`Das Kürzel ${prefix} existiert bereits.`);
+            setShortcutFormError(t('searchSettings.bangExists', { prefix }));
             return;
         }
 
@@ -121,14 +123,14 @@ export function useDashboardSearch({
         let target = newJumpForm.target.trim();
 
         if (!prefix || !title || !target) {
-            setShortcutFormError('Bitte Kürzel, Bezeichnung und Ziel angeben.');
+            setShortcutFormError(t('searchSettings.jumpFillRequired'));
             return;
         }
         if (targetType === 'url' && !/^https?:\/\//i.test(target)) {
             target = `https://${target}`;
         }
         if (directJumps.some((j) => j.prefix === prefix)) {
-            setShortcutFormError(`Der Direktaufruf ${prefix} existiert bereits.`);
+            setShortcutFormError(t('searchSettings.jumpExists', { prefix }));
             return;
         }
 

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/WidgetState';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+import { useI18n } from '@/i18n';
 import { fetchFxRate } from '@/packages/finance/api';
 import { MOCK_FX_DEFAULT_AMOUNT, MOCK_FX_PAIRS } from '@/packages/finance/mock';
 import type { WidgetProps } from '@/types/dashboard';
@@ -40,6 +41,7 @@ export const FinanceFx: React.FC<WidgetProps> = ({
     onEdit,
     onDelete,
 }) => {
+    const { intlLocale, t } = useI18n();
     const configuredPairs = useMemo(() => {
         const raw = (widget.detailValue || '').trim().toUpperCase();
         if (raw) {
@@ -99,12 +101,12 @@ export const FinanceFx: React.FC<WidgetProps> = ({
 
     const formattedFxResult = useMemo(() => {
         if (!data) return '';
-        const value = (fxAmount * data.rate).toLocaleString('de-DE', {
+        const value = (fxAmount * data.rate).toLocaleString(intlLocale, {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
         });
         return `${value} ${data.symbol}`;
-    }, [fxAmount, data]);
+    }, [fxAmount, data, intlLocale]);
 
     if (!widget.visible) return null;
 
@@ -149,8 +151,8 @@ export const FinanceFx: React.FC<WidgetProps> = ({
                             }}
                             title={
                                 configuredPairs.singleExplicit
-                                    ? 'Richtung umkehren'
-                                    : 'Nächstes Währungspaar anzeigen'
+                                    ? t('packages.finance.fxReverseTitle')
+                                    : t('packages.finance.fxNextPairTitle')
                             }
                             className="text-left cursor-pointer group min-w-0"
                         >
@@ -175,7 +177,7 @@ export const FinanceFx: React.FC<WidgetProps> = ({
                                     setAmountIndex((prev) => (prev + 1) % FX_AMOUNTS.length);
                                 }
                             }}
-                            title="Betrag durchschalten"
+                            title={t('packages.finance.fxCycleAmountTitle')}
                             className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs tabular-nums font-medium cursor-pointer whitespace-nowrap shrink-0"
                         >
                             {`${fxAmount} ${baseSymbol}`}

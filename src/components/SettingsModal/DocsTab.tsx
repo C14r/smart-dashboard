@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { useI18n } from '@/i18n';
 import { DOC_ENTRIES, type DocEntry } from '@/services/docsLoader';
 
 function resolveSafeDocHref(
@@ -32,6 +33,7 @@ function resolveSafeDocHref(
 }
 
 export const DocsTab: React.FC = () => {
+    const { t } = useI18n();
     const [searchQuery, setSearchQuery] = useState<string>('');
     const [selectedSlug, setSelectedSlug] = useState<string>(DOC_ENTRIES[0]?.slug || '');
 
@@ -59,9 +61,9 @@ export const DocsTab: React.FC = () => {
         <div className="space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
-                    <h3 className="font-display text-base font-bold">Documentation</h3>
+                    <h3 className="font-display text-base font-bold">{t('docs.title')}</h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        Guides loaded directly from the project&apos;s Markdown documentation.
+                        {t('docs.subtitle')}
                     </p>
                 </div>
 
@@ -71,15 +73,15 @@ export const DocsTab: React.FC = () => {
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Filter docs..."
-                        aria-label="Filter documentation"
-                        className="w-full pl-8 pr-7 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500"
+                        placeholder={t('docs.filterPlaceholder')}
+                        aria-label={t('docs.filterAria')}
+                        className="w-full pl-8 pr-7 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-accent-500/40 focus:border-accent-500"
                     />
                     {searchQuery && (
                         <button
                             type="button"
                             onClick={() => setSearchQuery('')}
-                            aria-label="Clear filter"
+                            aria-label={t('docs.clearFilterAria')}
                             className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
                         >
                             <i className="ph-bold ph-x text-xs"></i>
@@ -91,21 +93,21 @@ export const DocsTab: React.FC = () => {
             {filteredDocs.length === 0 ? (
                 <div className="py-10 border-y border-slate-100 dark:border-slate-800 text-center space-y-3">
                     <div className="text-xs text-slate-500 dark:text-slate-400">
-                        No documentation sections matched &ldquo;{searchQuery.trim()}&rdquo;.
+                        {t('docs.emptyFilter', { query: searchQuery.trim() })}
                     </div>
                     <button
                         type="button"
                         onClick={() => setSearchQuery('')}
                         className="px-3.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer transition-colors"
                     >
-                        Clear filter
+                        {t('docs.resetFilterBtn')}
                     </button>
                 </div>
             ) : (
                 <>
                     <div
                         role="tablist"
-                        aria-label="Documentation topics"
+                        aria-label={t('docs.topicsAria')}
                         className="flex flex-wrap gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl"
                     >
                         {filteredDocs.map((doc) => {
@@ -119,7 +121,7 @@ export const DocsTab: React.FC = () => {
                                     onClick={() => setSelectedSlug(doc.slug)}
                                     className={`${
                                         active
-                                            ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 font-semibold shadow-xs'
+                                            ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 font-semibold shadow-xs'
                                             : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                                     } px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors`}
                                 >
@@ -135,7 +137,7 @@ export const DocsTab: React.FC = () => {
                             <div className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1.5">
                                 <span className="font-mono">docs/{activeDoc.filename}</span>
                                 <span aria-hidden="true">·</span>
-                                <span>{activeDoc.readingMinutes} min read</span>
+                                <span>{t('docs.minRead', { minutes: activeDoc.readingMinutes })}</span>
                                 {activeDoc.summary && (
                                     <>
                                         <span aria-hidden="true">·</span>
@@ -238,7 +240,7 @@ export const DocsTab: React.FC = () => {
                                                     <button
                                                         type="button"
                                                         onClick={() => setSelectedSlug(resolved.slug)}
-                                                        className="text-blue-600 dark:text-blue-400 hover:underline font-medium cursor-pointer"
+                                                        className="text-accent-600 dark:text-accent-400 hover:underline font-medium cursor-pointer"
                                                     >
                                                         {children}
                                                     </button>
@@ -248,7 +250,7 @@ export const DocsTab: React.FC = () => {
                                                 return (
                                                     <a
                                                         href={resolved.hash}
-                                                        className="text-blue-600 dark:text-blue-400 hover:underline font-medium"
+                                                        className="text-accent-600 dark:text-accent-400 hover:underline font-medium"
                                                     >
                                                         {children}
                                                     </a>
@@ -259,7 +261,7 @@ export const DocsTab: React.FC = () => {
                                                     href={resolved.url}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="text-blue-600 dark:text-blue-400 hover:underline font-medium"
+                                                    className="text-accent-600 dark:text-accent-400 hover:underline font-medium"
                                                 >
                                                     {children}
                                                 </a>

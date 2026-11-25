@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
+import { resolveWidgetText, useI18n } from '@/i18n';
 import type { WidgetProps } from '@/types/dashboard';
 
 interface PersistedStopwatchState {
@@ -71,6 +72,8 @@ export const Stopwatch: React.FC<WidgetProps> = ({
     onEdit,
     onDelete,
 }) => {
+    const { lang, t } = useI18n();
+    const resolved = resolveWidgetText(widget, lang);
     const storageKey = `smart_dash_sw:${widget.id}`;
     const [swState, setSwState] = useState<PersistedStopwatchState>(() =>
         readStopwatchState(storageKey),
@@ -136,10 +139,10 @@ export const Stopwatch: React.FC<WidgetProps> = ({
                 <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium">
                     <i
                         className={`${widget.icon || 'ph ph-timer'} ${
-                            widget.iconColor || 'text-blue-600 dark:text-blue-400'
+                            widget.iconColor || 'text-accent-600 dark:text-accent-400'
                         } text-sm shrink-0`}
                     ></i>
-                    <span className="truncate">{widget.title}</span>
+                    <span className="truncate">{resolved.title}</span>
                 </div>
                 <div className="font-clock text-2xl font-bold tabular-nums tracking-tight mt-1">
                     {formatStopwatch(elapsedMs)}
@@ -152,11 +155,15 @@ export const Stopwatch: React.FC<WidgetProps> = ({
                         if (!arrangeMode) e.stopPropagation();
                     }}
                     onClick={toggleStopwatch}
-                    aria-label={swState.running ? 'Stoppuhr pausieren' : 'Stoppuhr starten'}
+                    aria-label={
+                        swState.running
+                            ? t('packages.core.stopwatchPauseAria')
+                            : t('packages.core.stopwatchStartAria')
+                    }
                     className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
                         swState.running
                             ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
-                            : 'bg-blue-600 text-white hover:bg-blue-700'
+                            : 'bg-accent-600 text-accent-contrast hover:bg-accent-700'
                     }`}
                 >
                     <i className={`ph-fill text-base ${swState.running ? 'ph-pause' : 'ph-play'}`}></i>
@@ -167,7 +174,7 @@ export const Stopwatch: React.FC<WidgetProps> = ({
                         if (!arrangeMode) e.stopPropagation();
                     }}
                     onClick={resetStopwatch}
-                    aria-label="Stoppuhr zurücksetzen"
+                    aria-label={t('packages.core.stopwatchResetAria')}
                     className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition-colors cursor-pointer"
                 >
                     <i className="ph ph-arrow-counter-clockwise text-base"></i>

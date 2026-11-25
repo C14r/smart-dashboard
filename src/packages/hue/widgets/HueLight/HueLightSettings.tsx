@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useI18n } from '@/i18n';
 import { fetchHueCatalog, type HueLightCatalogItem } from '@/packages/hue/api';
 import type { WidgetSettingsProps } from '@/types/dashboard';
 
@@ -7,6 +8,7 @@ export const HueLightSettings: React.FC<WidgetSettingsProps> = ({
     settings,
     onUpdateWidget,
 }) => {
+    const { t } = useI18n();
     const [lights, setLights] = useState<HueLightCatalogItem[]>([]);
     const [loading, setLoading] = useState(false);
 
@@ -37,9 +39,13 @@ export const HueLightSettings: React.FC<WidgetSettingsProps> = ({
             <div>
                 <div className="flex items-center justify-between gap-2 mb-1.5">
                     <label className="block text-xs font-medium text-slate-500">
-                        Hue Lampe / Steckdose auswählen
+                        {t('packages.hue.lightPlugSelectLabel')}
                     </label>
-                    {loading && <span className="text-[11px] text-slate-400">Lädt Lampen...</span>}
+                    {loading && (
+                        <span className="text-[11px] text-slate-400">
+                            {t('packages.hue.loadingLights')}
+                        </span>
+                    )}
                 </div>
 
                 {lights.length > 0 && (
@@ -53,34 +59,44 @@ export const HueLightSettings: React.FC<WidgetSettingsProps> = ({
                                 detailValue: nextId,
                                 ...(chosen &&
                                 (widget.title === 'Tischlampe' ||
+                                    widget.title === 'Table Lamp' ||
                                     widget.title === 'Hue Einzellampe' ||
+                                    widget.title === 'Hue Single Light' ||
                                     lights.some((l) => l.name === widget.title))
                                     ? { title: chosen.name }
                                     : {}),
                             });
                         }}
-                        className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500 mb-2"
+                        className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-accent-500 mb-2"
                     >
                         {!hasMatchInCatalog && (
-                            <option value="__custom__">Benutzerdefiniert ({currentId})</option>
+                            <option value="__custom__">
+                                {t('packages.hue.customOptionLabel', { id: currentId })}
+                            </option>
                         )}
                         {lights.map((light) => (
                             <option key={light.id} value={light.id}>
-                                {light.name} ({!light.reachable ? 'Offline' : light.on ? `AN · ${light.bri}%` : 'AUS'} · ID {light.id})
+                                {`${light.name} (${
+                                    !light.reachable
+                                        ? t('packages.hue.offlineLabel')
+                                        : light.on
+                                          ? `${t('packages.hue.statusOn')} · ${light.bri}%`
+                                          : t('packages.hue.statusOff')
+                                } · ID ${light.id})`}
                             </option>
                         ))}
                     </select>
                 )}
 
                 <label className="block text-[11px] font-medium text-slate-400 mb-1">
-                    Licht-ID (manuell oder von Bridge)
+                    {t('packages.hue.lightIdManualLabel')}
                 </label>
                 <input
                     type="text"
                     value={currentId}
                     onChange={(e) => onUpdateWidget({ detailValue: e.target.value })}
-                    placeholder="z. B. 4 oder light-4"
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs tabular-nums focus:outline-none focus:border-blue-500"
+                    placeholder={t('packages.hue.lightIdManualPlaceholder')}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs tabular-nums focus:outline-none focus:border-accent-500"
                 />
             </div>
         </div>

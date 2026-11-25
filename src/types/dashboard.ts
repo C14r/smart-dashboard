@@ -213,8 +213,22 @@ export interface SportsSettings {
     showForm: boolean;
 }
 
+export type AppLanguage = 'de' | 'en';
+
+export type AccentPreset =
+    | 'blue'
+    | 'indigo'
+    | 'emerald'
+    | 'teal'
+    | 'sky'
+    | 'violet'
+    | 'amber'
+    | 'slate';
+
 export interface DashboardSettings {
+    language: AppLanguage;
     themeMode: 'system' | 'light' | 'dark';
+    accentColor: AccentPreset;
     glassMode: boolean;
     openLinksNewTab: boolean;
     search: SearchSettings;

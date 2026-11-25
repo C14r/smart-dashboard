@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useI18n } from '@/i18n';
 import { normalizeIconClass } from '@/services/api';
 import type { IconOption } from '@/types/dashboard';
 
@@ -23,10 +24,11 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
     value,
     options,
     onChange,
-    iconColorClass = 'text-blue-500',
-    ariaLabel = 'Icon auswählen',
-    placeholder = 'Icon wählen',
+    iconColorClass = 'text-accent-500',
+    ariaLabel,
+    placeholder,
 }) => {
+    const { t, messages } = useI18n();
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
     const [coords, setCoords] = useState<MenuCoords | null>(null);
@@ -35,6 +37,17 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
     const searchInputRef = useRef<HTMLInputElement | null>(null);
 
     const normalizedValue = normalizeIconClass(value);
+    const resolvedAriaLabel = ariaLabel || t('pickers.selectIconAria');
+    const resolvedPlaceholder = placeholder || t('pickers.chooseIconPlaceholder');
+
+    const getOptionLabel = useCallback(
+        (opt: IconOption) => {
+            const screenIcons = messages.screenIcons as Record<string, string>;
+            const widgetIcons = messages.widgetIcons as Record<string, string>;
+            return screenIcons[opt.value] || widgetIcons[opt.value] || opt.label;
+        },
+        [messages.screenIcons, messages.widgetIcons],
+    );
 
     const selectedOption = useMemo(() => {
         return (
@@ -47,11 +60,11 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
     const filteredOptions = useMemo(() => {
         const q = query.trim().toLowerCase();
         if (!q) return options;
-        return options.filter(
-            (opt) =>
-                opt.label.toLowerCase().includes(q) || opt.value.toLowerCase().includes(q),
-        );
-    }, [options, query]);
+        return options.filter((opt) => {
+            const label = getOptionLabel(opt);
+            return label.toLowerCase().includes(q) || opt.value.toLowerCase().includes(q);
+        });
+    }, [getOptionLabel, options, query]);
 
     useEffect(() => {
         if (!open) return;
@@ -66,7 +79,9 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
             const width = Math.max(rect.width, 260);
             const maxLeft = Math.max(12, window.innerWidth - width - 12);
             const left = Math.min(Math.max(12, rect.left), maxLeft);
-            const top = openUpward ? Math.max(12, rect.top - 6) : Math.min(window.innerHeight - 12, rect.bottom + 6);
+            const top = openUpward
+                ? Math.max(12, rect.top - 6)
+                : Math.min(window.innerHeight - 12, rect.bottom + 6);
 
             setCoords({ top, left, width, openUpward });
         };
@@ -129,23 +144,23 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
             <button
                 ref={triggerRef}
                 type="button"
-                aria-label={ariaLabel}
+                aria-label={resolvedAriaLabel}
                 aria-haspopup="listbox"
                 aria-expanded={open}
                 onClick={handleToggle}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-400 dark:hover:border-blue-500 text-xs sm:text-sm text-slate-800 dark:text-slate-100 flex items-center justify-between gap-2.5 focus:outline-none focus:border-blue-500 transition-colors cursor-pointer"
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-accent-400 dark:hover:border-accent-500 text-xs sm:text-sm text-slate-800 dark:text-slate-100 flex items-center justify-between gap-2.5 focus:outline-none focus:border-accent-500 transition-colors cursor-pointer"
             >
                 <span className="flex items-center gap-2.5 min-w-0">
                     <span className="w-6 h-6 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center shrink-0">
                         <i className={`${normalizedValue} ${iconColorClass} text-base`}></i>
                     </span>
                     <span className="font-medium truncate">
-                        {selectedOption ? selectedOption.label : placeholder}
+                        {selectedOption ? getOptionLabel(selectedOption) : resolvedPlaceholder}
                     </span>
                 </span>
                 <i
                     className={`ph ph-caret-down text-xs text-slate-400 transition-transform shrink-0 ${
-                        open ? 'rotate-180 text-blue-500' : ''
+                        open ? 'rotate-180 text-accent-500' : ''
                     }`}
                 ></i>
             </button>
@@ -156,7 +171,7 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
                     <div
                         ref={menuRef}
                         role="listbox"
-                        aria-label={ariaLabel}
+                        aria-label={resolvedAriaLabel}
                         style={{
                             position: 'fixed',
                             top: coords.top,
@@ -174,15 +189,15 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
                                     type="text"
                                     value={query}
                                     onChange={(e) => setQuery(e.target.value)}
-                                    placeholder="Icon filtern…"
-                                    aria-label="Icon suchen"
-                                    className="w-full h-8 pl-7 pr-7 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
+                                    placeholder={t('pickers.filterIconPlaceholder')}
+                                    aria-label={t('pickers.searchIconAria')}
+                                    className="w-full h-8 pl-7 pr-7 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-accent-500"
                                 />
                                 {query && (
                                     <button
                                         type="button"
                                         onClick={() => setQuery('')}
-                                        aria-label="Icon-Filter leeren"
+                                        aria-label={t('pickers.clearIconFilterAria')}
                                         className="absolute right-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                                     >
                                         <i className="ph-bold ph-x text-[10px]"></i>
@@ -205,20 +220,22 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
                                         onClick={() => handleSelect(opt.value)}
                                         className={`${
                                             isSelected
-                                                ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800 font-semibold'
+                                                ? 'bg-accent-50 dark:bg-accent-950/50 text-accent-700 dark:text-accent-300 border-accent-200 dark:border-accent-800 font-semibold'
                                                 : 'border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200'
                                         } px-2.5 py-2 rounded-lg border text-xs flex items-center justify-between gap-2 text-left transition-colors cursor-pointer`}
                                     >
                                         <span className="flex items-center gap-2 min-w-0">
                                             <i
                                                 className={`${normalizeIconClass(opt.value)} ${
-                                                    isSelected ? iconColorClass : 'text-slate-500 dark:text-slate-400'
+                                                    isSelected
+                                                        ? iconColorClass
+                                                        : 'text-slate-500 dark:text-slate-400'
                                                 } text-base shrink-0`}
                                             ></i>
-                                            <span className="truncate">{opt.label}</span>
+                                            <span className="truncate">{getOptionLabel(opt)}</span>
                                         </span>
                                         {isSelected && (
-                                            <i className="ph-bold ph-check text-[11px] text-blue-600 dark:text-blue-400 shrink-0"></i>
+                                            <i className="ph-bold ph-check text-[11px] text-accent-600 dark:text-accent-400 shrink-0"></i>
                                         )}
                                     </button>
                                 );
@@ -226,7 +243,7 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
 
                             {filteredOptions.length === 0 && (
                                 <div className="col-span-full py-4 text-center text-xs text-slate-400">
-                                    Kein passendes Icon gefunden.
+                                    {t('pickers.noIconFound')}
                                 </div>
                             )}
                         </div>

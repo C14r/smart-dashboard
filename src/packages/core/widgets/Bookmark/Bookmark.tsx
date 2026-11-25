@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
+import { resolveWidgetText, useI18n } from '@/i18n';
 import type { WidgetProps } from '@/types/dashboard';
 
 export function normalizeBookmarkHref(rawUrl?: string): string {
@@ -34,8 +35,10 @@ export const Bookmark: React.FC<WidgetProps> = ({
     onEdit,
     onDelete,
 }) => {
+    const { lang } = useI18n();
     if (!widget.visible) return null;
 
+    const resolved = resolveWidgetText(widget, lang);
     const isCompact = tileSize.startsWith('1x');
     const href = normalizeBookmarkHref(widget.detailValue);
     const hasValidTarget = href !== '#';
@@ -59,32 +62,32 @@ export const Bookmark: React.FC<WidgetProps> = ({
                 !isCompact
                     ? 'px-4 flex-row justify-between text-left'
                     : 'p-3 flex-col justify-center text-center'
-            } tile-interactive bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-500 rounded-2xl flex items-center group`.trim()}
+            } tile-interactive bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-accent-400 dark:hover:border-accent-500 rounded-2xl flex items-center group`.trim()}
         >
             {!isCompact ? (
                 <span className="flex items-center justify-between w-full gap-3">
                     <span className="flex items-center gap-3 min-w-0">
                         <i className={`${widget.icon} ${widget.iconColor} text-2xl shrink-0`}></i>
                         <span className="min-w-0">
-                            <span className="block text-sm font-semibold truncate">{widget.title}</span>
-                            {widget.subtitle && (
+                            <span className="block text-sm font-semibold truncate">{resolved.title}</span>
+                            {resolved.subtitle && (
                                 <span className="block text-[11px] text-slate-400 truncate">
-                                    {widget.subtitle}
+                                    {resolved.subtitle}
                                 </span>
                             )}
                         </span>
                     </span>
-                    <i className="ph ph-arrow-up-right text-slate-400 group-hover:text-blue-500 shrink-0"></i>
+                    <i className="ph ph-arrow-up-right text-slate-400 group-hover:text-accent-500 shrink-0"></i>
                 </span>
             ) : (
                 <span className="flex flex-col items-center justify-center w-full">
                     <i className={`${widget.icon} ${widget.iconColor} text-2xl mb-1.5`}></i>
                     <span className="text-xs font-semibold leading-tight truncate max-w-full">
-                        {widget.title}
+                        {resolved.title}
                     </span>
-                    {widget.subtitle && (
+                    {resolved.subtitle && (
                         <span className="text-[11px] text-slate-400 mt-0.5 truncate max-w-full">
-                            {widget.subtitle}
+                            {resolved.subtitle}
                         </span>
                     )}
                 </span>

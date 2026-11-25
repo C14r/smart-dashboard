@@ -106,7 +106,7 @@ export interface PersistedDirectJump {
 }
 
 export interface PersistedDashboardState {
-    version: 1 | 2;
+    version: 1 | 2 | 3;
     updatedAt: number;
     activeProfile?: AppProfile;
     screenOrder: string[];
@@ -207,6 +207,19 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+const VALID_LANGUAGES = new Set(['de', 'en']);
+
+const VALID_ACCENT_PRESETS = new Set([
+    'blue',
+    'indigo',
+    'emerald',
+    'teal',
+    'sky',
+    'violet',
+    'amber',
+    'slate',
+]);
+
 function sanitizeSettingsObject(raw: unknown): Record<string, unknown> {
     if (!isPlainRecord(raw)) {
         throw new Error('Ungültige Einstellungen');
@@ -214,6 +227,16 @@ function sanitizeSettingsObject(raw: unknown): Record<string, unknown> {
     const clean: Record<string, unknown> = {};
     for (const [key, val] of Object.entries(raw)) {
         if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
+        if (key === 'language') {
+            clean[key] =
+                typeof val === 'string' && VALID_LANGUAGES.has(val) ? val : 'de';
+            continue;
+        }
+        if (key === 'accentColor') {
+            clean[key] =
+                typeof val === 'string' && VALID_ACCENT_PRESETS.has(val) ? val : 'blue';
+            continue;
+        }
         if (isPlainRecord(val)) {
             const nested: Record<string, unknown> = {};
             for (const [nKey, nVal] of Object.entries(val)) {
@@ -490,7 +513,8 @@ export function validateAndNormalizeState(raw: unknown): PersistedDashboardState
             ? raw.activeProfile
             : undefined;
 
-    const version: 1 | 2 = raw.version === 2 ? 2 : 1;
+    const version: 1 | 2 | 3 =
+        raw.version === 3 ? 3 : raw.version === 2 ? 2 : 1;
 
     return {
         version,

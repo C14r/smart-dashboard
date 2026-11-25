@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import { WidgetError, WidgetSkeleton } from '@/components/WidgetState';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+import { resolveWidgetText, useI18n } from '@/i18n';
 import { fetchHueSwitchState, toggleHueSwitch } from '@/packages/hue/api';
 import type { WidgetProps } from '@/types/dashboard';
 
@@ -19,6 +20,8 @@ export const HueRoom: React.FC<WidgetProps> = ({
     onEdit,
     onDelete,
 }) => {
+    const { lang, t } = useI18n();
+    const resolved = resolveWidgetText(widget, lang);
     const targetId = widget.detailValue || 'room-1';
     const dimTimerRef = useRef<number | null>(null);
     const hasDimmer = !tileSize.startsWith('1x1');
@@ -126,7 +129,7 @@ export const HueRoom: React.FC<WidgetProps> = ({
             {isLoading && !data ? (
                 <WidgetSkeleton
                     variant="compact"
-                    title={widget.title}
+                    title={resolved.title}
                     icon="ph ph-couch"
                     iconColor="text-amber-500"
                 />
@@ -140,14 +143,16 @@ export const HueRoom: React.FC<WidgetProps> = ({
                 <>
                     <i className={`text-2xl ${isOn ? 'ph-fill ph-couch' : 'ph ph-couch'}`}></i>
                     <span className="text-xs font-semibold leading-tight truncate max-w-full">
-                        {widget.title}
+                        {resolved.title}
                     </span>
                     <span
                         className={`text-[11px] tabular-nums ${
                             isOn ? 'text-slate-900/80 font-semibold' : 'text-slate-400'
                         }`}
                     >
-                        {isOn ? `AN · ${briPct}%` : 'AUS'}
+                        {isOn
+                            ? `${t('packages.hue.statusOn')} · ${briPct}%`
+                            : t('packages.hue.statusOff')}
                     </span>
 
                     {hasDimmer && (
@@ -157,7 +162,7 @@ export const HueRoom: React.FC<WidgetProps> = ({
                             max={100}
                             step={5}
                             value={briPct}
-                            aria-label={`${widget.title} Helligkeit`}
+                            aria-label={t('packages.hue.brightnessAria', { title: resolved.title })}
                             onPointerDown={(e) => e.stopPropagation()}
                             onClick={(e) => e.stopPropagation()}
                             onChange={(e) => handleBrightnessChange(Number(e.target.value))}

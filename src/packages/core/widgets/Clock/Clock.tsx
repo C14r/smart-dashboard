@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { resolveWidgetText, useI18n } from '@/i18n';
 import { normalizeIconClass } from '@/services/api';
 import type { WidgetProps } from '@/types/dashboard';
 
@@ -84,6 +85,8 @@ export const Clock: React.FC<WidgetProps> = ({
     onDelete,
     onToggleClockSeconds,
 }) => {
+    const { lang, t } = useI18n();
+    const resolved = resolveWidgetText(widget, lang);
     const formatted = useMemo(
         () =>
             formatClockValues(
@@ -107,7 +110,7 @@ export const Clock: React.FC<WidgetProps> = ({
     if (!widget.visible) return null;
 
     const clockIcon = normalizeIconClass(widget.icon || 'ph-duotone ph-clock');
-    const rawIconColor = widget.iconColor || 'text-blue-400';
+    const rawIconColor = widget.iconColor || 'text-accent-400';
     const clockIconColor = rawIconColor.includes('text-slate-600')
         ? 'text-slate-300'
         : rawIconColor;
@@ -123,10 +126,10 @@ export const Clock: React.FC<WidgetProps> = ({
             onClick={() => {
                 if (!arrangeMode) onToggleClockSeconds();
             }}
-            className={`${spanClass} ${dragClass} tile-interactive bg-slate-900 text-white border border-slate-800 rounded-2xl p-4 flex flex-col justify-between text-left cursor-pointer hover:border-blue-500/60`.trim()}
+            className={`${spanClass} ${dragClass} tile-interactive bg-slate-900 text-white border border-slate-800 rounded-2xl p-4 flex flex-col justify-between text-left cursor-pointer hover:border-accent-500/60`.trim()}
         >
             <div className="flex items-center justify-between w-full gap-2">
-                <span className="text-xs font-medium text-slate-400 truncate">{widget.title}</span>
+                <span className="text-xs font-medium text-slate-400 truncate">{resolved.title}</span>
                 <i className={`${clockIcon} text-lg shrink-0 ${clockIconColor}`}></i>
             </div>
             <div>
@@ -164,9 +167,9 @@ export const Clock: React.FC<WidgetProps> = ({
                                 onEdit(screen, widget.id);
                             }
                         }}
-                        title="Kachel bearbeiten"
-                        aria-label="Kachel bearbeiten"
-                        className="pointer-events-auto absolute top-1.5 left-1.5 w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-600 dark:hover:bg-blue-600 text-slate-500 dark:text-slate-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                        title={t('arrange.editTileTitle')}
+                        aria-label={t('arrange.editTileTitle')}
+                        className="pointer-events-auto absolute top-1.5 left-1.5 w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-accent-600 dark:hover:bg-accent-600 text-slate-500 dark:text-slate-400 hover:text-accent-contrast flex items-center justify-center transition-colors cursor-pointer"
                     >
                         <i className="ph-bold ph-pencil-simple text-xs"></i>
                     </span>
@@ -187,15 +190,15 @@ export const Clock: React.FC<WidgetProps> = ({
                                 onDelete(screen, widget.id);
                             }
                         }}
-                        title="Kachel löschen"
-                        aria-label="Kachel löschen"
+                        title={t('arrange.deleteTileTitle')}
+                        aria-label={t('arrange.deleteTileTitle')}
                         className="pointer-events-auto absolute top-1.5 right-1.5 w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-red-500 dark:hover:bg-red-600 text-slate-500 dark:text-slate-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
                     >
                         <i className="ph-bold ph-x text-xs"></i>
                     </span>
-                    <i className={`text-xl mb-1 ${clockIcon} ${widget.iconColor}`}></i>
+                    <i className={`text-xl mb-1 ${clockIcon} ${widget.iconColor || 'text-accent-500'}`}></i>
                     <span className="text-xs font-semibold leading-tight text-slate-900 dark:text-slate-100 line-clamp-2 max-w-full px-1">
-                        {widget.title}
+                        {resolved.title}
                     </span>
                     <span className="text-[11px] font-medium tabular-nums text-slate-500 dark:text-slate-400 mt-0.5">
                         {tileSize}
@@ -206,8 +209,8 @@ export const Clock: React.FC<WidgetProps> = ({
                             e.stopPropagation();
                             onResizePointerDown(e, screen, widget.id);
                         }}
-                        title="Größe anpassen"
-                        className="pointer-events-auto absolute bottom-0 right-0 w-7 h-7 flex items-end justify-end p-1.5 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 cursor-nwse-resize"
+                        title={t('arrange.resizeTitle')}
+                        className="pointer-events-auto absolute bottom-0 right-0 w-7 h-7 flex items-end justify-end p-1.5 text-slate-400 hover:text-accent-600 dark:hover:text-accent-400 cursor-nwse-resize"
                     >
                         <svg
                             className="w-3 h-3"

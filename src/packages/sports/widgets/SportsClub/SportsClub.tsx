@@ -2,54 +2,63 @@ import React, { useEffect, useState } from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/WidgetState';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+import { translate, useI18n } from '@/i18n';
 import { fetchSportsClub } from '@/packages/sports/api';
-import type { SportsLeagueMode, SportsMatchSummary, WidgetProps } from '@/types/dashboard';
+import type {
+    AppLanguage,
+    SportsLeagueMode,
+    SportsMatchSummary,
+    WidgetProps,
+} from '@/types/dashboard';
 
-function formatMatchDate(iso: string, includeTime = true): string {
+function formatMatchDate(iso: string, intlLocale: string, includeTime = true): string {
     const parsed = new Date(iso);
     if (Number.isNaN(parsed.getTime())) return '';
-    const datePart = parsed.toLocaleDateString('de-DE', {
+    const datePart = parsed.toLocaleDateString(intlLocale, {
         day: '2-digit',
         month: '2-digit',
     });
     if (!includeTime) return datePart;
-    const timePart = parsed.toLocaleTimeString('de-DE', {
+    const timePart = parsed.toLocaleTimeString(intlLocale, {
         hour: '2-digit',
         minute: '2-digit',
     });
     return `${datePart} · ${timePart}`;
 }
 
-function outcomeLabelDe(outcome: 'W' | 'D' | 'L' | null): {
+function getOutcomeInfo(
+    outcome: 'W' | 'D' | 'L' | null,
+    lang: AppLanguage,
+): {
     letter: string;
     colorClass: string;
     title: string;
 } {
     if (outcome === 'W') {
         return {
-            letter: 'S',
+            letter: translate(lang, 'packages.sports.outcomes.W'),
             colorClass: 'text-emerald-600 dark:text-emerald-400',
-            title: 'Sieg',
+            title: translate(lang, 'packages.sports.outcomeTitles.W'),
         };
     }
     if (outcome === 'D') {
         return {
-            letter: 'U',
+            letter: translate(lang, 'packages.sports.outcomes.D'),
             colorClass: 'text-amber-600 dark:text-amber-400',
-            title: 'Unentschieden',
+            title: translate(lang, 'packages.sports.outcomeTitles.D'),
         };
     }
     if (outcome === 'L') {
         return {
-            letter: 'N',
+            letter: translate(lang, 'packages.sports.outcomes.L'),
             colorClass: 'text-red-600 dark:text-red-400',
-            title: 'Niederlage',
+            title: translate(lang, 'packages.sports.outcomeTitles.L'),
         };
     }
     return {
         letter: '–',
         colorClass: 'text-slate-400',
-        title: 'Ausstehend',
+        title: translate(lang, 'packages.sports.outcomeTitles.none'),
     };
 }
 
@@ -89,8 +98,10 @@ const TeamCrest: React.FC<{ src?: string; alt: string; sizeClass?: string }> = (
 const MatchCompactRow: React.FC<{
     match: SportsMatchSummary;
     highlightOutcome?: boolean;
-}> = ({ match, highlightOutcome = false }) => {
-    const badge = outcomeLabelDe(match.outcome);
+    lang: AppLanguage;
+    intlLocale: string;
+}> = ({ match, highlightOutcome = false, lang, intlLocale }) => {
+    const badge = getOutcomeInfo(match.outcome, lang);
     const hasScore = match.homeScore !== null && match.awayScore !== null;
 
     return (
@@ -117,7 +128,7 @@ const MatchCompactRow: React.FC<{
             <span className="font-mono text-[11px] tabular-nums shrink-0 text-slate-600 dark:text-slate-300 font-semibold">
                 {hasScore
                     ? `${match.homeScore}:${match.awayScore}`
-                    : formatMatchDate(match.dateIso, false)}
+                    : formatMatchDate(match.dateIso, intlLocale, false)}
             </span>
         </div>
     );
@@ -137,6 +148,7 @@ export const SportsClub: React.FC<WidgetProps> = ({
     onEdit,
     onDelete,
 }) => {
+    const { lang, intlLocale, t } = useI18n();
     const [focusMode, setFocusMode] = useState<'recent' | 'schedule'>('recent');
 
     const clubQuery = (widget.detailValue || settings.sports.defaultClub || 'Borussia Dortmund').trim();
@@ -161,7 +173,9 @@ export const SportsClub: React.FC<WidgetProps> = ({
             : data?.liveMatch || data?.recentMatches[0] || data?.nextMatches[0] || null;
 
     const secondaryLabel =
-        focusMode === 'schedule' ? 'Letztes Spiel' : 'Nächstes Spiel';
+        focusMode === 'schedule'
+            ? t('packages.sports.lastMatch')
+            : t('packages.sports.nextMatch');
     const secondaryMatch =
         focusMode === 'schedule'
             ? data?.recentMatches[0] || null
@@ -208,7 +222,9 @@ export const SportsClub: React.FC<WidgetProps> = ({
                                     <>
                                         <span aria-hidden="true">·</span>
                                         <span className="tabular-nums shrink-0">
-                                            Platz {data.standing.rank}
+                                            {t('packages.sports.rankLabel', {
+                                                rank: data.standing.rank,
+                                            })}
                                         </span>
                                     </>
                                 )}
@@ -219,7 +235,9 @@ export const SportsClub: React.FC<WidgetProps> = ({
                                     {featuredMatch.homeShort} – {featuredMatch.awayShort}
                                 </div>
                             ) : (
-                                <div className="text-xs text-slate-400 mt-0.5">Keine Spiele</div>
+                                <div className="text-xs text-slate-400 mt-0.5">
+                                    {t('packages.sports.noMatches')}
+                                </div>
                             )}
                         </div>
                     </div>
@@ -235,21 +253,21 @@ export const SportsClub: React.FC<WidgetProps> = ({
                                         className={`text-[11px] font-semibold mt-1 ${
                                             featuredMatch.isLive
                                                 ? 'text-red-600 dark:text-red-400'
-                                                : outcomeLabelDe(featuredMatch.outcome).colorClass
+                                                : getOutcomeInfo(featuredMatch.outcome, lang).colorClass
                                         }`}
                                     >
                                         {featuredMatch.isLive
-                                            ? 'LIVE'
-                                            : outcomeLabelDe(featuredMatch.outcome).title}
+                                            ? t('packages.sports.live')
+                                            : getOutcomeInfo(featuredMatch.outcome, lang).title}
                                     </div>
                                 </>
                             ) : (
                                 <>
                                     <div className="font-display text-sm font-bold tabular-nums">
-                                        {formatMatchDate(featuredMatch.dateIso, false)}
+                                        {formatMatchDate(featuredMatch.dateIso, intlLocale, false)}
                                     </div>
                                     <div className="text-[11px] text-slate-400 tabular-nums">
-                                        {formatMatchDate(featuredMatch.dateIso, true).split(' · ')[1]}
+                                        {formatMatchDate(featuredMatch.dateIso, intlLocale, true).split(' · ')[1]}
                                     </div>
                                 </>
                             )}
@@ -276,7 +294,10 @@ export const SportsClub: React.FC<WidgetProps> = ({
                                     </div>
                                     <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate tabular-nums">
                                         {data.standing
-                                            ? `Platz ${data.standing.rank} · ${data.standing.points} Pkt`
+                                            ? t('packages.sports.standingRankPoints', {
+                                                  rank: data.standing.rank,
+                                                  points: data.standing.points,
+                                              })
                                             : data.leagueName}
                                     </div>
                                 </div>
@@ -285,10 +306,10 @@ export const SportsClub: React.FC<WidgetProps> = ({
                             {settings.sports.showForm && data.recentMatches.length > 0 && (
                                 <div
                                     className="flex items-center gap-1 text-[11px] font-bold tabular-nums shrink-0"
-                                    title="Form der letzten Spiele (S = Sieg, U = Unentschieden, N = Niederlage)"
+                                    title={t('packages.sports.formTooltip')}
                                 >
                                     {data.recentMatches.slice(0, 4).map((m) => {
-                                        const info = outcomeLabelDe(m.outcome);
+                                        const info = getOutcomeInfo(m.outcome, lang);
                                         return (
                                             <span key={m.id} className={info.colorClass}>
                                                 {info.letter}
@@ -305,13 +326,17 @@ export const SportsClub: React.FC<WidgetProps> = ({
                                 <div className="flex items-center justify-between text-[11px] text-slate-400">
                                     <span className="truncate">
                                         {featuredMatch.isLive
-                                            ? 'Live'
+                                            ? t('packages.sports.livePrefix')
                                             : featuredMatch.isFinished
-                                              ? featuredMatch.round || 'Letztes Spiel'
-                                              : featuredMatch.round || 'Nächstes Spiel'}
+                                              ? featuredMatch.round || t('packages.sports.lastMatch')
+                                              : featuredMatch.round || t('packages.sports.nextMatch')}
                                     </span>
                                     <span className="tabular-nums shrink-0">
-                                        {formatMatchDate(featuredMatch.dateIso, !featuredMatch.isFinished)}
+                                        {formatMatchDate(
+                                            featuredMatch.dateIso,
+                                            intlLocale,
+                                            !featuredMatch.isFinished,
+                                        )}
                                     </span>
                                 </div>
 
@@ -337,7 +362,7 @@ export const SportsClub: React.FC<WidgetProps> = ({
                                         {featuredMatch.homeScore !== null &&
                                         featuredMatch.awayScore !== null
                                             ? `${featuredMatch.homeScore} : ${featuredMatch.awayScore}`
-                                            : 'vs'}
+                                            : t('packages.sports.vs')}
                                     </div>
 
                                     <div className="flex items-center justify-end gap-1.5 min-w-0 flex-1 text-right">
@@ -360,7 +385,7 @@ export const SportsClub: React.FC<WidgetProps> = ({
                             </div>
                         ) : (
                             <div className="py-4 text-xs text-slate-400">
-                                Keine aktuellen Spieltermine gefunden.
+                                {t('packages.sports.noCurrentMatches')}
                             </div>
                         )}
 
@@ -369,7 +394,9 @@ export const SportsClub: React.FC<WidgetProps> = ({
                             {isTallLayout ? (
                                 <>
                                     <div className="text-[11px] font-medium text-slate-400">
-                                        {focusMode === 'schedule' ? 'Letzte Ergebnisse' : 'Weitere Spiele'}
+                                        {focusMode === 'schedule'
+                                            ? t('packages.sports.recentMatches')
+                                            : t('packages.sports.upcomingMatches')}
                                     </div>
                                     <div className="divide-y divide-slate-100 dark:divide-slate-800/70">
                                         {(focusMode === 'schedule'
@@ -383,6 +410,8 @@ export const SportsClub: React.FC<WidgetProps> = ({
                                                 key={m.id}
                                                 match={m}
                                                 highlightOutcome={m.isFinished}
+                                                lang={lang}
+                                                intlLocale={intlLocale}
                                             />
                                         ))}
                                     </div>
@@ -401,12 +430,19 @@ export const SportsClub: React.FC<WidgetProps> = ({
                                         {secondaryMatch.homeScore !== null &&
                                         secondaryMatch.awayScore !== null
                                             ? `${secondaryMatch.homeScore}:${secondaryMatch.awayScore}`
-                                            : formatMatchDate(secondaryMatch.dateIso, true)}
+                                            : formatMatchDate(
+                                                  secondaryMatch.dateIso,
+                                                  intlLocale,
+                                                  true,
+                                              )}
                                     </span>
                                 </div>
                             ) : (
                                 <div className="text-[11px] text-slate-400 truncate">
-                                    {data.leagueName} · {data.provider}
+                                    {data.leagueName} ·{' '}
+                                    {data.provider === 'Demo-Daten'
+                                        ? t('packages.sports.demoProvider')
+                                        : data.provider}
                                 </div>
                             )}
                         </div>

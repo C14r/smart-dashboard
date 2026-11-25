@@ -1,5 +1,10 @@
 import React, { useMemo } from 'react';
-import { CORE_SUBCATEGORIES, getPackageNameBySlug } from '@/services/api';
+import {
+    getLocalizedPackageName,
+    resolveCatalogItemText,
+    useI18n,
+} from '@/i18n';
+import { CORE_SUBCATEGORIES } from '@/services/api';
 import type { WidgetCatalogItem, WidgetPackageMeta } from '@/types/dashboard';
 
 interface AddWidgetModalProps {
@@ -31,10 +36,17 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
     onAddWidget,
     onClose,
 }) => {
+    const { lang, messages, t } = useI18n();
     const showGroupedCoreHeaders = widgetPackageFilter === 'core';
+
+    const getSubcategoryLabel = (key: string, fallback: string): string => {
+        const map = messages.subcategories as Record<string, string>;
+        return map[key] || fallback;
+    };
 
     const groupedCoreItems = useMemo(() => {
         if (!showGroupedCoreHeaders) return null;
+        const subMap = messages.subcategories as Record<string, string>;
         const groups: Array<{
             key: string;
             label: string;
@@ -42,7 +54,7 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
             items: WidgetCatalogItem[];
         }> = CORE_SUBCATEGORIES.map((sub) => ({
             key: sub.key,
-            label: sub.label,
+            label: subMap[sub.key] || sub.label,
             icon: sub.icon,
             items: filteredWidgetCatalog.filter((item) => item.category === sub.key),
         })).filter((g) => g.items.length > 0);
@@ -50,55 +62,59 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
         if (uncategorized.length > 0) {
             groups.push({
                 key: 'Sonstige',
-                label: 'Sonstige',
+                label: t('addWidget.uncategorized'),
                 icon: 'ph ph-package',
                 items: uncategorized,
             });
         }
         return groups;
-    }, [filteredWidgetCatalog, showGroupedCoreHeaders]);
+    }, [filteredWidgetCatalog, messages.subcategories, showGroupedCoreHeaders, t]);
 
     if (!open) return null;
 
-    const renderCatalogRow = (item: WidgetCatalogItem) => (
-        <button
-            key={item.key}
-            type="button"
-            onClick={() => onAddWidget(item)}
-            className="w-full px-5 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 flex items-center justify-between gap-4 transition-colors cursor-pointer group"
-        >
-            <span className="flex items-center gap-3.5 min-w-0">
-                <span className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
-                    <i className={`text-xl ${item.icon} ${item.iconColor}`}></i>
+    const renderCatalogRow = (item: WidgetCatalogItem) => {
+        const resolved = resolveCatalogItemText(item, lang);
+        const pkgName = getLocalizedPackageName(item.pkg, lang);
+        return (
+            <button
+                key={item.key}
+                type="button"
+                onClick={() => onAddWidget(item)}
+                className="w-full px-5 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 flex items-center justify-between gap-4 transition-colors cursor-pointer group"
+            >
+                <span className="flex items-center gap-3.5 min-w-0">
+                    <span className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
+                        <i className={`text-xl ${item.icon} ${item.iconColor}`}></i>
+                    </span>
+                    <span className="min-w-0">
+                        <span className="block text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                            {resolved.title}
+                        </span>
+                        <span className="block text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                            {resolved.description}
+                        </span>
+                        <span className="block text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+                            <span>{pkgName}</span>
+                            {resolved.category && (
+                                <>
+                                    <span aria-hidden="true"> · </span>
+                                    <span>{resolved.category}</span>
+                                </>
+                            )}
+                            <span aria-hidden="true"> · </span>
+                            <span>{item.type}</span>
+                            <span aria-hidden="true"> · </span>
+                            <span className="tabular-nums">{item.defaultSize}</span>
+                        </span>
+                    </span>
                 </span>
-                <span className="min-w-0">
-                    <span className="block text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
-                        {item.title}
-                    </span>
-                    <span className="block text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                        {item.description}
-                    </span>
-                    <span className="block text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-                        <span>{getPackageNameBySlug(item.pkg)}</span>
-                        {item.category && (
-                            <>
-                                <span aria-hidden="true"> · </span>
-                                <span>{item.category}</span>
-                            </>
-                        )}
-                        <span aria-hidden="true"> · </span>
-                        <span>{item.type}</span>
-                        <span aria-hidden="true"> · </span>
-                        <span className="tabular-nums">{item.defaultSize}</span>
-                    </span>
+                <span className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 group-hover:bg-accent-600 text-slate-700 dark:text-slate-200 group-hover:text-accent-contrast text-xs font-medium whitespace-nowrap shrink-0 transition-colors flex items-center gap-1.5">
+                    <i className="ph-bold ph-plus text-xs"></i>
+                    <span>{t('addWidget.addButton')}</span>
                 </span>
-            </span>
-            <span className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 group-hover:bg-blue-600 text-slate-700 dark:text-slate-200 group-hover:text-white text-xs font-medium whitespace-nowrap shrink-0 transition-colors flex items-center gap-1.5">
-                <i className="ph-bold ph-plus text-xs"></i>
-                <span>Hinzufügen</span>
-            </span>
-        </button>
-    );
+            </button>
+        );
+    };
 
     return (
         <div
@@ -110,20 +126,20 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
             <div
                 role="dialog"
                 aria-modal="true"
-                aria-label="Kachel aus Liste auswählen"
+                aria-label={t('addWidget.dialogAria')}
                 className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-3xl h-[82vh] max-h-[680px] flex flex-col overflow-hidden"
             >
                 <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
                     <div className="flex items-center gap-2.5 min-w-0">
-                        <i className="ph-duotone ph-squares-four text-lg text-blue-600 dark:text-blue-400 shrink-0"></i>
+                        <i className="ph-duotone ph-squares-four text-lg text-accent-600 dark:text-accent-400 shrink-0"></i>
                         <h2 className="font-display text-base font-bold truncate">
-                            Kachel zu „{targetScreenTitle}“ hinzufügen
+                            {t('addWidget.titlePrefix', { title: targetScreenTitle })}
                         </h2>
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Auswahl schließen"
+                        aria-label={t('addWidget.closeAria')}
                         className="w-9 h-9 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors shrink-0 cursor-pointer"
                     >
                         <i className="ph-bold ph-x text-base"></i>
@@ -137,13 +153,13 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
                             onClick={() => setWidgetPackageFilter('all')}
                             className={`${
                                 widgetPackageFilter === 'all'
-                                    ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
+                                    ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
                                     : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60'
                             } px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 cursor-pointer text-left`}
                         >
                             <span className="flex items-center gap-2.5 min-w-0">
                                 <i className="ph ph-squares-four text-base shrink-0"></i>
-                                <span className="truncate">Alle Pakete</span>
+                                <span className="truncate">{t('addWidget.allPackages')}</span>
                             </span>
                             <span className="text-[11px] tabular-nums text-slate-400 shrink-0">
                                 {catalogCountForPackage('all')}
@@ -151,7 +167,7 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
                         </button>
 
                         <div className="px-2.5 pt-2.5 pb-1 text-[11px] font-semibold text-slate-400">
-                            Nach Paket
+                            {t('addWidget.byPackage')}
                         </div>
 
                         {packages.map((pkg) => (
@@ -161,13 +177,15 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
                                     onClick={() => setWidgetPackageFilter(pkg.slug)}
                                     className={`${
                                         widgetPackageFilter === pkg.slug
-                                            ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
+                                            ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
                                             : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60'
                                     } px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 cursor-pointer text-left`}
                                 >
                                     <span className="flex items-center gap-2.5 min-w-0">
                                         <i className={`text-base shrink-0 ${pkg.icon}`}></i>
-                                        <span className="truncate">{pkg.name}</span>
+                                        <span className="truncate">
+                                            {getLocalizedPackageName(pkg.slug, lang)}
+                                        </span>
                                     </span>
                                     <span className="text-[11px] tabular-nums text-slate-400 shrink-0">
                                         {catalogCountForPackage(pkg.slug)}
@@ -187,13 +205,15 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
                                                     onClick={() => setWidgetPackageFilter(filterKey)}
                                                     className={`${
                                                         widgetPackageFilter === filterKey
-                                                            ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
+                                                            ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
                                                             : 'border-transparent text-slate-500 dark:text-slate-400 hover:bg-white/60 dark:hover:bg-slate-900/60 hover:text-slate-800 dark:hover:text-slate-200'
                                                     } w-full px-2.5 py-1.5 rounded-lg border text-[11px] flex items-center justify-between gap-2 cursor-pointer text-left`}
                                                 >
                                                     <span className="flex items-center gap-2 min-w-0">
                                                         <i className={`text-sm shrink-0 ${sub.icon}`}></i>
-                                                        <span className="truncate">{sub.label}</span>
+                                                        <span className="truncate">
+                                                            {getSubcategoryLabel(sub.key, sub.label)}
+                                                        </span>
                                                     </span>
                                                     <span className="text-[10px] tabular-nums text-slate-400 shrink-0">
                                                         {count}
@@ -216,15 +236,15 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
                                     ref={widgetSearchInputRef}
                                     value={widgetSearchQuery}
                                     onChange={(e) => setWidgetSearchQuery(e.target.value)}
-                                    placeholder="Kacheln durchsuchen (z. B. Uhr, Notizfeld, To-Do-Liste, Sport)..."
-                                    aria-label="Kacheln durchsuchen"
-                                    className="w-full h-10 pl-10 pr-9 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition-colors"
+                                    placeholder={t('addWidget.searchPlaceholder')}
+                                    aria-label={t('addWidget.searchAria')}
+                                    className="w-full h-10 pl-10 pr-9 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-accent-500/40 focus:border-accent-500 transition-colors"
                                 />
                                 {widgetSearchQuery.length > 0 && (
                                     <button
                                         type="button"
                                         onClick={() => setWidgetSearchQuery('')}
-                                        aria-label="Suche leeren"
+                                        aria-label={t('addWidget.clearSearchAria')}
                                         className="absolute right-2.5 w-6 h-6 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 flex items-center justify-center cursor-pointer"
                                     >
                                         <i className="ph-bold ph-x text-xs"></i>
@@ -235,23 +255,26 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
                             <select
                                 value={widgetPackageFilter}
                                 onChange={(e) => setWidgetPackageFilter(e.target.value)}
-                                aria-label="Paket auswählen"
-                                className="md:hidden h-10 px-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                                aria-label={t('addWidget.selectPackageAria')}
+                                className="md:hidden h-10 px-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-accent-500"
                             >
                                 <option value="all">
-                                    Alle Pakete ({catalogCountForPackage('all')})
+                                    {t('addWidget.allPackages')} ({catalogCountForPackage('all')})
                                 </option>
                                 {packages.map((pkg) => (
                                     <React.Fragment key={pkg.slug}>
                                         <option value={pkg.slug}>
-                                            {pkg.name} ({catalogCountForPackage(pkg.slug)})
+                                            {getLocalizedPackageName(pkg.slug, lang)} (
+                                            {catalogCountForPackage(pkg.slug)})
                                         </option>
                                         {pkg.slug === 'core' &&
                                             CORE_SUBCATEGORIES.map((sub) => {
                                                 const key = `core:${sub.key}`;
                                                 return (
                                                     <option key={key} value={key}>
-                                                        Kern · {sub.label} ({catalogCountForPackage(key)})
+                                                        {t('addWidget.corePrefix')} ·{' '}
+                                                        {getSubcategoryLabel(sub.key, sub.label)} (
+                                                        {catalogCountForPackage(key)})
                                                     </option>
                                                 );
                                             })}
@@ -283,10 +306,10 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
                                 <div className="px-5 py-12 text-center">
                                     <i className="ph-duotone ph-magnifying-glass text-3xl text-slate-400 mb-2"></i>
                                     <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
-                                        Keine passenden Kacheln gefunden
+                                        {t('addWidget.emptyTitle')}
                                     </p>
                                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                                        Suchbegriff anpassen oder Paket-Filter zurücksetzen.
+                                        {t('addWidget.emptyDesc')}
                                     </p>
                                     <button
                                         type="button"
@@ -296,7 +319,7 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
                                         }}
                                         className="mt-3 px-3.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer"
                                     >
-                                        Filter zurücksetzen
+                                        {t('addWidget.resetFiltersBtn')}
                                     </button>
                                 </div>
                             )}
@@ -307,3 +330,4 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
         </div>
     );
 };
+

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useI18n } from '@/i18n';
 import { QUICK_CLUB_PRESETS, SPORTS_LEAGUE_OPTIONS } from '@/packages/sports/mock';
 import type { SportsLeagueMode, WidgetSettingsProps } from '@/types/dashboard';
 
@@ -14,6 +15,7 @@ export const SportsClubSettings: React.FC<WidgetSettingsProps> = ({
     settings,
     onUpdateWidget,
 }) => {
+    const { t } = useI18n();
     const activeLeague: SportsLeagueMode =
         widget.sportLeague || settings.sports.defaultLeague || 'auto';
 
@@ -70,20 +72,20 @@ export const SportsClubSettings: React.FC<WidgetSettingsProps> = ({
         <div className="space-y-4 pt-2 border-t border-slate-100 dark:border-slate-800">
             <div>
                 <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                    Lieblingsverein
+                    {t('packages.sports.settingsClubLabel')}
                 </label>
                 <input
                     type="text"
                     value={widget.detailValue || ''}
                     onChange={(e) => onUpdateWidget({ detailValue: e.target.value })}
-                    placeholder="z. B. Borussia Dortmund, FC Bayern, Arsenal"
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-blue-500"
+                    placeholder={t('packages.sports.settingsClubPlaceholder')}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-accent-500"
                 />
             </div>
 
             <div>
                 <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                    Wettbewerb / Liga
+                    {t('packages.sports.widgetLeagueLabel')}
                 </label>
                 <select
                     value={activeLeague}
@@ -92,11 +94,11 @@ export const SportsClubSettings: React.FC<WidgetSettingsProps> = ({
                             sportLeague: e.target.value as SportsLeagueMode,
                         })
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-accent-500"
                 >
                     {SPORTS_LEAGUE_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
-                            {opt.label}
+                            {t(`packages.sports.leagues.${opt.value}`)}
                         </option>
                     ))}
                 </select>
@@ -106,10 +108,12 @@ export const SportsClubSettings: React.FC<WidgetSettingsProps> = ({
                 <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                         <label className="block text-xs font-medium text-slate-500">
-                            Vereinsliste ({filteredTeams.length})
+                            {t('packages.sports.clubListCount', { count: filteredTeams.length })}
                         </label>
                         {loadingTeams && (
-                            <span className="text-[11px] text-slate-400">Lädt Vereine...</span>
+                            <span className="text-[11px] text-slate-400">
+                                {t('packages.sports.loadingClubs')}
+                            </span>
                         )}
                     </div>
 
@@ -117,9 +121,9 @@ export const SportsClubSettings: React.FC<WidgetSettingsProps> = ({
                         type="text"
                         value={clubSearch}
                         onChange={(e) => setClubSearch(e.target.value)}
-                        placeholder="Liga-Vereine filtern..."
-                        aria-label="Liga-Vereine filtern"
-                        className="w-full px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500"
+                        placeholder={t('packages.sports.filterClubsPlaceholder')}
+                        aria-label={t('packages.sports.filterClubsPlaceholder')}
+                        className="w-full px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-accent-500"
                     />
 
                     {filteredTeams.length > 0 && (
@@ -137,7 +141,7 @@ export const SportsClubSettings: React.FC<WidgetSettingsProps> = ({
                                         }
                                         className={`${
                                             isSelected
-                                                ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 font-semibold'
+                                                ? 'bg-accent-50 dark:bg-accent-950/50 text-accent-700 dark:text-accent-300 font-semibold'
                                                 : 'hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-200'
                                         } w-full px-3 py-2 flex items-center justify-between gap-2 text-left text-xs cursor-pointer transition-colors`}
                                     >
@@ -167,7 +171,7 @@ export const SportsClubSettings: React.FC<WidgetSettingsProps> = ({
 
             <div>
                 <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                    Schnellauswahl Verein
+                    {t('packages.sports.quickPickClubLabel')}
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                     {QUICK_CLUB_PRESETS.map((preset) => {
@@ -184,7 +188,7 @@ export const SportsClubSettings: React.FC<WidgetSettingsProps> = ({
                                 }
                                 className={`${
                                     isSelected
-                                        ? 'bg-blue-600 text-white'
+                                        ? 'bg-accent-600 text-accent-contrast'
                                         : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
                                 } px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors whitespace-nowrap`}
                             >

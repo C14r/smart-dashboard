@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import { WidgetError, WidgetSkeleton } from '@/components/WidgetState';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+import { resolveWidgetText, useI18n } from '@/i18n';
 import { fetchDailyBibleVerse } from '@/packages/core/api';
 import type { WidgetProps } from '@/types/dashboard';
 
@@ -18,6 +19,8 @@ export const DailyVerse: React.FC<WidgetProps> = ({
     onEdit,
     onDelete,
 }) => {
+    const { lang } = useI18n();
+    const resolved = resolveWidgetText(widget, lang);
     const [verseIndex, setVerseIndex] = useState(0);
     const translation = widget.detailValue || 'Luther 2017';
 
@@ -42,14 +45,14 @@ export const DailyVerse: React.FC<WidgetProps> = ({
             onClick={() => {
                 if (!arrangeMode) setVerseIndex((prev) => prev + 1);
             }}
-            className={`${spanClass} ${dragClass} tile-interactive bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-400/70 rounded-2xl px-5 py-3 flex flex-col items-center justify-center text-center cursor-pointer`.trim()}
+            className={`${spanClass} ${dragClass} tile-interactive bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-accent-400/70 rounded-2xl px-5 py-3 flex flex-col items-center justify-center text-center cursor-pointer`.trim()}
         >
             {isLoading && !data ? (
                 <WidgetSkeleton
                     variant="bar"
-                    title={widget.title}
+                    title={resolved.title}
                     icon="ph-duotone ph-quotes"
-                    iconColor="text-amber-500"
+                    iconColor={widget.iconColor || 'text-accent-500'}
                 />
             ) : error && !data ? (
                 <WidgetError
@@ -62,10 +65,10 @@ export const DailyVerse: React.FC<WidgetProps> = ({
                 data && (
                     <>
                         <div className="flex items-center gap-2 text-xs sm:text-sm font-medium italic text-slate-800 dark:text-slate-200">
-                            <i className="ph-duotone ph-quotes text-base text-amber-500 shrink-0"></i>
+                            <i className={`ph-duotone ph-quotes text-base ${widget.iconColor || 'text-accent-500'} shrink-0`}></i>
                             <span className="line-clamp-2">{`„${data.text}“`}</span>
                         </div>
-                        <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-400 mt-1">
+                        <span className="text-[11px] font-semibold text-accent-600 dark:text-accent-400 mt-1">
                             {`– ${data.ref}`}
                         </span>
                     </>
