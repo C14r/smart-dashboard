@@ -659,6 +659,10 @@
         "title": "Eingesunkene Leerkachel",
         "description": "Leere, optisch vertiefte Kachel als ruhige Ablage im Raster"
       },
+      "cat-section": {
+        "title": "Abschnitts-Überschrift",
+        "description": "Trennleiste über die volle Breite zum Strukturieren eines Dashboards"
+      },
       "cat-hue-room": {
         "title": "Hue Raumschalter",
         "description": "Beleuchtung für einen Raum direkt umschalten",
@@ -783,7 +787,15 @@
       "w-cal-milena": { "title": "Milena & Familie", "detailLabel": "Kalender-Pfad" },
       "backBuiltin": { "title": "Zurück" },
       "settingsBuiltin": { "title": "Einstellungen" },
-      "dashboardHomeBuiltin": { "title": "Smart Home", "detailLabel": "Ziel-Dashboard" }
+      "dashboardHomeBuiltin": { "title": "Smart Home", "detailLabel": "Ziel-Dashboard" },
+      "pkg-core-sec-productivity": {
+        "title": "Zeit, Aufgaben & Notizen",
+        "subtitle": "Uhrzeit, Timer, Checkliste und Notizfeld"
+      },
+      "pkg-core-sec-system": {
+        "title": "Navigation & System",
+        "subtitle": "Verknüpfungen, Tagesimpuls und Layout-Kacheln"
+      }
     }
   },
   "packages": {

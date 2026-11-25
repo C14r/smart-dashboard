@@ -183,27 +183,29 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
                         </div>
                     )}
 
-                    <div>
-                        <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                            {t('quickEdit.sizeLabel')}
-                        </label>
-                        <div className="flex flex-wrap gap-1.5">
-                            {widget.availableSizes.map((sz) => (
-                                <button
-                                    key={sz}
-                                    type="button"
-                                    onClick={() => onSetTileSize(widget.screen, widget.id, sz)}
-                                    className={`${
-                                        getTileSize(widget.screen, widget.id) === sz
-                                            ? 'bg-accent-600 text-accent-contrast'
-                                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                                    } px-3 py-1.5 rounded-lg text-xs font-semibold tabular-nums cursor-pointer transition-colors`}
-                                >
-                                    {sz}
-                                </button>
-                            ))}
+                    {widget.availableSizes.length > 1 && (
+                        <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1.5">
+                                {t('quickEdit.sizeLabel')}
+                            </label>
+                            <div className="flex flex-wrap gap-1.5">
+                                {widget.availableSizes.map((sz) => (
+                                    <button
+                                        key={sz}
+                                        type="button"
+                                        onClick={() => onSetTileSize(widget.screen, widget.id, sz)}
+                                        className={`${
+                                            getTileSize(widget.screen, widget.id) === sz
+                                                ? 'bg-accent-600 text-accent-contrast'
+                                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                                        } px-3 py-1.5 rounded-lg text-xs font-semibold tabular-nums cursor-pointer transition-colors`}
+                                    >
+                                        {sz}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
-                    </div>
+                    )}
 
                     {renderWidgetSettingsComponent(widget)}
                 </div>

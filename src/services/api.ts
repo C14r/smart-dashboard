@@ -1018,6 +1018,21 @@ export const WIDGET_CATALOG: WidgetCatalogItem[] = [
         availableSizes: LAYOUT_SPACER_SIZES,
         prodReady: true,
     },
+    {
+        key: 'cat-section',
+        type: 'section',
+        pkg: 'core',
+        category: 'System & Layout',
+        title: 'Abschnitts-Überschrift',
+        description: 'Trennleiste über die volle Breite zum Strukturieren eines Dashboards',
+        keywords: 'kern abschnitt überschrift trenner section header divider gruppe layout',
+        icon: 'ph-duotone ph-text-h-one',
+        iconColor: 'text-accent-500',
+        defaultSize: '2x1',
+        availableSizes: ['2x1'],
+        subtitle: '',
+        prodReady: true,
+    },
     // HUE
     {
         key: 'cat-hue-room',
@@ -1320,8 +1335,41 @@ function buildPackageDashboardWidgets(): WidgetInstanceConfig[] {
             });
         }
 
-        const pkgItems = WIDGET_CATALOG.filter((item) => item.pkg === pkg.slug);
+        const pkgItems = WIDGET_CATALOG.filter(
+            (item) => item.pkg === pkg.slug && item.type !== 'section',
+        );
+
+        if (pkg.slug === 'core') {
+            result.push({
+                id: 'pkg-core-sec-productivity',
+                type: 'section',
+                screen: 'core',
+                title: 'Zeit, Aufgaben & Notizen',
+                subtitle: 'Uhrzeit, Timer, Checkliste und Notizfeld',
+                icon: 'ph-duotone ph-clock',
+                iconColor: 'text-accent-500',
+                visible: true,
+                size: '2x1',
+                availableSizes: ['2x1'],
+            });
+        }
+
         for (const item of pkgItems) {
+            if (pkg.slug === 'core' && item.type === 'bookmark') {
+                result.push({
+                    id: 'pkg-core-sec-system',
+                    type: 'section',
+                    screen: 'core',
+                    title: 'Navigation & System',
+                    subtitle: 'Verknüpfungen, Tagesimpuls und Layout-Kacheln',
+                    icon: 'ph-duotone ph-compass',
+                    iconColor: 'text-accent-500',
+                    visible: true,
+                    size: '2x1',
+                    availableSizes: ['2x1'],
+                });
+            }
+
             const safeTypeId = item.type.replace(/[:]/g, '-');
             const size =
                 item.type === 'homelab:uptime'

@@ -659,6 +659,10 @@
         "title": "Recessed Spacer",
         "description": "Empty, subtly recessed tile as a calm grid resting space"
       },
+      "cat-section": {
+        "title": "Section Heading",
+        "description": "Full-width divider bar for grouping tiles inside a dashboard"
+      },
       "cat-hue-room": {
         "title": "Hue Room Switch",
         "description": "Toggle lighting for an entire room directly",
@@ -783,7 +787,15 @@
       "w-cal-milena": { "title": "Milena & Family", "detailLabel": "Calendar Path" },
       "backBuiltin": { "title": "Back" },
       "settingsBuiltin": { "title": "Settings" },
-      "dashboardHomeBuiltin": { "title": "Smart Home", "detailLabel": "Target Dashboard" }
+      "dashboardHomeBuiltin": { "title": "Smart Home", "detailLabel": "Target Dashboard" },
+      "pkg-core-sec-productivity": {
+        "title": "Time, Tasks & Notes",
+        "subtitle": "Clock, timers, checklist, and notes"
+      },
+      "pkg-core-sec-system": {
+        "title": "Navigation & System",
+        "subtitle": "Shortcuts, daily quote, and layout tiles"
+      }
     }
   },
   "packages": {

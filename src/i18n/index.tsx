@@ -125,6 +125,7 @@ const TYPE_TO_CATALOG_KEY = new Map<string, CatalogItemKey>([
     ['theme', 'cat-theme'],
     ['empty', 'cat-empty'],
     ['recessed', 'cat-recessed'],
+    ['section', 'cat-section'],
     ['hue:room', 'cat-hue-room'],
     ['hue:light', 'cat-hue-light'],
     ['hue:scene', 'cat-hue-scene'],

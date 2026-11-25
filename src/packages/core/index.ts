@@ -15,6 +15,7 @@ import { Empty } from '@/packages/core/widgets/Empty/Empty';
 import { Notes } from '@/packages/core/widgets/Notes/Notes';
 import { NotesSettings } from '@/packages/core/widgets/Notes/NotesSettings';
 import { Recessed } from '@/packages/core/widgets/Recessed/Recessed';
+import { SectionHeading } from '@/packages/core/widgets/SectionHeading/SectionHeading';
 import { SettingsTile } from '@/packages/core/widgets/SettingsTile/SettingsTile';
 import { Stopwatch } from '@/packages/core/widgets/Stopwatch/Stopwatch';
 import { StopwatchSettings } from '@/packages/core/widgets/Stopwatch/StopwatchSettings';
@@ -52,6 +53,7 @@ export const corePackageManifest: DashboardPackageManifest = {
         theme: ThemeTile,
         empty: Empty,
         recessed: Recessed,
+        section: SectionHeading,
     },
     widgetSettingsComponents: {
         clock: ClockSettings,

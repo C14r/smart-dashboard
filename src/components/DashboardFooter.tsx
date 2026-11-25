@@ -6,7 +6,7 @@ const APP_VERSION =
     (typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.0');
 
 const GITHUB_REPO_URL =
-    import.meta.env.VITE_GITHUB_REPO_URL || 'https://github.com/C14r/smart-local-dashboard';
+    import.meta.env.VITE_GITHUB_REPO_URL || 'https://github.com/C14r/smart-dashboard';
 
 interface DashboardFooterProps {
     hasBackground: boolean;
@@ -25,7 +25,7 @@ export const DashboardFooter: React.FC<DashboardFooterProps> = ({ hasBackground 
             } flex flex-col sm:flex-row items-center justify-between gap-2 text-xs transition-colors`}
         >
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1">
-                <span>Smart Local Dashboard</span>
+                <span>Smart Dashboard</span>
                 <span className="tabular-nums text-slate-400 dark:text-slate-500">
                     v{APP_VERSION}
                 </span>

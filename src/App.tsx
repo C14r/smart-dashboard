@@ -1507,13 +1507,64 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
                     />
                 )}
 
-                {/* ACTIVE DASHBOARD GRID */}
+                {/* ACTIVE DASHBOARD GRID (segmented cleanly at SectionHeading widgets) */}
                 <main style={{ '--tile-size': `${activeScreenConfig.tileSize}px` } as React.CSSProperties}>
-                    <div
-                        className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(var(--tile-size),1fr))] auto-rows-[var(--tile-size)] grid-flow-row-dense"
-                        style={{ gap: `${activeScreenConfig.gridGap}px` }}
-                    >
-                        {activeScreenWidgets.map((w) => {
+                    {(() => {
+                        const orderedWidgets = [...activeScreenWidgets].sort(
+                            (a, b) => getTileOrderIndex(screen, a.id) - getTileOrderIndex(screen, b.id),
+                        );
+
+                        type GridSegment =
+                            | { kind: 'grid'; key: string; items: WidgetInstanceConfig[] }
+                            | { kind: 'section'; key: string; widget: WidgetInstanceConfig };
+
+                        const segments: GridSegment[] = [];
+                        let currentItems: WidgetInstanceConfig[] = [];
+                        let gridCounter = 0;
+
+                        for (const w of orderedWidgets) {
+                            if (w.type === 'section') {
+                                if (!w.visible) continue;
+                                if (currentItems.length > 0) {
+                                    segments.push({
+                                        kind: 'grid',
+                                        key: `grid-${gridCounter++}`,
+                                        items: currentItems,
+                                    });
+                                    currentItems = [];
+                                }
+                                segments.push({
+                                    kind: 'section',
+                                    key: `section-${w.id}`,
+                                    widget: w,
+                                });
+                            } else {
+                                currentItems.push(w);
+                            }
+                        }
+
+                        if (currentItems.length > 0 || (arrangeMode && segments.length === 0)) {
+                            segments.push({
+                                kind: 'grid',
+                                key: `grid-${gridCounter++}`,
+                                items: currentItems,
+                            });
+                        }
+
+                        if (arrangeMode && segments[segments.length - 1]?.kind === 'section') {
+                            segments.push({
+                                kind: 'grid',
+                                key: `grid-${gridCounter++}`,
+                                items: [],
+                            });
+                        }
+
+                        const lastGridIndex = segments.reduce(
+                            (acc, seg, idx) => (seg.kind === 'grid' ? idx : acc),
+                            -1,
+                        );
+
+                        const renderWidgetTile = (w: WidgetInstanceConfig) => {
                             const tileSize = getTileSize(screen, w.id);
                             const spanClass = sizeToSpanClass(tileSize);
                             const dragClass = tileDragClass(screen, w.id);
@@ -1578,21 +1629,44 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
                                     onClick={onFallbackTileClick}
                                 />
                             );
-                        })}
+                        };
 
-                        {arrangeMode && (
-                            <button
-                                type="button"
-                                onClick={() => openAddWidgetModal(screen)}
-                                className="order-[9999] col-span-1 row-span-1 bg-white/60 dark:bg-slate-900/60 border border-dashed border-slate-300 dark:border-slate-700 hover:border-accent-500 dark:hover:border-accent-400 text-slate-500 dark:text-slate-400 hover:text-accent-600 dark:hover:text-accent-400 rounded-2xl p-3 flex flex-col items-center justify-center text-center transition-colors cursor-pointer"
+                        return (
+                            <div
+                                className="flex flex-col"
+                                style={{ gap: `${activeScreenConfig.gridGap}px` }}
                             >
-                                <i className="ph-bold ph-plus text-xl mb-1.5"></i>
-                                <span className="text-xs font-medium leading-tight">
-                                    {t('shell.addTileCard')}
-                                </span>
-                            </button>
-                        )}
-                    </div>
+                                {segments.map((seg, idx) => {
+                                    if (seg.kind === 'section') {
+                                        return renderWidgetTile(seg.widget);
+                                    }
+
+                                    return (
+                                        <div
+                                            key={seg.key}
+                                            className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(var(--tile-size),1fr))] auto-rows-[var(--tile-size)] grid-flow-row-dense"
+                                            style={{ gap: `${activeScreenConfig.gridGap}px` }}
+                                        >
+                                            {seg.items.map(renderWidgetTile)}
+
+                                            {arrangeMode && idx === lastGridIndex && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openAddWidgetModal(screen)}
+                                                    className="order-[9999] col-span-1 row-span-1 bg-white/60 dark:bg-slate-900/60 border border-dashed border-slate-300 dark:border-slate-700 hover:border-accent-500 dark:hover:border-accent-400 text-slate-500 dark:text-slate-400 hover:text-accent-600 dark:hover:text-accent-400 rounded-2xl p-3 flex flex-col items-center justify-center text-center transition-colors cursor-pointer"
+                                                >
+                                                    <i className="ph-bold ph-plus text-xl mb-1.5"></i>
+                                                    <span className="text-xs font-medium leading-tight">
+                                                        {t('shell.addTileCard')}
+                                                    </span>
+                                                </button>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        );
+                    })()}
                 </main>
 
                 <SettingsModal

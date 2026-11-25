@@ -721,36 +721,38 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                         />
                                     </div>
 
-                                    <div>
-                                        <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                                            {t('screens.tileSizeFieldLabel')}
-                                        </label>
-                                        <div className="flex flex-wrap gap-1.5">
-                                            {selectedWidget.availableSizes.map((sz) => (
-                                                <button
-                                                    key={sz}
-                                                    type="button"
-                                                    onClick={() =>
-                                                        onSetTileSize(
-                                                            selectedWidget.screen,
-                                                            selectedWidget.id,
-                                                            sz,
-                                                        )
-                                                    }
-                                                    className={`${
-                                                        getTileSize(
-                                                            selectedWidget.screen,
-                                                            selectedWidget.id,
-                                                        ) === sz
-                                                            ? 'bg-accent-600 text-accent-contrast'
-                                                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                                                    } px-2.5 py-1.5 rounded-lg text-xs font-semibold tabular-nums cursor-pointer`}
-                                                >
-                                                    {sz}
-                                                </button>
-                                            ))}
+                                    {selectedWidget.availableSizes.length > 1 && (
+                                        <div>
+                                            <label className="block text-xs font-medium text-slate-500 mb-1.5">
+                                                {t('screens.tileSizeFieldLabel')}
+                                            </label>
+                                            <div className="flex flex-wrap gap-1.5">
+                                                {selectedWidget.availableSizes.map((sz) => (
+                                                    <button
+                                                        key={sz}
+                                                        type="button"
+                                                        onClick={() =>
+                                                            onSetTileSize(
+                                                                selectedWidget.screen,
+                                                                selectedWidget.id,
+                                                                sz,
+                                                            )
+                                                        }
+                                                        className={`${
+                                                            getTileSize(
+                                                                selectedWidget.screen,
+                                                                selectedWidget.id,
+                                                            ) === sz
+                                                                ? 'bg-accent-600 text-accent-contrast'
+                                                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                                                        } px-2.5 py-1.5 rounded-lg text-xs font-semibold tabular-nums cursor-pointer`}
+                                                    >
+                                                        {sz}
+                                                    </button>
+                                                ))}
+                                            </div>
                                         </div>
-                                    </div>
+                                    )}
                                 </div>
 
                                 {selectedWidget.subtitle !== undefined && (

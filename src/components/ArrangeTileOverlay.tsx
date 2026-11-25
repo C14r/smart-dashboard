@@ -89,26 +89,28 @@ export const ArrangeTileOverlay: React.FC<ArrangeTileOverlayProps> = ({
             <span className="text-[11px] font-medium tabular-nums text-slate-500 dark:text-slate-400 mt-0.5">
                 {tileSize}
             </span>
-            <span
-                data-resize-handle
-                onPointerDown={(e) => {
-                    e.stopPropagation();
-                    onResizePointerDown(e, screen, widget.id);
-                }}
-                title={t('arrange.resizeTitle')}
-                className="pointer-events-auto absolute bottom-0 right-0 w-7 h-7 flex items-end justify-end p-1.5 text-slate-400 hover:text-accent-600 dark:hover:text-accent-400 cursor-nwse-resize"
-            >
-                <svg
-                    className="w-3 h-3"
-                    viewBox="0 0 12 12"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
+            {widget.availableSizes.length > 1 && (
+                <span
+                    data-resize-handle
+                    onPointerDown={(e) => {
+                        e.stopPropagation();
+                        onResizePointerDown(e, screen, widget.id);
+                    }}
+                    title={t('arrange.resizeTitle')}
+                    className="pointer-events-auto absolute bottom-0 right-0 w-7 h-7 flex items-end justify-end p-1.5 text-slate-400 hover:text-accent-600 dark:hover:text-accent-400 cursor-nwse-resize"
                 >
-                    <path d="M11 5L5 11M11 9L9 11" />
-                </svg>
-            </span>
+                    <svg
+                        className="w-3 h-3"
+                        viewBox="0 0 12 12"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                    >
+                        <path d="M11 5L5 11M11 9L9 11" />
+                    </svg>
+                </span>
+            )}
         </span>
     );
 };
