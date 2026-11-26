@@ -20,6 +20,12 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "@smart-dashboard/sdk": [
+        "./src/sdk/index.ts"
+      ],
+      "@smart-dashboard/sdk/server": [
+        "./src/sdk/server.ts"
       ]
     },
     "allowImportingTsExtensions": true,

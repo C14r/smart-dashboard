@@ -81,6 +81,7 @@ export interface PersistedWidgetInstance {
         color?: 'slate' | 'emerald' | 'amber' | 'blue' | 'red';
         placedOut?: boolean;
     }>;
+    config?: Record<string, unknown>;
 }
 
 export interface PersistedTodoItem {
@@ -220,6 +221,55 @@ const VALID_ACCENT_PRESETS = new Set([
     'slate',
 ]);
 
+function sanitizeJsonValue(val: unknown, depth = 0): unknown {
+    if (depth > 5) return undefined;
+    if (val === null || typeof val === 'boolean') return val;
+    if (typeof val === 'number') return Number.isFinite(val) ? val : undefined;
+    if (typeof val === 'string') return val.slice(0, 4000);
+    if (Array.isArray(val)) {
+        const cleanArr: unknown[] = [];
+        for (const item of val.slice(0, 100)) {
+            const cleaned = sanitizeJsonValue(item, depth + 1);
+            if (cleaned !== undefined) cleanArr.push(cleaned);
+        }
+        return cleanArr;
+    }
+    if (isPlainRecord(val)) {
+        const cleanObj: Record<string, unknown> = {};
+        let count = 0;
+        for (const [k, v] of Object.entries(val)) {
+            if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+            if (count >= 60) break;
+            const cleaned = sanitizeJsonValue(v, depth + 1);
+            if (cleaned !== undefined) {
+                cleanObj[k.slice(0, 64)] = cleaned;
+                count++;
+            }
+        }
+        return cleanObj;
+    }
+    return undefined;
+}
+
+function sanitizePackageConfigsMap(raw: unknown): Record<string, Record<string, unknown>> {
+    if (!isPlainRecord(raw)) return {};
+    const clean: Record<string, Record<string, unknown>> = {};
+    let pkgCount = 0;
+    for (const [slug, cfg] of Object.entries(raw)) {
+        if (slug === '__proto__' || slug === 'constructor' || slug === 'prototype') continue;
+        if (!/^[a-z0-9][a-z0-9_-]{0,31}$/.test(slug)) continue;
+        if (pkgCount >= 50) break;
+        if (isPlainRecord(cfg)) {
+            const sanitized = sanitizeJsonValue(cfg, 1);
+            if (isPlainRecord(sanitized)) {
+                clean[slug] = sanitized;
+                pkgCount++;
+            }
+        }
+    }
+    return clean;
+}
+
 function sanitizeSettingsObject(raw: unknown): Record<string, unknown> {
     if (!isPlainRecord(raw)) {
         throw new Error('Ungültige Einstellungen');
@@ -248,6 +298,10 @@ function sanitizeSettingsObject(raw: unknown): Record<string, unknown> {
                       ),
                   ).slice(0, 50)
                 : [];
+            continue;
+        }
+        if (key === 'packageConfigs') {
+            clean[key] = sanitizePackageConfigsMap(val);
             continue;
         }
         if (isPlainRecord(val)) {
@@ -463,6 +517,13 @@ export function validateAndNormalizeState(raw: unknown): PersistedDashboardState
                         e.type.length > 0,
                 );
             widget.wasteEntries = cleanWaste;
+        }
+
+        if (isPlainRecord(item.config)) {
+            const sanitizedConfig = sanitizeJsonValue(item.config, 1);
+            if (isPlainRecord(sanitizedConfig)) {
+                widget.config = sanitizedConfig;
+            }
         }
 
         widgetInstances.push(widget);

@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
+import {dashboardPluginsVitePlugin} from './vite-plugin-dashboard-plugins.ts';
 
 export default defineConfig(() => {
   const pkgJson = JSON.parse(
@@ -18,6 +19,7 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
+      dashboardPluginsVitePlugin(),
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: [
@@ -123,6 +125,8 @@ export default defineConfig(() => {
     resolve: {
       alias: {
         '@': path.resolve(__dirname, 'src'),
+        '@smart-dashboard/sdk/server': path.resolve(__dirname, 'src/sdk/server.ts'),
+        '@smart-dashboard/sdk': path.resolve(__dirname, 'src/sdk/index.ts'),
       },
     },
     server: {

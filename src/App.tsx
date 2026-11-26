@@ -5,6 +5,10 @@ import { DashboardFooter } from '@/components/DashboardFooter';
 import { DashboardHeader } from '@/components/DashboardHeader';
 import { FallbackTile } from '@/components/FallbackTile';
 import { OfflineIndicator } from '@/components/OfflineIndicator';
+import {
+    PluginSettingsErrorBoundary,
+    WidgetTileErrorBoundary,
+} from '@/components/PluginErrorBoundary';
 import { QuickEditModal } from '@/components/QuickEditModal';
 import { SettingsModal } from '@/components/SettingsModal/SettingsModal';
 import { openTargetUrl, useDashboardSearch } from '@/hooks/useDashboardSearch';
@@ -18,17 +22,6 @@ import {
     resolveWidgetText,
     useI18n,
 } from '@/i18n';
-import { calendarPackageManifest } from '@/packages/calendar';
-import { corePackageManifest } from '@/packages/core';
-import { financePackageManifest } from '@/packages/finance';
-import { fritzboxPackageManifest } from '@/packages/fritzbox';
-import { homelabPackageManifest } from '@/packages/homelab';
-import { huePackageManifest } from '@/packages/hue';
-import { mailPackageManifest } from '@/packages/mail';
-import { newsPackageManifest } from '@/packages/news';
-import { shopPackageManifest } from '@/packages/shop';
-import { sportsPackageManifest } from '@/packages/sports';
-import { weatherPackageManifest } from '@/packages/weather';
 import {
     COMPACT_SIZES,
     DEFAULT_DIRECT_JUMPS,
@@ -61,11 +54,11 @@ import {
     uploadDashboardWallpaper,
     type PersistedDashboardState,
 } from '@/services/dashboardStateClient';
+import { REGISTERED_PACKAGES } from '@/services/packageRegistry';
 import type {
     AccentPreset,
     AppLanguage,
     AppProfile,
-    DashboardPackageManifest,
     DashboardSettings,
     ScreenConfig,
     ScreenKey,
@@ -74,20 +67,6 @@ import type {
     WidgetCatalogItem,
     WidgetInstanceConfig,
 } from '@/types/dashboard';
-
-const REGISTERED_PACKAGES: Record<string, DashboardPackageManifest> = {
-    core: corePackageManifest,
-    hue: huePackageManifest,
-    fritzbox: fritzboxPackageManifest,
-    weather: weatherPackageManifest,
-    news: newsPackageManifest,
-    homelab: homelabPackageManifest,
-    finance: financePackageManifest,
-    calendar: calendarPackageManifest,
-    mail: mailPackageManifest,
-    shop: shopPackageManifest,
-    sports: sportsPackageManifest,
-};
 
 const HIDDEN_WIDGET_FALLBACK: WidgetInstanceConfig = {
     id: '__hidden__',
@@ -820,6 +799,7 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
             visible: true,
             size: currentSize,
             availableSizes: [...src.availableSizes],
+            ...(src.config ? { config: JSON.parse(JSON.stringify(src.config)) } : {}),
         };
 
         setWidgetInstances((prev) => [...prev, copy]);
@@ -1126,6 +1106,9 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
                 ...deletedDefault,
                 visible: true,
                 availableSizes: [...deletedDefault.availableSizes],
+                ...(deletedDefault.config
+                    ? { config: JSON.parse(JSON.stringify(deletedDefault.config)) }
+                    : {}),
             };
         } else {
             const seq = getNextCustomWidgetSeq(widgetInstances, sk);
@@ -1150,6 +1133,7 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
                 articleLimit: item.articleLimit,
                 ...(item.sportLeague ? { sportLeague: item.sportLeague } : {}),
                 ...(item.noteContent !== undefined ? { noteContent: item.noteContent } : {}),
+                ...(item.config ? { config: JSON.parse(JSON.stringify(item.config)) } : {}),
                 icon: item.icon,
                 iconColor: item.iconColor,
                 visible: true,
@@ -1266,7 +1250,7 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
         const q = widgetSettingsSearch.trim().toLowerCase();
         if (!q) return list;
         return list.filter((w) => {
-            const pkgSlug = w.type.includes(':') ? w.type.split(':')[0] : 'core';
+            const pkgSlug = getWidgetPackage(w.type);
             const pkgName = getWidgetPackageLabel(w.type).toLowerCase();
             const localizedPkgName = getLocalizedPackageName(pkgSlug, lang).toLowerCase();
             const resolved = resolveWidgetText(w, lang);
@@ -1418,21 +1402,23 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
     );
 
     const renderWidgetSettingsComponent = (widget: WidgetInstanceConfig) => {
-        const pkgSlug = widget.type.includes(':') ? widget.type.split(':')[0] : 'core';
+        const pkgSlug = getWidgetPackage(widget.type);
         const manifest = REGISTERED_PACKAGES[pkgSlug];
         const SettingsComp = manifest?.widgetSettingsComponents?.[widget.type];
         if (!SettingsComp) return null;
         return (
-            <SettingsComp
-                widget={widget}
-                settings={settings}
-                screensConfig={screensConfig}
-                screenOrder={screenOrder}
-                todos={todos}
-                onUpdateWidget={(patch) => updateWidgetById(widget.id, patch)}
-                onUpdateSettings={setSettings}
-                onUpdateTodos={updateTodos}
-            />
+            <PluginSettingsErrorBoundary scopeKey={widget.id}>
+                <SettingsComp
+                    widget={widget}
+                    settings={settings}
+                    screensConfig={screensConfig}
+                    screenOrder={screenOrder}
+                    todos={todos}
+                    onUpdateWidget={(patch) => updateWidgetById(widget.id, patch)}
+                    onUpdateSettings={setSettings}
+                    onUpdateTodos={updateTodos}
+                />
+            </PluginSettingsErrorBoundary>
         );
     };
 
@@ -1569,12 +1555,12 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
                             const spanClass = sizeToSpanClass(tileSize);
                             const dragClass = tileDragClass(screen, w.id);
                             const order = getTileOrderIndex(screen, w.id);
-                            const pkgSlug = w.type.includes(':') ? w.type.split(':')[0] : 'core';
+                            const pkgSlug = getWidgetPackage(w.type);
                             const WidgetComp = REGISTERED_PACKAGES[pkgSlug]?.widgetComponents[w.type];
 
                             if (WidgetComp) {
                                 return (
-                                    <WidgetComp
+                                    <WidgetTileErrorBoundary
                                         key={w.id}
                                         widget={w}
                                         screen={screen}
@@ -1583,32 +1569,46 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
                                         dragClass={dragClass}
                                         order={order}
                                         arrangeMode={arrangeMode}
-                                        settings={settings}
-                                        darkMode={darkMode}
-                                        screensConfig={screensConfig}
-                                        screenOrder={screenOrder}
-                                        visibleWidgetsCount={visibleWidgetsCount}
-                                        todos={todos}
-                                        currentTime={currentTime}
-                                        currentTimeShort={currentTimeShort}
-                                        currentDate={currentDate}
                                         onPointerDown={onTilePointerDown}
                                         onResizePointerDown={onResizePointerDown}
                                         onEdit={openQuickEdit}
                                         onDelete={deleteWidget}
-                                        onToggleClockSeconds={() =>
-                                            setSettings((prev) => ({
-                                                ...prev,
-                                                clock: { ...prev.clock, showSeconds: !prev.clock.showSeconds },
-                                            }))
-                                        }
-                                        onNavigateScreen={setScreen}
-                                        onOpenSettings={openSettings}
-                                        onToggleDarkMode={toggleDarkMode}
-                                        onOpenUrl={openTargetUrl}
-                                        onUpdateTodos={updateTodos}
-                                        onUpdateWidget={updateWidgetById}
-                                    />
+                                    >
+                                        <WidgetComp
+                                            widget={w}
+                                            screen={screen}
+                                            tileSize={tileSize}
+                                            spanClass={spanClass}
+                                            dragClass={dragClass}
+                                            order={order}
+                                            arrangeMode={arrangeMode}
+                                            settings={settings}
+                                            darkMode={darkMode}
+                                            screensConfig={screensConfig}
+                                            screenOrder={screenOrder}
+                                            visibleWidgetsCount={visibleWidgetsCount}
+                                            todos={todos}
+                                            currentTime={currentTime}
+                                            currentTimeShort={currentTimeShort}
+                                            currentDate={currentDate}
+                                            onPointerDown={onTilePointerDown}
+                                            onResizePointerDown={onResizePointerDown}
+                                            onEdit={openQuickEdit}
+                                            onDelete={deleteWidget}
+                                            onToggleClockSeconds={() =>
+                                                setSettings((prev) => ({
+                                                    ...prev,
+                                                    clock: { ...prev.clock, showSeconds: !prev.clock.showSeconds },
+                                                }))
+                                            }
+                                            onNavigateScreen={setScreen}
+                                            onOpenSettings={openSettings}
+                                            onToggleDarkMode={toggleDarkMode}
+                                            onOpenUrl={openTargetUrl}
+                                            onUpdateTodos={updateTodos}
+                                            onUpdateWidget={updateWidgetById}
+                                        />
+                                    </WidgetTileErrorBoundary>
                                 );
                             }
 

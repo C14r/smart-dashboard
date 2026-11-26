@@ -2,7 +2,7 @@ import React from 'react';
 import { ColorPicker } from '@/components/ColorPicker';
 import { IconPickerDropdown } from '@/components/IconPickerDropdown';
 import { resolveScreenTitle, useI18n } from '@/i18n';
-import { WIDGET_COLOR_OPTIONS, WIDGET_ICON_OPTIONS } from '@/services/api';
+import { WIDGET_COLOR_OPTIONS, WIDGET_ICON_OPTIONS } from '@/services/constants';
 import type { WidgetSettingsProps } from '@/types/dashboard';
 
 export const DashboardLinkSettings: React.FC<WidgetSettingsProps> = ({

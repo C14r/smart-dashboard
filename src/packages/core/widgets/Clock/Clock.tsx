@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { resolveWidgetText, useI18n } from '@/i18n';
-import { normalizeIconClass } from '@/services/api';
+import { normalizeIconClass } from '@/services/constants';
 import type { WidgetProps } from '@/types/dashboard';
 
 function formatClockValues(

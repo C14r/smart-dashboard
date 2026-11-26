@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { getLocalizedPackageName, useI18n } from '@/i18n';
+import { getLocalizedPackageDescription, getLocalizedPackageName, useI18n } from '@/i18n';
 import type { WidgetPackageMeta } from '@/types/dashboard';
 
 interface PackagesSettingsTabProps {
@@ -23,7 +23,7 @@ export const PackagesSettingsTab: React.FC<PackagesSettingsTabProps> = ({
     onDisableUnusedPackages,
     onOpenPackageSettings,
 }) => {
-    const { t, lang, messages } = useI18n();
+    const { t, lang } = useI18n();
     const [searchQuery, setSearchQuery] = useState<string>('');
 
     const disabledSet = useMemo(() => new Set(disabledPackages), [disabledPackages]);
@@ -43,14 +43,12 @@ export const PackagesSettingsTab: React.FC<PackagesSettingsTabProps> = ({
         [disabledSet, packagePlacedCount, packages],
     );
 
-    const descriptionsMap = messages.packageManager.descriptions as Record<string, string>;
-
     const filteredPackages = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
         if (!q) return packages;
         return packages.filter((pkg) => {
             const localizedName = getLocalizedPackageName(pkg.slug, lang).toLowerCase();
-            const desc = (descriptionsMap[pkg.slug] || '').toLowerCase();
+            const desc = getLocalizedPackageDescription(pkg.slug, lang).toLowerCase();
             return (
                 localizedName.includes(q) ||
                 pkg.name.toLowerCase().includes(q) ||
@@ -58,7 +56,7 @@ export const PackagesSettingsTab: React.FC<PackagesSettingsTabProps> = ({
                 desc.includes(q)
             );
         });
-    }, [descriptionsMap, lang, packages, searchQuery]);
+    }, [lang, packages, searchQuery]);
 
     return (
         <div className="space-y-5">
@@ -127,7 +125,7 @@ export const PackagesSettingsTab: React.FC<PackagesSettingsTabProps> = ({
                     const isCore = pkg.slug === 'core';
                     const isEnabled = isCore || !disabledSet.has(pkg.slug);
                     const localizedName = getLocalizedPackageName(pkg.slug, lang);
-                    const desc = descriptionsMap[pkg.slug] || '';
+                    const desc = getLocalizedPackageDescription(pkg.slug, lang);
                     const catalogCount = packageCatalogCount(pkg.slug);
                     const placedCount = packagePlacedCount(pkg.slug);
 
@@ -161,6 +159,16 @@ export const PackagesSettingsTab: React.FC<PackagesSettingsTabProps> = ({
                                         {isCore && (
                                             <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
                                                 · {t('packageManager.alwaysActiveBadge')}
+                                            </span>
+                                        )}
+                                        {pkg.origin === 'external' && (
+                                            <span className="text-[11px] font-medium text-accent-600 dark:text-accent-400">
+                                                · {t('packageManager.externalBadge')}
+                                                {pkg.version
+                                                    ? ` ${t('packageManager.packageMetaVersion', {
+                                                          version: pkg.version,
+                                                      })}`
+                                                    : ''}
                                             </span>
                                         )}
                                     </div>

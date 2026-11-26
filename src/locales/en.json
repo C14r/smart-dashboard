@@ -178,7 +178,8 @@
     "managePackagesShort": "Manage",
     "coreBadge": "Core",
     "packageMeta": "Package {slug} · ",
-    "packageFallbackNotice": "This package is scheduled for the next stage of the React migration including all widgets and settings."
+    "packageFallbackNotice": "This package is scheduled for the next stage of the React migration including all widgets and settings.",
+    "packageExternalNoSettings": "This external package does not provide global package settings. Tile-specific options are available directly when editing each tile."
   },
   "packageManager": {
     "title": "Package Manager",
@@ -190,6 +191,8 @@
     "enableAllBtn": "Enable all",
     "disableUnusedBtn": "Hide unused",
     "alwaysActiveBadge": "Always active",
+    "externalBadge": "npm",
+    "packageMetaVersion": "v{version}",
     "statusActive": "Active",
     "statusInactive": "Off",
     "toggleAria": "Toggle {name}",
@@ -1399,5 +1402,9 @@
     "backupExportFailed": "Backup could not be created.",
     "backupImportFailed": "Backup could not be imported.",
     "backupInvalidServerState": "Server did not return a valid backup state."
+  },
+  "pluginErrors": {
+    "tileRenderFailed": "Widget render error",
+    "settingsRenderFailed": "The settings for this package could not be rendered."
   }
 }

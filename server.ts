@@ -12,6 +12,7 @@ import { createNewsRouter } from './server/routes/news.ts';
 import { createSportsRouter } from './server/routes/sports.ts';
 import { createStateRouter } from './server/routes/state.ts';
 import { createWeatherRouter } from './server/routes/weather.ts';
+import { mountExternalServerPlugins } from './server/pluginLoader.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
@@ -38,6 +39,8 @@ async function startServer() {
     app.use('/api/sports', createSportsRouter());
     app.use('/api/hue', createHueRouter());
     app.use('/api/calendar', createCalendarRouter());
+
+    await mountExternalServerPlugins(app, __dirname);
 
     app.use('/api', (_req, res) => {
         res.status(404).json({ error: 'API-Endpunkt nicht gefunden' });

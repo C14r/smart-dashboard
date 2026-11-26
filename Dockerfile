@@ -6,7 +6,7 @@ WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
 
-COPY index.html tsconfig.json vite.config.ts ./
+COPY index.html tsconfig.json vite.config.ts vite-plugin-dashboard-plugins.ts dashboard.plugins.ts ./
 COPY public ./public
 COPY docs ./docs
 COPY src ./src
@@ -36,7 +36,7 @@ ENV DATA_DIR=/app/data
 RUN mkdir -p /app/data/uploads && chown -R node:node /app/data
 
 COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
-COPY --chown=node:node package.json ./
+COPY --chown=node:node package.json dashboard.plugins.ts ./
 COPY --chown=node:node server.ts ./
 COPY --chown=node:node server ./server
 COPY --from=builder --chown=node:node /app/dist ./dist

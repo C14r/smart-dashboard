@@ -4,7 +4,7 @@ import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/Widge
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import { fetchWeatherForecast } from '@/packages/weather/api';
-import { formatTemp } from '@/services/api';
+import { formatTemp } from '@/services/constants';
 import type { WidgetProps } from '@/types/dashboard';
 
 export const WeatherForecast: React.FC<WidgetProps> = ({

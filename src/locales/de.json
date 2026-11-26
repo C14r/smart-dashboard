@@ -178,7 +178,8 @@
     "managePackagesShort": "Verwalten",
     "coreBadge": "Basis",
     "packageMeta": "Paket {slug} · ",
-    "packageFallbackNotice": "Dieses Paket wird im nächsten Schritt der schrittweisen React-Migration inkl. aller Widgets und Einstellungen umgesetzt."
+    "packageFallbackNotice": "Dieses Paket wird im nächsten Schritt der schrittweisen React-Migration inkl. aller Widgets und Einstellungen umgesetzt.",
+    "packageExternalNoSettings": "Dieses externe Paket stellt keine eigenen globalen Paket-Einstellungen bereit. Kachel-spezifische Optionen findest du direkt beim Bearbeiten der jeweiligen Kachel."
   },
   "packageManager": {
     "title": "Paket-Manager",
@@ -190,6 +191,8 @@
     "enableAllBtn": "Alle aktivieren",
     "disableUnusedBtn": "Ungenutzte ausblenden",
     "alwaysActiveBadge": "Immer aktiv",
+    "externalBadge": "npm",
+    "packageMetaVersion": "v{version}",
     "statusActive": "Aktiv",
     "statusInactive": "Aus",
     "toggleAria": "{name} aktivieren oder deaktivieren",
@@ -1399,5 +1402,9 @@
     "backupExportFailed": "Backup konnte nicht erstellt werden.",
     "backupImportFailed": "Backup konnte nicht importiert werden.",
     "backupInvalidServerState": "Server hat keinen gültigen Backup-Zustand zurückgegeben."
+  },
+  "pluginErrors": {
+    "tileRenderFailed": "Widget-Fehler beim Rendern",
+    "settingsRenderFailed": "Die Einstellungen dieses Pakets konnten nicht geladen werden."
   }
 }

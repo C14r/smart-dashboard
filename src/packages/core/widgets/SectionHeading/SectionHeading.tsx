@@ -6,7 +6,6 @@ export const SectionHeading: React.FC<WidgetProps> = ({
     widget,
     screen,
     dragClass,
-    order,
     arrangeMode,
     screensConfig,
     onPointerDown,
@@ -28,7 +27,6 @@ export const SectionHeading: React.FC<WidgetProps> = ({
                 data-screen={screen}
                 data-tile-id={widget.id}
                 onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
-                style={{ order }}
                 className={`w-full min-h-[54px] rounded-2xl border bg-white dark:bg-slate-900 px-3.5 py-2.5 flex items-center justify-between gap-3 ${dragClass}`.trim()}
             >
                 <div className="flex items-center gap-2.5 min-w-0 pointer-events-none select-none">
@@ -87,7 +85,6 @@ export const SectionHeading: React.FC<WidgetProps> = ({
             data-screen={screen}
             data-tile-id={widget.id}
             data-glass-chrome={hasWallpaper ? '1' : undefined}
-            style={{ order }}
             className={
                 hasWallpaper
                     ? 'w-full rounded-2xl px-4 py-2.5 bg-white/75 dark:bg-slate-900/75 backdrop-blur-md border border-slate-200/70 dark:border-slate-800/70 flex items-center gap-3 select-none'

@@ -27,6 +27,22 @@ export interface ScreenConfig {
     backgroundDim?: number;
 }
 
+export type PackageOrigin = 'builtin' | 'external';
+
+export interface PackageLocaleItem {
+    title?: string;
+    description?: string;
+    subtitle?: string;
+    detailLabel?: string;
+    category?: string;
+}
+
+export interface PackageLocaleBundle {
+    name?: string;
+    description?: string;
+    items?: Record<string, PackageLocaleItem>;
+}
+
 export interface WidgetInstanceConfig {
     id: string;
     type: string;
@@ -50,12 +66,16 @@ export interface WidgetInstanceConfig {
     uptimeTargets?: Array<{ name: string; url: string }>;
     hueGroupId?: string;
     wasteEntries?: WastePickupEntry[];
+    config?: Record<string, unknown>;
 }
 
 export interface WidgetPackageMeta {
     slug: string;
     name: string;
     icon: string;
+    version?: string;
+    origin?: PackageOrigin;
+    description?: string;
 }
 
 export interface WidgetCatalogItem {
@@ -83,6 +103,7 @@ export interface WidgetCatalogItem {
     uptimeTargets?: Array<{ name: string; url: string }>;
     hueGroupId?: string;
     wasteEntries?: WastePickupEntry[];
+    config?: Record<string, unknown>;
 }
 
 export interface SearchBang {
@@ -243,6 +264,7 @@ export interface DashboardSettings {
     sports: SportsSettings;
     calendar: CalendarSettings;
     mailShop: MailShopSettings;
+    packageConfigs?: Record<string, Record<string, unknown>>;
 }
 
 export interface IconOption {
@@ -453,9 +475,14 @@ export interface DashboardPackageManifest {
     name: string;
     icon: string;
     description: string;
+    version?: string;
+    origin?: PackageOrigin;
     defaultSettings: Partial<DashboardSettings>;
+    defaultPackageConfig?: Record<string, unknown>;
     widgets: WidgetCatalogItem[];
-    PackageSettings: React.ComponentType<PackageSettingsProps>;
+    locales?: Partial<Record<AppLanguage, PackageLocaleBundle>>;
+    customDetailUiTypes?: string[];
+    PackageSettings?: React.ComponentType<PackageSettingsProps>;
     widgetComponents: Record<string, React.ComponentType<WidgetProps>>;
     widgetSettingsComponents?: Record<string, React.ComponentType<WidgetSettingsProps>>;
 }

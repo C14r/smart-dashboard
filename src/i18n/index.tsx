@@ -3,10 +3,23 @@ import deJson from '@/locales/de.json';
 import enJson from '@/locales/en.json';
 import type {
     AppLanguage,
+    DashboardPackageManifest,
     ScreenConfig,
     WidgetCatalogItem,
     WidgetInstanceConfig,
 } from '@/types/dashboard';
+
+type PackageLookupFn = (slug: string) => DashboardPackageManifest | undefined;
+let lookupPackageBySlug: PackageLookupFn = () => undefined;
+
+export function registerI18nPackageLookup(fn: PackageLookupFn): void {
+    lookupPackageBySlug = fn;
+}
+
+function getWidgetPackageSlug(type: string): string {
+    const idx = type.indexOf(':');
+    return idx === -1 ? 'core' : type.slice(0, idx);
+}
 
 export type TranslationSchema = typeof deJson;
 
@@ -184,6 +197,18 @@ export function resolveScreenTitle(
             : messages.screens.customDefaultTitle;
     }
 
+    const pkgManifest = lookupPackageBySlug(screen.key);
+    if (pkgManifest) {
+        const candidates = [
+            pkgManifest.name,
+            pkgManifest.locales?.de?.name,
+            pkgManifest.locales?.en?.name,
+        ];
+        if (matchesAnyLocaleValue(screen.title, candidates)) {
+            return getLocalizedPackageName(screen.key, lang);
+        }
+    }
+
     return screen.title;
 }
 
@@ -217,6 +242,23 @@ export function resolveScreenDescription(
         ])
     ) {
         return messages.screens.customDefaultDesc;
+    }
+
+    const pkgManifest = lookupPackageBySlug(screen.key);
+    if (pkgManifest) {
+        const pkgDeName = getLocalizedPackageName(screen.key, 'de');
+        const pkgEnName = getLocalizedPackageName(screen.key, 'en');
+        const candidates = [
+            interpolate(deJson.screens.packageDescTemplate, { pkgName: pkgManifest.name }),
+            interpolate(deJson.screens.packageDescTemplate, { pkgName: pkgDeName }),
+            interpolate(enMessages.screens.packageDescTemplate, { pkgName: pkgManifest.name }),
+            interpolate(enMessages.screens.packageDescTemplate, { pkgName: pkgEnName }),
+        ];
+        if (matchesAnyLocaleValue(screen.description, candidates)) {
+            return interpolate(messages.screens.packageDescTemplate, {
+                pkgName: getLocalizedPackageName(screen.key, lang),
+            });
+        }
     }
 
     return screen.description;
@@ -302,6 +344,33 @@ export function resolveWidgetText(
         return typeof val === 'string' ? val : undefined;
     };
 
+    const pkgManifest = lookupPackageBySlug(getWidgetPackageSlug(widget.type));
+    const pkgCatalogItem = pkgManifest?.widgets.find((item) => item.type === widget.type);
+    const dePkgItem = pkgCatalogItem
+        ? pkgManifest?.locales?.de?.items?.[pkgCatalogItem.key] ||
+          pkgManifest?.locales?.de?.items?.[widget.type]
+        : undefined;
+    const enPkgItem = pkgCatalogItem
+        ? pkgManifest?.locales?.en?.items?.[pkgCatalogItem.key] ||
+          pkgManifest?.locales?.en?.items?.[widget.type]
+        : undefined;
+    const activePkgItem = pkgCatalogItem
+        ? pkgManifest?.locales?.[lang]?.items?.[pkgCatalogItem.key] ||
+          pkgManifest?.locales?.[lang]?.items?.[widget.type]
+        : undefined;
+
+    if (
+        resolvedTitle === widget.title &&
+        activePkgItem?.title &&
+        matchesAnyLocaleValue(widget.title, [
+            pkgCatalogItem?.title,
+            dePkgItem?.title,
+            enPkgItem?.title,
+        ])
+    ) {
+        resolvedTitle = activePkgItem.title;
+    }
+
     let resolvedSubtitle = widget.subtitle;
     if (widget.subtitle !== undefined) {
         const deSub = readOptionalString(deDef, 'subtitle') ?? readOptionalString(deCat, 'subtitle');
@@ -310,6 +379,15 @@ export function resolveWidgetText(
             readOptionalString(msgDef, 'subtitle') ?? readOptionalString(msgCat, 'subtitle');
         if (msgSub && matchesAnyLocaleValue(widget.subtitle, [deSub, enSub])) {
             resolvedSubtitle = msgSub;
+        } else if (
+            activePkgItem?.subtitle &&
+            matchesAnyLocaleValue(widget.subtitle, [
+                pkgCatalogItem?.subtitle,
+                dePkgItem?.subtitle,
+                enPkgItem?.subtitle,
+            ])
+        ) {
+            resolvedSubtitle = activePkgItem.subtitle;
         }
     }
 
@@ -323,6 +401,15 @@ export function resolveWidgetText(
             readOptionalString(msgDef, 'detailLabel') ?? readOptionalString(msgCat, 'detailLabel');
         if (msgDetail && matchesAnyLocaleValue(widget.detailLabel, [deDetail, enDetail])) {
             resolvedDetailLabel = msgDetail;
+        } else if (
+            activePkgItem?.detailLabel &&
+            matchesAnyLocaleValue(widget.detailLabel, [
+                pkgCatalogItem?.detailLabel,
+                dePkgItem?.detailLabel,
+                enPkgItem?.detailLabel,
+            ])
+        ) {
+            resolvedDetailLabel = activePkgItem.detailLabel;
         }
     }
 
@@ -354,6 +441,18 @@ export function resolveCatalogItemText(
             : item.category;
 
     if (!localized) {
+        const pkgLocaleItems = lookupPackageBySlug(item.pkg)?.locales?.[lang]?.items;
+        const pkgLocalized = pkgLocaleItems?.[item.key] || pkgLocaleItems?.[item.type];
+        if (pkgLocalized) {
+            return {
+                title: pkgLocalized.title || item.title,
+                description: pkgLocalized.description || item.description,
+                subtitle: pkgLocalized.subtitle ?? item.subtitle,
+                detailLabel: pkgLocalized.detailLabel ?? item.detailLabel,
+                category,
+            };
+        }
+
         return {
             title: item.title,
             description: item.description,
@@ -384,7 +483,21 @@ export function getLocalizedPackageName(slug: string, lang: AppLanguage): string
         return getMessages(lang).addWidget.allPackages;
     }
     const pkgMessages = getMessages(lang).packages as Record<string, { name?: string }>;
-    return pkgMessages[slug]?.name || slug;
+    return (
+        pkgMessages[slug]?.name ||
+        lookupPackageBySlug(slug)?.locales?.[lang]?.name ||
+        lookupPackageBySlug(slug)?.name ||
+        slug
+    );
+}
+
+export function getLocalizedPackageDescription(slug: string, lang: AppLanguage): string {
+    const descriptions = getMessages(lang).packageManager.descriptions as Record<string, string>;
+    if (descriptions[slug]) {
+        return descriptions[slug];
+    }
+    const pkg = lookupPackageBySlug(slug);
+    return pkg?.locales?.[lang]?.description || pkg?.description || '';
 }
 
 export function resolveSearchPlaceholder(rawPlaceholder: string, lang: AppLanguage): string {

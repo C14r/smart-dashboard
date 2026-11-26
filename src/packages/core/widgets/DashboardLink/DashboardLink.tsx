@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import { resolveWidgetText, useI18n } from '@/i18n';
-import { normalizeIconClass, resolveWidgetColorOption } from '@/services/api';
+import { normalizeIconClass, resolveWidgetColorOption } from '@/services/constants';
 import type { WidgetProps } from '@/types/dashboard';
 
 export const DashboardLink: React.FC<WidgetProps> = ({

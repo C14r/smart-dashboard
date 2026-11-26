@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useI18n } from '@/i18n';
-import { CORE_SUBCATEGORIES, DEFAULT_TODO_ITEMS } from '@/services/api';
+import { MOCK_TODO_ITEMS as DEFAULT_TODO_ITEMS } from '@/packages/core/mock';
+import { CORE_SUBCATEGORIES } from '@/services/constants';
 import type { PackageSettingsProps } from '@/types/dashboard';
 
 type CoreSection = 'all' | (typeof CORE_SUBCATEGORIES)[number]['key'];

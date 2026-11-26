@@ -52,6 +52,35 @@ function stateUrl(suffix = ''): string {
     return `${API_BASE_URL}/api/state${suffix}`;
 }
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+    return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function mergePackageConfigs(
+    defaults: Record<string, Record<string, unknown>> | undefined,
+    incoming: unknown,
+): Record<string, Record<string, unknown>> {
+    const merged: Record<string, Record<string, unknown>> = {};
+    if (defaults) {
+        for (const [slug, cfg] of Object.entries(defaults)) {
+            if (isPlainRecord(cfg)) {
+                merged[slug] = { ...cfg };
+            }
+        }
+    }
+    if (isPlainRecord(incoming)) {
+        for (const [slug, cfg] of Object.entries(incoming)) {
+            if (isPlainRecord(cfg)) {
+                merged[slug] = {
+                    ...(merged[slug] || {}),
+                    ...cfg,
+                };
+            }
+        }
+    }
+    return merged;
+}
+
 export function mergeSettingsWithDefaults(
     partial?: Partial<DashboardSettings> | null,
 ): DashboardSettings {
@@ -69,6 +98,7 @@ export function mergeSettingsWithDefaults(
             sports: { ...DEFAULT_SETTINGS.sports },
             calendar: { ...DEFAULT_SETTINGS.calendar },
             mailShop: { ...DEFAULT_SETTINGS.mailShop },
+            packageConfigs: mergePackageConfigs(DEFAULT_SETTINGS.packageConfigs, undefined),
         };
     }
 
@@ -126,6 +156,10 @@ export function mergeSettingsWithDefaults(
         sports: { ...DEFAULT_SETTINGS.sports, ...(partial.sports || {}) },
         calendar: { ...DEFAULT_SETTINGS.calendar, ...(partial.calendar || {}) },
         mailShop: { ...DEFAULT_SETTINGS.mailShop, ...(partial.mailShop || {}) },
+        packageConfigs: mergePackageConfigs(
+            DEFAULT_SETTINGS.packageConfigs,
+            partial.packageConfigs,
+        ),
     };
 }
 

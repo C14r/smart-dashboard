@@ -1,11 +1,17 @@
 import React from 'react';
+import { PluginSettingsErrorBoundary } from '@/components/PluginErrorBoundary';
 import { DesignSettingsTab } from '@/components/SettingsModal/DesignSettingsTab';
 import { DocsTab } from '@/components/SettingsModal/DocsTab';
 import { PackagesSettingsTab } from '@/components/SettingsModal/PackagesSettingsTab';
 import { ScreenSettingsTab } from '@/components/SettingsModal/ScreenSettingsTab';
 import { SearchSettingsTab } from '@/components/SettingsModal/SearchSettingsTab';
 import { SystemSettingsTab } from '@/components/SettingsModal/SystemSettingsTab';
-import { getLocalizedPackageName, resolveScreenTitle, useI18n } from '@/i18n';
+import {
+    getLocalizedPackageDescription,
+    getLocalizedPackageName,
+    resolveScreenTitle,
+    useI18n,
+} from '@/i18n';
 import type {
     AccentPreset,
     AppLanguage,
@@ -580,19 +586,59 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         )}
 
 
-                        {activePkgSlug && activePkgManifest && (
-                            <activePkgManifest.PackageSettings
-                                settings={settings}
-                                widgetTypes={catalogForPackage(activePkgSlug).map((i) => i.type)}
-                                onUpdateSettings={onUpdateSettings}
-                                onOpenSearchSettings={() => {
-                                    setSettingsTab('search');
-                                    setSearchSettingsTab('general');
-                                }}
-                                onClockFormatChanged={onClockFormatChanged}
-                                todos={todos}
-                                onUpdateTodos={onUpdateTodos}
-                            />
+                        {activePkgSlug && activePkgManifest && activePkgManifest.PackageSettings && (
+                            <PluginSettingsErrorBoundary scopeKey={activePkgSlug}>
+                                <activePkgManifest.PackageSettings
+                                    settings={settings}
+                                    widgetTypes={catalogForPackage(activePkgSlug).map((i) => i.type)}
+                                    onUpdateSettings={onUpdateSettings}
+                                    onOpenSearchSettings={() => {
+                                        setSettingsTab('search');
+                                        setSearchSettingsTab('general');
+                                    }}
+                                    onClockFormatChanged={onClockFormatChanged}
+                                    todos={todos}
+                                    onUpdateTodos={onUpdateTodos}
+                                />
+                            </PluginSettingsErrorBoundary>
+                        )}
+
+                        {activePkgSlug && activePkgManifest && !activePkgManifest.PackageSettings && (
+                            <div className="space-y-6">
+                                <div>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <h3 className="font-display text-base font-bold">
+                                            {getLocalizedPackageName(activePkgSlug, lang)}
+                                        </h3>
+                                        {activePkgManifest.origin === 'external' && (
+                                            <span className="text-[11px] font-medium text-accent-600 dark:text-accent-400">
+                                                · {t('packageManager.externalBadge')}
+                                                {activePkgManifest.version
+                                                    ? ` ${t('packageManager.packageMetaVersion', {
+                                                          version: activePkgManifest.version,
+                                                      })}`
+                                                    : ''}
+                                            </span>
+                                        )}
+                                    </div>
+                                    {getLocalizedPackageDescription(activePkgSlug, lang) && (
+                                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                            {getLocalizedPackageDescription(activePkgSlug, lang)}
+                                        </p>
+                                    )}
+                                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                        {t('settings.packageMeta', { slug: activePkgSlug })}
+                                        <span className="font-medium text-slate-600 dark:text-slate-300">
+                                            {catalogForPackage(activePkgSlug)
+                                                .map((i) => i.type)
+                                                .join(' · ')}
+                                        </span>
+                                    </p>
+                                </div>
+                                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300">
+                                    {t('settings.packageExternalNoSettings')}
+                                </div>
+                            </div>
                         )}
 
                         {activePkgSlug && !activePkgManifest && activePkgMeta && (

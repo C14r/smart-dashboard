@@ -1,6 +1,6 @@
 import React from 'react';
 import { useI18n } from '@/i18n';
-import { resolveWidgetColorOption } from '@/services/api';
+import { resolveWidgetColorOption } from '@/services/constants';
 import type { ColorOption } from '@/types/dashboard';
 
 interface ColorPickerProps {

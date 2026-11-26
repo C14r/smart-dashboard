@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { useI18n } from '@/i18n';
-import { CLOCK_TIMEZONE_OPTIONS } from '@/services/api';
+import { CLOCK_TIMEZONE_OPTIONS } from '@/services/constants';
 import type { WidgetSettingsProps } from '@/types/dashboard';
 
 export const ClockSettings: React.FC<WidgetSettingsProps> = ({

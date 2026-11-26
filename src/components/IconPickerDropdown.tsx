@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useI18n } from '@/i18n';
-import { normalizeIconClass } from '@/services/api';
+import { normalizeIconClass } from '@/services/constants';
 import type { IconOption } from '@/types/dashboard';
 
 interface IconPickerDropdownProps {

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useI18n } from '@/i18n';
-import { DEFAULT_TODO_ITEMS } from '@/services/api';
+import { MOCK_TODO_ITEMS as DEFAULT_TODO_ITEMS } from '@/packages/core/mock';
 import type { WidgetSettingsProps } from '@/types/dashboard';
 
 export const TodoSettings: React.FC<WidgetSettingsProps> = ({
