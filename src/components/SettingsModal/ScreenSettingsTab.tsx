@@ -13,6 +13,7 @@ import {
     WIDGETS_WITH_CUSTOM_DETAIL_UI,
     WIDGET_COLOR_OPTIONS,
     WIDGET_ICON_OPTIONS,
+    getWidgetPackage,
 } from '@/services/api';
 import type { ScreenConfig, ScreenKey, TileSize, WidgetInstanceConfig } from '@/types/dashboard';
 
@@ -111,9 +112,7 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
     const screenTitle = resolveScreenTitle(activeSettingsScreen, lang);
     const screenDesc = resolveScreenDescription(activeSettingsScreen, lang);
     const selectedResolved = resolveWidgetText(selectedWidget, lang);
-    const selectedPkgSlug = selectedWidget.type.includes(':')
-        ? selectedWidget.type.split(':')[0]
-        : 'core';
+    const selectedPkgSlug = getWidgetPackage(selectedWidget.type);
     const selectedPkgLabel = getLocalizedPackageName(selectedPkgSlug, lang);
     const screenIconLabels = messages.screenIcons as Record<string, string>;
 
@@ -584,9 +583,7 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                         <div className="border border-slate-200 dark:border-slate-800 rounded-xl divide-y divide-slate-100 dark:divide-slate-800/80 max-h-[360px] overflow-y-auto custom-scrollbar">
                             {filteredSettingsWidgets.map((w) => {
                                 const wResolved = resolveWidgetText(w, lang);
-                                const wPkgSlug = w.type.includes(':')
-                                    ? w.type.split(':')[0]
-                                    : 'core';
+                                const wPkgSlug = getWidgetPackage(w.type);
                                 const wPkgLabel = getLocalizedPackageName(wPkgSlug, lang);
                                 const isPkgDisabled =
                                     wPkgSlug !== 'core' && disabledPackages.includes(wPkgSlug);

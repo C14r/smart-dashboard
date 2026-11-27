@@ -576,7 +576,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                             activeScreenConfig.backgroundImage
                                 ? 'bg-white/80 dark:bg-slate-900/80 backdrop-blur-xs border-slate-200/80 dark:border-slate-800/80'
                                 : 'border-transparent hover:bg-white dark:hover:bg-slate-900 hover:border-slate-200 dark:hover:border-slate-800'
-                        } min-h-[40px] px-2.5 py-1.5 -ml-2.5 rounded-xl border font-display text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0 flex items-center gap-2 transition-colors cursor-pointer`}
+                        } min-h-[40px] px-2.5 py-1.5 rounded-xl border font-display text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0 flex items-center gap-2 transition-colors cursor-pointer`}
                     >
                         <i
                             className={`ph-duotone text-xl text-accent-600 dark:text-accent-400 shrink-0 ${activeScreenConfig.icon}`}

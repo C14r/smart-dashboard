@@ -4,7 +4,6 @@ import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/Widge
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import { fetchWikiArticle } from '@/packages/news/api';
-import { MOCK_WIKI_ARTICLE } from '@/packages/news/mock';
 import type { WidgetProps } from '@/types/dashboard';
 
 export const NewsWiki: React.FC<WidgetProps> = ({
@@ -23,15 +22,15 @@ export const NewsWiki: React.FC<WidgetProps> = ({
 }) => {
     const { lang } = useI18n();
     const resolved = resolveWidgetText(widget, lang);
-    const wikiSlug = widget.detailValue || MOCK_WIKI_ARTICLE.defaultSlug;
+    const wikiSlug = (widget.detailValue || '').trim();
     const effectiveLang = widget.wikiLang || settings.news.wikiLang;
-    const fallbackHref = `https://${effectiveLang}.wikipedia.org/wiki/${encodeURIComponent(
-        wikiSlug,
-    )}`;
+    const fallbackHref = wikiSlug
+        ? `https://${effectiveLang}.wikipedia.org/wiki/${encodeURIComponent(wikiSlug)}`
+        : `https://${effectiveLang}.wikipedia.org/`;
 
     const { data, isLoading, isFetching, error, refetch } = useWidgetQuery({
-        queryKey: `news-wiki:${effectiveLang}:${wikiSlug}`,
-        cacheKey: `news-wiki:${effectiveLang}:${wikiSlug}`,
+        queryKey: `news-wiki:${effectiveLang}:${wikiSlug || 'featured'}`,
+        cacheKey: `news-wiki:${effectiveLang}:${wikiSlug || 'featured'}`,
         enabled: widget.visible,
         pollIntervalMs: settings.news.pollMin * 60 * 1000,
         fetcher: (signal) =>

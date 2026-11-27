@@ -3,7 +3,7 @@ import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import { WidgetError, WidgetSkeleton } from '@/components/WidgetState';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
-import { fetchDailyBibleVerse } from '@/packages/core/api';
+import { fetchDailyBibleVerse } from '@/packages/news/api';
 import type { WidgetProps } from '@/types/dashboard';
 
 export const DailyVerse: React.FC<WidgetProps> = ({

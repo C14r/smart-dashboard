@@ -10,15 +10,23 @@ import type {
 } from '@/types/dashboard';
 
 type PackageLookupFn = (slug: string) => DashboardPackageManifest | undefined;
+type WidgetPackageSlugFn = (type: string) => string;
 let lookupPackageBySlug: PackageLookupFn = () => undefined;
+let lookupWidgetPackageSlug: WidgetPackageSlugFn = (type: string) => {
+    const idx = type.indexOf(':');
+    return idx === -1 ? 'core' : type.slice(0, idx);
+};
 
 export function registerI18nPackageLookup(fn: PackageLookupFn): void {
     lookupPackageBySlug = fn;
 }
 
+export function registerI18nWidgetPackageLookup(fn: WidgetPackageSlugFn): void {
+    lookupWidgetPackageSlug = fn;
+}
+
 function getWidgetPackageSlug(type: string): string {
-    const idx = type.indexOf(':');
-    return idx === -1 ? 'core' : type.slice(0, idx);
+    return lookupWidgetPackageSlug(type);
 }
 
 export type TranslationSchema = typeof deJson;

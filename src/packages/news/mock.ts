@@ -1,6 +1,7 @@
 import rssFinanceImg from '@/assets/images/rss_finance_news_1794985461569.jpg';
 import rssParliamentImg from '@/assets/images/rss_parliament_news_1794985461767.jpg';
 import wikiArticleImg from '@/assets/images/wiki_article_today_1794985464110.jpg';
+import type { BibleVerse } from '@/types/dashboard';
 
 export interface MockHeiseArticle {
     category: string;
@@ -92,3 +93,12 @@ export const MOCK_WIKI_ARTICLE = {
     image: wikiArticleImg,
     imageAlt: 'Historisches Astrolabium',
 };
+
+export const MOCK_BIBLE_VERSES: BibleVerse[] = [
+    { text: 'Der Herr ist mein Hirte, mir wird nichts mangeln.', ref: 'Psalm 23,1' },
+    { text: 'Alle Dinge sind möglich dem, der da glaubt.', ref: 'Markus 9,23' },
+    {
+        text: 'Befiehl dem Herrn deine Wege und hoffe auf ihn, er wird es wohlmachen.',
+        ref: 'Psalm 37,5',
+    },
+];

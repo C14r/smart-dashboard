@@ -43,7 +43,7 @@ export async function assertSafePublicUrl(rawUrl: string): Promise<URL> {
     try {
         parsed = new URL(rawUrl.trim());
     } catch {
-        throw new Error('Ungültige URL');
+        throw new Error('Ungültige URL – bitte mit http:// oder https:// angeben');
     }
 
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
@@ -80,6 +80,140 @@ export async function assertSafePublicUrl(rawUrl: string): Promise<URL> {
     }
 
     return parsed;
+}
+
+const BLOCKED_METADATA_HOSTS = new Set([
+    'metadata.google.internal',
+    'metadata.goog',
+    '169.254.169.254',
+    'fd00:ec2::254',
+]);
+
+function isMetadataOrUnspecifiedIp(ip: string): boolean {
+    const version = net.isIP(ip);
+    if (version === 4) {
+        const parts = ip.split('.').map((n) => Number(n));
+        if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+            return true;
+        }
+        const [a, b] = parts;
+        if (a === 0) return true; // 0.0.0.0/8
+        if (a === 169 && b === 254) return true; // Link-local & cloud metadata 169.254.0.0/16
+        if (a >= 224) return true; // Multicast / reserved
+        return false;
+    }
+    if (version === 6) {
+        const lower = ip.toLowerCase();
+        if (lower === '::') return true;
+        if (lower.startsWith('::ffff:')) {
+            return isMetadataOrUnspecifiedIp(lower.slice(7));
+        }
+        if (
+            lower.startsWith('fe8') ||
+            lower.startsWith('fe9') ||
+            lower.startsWith('fea') ||
+            lower.startsWith('feb')
+        ) {
+            return true; // Link-local fe80::/10
+        }
+        if (lower === 'fd00:ec2::254') return true;
+        return false;
+    }
+    return true;
+}
+
+export function assertSafeTargetIp(ip: string): void {
+    const allowPrivate = process.env.ALLOW_PRIVATE_API_TARGETS?.trim().toLowerCase() === 'true';
+    if (!allowPrivate) {
+        if (isPrivateOrReservedIp(ip)) {
+            throw new Error('Private oder lokale IP-Adressen sind nicht zulässig');
+        }
+        return;
+    }
+    if (isMetadataOrUnspecifiedIp(ip)) {
+        throw new Error('Link-Local- oder Metadaten-Adressen sind blockiert');
+    }
+}
+
+export async function assertSafeTargetUrl(rawUrl: string): Promise<URL> {
+    const allowPrivate = process.env.ALLOW_PRIVATE_API_TARGETS?.trim().toLowerCase() === 'true';
+    if (!allowPrivate) {
+        return assertSafePublicUrl(rawUrl);
+    }
+
+    let parsed: URL;
+    try {
+        parsed = new URL(rawUrl.trim());
+    } catch {
+        throw new Error('Ungültige URL – bitte mit http:// oder https:// angeben');
+    }
+
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+        throw new Error('Nur HTTP/HTTPS-URLs sind erlaubt');
+    }
+
+    const hostname = parsed.hostname.toLowerCase();
+    if (!hostname || BLOCKED_METADATA_HOSTS.has(hostname)) {
+        throw new Error('Dieses Ziel ist aus Sicherheitsgründen blockiert');
+    }
+
+    if (net.isIP(hostname) !== 0) {
+        assertSafeTargetIp(hostname);
+        return parsed;
+    }
+
+    const resolved = await dns.lookup(hostname, { all: true, verbatim: true });
+    if (!resolved || resolved.length === 0) {
+        throw new Error('Hostname konnte nicht aufgelöst werden');
+    }
+    for (const entry of resolved) {
+        assertSafeTargetIp(entry.address);
+    }
+
+    return parsed;
+}
+
+const BLOCKED_CUSTOM_HEADERS = new Set([
+    'host',
+    'connection',
+    'content-length',
+    'transfer-encoding',
+    'keep-alive',
+    'upgrade',
+    'cookie',
+    'set-cookie',
+    'x-forwarded-for',
+    'x-forwarded-host',
+    'x-forwarded-proto',
+    'x-real-ip',
+    'proxy-authorization',
+    'te',
+    'trailer',
+]);
+
+export function sanitizeCustomHeaders(rawHeadersText: string): Record<string, string> {
+    const result: Record<string, string> = {};
+    if (!rawHeadersText || typeof rawHeadersText !== 'string') {
+        return result;
+    }
+
+    const lines = rawHeadersText.split(/\r?\n/).slice(0, 12);
+    for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith('#') || line.startsWith('//')) continue;
+        const colonIdx = line.indexOf(':');
+        if (colonIdx <= 0) continue;
+
+        const name = line.slice(0, colonIdx).trim();
+        const value = line.slice(colonIdx + 1).replace(/[\r\n]/g, '').trim();
+        if (!name || !value) continue;
+        if (!/^[A-Za-z0-9-]{1,64}$/.test(name)) continue;
+        if (BLOCKED_CUSTOM_HEADERS.has(name.toLowerCase())) continue;
+
+        result[name] = value.slice(0, 2048);
+    }
+
+    return result;
 }
 
 export function sanitizeHttpUrl(rawUrl: string | undefined, fallback = ''): string {

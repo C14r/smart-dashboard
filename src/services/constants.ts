@@ -22,6 +22,7 @@ export const CARD_SIZES: TileSize[] = ['2x2', '3x2', '2x3', '3x3'];
 export const MONITOR_SIZES: TileSize[] = ['2x2', '3x2', '2x3', '3x3'];
 export const RSS_SIZES: TileSize[] = ['2x2', '3x2', '2x3', '3x3', '2x4', '3x4'];
 export const WIDE_BOOKMARK_SIZES: TileSize[] = ['1x1', '2x1', '3x1', '2x2'];
+export const CUSTOM_API_SIZES: TileSize[] = ['1x1', '2x1', '3x1', '1x2', '2x2', '3x2'];
 export const NOTE_SIZES: TileSize[] = ['1x1', '2x1', '1x2', '2x2', '3x1', '3x2', '2x3', '3x3'];
 export const LAYOUT_SPACER_SIZES: TileSize[] = [
     '1x1',
@@ -38,7 +39,7 @@ export const CORE_SUBCATEGORIES = [
     { key: 'Uhr & Timer', label: 'Uhr & Timer', icon: 'ph ph-clock' },
     { key: 'Aufgaben & Notizen', label: 'Aufgaben & Notizen', icon: 'ph ph-check-square' },
     { key: 'Navigation & Links', label: 'Navigation & Links', icon: 'ph ph-compass' },
-    { key: 'Alltag & Impulse', label: 'Alltag & Impulse', icon: 'ph ph-quotes' },
+    { key: 'APIs & Webhooks', label: 'APIs & Webhooks', icon: 'ph ph-plugs-connected' },
     { key: 'System & Layout', label: 'System & Layout', icon: 'ph ph-sliders' },
 ] as const;
 

@@ -9,14 +9,14 @@ Strukturierte Ideensammlung für Erweiterungen, neue Widgets und Systemfeatures 
 ### Phase 1: Quick Wins & Kern-Verbesserungen (Hoher Nutzen, geringe Komplexität)
 Fokus auf sofort sichtbare Verbesserungen an bestehenden Kacheln und Display-Tauglichkeit.
 - [ ] **Markdown im Notiz-Widget** (Formatierung, Checklisten, URLs)
-- [ ] **Status-Badges auf Lesezeichen-Kacheln** (HTTP/Ping-Erreichbarkeit als dezente Farbpunkte)
+- [x] **Status-Badges auf Lesezeichen-Kacheln** (HTTP/Ping-Erreichbarkeit als dezente Farbpunkte)
 - [ ] **Kiosk-Modus-Dokumentation** (Doku für Raspberry Pi / Vollbild / Autostart)
 - [ ] **Blättern-Modus (Carousel)** (Zeitgesteuertes automatisches Wechseln zwischen Screens)
 
 ### Phase 2: Plattform-Power & Generische Kacheln (Maximale Flexibilität)
 Ermöglicht Nutzern, beliebige eigene Dienste ohne Code-Änderungen einzubinden.
-- [ ] **Generische "Custom API" / JSON-Kachel** (Werte per JSON-Path / Template anzeigen)
-- [ ] **Webhook- & Schalt-Kachel** (Trigger-Button für HTTP POST/GET, Taster-Funktion)
+- [x] **Generische "Custom API" / JSON-Kachel** (Werte per JSON-Path / Template anzeigen)
+- [x] **Webhook- & Schalt-Kachel** (Trigger-Button für HTTP POST/GET, Taster-Funktion)
 - [ ] **Host-System-Monitor** (CPU-Auslastung, RAM, Disk-Space, Temperatur des Host-Systems)
 
 ### Phase 3: Homelab- & Smart-Home-Ökosystem (Die beliebtesten Integrationen)

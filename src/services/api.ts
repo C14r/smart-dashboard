@@ -509,7 +509,7 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
         size: '2x2',
         availableSizes: CARD_SIZES,
         detailLabel: 'Artikel-Slug',
-        detailValue: 'Astrolabium',
+        detailValue: '',
     },
     {
         id: 'm-ip',
@@ -549,6 +549,7 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
         availableSizes: COMPACT_SIZES,
         detailLabel: 'Ziel-URL',
         detailValue: 'https://www.tagesschau.de',
+        config: { statusCheck: true, checkIntervalSec: 60 },
     },
     {
         id: 'm-darkmode',
@@ -572,7 +573,7 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
         size: '3x1',
         availableSizes: WIDE_BAR_SIZES,
         detailLabel: 'Übersetzung',
-        detailValue: 'Luther 2017',
+        detailValue: 'LUT',
     },
     {
         id: 'w-cal-christian',
@@ -727,6 +728,7 @@ function buildPackageDashboardWidgets(): WidgetInstanceConfig[] {
                       : {}),
                 ...(item.articleLimit ? { articleLimit: item.articleLimit } : {}),
                 ...(item.sportLeague ? { sportLeague: item.sportLeague } : {}),
+                ...(item.config ? { config: JSON.parse(JSON.stringify(item.config)) } : {}),
                 ...(item.type === 'notes'
                     ? { noteContent: '• Beispiel-Notiz im Kern-Paket' }
                     : {}),

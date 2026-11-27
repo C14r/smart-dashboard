@@ -3,6 +3,11 @@ import { fetchJson, HttpApiError, isTimeoutError } from './http.ts';
 
 export interface WikiSummaryResponse {
     title?: string;
+    normalizedtitle?: string;
+    titles?: {
+        canonical?: string;
+        normalized?: string;
+    };
     extract?: string;
     thumbnail?: {
         source?: string;
@@ -11,6 +16,13 @@ export interface WikiSummaryResponse {
         desktop?: {
             page?: string;
         };
+    };
+}
+
+export interface WikiFeaturedFeedResponse {
+    tfa?: WikiSummaryResponse;
+    mostread?: {
+        articles?: WikiSummaryResponse[];
     };
 }
 
@@ -92,4 +104,112 @@ export async function fetchWikipediaSummary(
         notFoundMessage: `Wikipedia-Artikel "${slug}" nicht gefunden`,
         errorPrefix: 'Wikipedia-API Fehler',
     });
+}
+
+export async function fetchWikipediaFeaturedArticle(
+    lang: 'de' | 'en',
+    date = new Date(),
+): Promise<WikiFeaturedFeedResponse> {
+    const year = String(date.getUTCFullYear());
+    const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(date.getUTCDate()).padStart(2, '0');
+    const apiUrl = `https://${lang}.wikipedia.org/api/rest_v1/feed/featured/${year}/${month}/${day}`;
+    return fetchJson<WikiFeaturedFeedResponse>(apiUrl, {
+        timeoutMs: 7000,
+        headers: {
+            'User-Agent': 'SmartDashboard/1.0 (widget-wiki)',
+        },
+        errorPrefix: 'Wikipedia-API Fehler',
+    });
+}
+
+export async function fetchWikipediaRandomSummary(
+    lang: 'de' | 'en',
+): Promise<WikiSummaryResponse> {
+    const apiUrl = `https://${lang}.wikipedia.org/api/rest_v1/page/random/summary`;
+    return fetchJson<WikiSummaryResponse>(apiUrl, {
+        timeoutMs: 7000,
+        headers: {
+            'User-Agent': 'SmartDashboard/1.0 (widget-wiki)',
+        },
+        errorPrefix: 'Wikipedia-API Fehler',
+    });
+}
+
+export interface OurMannaResponse {
+    verse?: {
+        details?: {
+            text?: string;
+            reference?: string;
+            version?: string;
+        };
+    };
+}
+
+export interface BollsBookEntry {
+    bookid: number;
+    chronorder?: number;
+    name: string;
+    chapters: number;
+}
+
+export interface BollsVerseResponse {
+    pk?: number;
+    translation?: string;
+    book?: number;
+    chapter?: number;
+    verse?: number;
+    text?: string;
+}
+
+export async function fetchOurMannaVerse(
+    order: 'daily' | 'random',
+): Promise<OurMannaResponse> {
+    return fetchJson<OurMannaResponse>(
+        `https://beta.ourmanna.com/api/v1/get?format=json&order=${order}`,
+        {
+            timeoutMs: 6000,
+            errorPrefix: 'OurManna Bibel-API Fehler',
+        },
+    );
+}
+
+export async function fetchBollsBooks(translationCode: string): Promise<BollsBookEntry[]> {
+    return fetchJson<BollsBookEntry[]>(
+        `https://bolls.life/get-books/${encodeURIComponent(translationCode)}/`,
+        {
+            timeoutMs: 7000,
+            notFoundMessage: `Bibel-Übersetzung "${translationCode}" nicht gefunden`,
+            errorPrefix: 'Bolls Bibel-API Fehler',
+        },
+    );
+}
+
+export async function fetchBollsVerse(
+    translationCode: string,
+    bookId: number,
+    chapter: number,
+    verse: number,
+): Promise<BollsVerseResponse> {
+    return fetchJson<BollsVerseResponse>(
+        `https://bolls.life/get-verse/${encodeURIComponent(translationCode)}/${bookId}/${chapter}/${verse}/`,
+        {
+            timeoutMs: 7000,
+            notFoundMessage: 'Bibelvers nicht gefunden',
+            errorPrefix: 'Bolls Bibel-API Fehler',
+        },
+    );
+}
+
+export async function fetchBollsRandomVerse(
+    translationCode: string,
+): Promise<BollsVerseResponse> {
+    return fetchJson<BollsVerseResponse>(
+        `https://bolls.life/get-random-verse/${encodeURIComponent(translationCode)}/`,
+        {
+            timeoutMs: 7000,
+            notFoundMessage: `Bibel-Übersetzung "${translationCode}" nicht gefunden`,
+            errorPrefix: 'Bolls Bibel-API Fehler',
+        },
+    );
 }

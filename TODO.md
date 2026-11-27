@@ -6,11 +6,10 @@ Diese Übersicht dokumentiert alle Widgets, die aktuell **ausschließlich Mock-D
 
 ## 1. Umbau von Mock-Widgets auf Live-Daten
 
-Aktuell besitzen die folgenden 7 Widget-Typen noch keine aktive Backend-Route (und setzen kein `preferBackend: true` in ihren API-Clients):
+Aktuell besitzen die folgenden 6 Widget-Typen noch keine aktive Backend-Route (und setzen kein `preferBackend: true` in ihren API-Clients):
 
-- [ ] **Core – Bibelvers des Tages (`daily-verse`)**
-  - Backend-Route `/api/bible/daily` in `server/` implementieren (z. B. Anbindung an eine Bibel-API inkl. Caching pro Tag/Übersetzung).
-  - In `src/packages/core/api.ts` `preferBackend: true` setzen.
+- [x] **Nachrichten & Wissen – Bibelvers des Tages (`daily-verse`)**
+  - Live-Anbindung über `/api/bible/daily` (OurManna Tagesvers-Referenz + Bolls.life Übersetzungen mit Caching) und `preferBackend: true` in `src/packages/news/api.ts` umgesetzt.
 
 - [ ] **FRITZ!Box – Router-Status & Gast-WLAN (`fritzbox:status`)**
   - Backend-Routen `/api/fritzbox/*` über TR-064 / FRITZ!Box-API (WAN-Status, DSL/Cable-Datenrate, verbundene Geräte, Gast-WLAN-Schalter) umsetzen.

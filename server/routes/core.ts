@@ -1,0 +1,158 @@
+import { Router } from 'express';
+import { parseForceRefresh } from '../cache.ts';
+import type { AllowedHttpMethod } from '../providers/core.ts';
+import { HttpApiError } from '../providers/http.ts';
+import {
+    checkBookmarkStatus,
+    fetchCustomApiData,
+    triggerWebhook,
+    type ThresholdMode,
+} from '../services/coreService.ts';
+
+function asFiniteNumber(val: unknown): number | undefined {
+    if (typeof val === 'number' && Number.isFinite(val)) return val;
+    if (typeof val === 'string' && val.trim() !== '') {
+        const parsed = Number(val.trim().replace(',', '.'));
+        return Number.isFinite(parsed) ? parsed : undefined;
+    }
+    return undefined;
+}
+
+export function createCoreRouter(): Router {
+    const router = Router();
+
+    router.post('/custom-api', async (req, res) => {
+        const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
+            string,
+            unknown
+        >;
+        const url = typeof body.url === 'string' ? body.url.trim().slice(0, 1024) : '';
+        if (!url) {
+            res.status(400).json({ error: 'API-URL darf nicht leer sein' });
+            return;
+        }
+
+        const method = body.method === 'POST' ? 'POST' : 'GET';
+        const headersText =
+            typeof body.headersText === 'string' ? body.headersText.slice(0, 4000) : '';
+        const bodyText = typeof body.bodyText === 'string' ? body.bodyText.slice(0, 8000) : '';
+        const template = typeof body.template === 'string' ? body.template.slice(0, 240) : '';
+        const secondaryTemplate =
+            typeof body.secondaryTemplate === 'string'
+                ? body.secondaryTemplate.slice(0, 240)
+                : '';
+        const pollSec = asFiniteNumber(body.pollSec) ?? 60;
+        const thresholdMode: ThresholdMode =
+            body.thresholdMode === 'above' || body.thresholdMode === 'below'
+                ? body.thresholdMode
+                : 'none';
+        const warnThreshold = asFiniteNumber(body.warnThreshold);
+        const critThreshold = asFiniteNumber(body.critThreshold);
+        const includePaths = Boolean(body.includePaths);
+        const forceRefresh =
+            Boolean(body.forceRefresh) || parseForceRefresh(req.query.refresh);
+
+        try {
+            const { data, hit } = await fetchCustomApiData({
+                url,
+                method,
+                headersText,
+                bodyText,
+                template,
+                secondaryTemplate,
+                pollSec,
+                thresholdMode,
+                warnThreshold,
+                critThreshold,
+                includePaths,
+                forceRefresh,
+            });
+            res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
+            res.json(data);
+        } catch (err) {
+            if (err instanceof HttpApiError) {
+                res.status(err.statusCode).json({ error: err.message });
+                return;
+            }
+            res.status(502).json({ error: 'Custom-API-Anfrage fehlgeschlagen' });
+        }
+    });
+
+    router.post('/webhook/trigger', async (req, res) => {
+        const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
+            string,
+            unknown
+        >;
+        const url = typeof body.url === 'string' ? body.url.trim().slice(0, 1024) : '';
+        if (!url) {
+            res.status(400).json({ error: 'Webhook-URL darf nicht leer sein' });
+            return;
+        }
+
+        const rawMethod = typeof body.method === 'string' ? body.method.toUpperCase() : 'POST';
+        const method: AllowedHttpMethod =
+            rawMethod === 'GET' ||
+            rawMethod === 'POST' ||
+            rawMethod === 'PUT' ||
+            rawMethod === 'PATCH'
+                ? rawMethod
+                : 'POST';
+
+        const headersText =
+            typeof body.headersText === 'string' ? body.headersText.slice(0, 4000) : '';
+        const payloadText =
+            typeof body.payloadText === 'string' ? body.payloadText.slice(0, 8000) : '';
+
+        try {
+            const result = await triggerWebhook({
+                url,
+                method,
+                headersText,
+                payloadText,
+            });
+            res.json(result);
+        } catch (err) {
+            if (err instanceof HttpApiError) {
+                res.status(err.statusCode).json({ error: err.message });
+                return;
+            }
+            res.status(502).json({ error: 'Webhook-Auslösung fehlgeschlagen' });
+        }
+    });
+
+    router.post('/bookmark-status', async (req, res) => {
+        const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
+            string,
+            unknown
+        >;
+        const url = typeof body.url === 'string' ? body.url.trim().slice(0, 1024) : '';
+        if (!url) {
+            res.status(400).json({ error: 'Ziel-URL darf nicht leer sein' });
+            return;
+        }
+
+        const timeoutMs = asFiniteNumber(body.timeoutMs);
+        const checkIntervalSec = asFiniteNumber(body.checkIntervalSec);
+        const forceRefresh =
+            Boolean(body.forceRefresh) || parseForceRefresh(req.query.refresh);
+
+        try {
+            const { data, hit } = await checkBookmarkStatus({
+                url,
+                timeoutMs,
+                checkIntervalSec,
+                forceRefresh,
+            });
+            res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
+            res.json(data);
+        } catch (err) {
+            if (err instanceof HttpApiError) {
+                res.status(err.statusCode).json({ error: err.message });
+                return;
+            }
+            res.status(502).json({ error: 'Statusprüfung fehlgeschlagen' });
+        }
+    });
+
+    return router;
+}

@@ -1,3 +1,7 @@
+import {
+    DEFAULT_CUSTOM_API_CONFIG,
+    DEFAULT_WEBHOOK_CONFIG,
+} from '@/packages/core/api';
 import { CorePackageSettings } from '@/packages/core/PackageSettings';
 import { AddTile } from '@/packages/core/widgets/AddTile/AddTile';
 import { ArrangeTile } from '@/packages/core/widgets/ArrangeTile/ArrangeTile';
@@ -8,7 +12,8 @@ import { Clock } from '@/packages/core/widgets/Clock/Clock';
 import { ClockSettings } from '@/packages/core/widgets/Clock/ClockSettings';
 import { Countdown } from '@/packages/core/widgets/Countdown/Countdown';
 import { CountdownSettings } from '@/packages/core/widgets/Countdown/CountdownSettings';
-import { DailyVerse } from '@/packages/core/widgets/DailyVerse/DailyVerse';
+import { CustomApi } from '@/packages/core/widgets/CustomApi/CustomApi';
+import { CustomApiSettings } from '@/packages/core/widgets/CustomApi/CustomApiSettings';
 import { DashboardLink } from '@/packages/core/widgets/DashboardLink/DashboardLink';
 import { DashboardLinkSettings } from '@/packages/core/widgets/DashboardLink/DashboardLinkSettings';
 import { DividerTile } from '@/packages/core/widgets/DividerTile/DividerTile';
@@ -34,12 +39,14 @@ import { ThemeTile } from '@/packages/core/widgets/ThemeTile/ThemeTile';
 import { ThemeTileSettings } from '@/packages/core/widgets/ThemeTile/ThemeTileSettings';
 import { Todo } from '@/packages/core/widgets/Todo/Todo';
 import { TodoSettings } from '@/packages/core/widgets/Todo/TodoSettings';
+import { Webhook } from '@/packages/core/widgets/Webhook/Webhook';
+import { WebhookSettings } from '@/packages/core/widgets/Webhook/WebhookSettings';
 import {
     BAR_SIZES,
     COMPACT_SIZES,
+    CUSTOM_API_SIZES,
     LAYOUT_SPACER_SIZES,
     NOTE_SIZES,
-    WIDE_BAR_SIZES,
     WIDE_BOOKMARK_SIZES,
 } from '@/services/constants';
 import type { DashboardPackageManifest } from '@/types/dashboard';
@@ -58,7 +65,7 @@ export const corePackageManifest: DashboardPackageManifest = {
             locale: 'de-DE',
         },
     },
-    customDetailUiTypes: ['clock', 'dashboard', 'bookmark'],
+    customDetailUiTypes: ['clock', 'dashboard', 'bookmark', 'custom-api', 'webhook'],
     widgets: [
         {
             key: 'cat-clock',
@@ -168,22 +175,6 @@ export const corePackageManifest: DashboardPackageManifest = {
             prodReady: true,
         },
         {
-            key: 'cat-daily-verse',
-            type: 'daily-verse',
-            pkg: 'core',
-            category: 'Alltag & Impulse',
-            title: 'Bibelvers des Tages',
-            description: 'Tagesvers mit direktem Weiterblättern',
-            keywords: 'kern vers bibelvers tageslosung zitat glaube alltag',
-            icon: 'ph-duotone ph-quotes',
-            iconColor: 'text-accent-500',
-            defaultSize: '3x1',
-            availableSizes: WIDE_BAR_SIZES,
-            detailLabel: 'Übersetzung',
-            detailValue: 'Luther 2017',
-            prodReady: false,
-        },
-        {
             key: 'cat-back',
             type: 'back',
             pkg: 'core',
@@ -225,6 +216,36 @@ export const corePackageManifest: DashboardPackageManifest = {
             availableSizes: COMPACT_SIZES,
             detailLabel: 'Such-Präfix',
             detailValue: '',
+            prodReady: true,
+        },
+        {
+            key: 'cat-custom-api',
+            type: 'custom-api',
+            pkg: 'core',
+            category: 'APIs & Webhooks',
+            title: 'Custom API / JSON',
+            description: 'Beliebigen REST-Endpunkt per JSON-Path oder Template live anzeigen',
+            keywords: 'kern custom api json rest endpoint webhook sensor wert template',
+            icon: 'ph-duotone ph-brackets-curly',
+            iconColor: 'text-sky-500',
+            defaultSize: '2x1',
+            availableSizes: CUSTOM_API_SIZES,
+            config: { ...DEFAULT_CUSTOM_API_CONFIG },
+            prodReady: true,
+        },
+        {
+            key: 'cat-webhook',
+            type: 'webhook',
+            pkg: 'core',
+            category: 'APIs & Webhooks',
+            title: 'Webhook / Schalter',
+            description: 'Schalt-Kachel zum Auslösen von HTTP-Webhooks per Klick',
+            keywords: 'kern webhook schalter taster trigger button post http automation',
+            icon: 'ph-duotone ph-lightning',
+            iconColor: 'text-amber-500',
+            defaultSize: '2x1',
+            availableSizes: CUSTOM_API_SIZES,
+            config: { ...DEFAULT_WEBHOOK_CONFIG },
             prodReady: true,
         },
         {
@@ -449,7 +470,6 @@ export const corePackageManifest: DashboardPackageManifest = {
         countdown: Countdown,
         todo: Todo,
         notes: Notes,
-        'daily-verse': DailyVerse,
         back: Back,
         dashboard: DashboardLink,
         'screen-switcher': ScreenSwitcherTile,
@@ -469,6 +489,8 @@ export const corePackageManifest: DashboardPackageManifest = {
         recessed: Recessed,
         section: SectionHeading,
         divider: DividerTile,
+        'custom-api': CustomApi,
+        webhook: Webhook,
     },
     widgetSettingsComponents: {
         clock: ClockSettings,
@@ -480,5 +502,7 @@ export const corePackageManifest: DashboardPackageManifest = {
         dashboard: DashboardLinkSettings,
         theme: ThemeTileSettings,
         slideshow: SlideshowTileSettings,
+        'custom-api': CustomApiSettings,
+        webhook: WebhookSettings,
     },
 };

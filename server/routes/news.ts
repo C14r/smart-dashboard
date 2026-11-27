@@ -1,7 +1,11 @@
 import { Router } from 'express';
 import { parseForceRefresh } from '../cache.ts';
 import { HttpApiError } from '../providers/http.ts';
-import { getRssArticles, getWikiSummary } from '../services/newsService.ts';
+import {
+    getDailyBibleVerse,
+    getRssArticles,
+    getWikiSummary,
+} from '../services/newsService.ts';
 
 export function createNewsRouter(): Router {
     const router = Router();
@@ -40,9 +44,9 @@ export function createNewsRouter(): Router {
 
     router.get('/wiki', async (req, res) => {
         const slug =
-            typeof req.query.slug === 'string' && req.query.slug.trim()
+            typeof req.query.slug === 'string'
                 ? req.query.slug.trim().slice(0, 120)
-                : 'Astrolabium';
+                : '';
         const lang = req.query.lang === 'en' ? 'en' : 'de';
         const forceRefresh = parseForceRefresh(req.query.refresh);
 
@@ -60,6 +64,38 @@ export function createNewsRouter(): Router {
                 return;
             }
             res.status(502).json({ error: 'Wikipedia-Artikel konnte nicht geladen werden' });
+        }
+    });
+
+    return router;
+}
+
+export function createBibleRouter(): Router {
+    const router = Router();
+
+    router.get('/daily', async (req, res) => {
+        const translation =
+            typeof req.query.translation === 'string' && req.query.translation.trim()
+                ? req.query.translation.trim().slice(0, 64)
+                : 'Luther 2017';
+        const rawIndex = Number(req.query.index);
+        const index = Number.isFinite(rawIndex) ? Math.max(0, Math.round(rawIndex)) : 0;
+        const forceRefresh = parseForceRefresh(req.query.refresh);
+
+        try {
+            const { data, hit } = await getDailyBibleVerse({
+                translation,
+                index,
+                forceRefresh,
+            });
+            res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
+            res.json(data);
+        } catch (err) {
+            if (err instanceof HttpApiError) {
+                res.status(err.statusCode).json({ error: err.message });
+                return;
+            }
+            res.status(502).json({ error: 'Bibelvers konnte nicht geladen werden' });
         }
     });
 

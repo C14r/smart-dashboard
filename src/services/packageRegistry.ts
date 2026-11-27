@@ -1,5 +1,5 @@
 import { externalPackageManifests } from 'virtual:dashboard-plugins';
-import { registerI18nPackageLookup } from '@/i18n';
+import { registerI18nPackageLookup, registerI18nWidgetPackageLookup } from '@/i18n';
 import { calendarPackageManifest } from '@/packages/calendar';
 import { corePackageManifest } from '@/packages/core';
 import { financePackageManifest } from '@/packages/finance';
@@ -97,12 +97,19 @@ export function getPackageBySlug(slug: string): DashboardPackageManifest | undef
     return REGISTERED_PACKAGES[slug];
 }
 
-registerI18nPackageLookup(getPackageBySlug);
+const WIDGET_TYPE_TO_PKG = new Map<string, string>(
+    WIDGET_CATALOG.map((item) => [item.type, item.pkg]),
+);
 
 export function getWidgetPackage(type: string): string {
+    const catalogPkg = WIDGET_TYPE_TO_PKG.get(type);
+    if (catalogPkg) return catalogPkg;
     const idx = type.indexOf(':');
     return idx === -1 ? 'core' : type.slice(0, idx);
 }
+
+registerI18nPackageLookup(getPackageBySlug);
+registerI18nWidgetPackageLookup(getWidgetPackage);
 
 export function getWidgetPackageLabel(type: string): string {
     const slug = getWidgetPackage(type);

@@ -1,16 +1,18 @@
 import { NewsPackageSettings } from '@/packages/news/PackageSettings';
+import { DailyVerse } from '@/packages/news/widgets/DailyVerse/DailyVerse';
+import { DailyVerseSettings } from '@/packages/news/widgets/DailyVerse/DailyVerseSettings';
 import { NewsRss } from '@/packages/news/widgets/NewsRss/NewsRss';
 import { NewsRssSettings } from '@/packages/news/widgets/NewsRss/NewsRssSettings';
 import { NewsWiki } from '@/packages/news/widgets/NewsWiki/NewsWiki';
 import { NewsWikiSettings } from '@/packages/news/widgets/NewsWiki/NewsWikiSettings';
-import { CARD_SIZES, RSS_SIZES } from '@/services/constants';
+import { CARD_SIZES, RSS_SIZES, WIDE_BAR_SIZES } from '@/services/constants';
 import type { DashboardPackageManifest } from '@/types/dashboard';
 
 export const newsPackageManifest: DashboardPackageManifest = {
     slug: 'news',
     name: 'Nachrichten & Wissen',
     icon: 'ph ph-rss',
-    description: 'RSS-Nachrichtenfeeds und Wikipedia Artikel des Tages.',
+    description: 'RSS-Nachrichtenfeeds, Wikipedia Artikel des Tages und Bibelvers des Tages.',
     origin: 'builtin',
     defaultSettings: {
         news: {
@@ -20,7 +22,7 @@ export const newsPackageManifest: DashboardPackageManifest = {
             wikiLang: 'de',
         },
     },
-    customDetailUiTypes: ['news:rss', 'news:wiki'],
+    customDetailUiTypes: ['news:rss', 'news:wiki', 'daily-verse'],
     widgets: [
         {
             key: 'cat-rss',
@@ -50,7 +52,22 @@ export const newsPackageManifest: DashboardPackageManifest = {
             defaultSize: '2x2',
             availableSizes: CARD_SIZES,
             detailLabel: 'Artikel-Slug',
-            detailValue: 'Astrolabium',
+            detailValue: '',
+            prodReady: true,
+        },
+        {
+            key: 'cat-daily-verse',
+            type: 'daily-verse',
+            pkg: 'news',
+            title: 'Bibelvers des Tages',
+            description: 'Tagesvers mit direktem Weiterblättern',
+            keywords: 'news nachrichten wissen vers bibelvers tageslosung zitat glaube alltag',
+            icon: 'ph-duotone ph-quotes',
+            iconColor: 'text-accent-500',
+            defaultSize: '3x1',
+            availableSizes: WIDE_BAR_SIZES,
+            detailLabel: 'Übersetzung',
+            detailValue: 'LUT',
             prodReady: true,
         },
     ],
@@ -58,9 +75,11 @@ export const newsPackageManifest: DashboardPackageManifest = {
     widgetComponents: {
         'news:rss': NewsRss,
         'news:wiki': NewsWiki,
+        'daily-verse': DailyVerse,
     },
     widgetSettingsComponents: {
         'news:rss': NewsRssSettings,
         'news:wiki': NewsWikiSettings,
+        'daily-verse': DailyVerseSettings,
     },
 };

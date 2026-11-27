@@ -32,7 +32,7 @@ import type {
 } from '@/types/dashboard';
 
 export interface PersistedDashboardState {
-    version: 1 | 2 | 3 | 4;
+    version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
     updatedAt?: number;
     activeProfile?: AppProfile;
     screenOrder: ScreenKey[];
@@ -179,7 +179,7 @@ export function buildPresetDashboardState(profile: AppProfile): PersistedDashboa
         }
 
         return {
-            version: 4,
+            version: 8,
             activeProfile: 'prod',
             screenOrder: ['main'],
             screensConfig: {
@@ -204,7 +204,7 @@ export function buildPresetDashboardState(profile: AppProfile): PersistedDashboa
     }
 
     return {
-        version: 4,
+        version: 8,
         activeProfile: 'demo',
         screenOrder: [...DEFAULT_SCREEN_ORDER],
         screensConfig: createInitialScreensConfig(),
@@ -246,6 +246,7 @@ const LEGACY_CORE_DEFAULT_COLORS: Record<string, string[]> = {
     'pkg-core-bookmark': ['text-blue-600 dark:text-blue-400', 'text-blue-500'],
     'pkg-core-dashboard': ['text-indigo-500', 'text-blue-500'],
     'pkg-core-daily-verse': ['text-amber-500'],
+    'pkg-news-daily-verse': ['text-amber-500'],
     'pkg-core-settings': ['text-slate-500'],
     'pkg-core-theme': ['text-amber-500'],
 };
@@ -272,11 +273,29 @@ export function normalizeHydratedStateWithMeta(
             : fallbackProfile;
 
     const remoteVersion =
-        remote.version === 4 ? 4 : remote.version === 3 ? 3 : remote.version === 2 ? 2 : 1;
+        remote.version === 8
+            ? 8
+            : remote.version === 7
+              ? 7
+              : remote.version === 6
+                ? 6
+                : remote.version === 5
+                  ? 5
+                  : remote.version === 4
+                    ? 4
+                    : remote.version === 3
+                      ? 3
+                      : remote.version === 2
+                        ? 2
+                        : 1;
     const shouldMigrateDemoV1ToV2 = remoteVersion < 2 && activeProfile === 'demo';
     const shouldMigrateToV3 = remoteVersion < 3;
     const shouldMigrateToV4 = remoteVersion < 4;
-    const shouldBumpVersion = remoteVersion < 4;
+    const shouldMigrateToV5 = remoteVersion < 5;
+    const shouldMigrateToV6 = remoteVersion < 6;
+    const shouldMigrateToV7 = remoteVersion < 7;
+    const shouldMigrateToV8 = remoteVersion < 8;
+    const shouldBumpVersion = remoteVersion < 8;
 
     const removedScreens = shouldMigrateDemoV1ToV2
         ? LEGACY_REMOVED_SCREENS_V2
@@ -428,6 +447,134 @@ export function normalizeHydratedStateWithMeta(
         tileSizes.core = nextCoreSizes;
     }
 
+    if (shouldMigrateToV5) {
+        const legacyCoreIdx = existingWidgets.findIndex(
+            (w) => w.id === 'pkg-core-daily-verse' && w.screen === 'core',
+        );
+        const legacyCoreVerse = legacyCoreIdx !== -1 ? existingWidgets[legacyCoreIdx] : undefined;
+        if (legacyCoreIdx !== -1) {
+            existingWidgets.splice(legacyCoreIdx, 1);
+            existingWidgetIds.delete('pkg-core-daily-verse');
+        }
+        if (Array.isArray(tileOrders.core)) {
+            tileOrders.core = tileOrders.core.filter((id) => id !== 'pkg-core-daily-verse');
+        }
+        if (tileSizes.core && 'pkg-core-daily-verse' in tileSizes.core) {
+            const nextCoreSizes = { ...tileSizes.core };
+            delete nextCoreSizes['pkg-core-daily-verse'];
+            tileSizes.core = nextCoreSizes;
+        }
+
+        const newsVerseId = 'pkg-news-daily-verse';
+        const newsVerseDef = WIDGET_DEFAULTS_MAP.get(newsVerseId);
+        if (activeProfile === 'demo' && screensConfig.news && newsVerseDef) {
+            if (!existingWidgetIds.has(newsVerseId)) {
+                existingWidgetIds.add(newsVerseId);
+                addedWidgets.push({
+                    ...newsVerseDef,
+                    availableSizes: [...newsVerseDef.availableSizes],
+                    ...(legacyCoreVerse
+                        ? {
+                              title: legacyCoreVerse.title,
+                              icon: legacyCoreVerse.icon,
+                              iconColor: legacyCoreVerse.iconColor,
+                              visible: legacyCoreVerse.visible,
+                              size: legacyCoreVerse.size,
+                              ...(legacyCoreVerse.detailLabel
+                                  ? { detailLabel: legacyCoreVerse.detailLabel }
+                                  : {}),
+                              ...(legacyCoreVerse.detailValue
+                                  ? { detailValue: legacyCoreVerse.detailValue }
+                                  : {}),
+                              ...(legacyCoreVerse.config
+                                  ? { config: { ...legacyCoreVerse.config } }
+                                  : {}),
+                          }
+                        : {}),
+                });
+            }
+            const nextNewsOrder = [...(tileOrders.news || [])];
+            if (!nextNewsOrder.includes(newsVerseId)) {
+                nextNewsOrder.push(newsVerseId);
+            }
+            tileOrders.news = nextNewsOrder;
+            const nextNewsSizes: Record<string, TileSize> = { ...(tileSizes.news || {}) };
+            if (!nextNewsSizes[newsVerseId]) {
+                nextNewsSizes[newsVerseId] = legacyCoreVerse?.size || newsVerseDef.size;
+            }
+            tileSizes.news = nextNewsSizes;
+        }
+    }
+
+    if (shouldMigrateToV6) {
+        for (let i = 0; i < existingWidgets.length; i += 1) {
+            const w = existingWidgets[i];
+            if (
+                w.type === 'news:wiki' &&
+                (w.id === 'm-wiki' || w.id === 'pkg-news-news-wiki') &&
+                (w.detailValue || '').trim() === 'Astrolabium'
+            ) {
+                existingWidgets[i] = { ...w, detailValue: '' };
+            }
+        }
+    }
+
+    if (shouldMigrateToV7 && activeProfile === 'demo' && screensConfig.core) {
+        const coreNewWidgets = ['pkg-core-custom-api', 'pkg-core-webhook'] as const;
+        const nextCoreOrder = [...(tileOrders.core || [])];
+        const nextCoreSizes: Record<string, TileSize> = { ...(tileSizes.core || {}) };
+
+        for (const id of coreNewWidgets) {
+            const def = WIDGET_DEFAULTS_MAP.get(id);
+            if (!def) continue;
+            if (!existingWidgetIds.has(id)) {
+                existingWidgetIds.add(id);
+                addedWidgets.push({
+                    ...def,
+                    availableSizes: [...def.availableSizes],
+                    ...(def.config ? { config: JSON.parse(JSON.stringify(def.config)) } : {}),
+                });
+            }
+            if (!nextCoreOrder.includes(id)) {
+                const divIdx = nextCoreOrder.indexOf('pkg-core-div-system');
+                if (divIdx !== -1) {
+                    nextCoreOrder.splice(divIdx, 0, id);
+                } else {
+                    nextCoreOrder.push(id);
+                }
+            }
+            if (!nextCoreSizes[id]) {
+                nextCoreSizes[id] = def.size;
+            }
+        }
+
+        tileOrders.core = nextCoreOrder;
+        tileSizes.core = nextCoreSizes;
+    }
+
+    if (shouldMigrateToV8 && activeProfile === 'demo') {
+        for (let i = 0; i < existingWidgets.length; i += 1) {
+            const w = existingWidgets[i];
+            if (
+                w.id === 'm-bm-tagesschau' &&
+                w.type === 'bookmark' &&
+                w.config?.statusCheck === undefined
+            ) {
+                existingWidgets[i] = {
+                    ...w,
+                    config: {
+                        ...(w.config || {}),
+                        statusCheck: true,
+                        checkIntervalSec:
+                            typeof w.config?.checkIntervalSec === 'number'
+                                ? w.config.checkIntervalSec
+                                : 60,
+                    },
+                };
+            }
+        }
+    }
+
     const widgetInstances = [...existingWidgets, ...addedWidgets];
 
     const directJumps: DirectJump[] = Array.isArray(remote.directJumps)
@@ -441,7 +588,7 @@ export function normalizeHydratedStateWithMeta(
     return {
         migrated: shouldBumpVersion || addedScreenKeys.length > 0,
         state: {
-            version: 4,
+            version: 8,
             updatedAt: remote.updatedAt,
             activeProfile,
             screenOrder: effectiveScreenOrder,

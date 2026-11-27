@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import { getLocalizedPackageName, resolveWidgetText, useI18n } from '@/i18n';
+import { getWidgetPackage } from '@/services/packageRegistry';
 import type { ScreenKey, TileSize, WidgetInstanceConfig } from '@/types/dashboard';
 
 interface FallbackTileProps {
@@ -66,7 +67,7 @@ export const FallbackTile: React.FC<FallbackTileProps> = ({
     const isLayoutTile = w.type === 'empty' || w.type === 'recessed';
     const surface = dynamicTileSurface(w);
     const resolved = resolveWidgetText(w, lang);
-    const pkgSlug = w.type.includes(':') ? w.type.split(':')[0] : 'core';
+    const pkgSlug = getWidgetPackage(w.type);
     const pkgLabel = getLocalizedPackageName(pkgSlug, lang);
 
     return (

@@ -22,7 +22,7 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
     const showClock = activeSection === 'all' || activeSection === 'Uhr & Timer';
     const showProductivity = activeSection === 'all' || activeSection === 'Aufgaben & Notizen';
     const showNavigation = activeSection === 'all' || activeSection === 'Navigation & Links';
-    const showInspiration = activeSection === 'all' || activeSection === 'Alltag & Impulse';
+    const showAutomation = activeSection === 'all' || activeSection === 'APIs & Webhooks';
     const showSystem = activeSection === 'all' || activeSection === 'System & Layout';
 
     return (
@@ -254,18 +254,27 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
                     </div>
                 )}
 
-                {showInspiration && (
+                {showAutomation && (
                     <div>
                         <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-                            {t('packages.core.sectionInspirationHeader')}
+                            {t('packages.core.sectionAutomationHeader')}
                         </h4>
                         <div className="divide-y divide-slate-100 dark:divide-slate-800 border-y border-slate-100 dark:border-slate-800">
-                            <div className="py-3.5 text-xs text-slate-500 dark:text-slate-400">
-                                {t('packages.core.dailyVersePrefix')}
-                                <span className="font-medium text-slate-700 dark:text-slate-200">
-                                    {t('packages.core.dailyVerseName')}
-                                </span>
-                                {t('packages.core.dailyVerseSuffix')}
+                            <div className="py-3.5">
+                                <div className="font-medium">
+                                    {t('packages.core.automationCustomApiTitle')}
+                                </div>
+                                <div className="text-xs text-slate-500 mt-0.5">
+                                    {t('packages.core.automationCustomApiDesc')}
+                                </div>
+                            </div>
+                            <div className="py-3.5">
+                                <div className="font-medium">
+                                    {t('packages.core.automationWebhookTitle')}
+                                </div>
+                                <div className="text-xs text-slate-500 mt-0.5">
+                                    {t('packages.core.automationWebhookDesc')}
+                                </div>
                             </div>
                         </div>
                     </div>

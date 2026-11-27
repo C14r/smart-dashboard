@@ -1,4 +1,4 @@
-import type { BibleVerse, DirectJump, SearchBang, TodoItem } from '@/types/dashboard';
+import type { DirectJump, SearchBang, TodoItem } from '@/types/dashboard';
 
 export const MOCK_SEARCH_BANGS: SearchBang[] = [
     { prefix: '?g', name: 'Google', icon: 'ph ph-magnifying-glass', urlTemplate: 'https://www.google.com/search?q={query}', hint: 'Websuche' },
@@ -21,13 +21,4 @@ export const MOCK_TODO_ITEMS: TodoItem[] = [
     { id: 't-1', text: 'Backup-Logs prüfen', done: false },
     { id: 't-2', text: 'DNS-Eintrag aktualisieren', done: false },
     { id: 't-3', text: 'Hue Firmware-Update', done: true },
-];
-
-export const MOCK_BIBLE_VERSES: BibleVerse[] = [
-    { text: 'Der Herr ist mein Hirte, mir wird nichts mangeln.', ref: 'Psalm 23,1' },
-    { text: 'Alle Dinge sind möglich dem, der da glaubt.', ref: 'Markus 9,23' },
-    {
-        text: 'Befiehl dem Herrn deine Wege und hoffe auf ihn, er wird es wohlmachen.',
-        ref: 'Psalm 37,5',
-    },
 ];

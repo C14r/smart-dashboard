@@ -368,7 +368,7 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
                 );
 
                 const snapshot: PersistedDashboardState = {
-                    version: 4,
+                    version: 8,
                     activeProfile: resolvedProfile,
                     screenOrder: state.screenOrder,
                     screensConfig: state.screensConfig,
@@ -410,7 +410,7 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
         if (!isHydratedRef.current) return;
 
         const payload: PersistedDashboardState = {
-            version: 4,
+            version: 8,
             activeProfile,
             screenOrder,
             screensConfig,
@@ -1029,7 +1029,7 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
 
     const exportBackup = useCallback(async () => {
         const currentSnapshot: PersistedDashboardState = latestPersistedStateRef.current || {
-            version: 4,
+            version: 8,
             activeProfile,
             screenOrder,
             screensConfig,

@@ -37,10 +37,26 @@ export const NewsWikiSettings: React.FC<WidgetSettingsProps> = ({
                             detailValue: e.target.value,
                         })
                     }
-                    placeholder="Astrolabium"
+                    placeholder={t('packages.news.wikiSlugPlaceholder')}
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-accent-500"
                 />
                 <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    <button
+                        type="button"
+                        onClick={() =>
+                            onUpdateWidget({
+                                detailLabel: slugLabel,
+                                detailValue: '',
+                            })
+                        }
+                        className={`${
+                            !(widget.detailValue || '').trim()
+                                ? 'bg-accent-600 text-accent-contrast'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                        } px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer transition-colors`}
+                    >
+                        {t('packages.news.wikiFeaturedBtn')}
+                    </button>
                     {WIKI_TOPIC_PRESETS.map((topic) => {
                         const active =
                             (widget.detailValue || '').trim().toLowerCase() === topic.toLowerCase();

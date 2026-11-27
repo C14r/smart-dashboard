@@ -6,6 +6,7 @@ import {
     WIDGETS_WITH_CUSTOM_DETAIL_UI,
     WIDGET_COLOR_OPTIONS,
     WIDGET_ICON_OPTIONS,
+    getWidgetPackage,
 } from '@/services/api';
 import type { ScreenKey, TileSize, WidgetInstanceConfig } from '@/types/dashboard';
 
@@ -38,7 +39,7 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
     if (!open) return null;
 
     const resolved = resolveWidgetText(widget, lang);
-    const pkgSlug = widget.type.includes(':') ? widget.type.split(':')[0] : 'core';
+    const pkgSlug = getWidgetPackage(widget.type);
     const pkgLabel = getLocalizedPackageName(pkgSlug, lang);
 
     return (

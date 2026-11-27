@@ -1,22 +1,239 @@
-import { MOCK_BIBLE_VERSES } from '@/packages/core/mock';
-import { requestWidgetEndpoint } from '@/services/widgetClient';
-import type { BibleVerse } from '@/types/dashboard';
+import { mutateWidgetEndpoint } from '@/services/widgetClient';
 
-export function fetchDailyBibleVerse(
-    params: { translation: string; index?: number },
+export type CustomApiThresholdMode = 'none' | 'above' | 'below';
+export type CustomApiThresholdState = 'normal' | 'warn' | 'crit';
+export type WebhookHttpMethod = 'POST' | 'PUT' | 'PATCH' | 'GET';
+
+export interface CustomApiConfig {
+    url: string;
+    method: 'GET' | 'POST';
+    headersText: string;
+    bodyText: string;
+    template: string;
+    secondaryTemplate: string;
+    pollSec: number;
+    thresholdMode: CustomApiThresholdMode;
+    warnThreshold?: number;
+    critThreshold?: number;
+    linkUrl?: string;
+}
+
+export interface CustomApiResponsePayload {
+    renderedValue: string;
+    secondaryRendered?: string;
+    numericValue: number | null;
+    thresholdState: CustomApiThresholdState;
+    statusCode: number;
+    latencyMs: number;
+    fetchedAt: number;
+    host: string;
+    availablePaths?: Array<{ path: string; preview: string }>;
+}
+
+export interface WebhookConfig {
+    url: string;
+    method: WebhookHttpMethod;
+    headersText: string;
+    payloadText: string;
+    confirmBeforeTrigger: boolean;
+    actionLabel: string;
+}
+
+export interface WebhookTriggerResponsePayload {
+    ok: boolean;
+    status: number;
+    statusText: string;
+    latencyMs: number;
+    responsePreview: string;
+    triggeredAt: number;
+    host: string;
+}
+
+export type BookmarkStatusState = 'ok' | 'warn' | 'down' | 'blocked';
+
+export interface BookmarkConfig {
+    statusCheck: boolean;
+    checkIntervalSec: number;
+}
+
+export interface BookmarkStatusPayload {
+    status: BookmarkStatusState;
+    statusCode: number | null;
+    latencyMs: number;
+    checkedAt: number;
+    host: string;
+    detail?: string;
+}
+
+export const DEFAULT_CUSTOM_API_CONFIG: CustomApiConfig = {
+    url: 'https://api.open-meteo.com/v1/forecast?latitude=51.96&longitude=7.63&current=temperature_2m,relative_humidity_2m',
+    method: 'GET',
+    headersText: '',
+    bodyText: '',
+    template: '{{current.temperature_2m}} °C',
+    secondaryTemplate: '{{current.relative_humidity_2m}} %',
+    pollSec: 60,
+    thresholdMode: 'above',
+    warnThreshold: 25,
+    critThreshold: 30,
+    linkUrl: '',
+};
+
+export const DEFAULT_WEBHOOK_CONFIG: WebhookConfig = {
+    url: 'https://httpbin.org/post',
+    method: 'POST',
+    headersText: '',
+    payloadText: '{\n  "action": "trigger",\n  "source": "smart-dashboard"\n}',
+    confirmBeforeTrigger: false,
+    actionLabel: '',
+};
+
+export const DEFAULT_BOOKMARK_CONFIG: BookmarkConfig = {
+    statusCheck: false,
+    checkIntervalSec: 60,
+};
+
+export function resolveCustomApiConfig(raw?: Record<string, unknown>): CustomApiConfig {
+    if (!raw || typeof raw !== 'object') {
+        return { ...DEFAULT_CUSTOM_API_CONFIG };
+    }
+    const warn =
+        typeof raw.warnThreshold === 'number' && Number.isFinite(raw.warnThreshold)
+            ? raw.warnThreshold
+            : undefined;
+    const crit =
+        typeof raw.critThreshold === 'number' && Number.isFinite(raw.critThreshold)
+            ? raw.critThreshold
+            : undefined;
+    const pollSec =
+        typeof raw.pollSec === 'number' && Number.isFinite(raw.pollSec)
+            ? Math.max(15, Math.min(3600, Math.round(raw.pollSec)))
+            : DEFAULT_CUSTOM_API_CONFIG.pollSec;
+
+    return {
+        url: typeof raw.url === 'string' ? raw.url : DEFAULT_CUSTOM_API_CONFIG.url,
+        method: raw.method === 'POST' ? 'POST' : 'GET',
+        headersText: typeof raw.headersText === 'string' ? raw.headersText : '',
+        bodyText: typeof raw.bodyText === 'string' ? raw.bodyText : '',
+        template:
+            typeof raw.template === 'string' ? raw.template : DEFAULT_CUSTOM_API_CONFIG.template,
+        secondaryTemplate:
+            typeof raw.secondaryTemplate === 'string' ? raw.secondaryTemplate : '',
+        pollSec,
+        thresholdMode:
+            raw.thresholdMode === 'above' || raw.thresholdMode === 'below'
+                ? raw.thresholdMode
+                : 'none',
+        warnThreshold: warn,
+        critThreshold: crit,
+        linkUrl: typeof raw.linkUrl === 'string' ? raw.linkUrl : '',
+    };
+}
+
+export function resolveWebhookConfig(raw?: Record<string, unknown>): WebhookConfig {
+    if (!raw || typeof raw !== 'object') {
+        return { ...DEFAULT_WEBHOOK_CONFIG };
+    }
+    const methodRaw = typeof raw.method === 'string' ? raw.method.toUpperCase() : 'POST';
+    const method: WebhookHttpMethod =
+        methodRaw === 'GET' || methodRaw === 'POST' || methodRaw === 'PUT' || methodRaw === 'PATCH'
+            ? methodRaw
+            : 'POST';
+
+    return {
+        url: typeof raw.url === 'string' ? raw.url : DEFAULT_WEBHOOK_CONFIG.url,
+        method,
+        headersText: typeof raw.headersText === 'string' ? raw.headersText : '',
+        payloadText:
+            typeof raw.payloadText === 'string'
+                ? raw.payloadText
+                : DEFAULT_WEBHOOK_CONFIG.payloadText,
+        confirmBeforeTrigger: Boolean(raw.confirmBeforeTrigger),
+        actionLabel: typeof raw.actionLabel === 'string' ? raw.actionLabel : '',
+    };
+}
+
+export function fetchCustomApiTile(
+    params: CustomApiConfig & { includePaths?: boolean; forceRefresh?: boolean },
     signal?: AbortSignal,
-): Promise<BibleVerse> {
-    return requestWidgetEndpoint<BibleVerse>({
-        endpoint: '/api/bible/daily',
-        query: {
-            translation: params.translation,
-            index: params.index,
-        },
+): Promise<CustomApiResponsePayload> {
+    return mutateWidgetEndpoint<CustomApiResponsePayload>({
+        endpoint: '/api/core/custom-api',
+        method: 'POST',
+        body: params,
         signal,
-        mockDelayMs: 330,
-        mockResolver: () => {
-            const idx = (params.index ?? 0) % MOCK_BIBLE_VERSES.length;
-            return { ...MOCK_BIBLE_VERSES[idx] };
-        },
+        timeoutMs: 11000,
+        preferBackend: true,
+        mockDelayMs: 320,
+        mockResolver: () => ({
+            renderedValue: '18.4 °C',
+            secondaryRendered: '64 %',
+            numericValue: 18.4,
+            thresholdState: 'normal',
+            statusCode: 200,
+            latencyMs: 42,
+            fetchedAt: Date.now(),
+            host: 'api.open-meteo.com',
+        }),
+    });
+}
+
+export function resolveBookmarkConfig(raw?: Record<string, unknown>): BookmarkConfig {
+    if (!raw || typeof raw !== 'object') {
+        return { ...DEFAULT_BOOKMARK_CONFIG };
+    }
+    const interval =
+        typeof raw.checkIntervalSec === 'number' && Number.isFinite(raw.checkIntervalSec)
+            ? Math.max(30, Math.min(300, Math.round(raw.checkIntervalSec)))
+            : DEFAULT_BOOKMARK_CONFIG.checkIntervalSec;
+    return {
+        statusCheck: Boolean(raw.statusCheck),
+        checkIntervalSec: interval,
+    };
+}
+
+export function triggerWebhookAction(
+    params: Pick<WebhookConfig, 'url' | 'method' | 'headersText' | 'payloadText'>,
+    signal?: AbortSignal,
+): Promise<WebhookTriggerResponsePayload> {
+    return mutateWidgetEndpoint<WebhookTriggerResponsePayload>({
+        endpoint: '/api/core/webhook/trigger',
+        method: 'POST',
+        body: params,
+        signal,
+        timeoutMs: 11000,
+        preferBackend: true,
+        mockDelayMs: 240,
+        mockResolver: () => ({
+            ok: true,
+            status: 200,
+            statusText: 'OK',
+            latencyMs: 85,
+            responsePreview: '{"ok":true}',
+            triggeredAt: Date.now(),
+            host: 'httpbin.org',
+        }),
+    });
+}
+
+export function fetchBookmarkStatus(
+    params: { url: string; checkIntervalSec?: number; forceRefresh?: boolean },
+    signal?: AbortSignal,
+): Promise<BookmarkStatusPayload> {
+    return mutateWidgetEndpoint<BookmarkStatusPayload>({
+        endpoint: '/api/core/bookmark-status',
+        method: 'POST',
+        body: params,
+        signal,
+        timeoutMs: 8000,
+        preferBackend: true,
+        mockDelayMs: 180,
+        mockResolver: () => ({
+            status: 'ok',
+            statusCode: 200,
+            latencyMs: 42,
+            checkedAt: Date.now(),
+            host: 'example.com',
+        }),
     });
 }

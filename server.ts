@@ -5,10 +5,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { createCalendarRouter } from './server/routes/calendar.ts';
+import { createCoreRouter } from './server/routes/core.ts';
 import { createFinanceRouter } from './server/routes/finance.ts';
 import { createHomelabRouter } from './server/routes/homelab.ts';
 import { createHueRouter } from './server/routes/hue.ts';
-import { createNewsRouter } from './server/routes/news.ts';
+import { createBibleRouter, createNewsRouter } from './server/routes/news.ts';
 import { createSportsRouter } from './server/routes/sports.ts';
 import { createStateRouter } from './server/routes/state.ts';
 import { createWeatherRouter } from './server/routes/weather.ts';
@@ -32,8 +33,10 @@ async function startServer() {
         res.json({ status: 'ok', timestamp: Date.now() });
     });
 
+    app.use('/api/core', createCoreRouter());
     app.use('/api/weather', createWeatherRouter());
     app.use('/api/news', createNewsRouter());
+    app.use('/api/bible', createBibleRouter());
     app.use('/api/homelab', createHomelabRouter());
     app.use('/api/finance', createFinanceRouter());
     app.use('/api/sports', createSportsRouter());

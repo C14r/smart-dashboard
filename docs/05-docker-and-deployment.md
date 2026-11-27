@@ -27,8 +27,22 @@ The container exposes port `3000` (configurable via `HOST_PORT` in `.env`), moun
 | `APP_PROFILE` | `prod` (prod) / `demo` (dev) | Default workspace preset when `dashboard-state.json` does not exist yet |
 | `DATA_DIR` | `/app/data` (Docker) / `./data` | Storage folder for `dashboard-state.json` and uploaded wallpapers |
 | `TZ` | `Europe/Berlin` | Container timezone for server logs and timestamps |
+| `ALLOW_PRIVATE_API_TARGETS` | `false` | Set to `true` when self-hosting on a private LAN (e.g., Raspberry Pi) so Bookmark status checks, Custom API tiles, and Webhooks can reach local hosts (`192.168.x.x`, `localhost`, `.local`, `.home.arpa`) |
 | `VITE_USE_BACKEND` | *(unset)* | Build-time flag (`true`, `false`, or unset for automatic integrated backend routing) |
 | `VITE_API_BASE_URL` | *(empty)* | Optional API origin override if hosted separately from the frontend |
+
+## Local Network Targets (Raspberry Pi / Homelab)
+
+Because Bookmark status checks, Custom API tiles, and Webhook actions are executed via the backend server, requests to private IP ranges (`127.0.0.1`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) and local hostnames (`localhost`, `.local`, `.home.arpa`, `.internal`) are **blocked by default** (`Lokal`). This prevents public or cloud deployments from being abused to probe internal infrastructure.
+
+When running on your own Raspberry Pi or home server inside a trusted LAN, enable local targets in `.env` (or your container/service environment) and restart the server:
+
+```env
+ALLOW_PRIVATE_API_TARGETS="true"
+```
+
+- Link-local and cloud metadata addresses (such as `169.254.169.254`) remain blocked even when `ALLOW_PRIVATE_API_TARGETS="true"` is set.
+- If you reference mDNS hostnames such as `nas.local` inside Docker on Linux, you may also need `network_mode: host` (or a reachable LAN DNS resolver) so the container can resolve `.local` names.
 
 ## Reverse Proxy Recommendations
 

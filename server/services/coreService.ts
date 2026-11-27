@@ -1,0 +1,450 @@
+import crypto from 'node:crypto';
+import { serverCache, type CacheLoadResult } from '../cache.ts';
+import {
+    executeTargetHttpRequest,
+    type AllowedHttpMethod,
+} from '../providers/core.ts';
+import { HttpApiError } from '../providers/http.ts';
+import { sanitizeCustomHeaders } from '../security.ts';
+
+export type ThresholdMode = 'none' | 'above' | 'below';
+export type ThresholdState = 'normal' | 'warn' | 'crit';
+
+export interface CustomApiResultPayload {
+    renderedValue: string;
+    secondaryRendered?: string;
+    numericValue: number | null;
+    thresholdState: ThresholdState;
+    statusCode: number;
+    latencyMs: number;
+    fetchedAt: number;
+    host: string;
+    availablePaths?: Array<{ path: string; preview: string }>;
+}
+
+export interface WebhookTriggerResultPayload {
+    ok: boolean;
+    status: number;
+    statusText: string;
+    latencyMs: number;
+    responsePreview: string;
+    triggeredAt: number;
+    host: string;
+}
+
+export type BookmarkStatusState = 'ok' | 'warn' | 'down' | 'blocked';
+
+export interface BookmarkStatusResultPayload {
+    status: BookmarkStatusState;
+    statusCode: number | null;
+    latencyMs: number;
+    checkedAt: number;
+    host: string;
+    detail?: string;
+}
+
+function parseJsonPathTokens(rawPath: string): Array<string | number> {
+    let clean = rawPath.trim();
+    if (clean.startsWith('$.')) {
+        clean = clean.slice(2);
+    } else if (clean.startsWith('$')) {
+        clean = clean.slice(1);
+    }
+    if (!clean) return [];
+
+    const tokens: Array<string | number> = [];
+    const segmentRegex = /([^.[\]]+)|\[(\d+|"[^"]+"|'[^']+')\]/g;
+    let match: RegExpExecArray | null;
+    while ((match = segmentRegex.exec(clean)) !== null) {
+        if (match[1] !== undefined) {
+            tokens.push(match[1]);
+        } else if (match[2] !== undefined) {
+            const bracketVal = match[2];
+            if (/^\d+$/.test(bracketVal)) {
+                tokens.push(Number(bracketVal));
+            } else {
+                tokens.push(bracketVal.slice(1, -1));
+            }
+        }
+    }
+    return tokens;
+}
+
+export function extractJsonValueByPath(root: unknown, rawPath: string): unknown {
+    const tokens = parseJsonPathTokens(rawPath);
+    if (tokens.length === 0) return root;
+
+    let current: unknown = root;
+    for (const token of tokens) {
+        if (current === null || current === undefined) return undefined;
+        if (typeof token === 'number') {
+            if (!Array.isArray(current) || token < 0 || token >= current.length) {
+                return undefined;
+            }
+            current = current[token];
+        } else {
+            if (typeof current !== 'object' || Array.isArray(current)) {
+                return undefined;
+            }
+            if (token === '__proto__' || token === 'constructor' || token === 'prototype') {
+                return undefined;
+            }
+            current = (current as Record<string, unknown>)[token];
+        }
+    }
+    return current;
+}
+
+function formatExtractedPrimitive(value: unknown): string {
+    if (value === undefined || value === null) return '—';
+    if (typeof value === 'string') return value;
+    if (typeof value === 'number') {
+        return Number.isInteger(value) ? String(value) : String(Math.round(value * 1000) / 1000);
+    }
+    if (typeof value === 'boolean') return value ? 'true' : 'false';
+    if (Array.isArray(value)) return `${value.length} Elemente`;
+    return JSON.stringify(value).slice(0, 120);
+}
+
+function toFiniteNumber(value: unknown): number | null {
+    if (typeof value === 'number' && Number.isFinite(value)) return value;
+    if (typeof value === 'string') {
+        const normalized = value.trim().replace(',', '.');
+        if (/^-?\d+(\.\d+)?$/.test(normalized)) {
+            const parsed = Number(normalized);
+            return Number.isFinite(parsed) ? parsed : null;
+        }
+    }
+    return null;
+}
+
+export function resolveTemplateOrPath(
+    template: string,
+    json: unknown,
+): { rendered: string; numericValue: number | null } {
+    const cleanTemplate = template.trim();
+    if (!cleanTemplate) {
+        return {
+            rendered: formatExtractedPrimitive(json),
+            numericValue: toFiniteNumber(json),
+        };
+    }
+
+    const placeholderRegex = /\{\{\s*([^}]+?)\s*\}\}/g;
+    if (!placeholderRegex.test(cleanTemplate)) {
+        const direct = extractJsonValueByPath(json, cleanTemplate);
+        return {
+            rendered: formatExtractedPrimitive(direct),
+            numericValue: toFiniteNumber(direct),
+        };
+    }
+
+    let firstNumeric: number | null = null;
+    const rendered = cleanTemplate.replace(/\{\{\s*([^}]+?)\s*\}\}/g, (_full, expr: string) => {
+        const val = extractJsonValueByPath(json, expr);
+        if (firstNumeric === null) {
+            firstNumeric = toFiniteNumber(val);
+        }
+        return formatExtractedPrimitive(val);
+    });
+
+    return {
+        rendered,
+        numericValue: firstNumeric,
+    };
+}
+
+function collectSampleJsonPaths(
+    value: unknown,
+    prefix = '',
+    out: Array<{ path: string; preview: string }> = [],
+    depth = 0,
+): Array<{ path: string; preview: string }> {
+    if (out.length >= 16 || depth > 4 || value === null || value === undefined) {
+        return out;
+    }
+
+    if (typeof value !== 'object') {
+        if (prefix) {
+            out.push({
+                path: prefix,
+                preview: formatExtractedPrimitive(value).slice(0, 48),
+            });
+        }
+        return out;
+    }
+
+    if (Array.isArray(value)) {
+        for (let i = 0; i < Math.min(value.length, 3); i += 1) {
+            collectSampleJsonPaths(value[i], `${prefix}[${i}]`, out, depth + 1);
+            if (out.length >= 16) break;
+        }
+        return out;
+    }
+
+    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+        if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
+        const nextPath = prefix ? `${prefix}.${key}` : key;
+        collectSampleJsonPaths(child, nextPath, out, depth + 1);
+        if (out.length >= 16) break;
+    }
+
+    return out;
+}
+
+function evaluateThreshold(
+    numericValue: number | null,
+    mode: ThresholdMode,
+    warnThreshold?: number,
+    critThreshold?: number,
+): ThresholdState {
+    if (numericValue === null || mode === 'none') return 'normal';
+
+    const hasWarn = typeof warnThreshold === 'number' && Number.isFinite(warnThreshold);
+    const hasCrit = typeof critThreshold === 'number' && Number.isFinite(critThreshold);
+
+    if (mode === 'above') {
+        if (hasCrit && numericValue >= critThreshold) return 'crit';
+        if (hasWarn && numericValue >= warnThreshold) return 'warn';
+        return 'normal';
+    }
+
+    if (hasCrit && numericValue <= critThreshold) return 'crit';
+    if (hasWarn && numericValue <= warnThreshold) return 'warn';
+    return 'normal';
+}
+
+export async function fetchCustomApiData(params: {
+    url: string;
+    method?: 'GET' | 'POST';
+    headersText?: string;
+    bodyText?: string;
+    template?: string;
+    secondaryTemplate?: string;
+    pollSec?: number;
+    thresholdMode?: ThresholdMode;
+    warnThreshold?: number;
+    critThreshold?: number;
+    includePaths?: boolean;
+    forceRefresh?: boolean;
+}): Promise<CacheLoadResult<CustomApiResultPayload>> {
+    const method: 'GET' | 'POST' = params.method === 'POST' ? 'POST' : 'GET';
+    const cleanHeaders = sanitizeCustomHeaders(params.headersText || '');
+    const template = (params.template || '').trim().slice(0, 240);
+    const secondaryTemplate = (params.secondaryTemplate || '').trim().slice(0, 240);
+    const pollSec = Math.max(15, Math.min(3600, Math.round(params.pollSec ?? 60)));
+    const thresholdMode: ThresholdMode =
+        params.thresholdMode === 'above' || params.thresholdMode === 'below'
+            ? params.thresholdMode
+            : 'none';
+
+    const executeAndMap = async (): Promise<CustomApiResultPayload> => {
+        const resp = await executeTargetHttpRequest({
+            url: params.url,
+            method,
+            headers: cleanHeaders,
+            bodyText: method === 'POST' ? params.bodyText : undefined,
+            timeoutMs: 7000,
+        });
+
+        if (!resp.ok) {
+            throw new HttpApiError(502, `API antwortete mit HTTP ${resp.status}`);
+        }
+
+        let parsedJson: unknown;
+        try {
+            parsedJson = JSON.parse(resp.bodyText);
+        } catch {
+            throw new HttpApiError(502, 'Antwort der API ist kein gültiges JSON');
+        }
+
+        const primary = resolveTemplateOrPath(template, parsedJson);
+        const secondary = secondaryTemplate
+            ? resolveTemplateOrPath(secondaryTemplate, parsedJson).rendered
+            : undefined;
+        const thresholdState = evaluateThreshold(
+            primary.numericValue,
+            thresholdMode,
+            params.warnThreshold,
+            params.critThreshold,
+        );
+
+        let host = '';
+        try {
+            host = new URL(resp.finalUrl).hostname;
+        } catch {
+            host = '';
+        }
+
+        return {
+            renderedValue: primary.rendered,
+            ...(secondary ? { secondaryRendered: secondary } : {}),
+            numericValue: primary.numericValue,
+            thresholdState,
+            statusCode: resp.status,
+            latencyMs: resp.latencyMs,
+            fetchedAt: Date.now(),
+            host,
+            ...(params.includePaths ? { availablePaths: collectSampleJsonPaths(parsedJson) } : {}),
+        };
+    };
+
+    if (method === 'POST' || params.includePaths) {
+        const data = await executeAndMap();
+        return { data, hit: false };
+    }
+
+    const headerDigest = crypto
+        .createHash('sha256')
+        .update(JSON.stringify(cleanHeaders))
+        .digest('hex')
+        .slice(0, 16);
+
+    const cacheKey = `core:custom-api:${params.url.trim()}:${headerDigest}:${template}:${secondaryTemplate}:${thresholdMode}:${params.warnThreshold ?? ''}:${params.critThreshold ?? ''}`;
+    const ttlMs = Math.min(Math.max(pollSec, 15), 300) * 1000;
+
+    return serverCache.getOrLoad<CustomApiResultPayload>(
+        cacheKey,
+        {
+            ttlMs,
+            forceRefresh: params.forceRefresh,
+        },
+        executeAndMap,
+    );
+}
+
+export async function triggerWebhook(params: {
+    url: string;
+    method?: AllowedHttpMethod;
+    headersText?: string;
+    payloadText?: string;
+}): Promise<WebhookTriggerResultPayload> {
+    const allowedMethods = new Set<AllowedHttpMethod>(['POST', 'PUT', 'PATCH', 'GET']);
+    const method: AllowedHttpMethod =
+        params.method && allowedMethods.has(params.method) ? params.method : 'POST';
+    const cleanHeaders = sanitizeCustomHeaders(params.headersText || '');
+
+    const resp = await executeTargetHttpRequest({
+        url: params.url,
+        method,
+        headers: cleanHeaders,
+        bodyText: method !== 'GET' ? params.payloadText : undefined,
+        timeoutMs: 7000,
+    });
+
+    let host = '';
+    try {
+        host = new URL(resp.finalUrl).hostname;
+    } catch {
+        host = '';
+    }
+
+    const compactPreview = resp.bodyText.replace(/\s+/g, ' ').trim().slice(0, 180);
+
+    return {
+        ok: resp.ok,
+        status: resp.status,
+        statusText: resp.statusText,
+        latencyMs: resp.latencyMs,
+        responsePreview: compactPreview,
+        triggeredAt: Date.now(),
+        host,
+    };
+}
+
+function isLocalPolicyErrorMessage(message: string): boolean {
+    return /nicht zulässig|blockiert|Nur HTTP\/HTTPS-URLs|Ungültige URL/i.test(message);
+}
+
+export async function checkBookmarkStatus(params: {
+    url: string;
+    timeoutMs?: number;
+    checkIntervalSec?: number;
+    forceRefresh?: boolean;
+}): Promise<CacheLoadResult<BookmarkStatusResultPayload>> {
+    const cleanUrl = params.url.trim();
+    const timeoutMs = Math.max(1500, Math.min(6000, Math.round(params.timeoutMs ?? 3500)));
+    const intervalSec = Math.max(30, Math.min(300, Math.round(params.checkIntervalSec ?? 60)));
+
+    let host = '';
+    try {
+        host = new URL(cleanUrl).hostname;
+    } catch {
+        host = '';
+    }
+
+    const probe = async (): Promise<BookmarkStatusResultPayload> => {
+        const start = performance.now();
+        try {
+            let resp = await executeTargetHttpRequest({
+                url: cleanUrl,
+                method: 'HEAD',
+                timeoutMs,
+            });
+
+            if (resp.status === 405 || resp.status === 501) {
+                resp = await executeTargetHttpRequest({
+                    url: cleanUrl,
+                    method: 'GET',
+                    timeoutMs,
+                });
+            }
+
+            let finalHost = host;
+            try {
+                finalHost = new URL(resp.finalUrl).hostname || host;
+            } catch {
+                // Keep initial host
+            }
+
+            const statusCode = resp.status;
+            const latencyMs = resp.latencyMs;
+
+            let status: BookmarkStatusState = 'ok';
+            if (statusCode >= 500 || statusCode === 404) {
+                status = 'down';
+            } else if (
+                statusCode >= 300 ||
+                statusCode === 401 ||
+                statusCode === 403 ||
+                latencyMs > 1000
+            ) {
+                status = 'warn';
+            }
+
+            return {
+                status,
+                statusCode,
+                latencyMs,
+                checkedAt: Date.now(),
+                host: finalHost,
+            };
+        } catch (err) {
+            const latencyMs = Math.max(1, Math.round(performance.now() - start));
+            const message =
+                err instanceof Error && err.message ? err.message : 'Ziel nicht erreichbar';
+            const status: BookmarkStatusState = isLocalPolicyErrorMessage(message)
+                ? 'blocked'
+                : 'down';
+            return {
+                status,
+                statusCode: null,
+                latencyMs,
+                checkedAt: Date.now(),
+                host,
+                detail: message,
+            };
+        }
+    };
+
+    const cacheKey = `core:bookmark-status:${cleanUrl}`;
+    return serverCache.getOrLoad<BookmarkStatusResultPayload>(
+        cacheKey,
+        {
+            ttlMs: Math.min(intervalSec, 300) * 1000,
+            forceRefresh: params.forceRefresh,
+            shouldCache: (res) => res.status !== 'blocked',
+        },
+        probe,
+    );
+}

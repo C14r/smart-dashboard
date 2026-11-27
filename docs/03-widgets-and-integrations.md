@@ -15,8 +15,10 @@ In `prod` mode, the widget catalog highlights and filters exclusively to product
 Organized into four subsections in both the widget catalog and Core package settings:
 - **Uhr & Timer**: Live clock (`clock`) with optional seconds and 12h/24h toggle, stopwatch (`stopwatch`), and countdown timer (`countdown`).
 - **Aufgaben & Notizen**: Persistent To-Do List (`todo`) and per-tile Quick Notes scratchpad (`notes`, `Notizfeld`).
-- **Navigation & Links**: Web bookmarks (`bookmark`), dashboard switcher links (`dashboard`), and back-to-home tiles (`back`).
+- **Navigation & Links**: Web bookmarks (`bookmark`) with optional background HTTP reachability status badges via `/api/core/bookmark-status`, dashboard switcher links (`dashboard`), and back-to-home tiles (`back`).
+- **APIs & Webhooks**: Generic REST/JSON tile (`custom-api`) with `{{path}}` templates, custom headers, and threshold alerts via `/api/core/custom-api`; plus clickable HTTP trigger buttons (`webhook`) with optional confirmation and JSON payload via `/api/core/webhook/trigger`.
 - **System & Layout**: Settings shortcut (`settings`), theme toggle (`theme`), empty spacer (`empty`), and recessed spacer (`recessed`).
+- *Local LAN targets*: For security in cloud/public setups, private IPs and `.local`/`.home.arpa`/`localhost` hosts are blocked by default. On a self-hosted Raspberry Pi or homelab server, set `ALLOW_PRIVATE_API_TARGETS="true"` (see **Docker & Deployment**) to allow Bookmark status checks, Custom API, and Webhook tiles to query local services.
 
 ### Weather (`weather`)
 - Fetches live current conditions, min/max temperatures, wind, humidity, and multi-day forecasts from **Open-Meteo** via `/api/weather/forecast`.
@@ -25,6 +27,7 @@ Organized into four subsections in both the widget catalog and Core package sett
 ### News & Knowledge (`news`)
 - **RSS / Atom Feed**: Server-side feed parser (`/api/news/rss`) supporting custom feed URLs and configurable article counts per widget.
 - **Wikipedia Article**: Displays article summaries and links via `/api/news/wiki` in your selected language.
+- **Verse of the Day (`daily-verse`)**: Daily Bible verse widget powered live via `/api/bible/daily` with translation support and click-to-cycle next verse.
 
 ### Homelab & Network (`homelab`)
 - **Service Uptime Checks**: Monitors HTTP status and response latency for configured endpoints via `/api/homelab/uptime`.
@@ -46,4 +49,4 @@ The following packs are available in `demo` mode for UI preview and future backe
 - **FRITZ!Box** (`fritzbox`)
 - **Proxmox & Portainer** (`homelab:proxmox`, `homelab:portainer`)
 - **Calendar & Waste Collection** (`calendar`)
-- **IMAP Mail** (`mail`), **Shopify** (`shop`), and **Bible** (`bible`)
+- **IMAP Mail** (`mail`) and **Shopify** (`shop`)

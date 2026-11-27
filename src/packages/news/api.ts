@@ -1,4 +1,5 @@
 import {
+    MOCK_BIBLE_VERSES,
     MOCK_HEISE_ARTICLES,
     MOCK_WELT_ARTICLES,
     MOCK_WIKI_ARTICLE,
@@ -6,6 +7,7 @@ import {
     type MockWeltArticle,
 } from '@/packages/news/mock';
 import { requestWidgetEndpoint } from '@/services/widgetClient';
+import type { BibleVerse } from '@/types/dashboard';
 
 export interface RssFeedArticle {
     id: string;
@@ -69,24 +71,50 @@ export function fetchWikiArticle(
     params: { slug: string; lang: 'de' | 'en' },
     signal?: AbortSignal,
 ): Promise<WikiArticlePayload> {
-    const slug = params.slug || MOCK_WIKI_ARTICLE.defaultSlug;
+    const slug = params.slug.trim();
     return requestWidgetEndpoint<WikiArticlePayload>({
         endpoint: '/api/news/wiki',
         query: {
-            slug,
+            ...(slug ? { slug } : {}),
             lang: params.lang,
         },
         signal,
         preferBackend: true,
         mockDelayMs: 540,
-        mockResolver: () => ({
-            slug,
-            lang: params.lang,
-            title: slug === MOCK_WIKI_ARTICLE.defaultSlug ? MOCK_WIKI_ARTICLE.title : slug,
-            summary: MOCK_WIKI_ARTICLE.summary,
-            url: `https://${params.lang}.wikipedia.org/wiki/${encodeURIComponent(slug)}`,
-            image: MOCK_WIKI_ARTICLE.image,
-            imageAlt: MOCK_WIKI_ARTICLE.imageAlt,
-        }),
+        mockResolver: () => {
+            const fallbackSlug = slug || MOCK_WIKI_ARTICLE.defaultSlug;
+            return {
+                slug: fallbackSlug,
+                lang: params.lang,
+                title:
+                    fallbackSlug === MOCK_WIKI_ARTICLE.defaultSlug
+                        ? MOCK_WIKI_ARTICLE.title
+                        : fallbackSlug,
+                summary: MOCK_WIKI_ARTICLE.summary,
+                url: `https://${params.lang}.wikipedia.org/wiki/${encodeURIComponent(fallbackSlug)}`,
+                image: MOCK_WIKI_ARTICLE.image,
+                imageAlt: MOCK_WIKI_ARTICLE.imageAlt,
+            };
+        },
+    });
+}
+
+export function fetchDailyBibleVerse(
+    params: { translation: string; index?: number },
+    signal?: AbortSignal,
+): Promise<BibleVerse> {
+    return requestWidgetEndpoint<BibleVerse>({
+        endpoint: '/api/bible/daily',
+        query: {
+            translation: params.translation,
+            index: params.index,
+        },
+        signal,
+        preferBackend: true,
+        mockDelayMs: 330,
+        mockResolver: () => {
+            const idx = (params.index ?? 0) % MOCK_BIBLE_VERSES.length;
+            return { ...MOCK_BIBLE_VERSES[idx] };
+        },
     });
 }

@@ -99,6 +99,13 @@ export const NewsPackageSettings: React.FC<PackageSettingsProps> = ({
                         </button>
                     </div>
                 </div>
+                <div className="py-3.5 text-xs text-slate-500 dark:text-slate-400">
+                    {t('packages.news.dailyVersePrefix')}
+                    <span className="font-medium text-slate-700 dark:text-slate-200">
+                        {t('packages.news.dailyVerseName')}
+                    </span>
+                    {t('packages.news.dailyVerseSuffix')}
+                </div>
             </div>
         </div>
     );
