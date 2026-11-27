@@ -136,9 +136,21 @@ const TYPE_TO_CATALOG_KEY = new Map<string, CatalogItemKey>([
     ['back', 'cat-back'],
     ['settings', 'cat-settings'],
     ['theme', 'cat-theme'],
+    ['arrange', 'cat-arrange'],
+    ['fullscreen', 'cat-fullscreen'],
+    ['packages', 'cat-packages'],
+    ['docs', 'cat-docs'],
+    ['language', 'cat-language'],
+    ['glass', 'cat-glass'],
+    ['add-tile', 'cat-add-tile'],
+    ['refresh', 'cat-refresh'],
+    ['slideshow', 'cat-slideshow'],
+    ['screen-switcher', 'cat-screen-switcher'],
+    ['search-trigger', 'cat-search-trigger'],
     ['empty', 'cat-empty'],
     ['recessed', 'cat-recessed'],
     ['section', 'cat-section'],
+    ['divider', 'cat-divider'],
     ['hue:room', 'cat-hue-room'],
     ['hue:light', 'cat-hue-light'],
     ['hue:scene', 'cat-hue-scene'],
@@ -158,6 +170,14 @@ const TYPE_TO_CATALOG_KEY = new Map<string, CatalogItemKey>([
     ['mail:imap', 'cat-imap'],
     ['shop:shopify', 'cat-shopify'],
 ]);
+
+const LEGACY_WIDGET_TITLES_BY_TYPE: Record<string, string[]> = {
+    todo: ['To-Do-Liste', 'To-Do List'],
+    notes: ['Notizfeld'],
+    back: ['Zurück zum Start', 'Back to Home'],
+    settings: ['Einstellungen-Kachel', 'Einstellungs-Kachel', 'Settings Tile'],
+    theme: ['Hell / Dunkel Kachel', 'Light / Dark Tile'],
+};
 
 function matchesAnyLocaleValue(value: string | undefined, candidates: Array<string | undefined>): boolean {
     if (typeof value !== 'string') return false;
@@ -288,13 +308,14 @@ export function resolveWidgetText(
     const enCat = catKey ? enMessages.catalog.items[catKey] : undefined;
     const msgCat = catKey ? messages.catalog.items[catKey] : undefined;
 
+    const legacyTitles = LEGACY_WIDGET_TITLES_BY_TYPE[widget.type] ?? [];
     let resolvedTitle = widget.title;
 
     if (
         deDef &&
         enDef &&
         msgDef &&
-        matchesAnyLocaleValue(widget.title, [deDef.title, enDef.title])
+        matchesAnyLocaleValue(widget.title, [deDef.title, enDef.title, ...legacyTitles])
     ) {
         resolvedTitle = msgDef.title;
     } else if (
@@ -302,6 +323,7 @@ export function resolveWidgetText(
         matchesAnyLocaleValue(widget.title, [
             deJson.catalog.defaultWidgets.backBuiltin.title,
             enMessages.catalog.defaultWidgets.backBuiltin.title,
+            ...legacyTitles,
         ])
     ) {
         resolvedTitle = messages.catalog.defaultWidgets.backBuiltin.title;
@@ -310,6 +332,7 @@ export function resolveWidgetText(
         matchesAnyLocaleValue(widget.title, [
             deJson.catalog.defaultWidgets.settingsBuiltin.title,
             enMessages.catalog.defaultWidgets.settingsBuiltin.title,
+            ...legacyTitles,
         ])
     ) {
         resolvedTitle = messages.catalog.defaultWidgets.settingsBuiltin.title;
@@ -325,7 +348,7 @@ export function resolveWidgetText(
         deCat &&
         enCat &&
         msgCat &&
-        matchesAnyLocaleValue(widget.title, [deCat.title, enCat.title])
+        matchesAnyLocaleValue(widget.title, [deCat.title, enCat.title, ...legacyTitles])
     ) {
         resolvedTitle = msgCat.title;
     } else if (widget.type === 'bookmark') {

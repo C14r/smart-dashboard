@@ -318,6 +318,9 @@ export interface WidgetProps {
     arrangeMode: boolean;
     settings: DashboardSettings;
     darkMode: boolean;
+    isFullscreen?: boolean;
+    slideshowActive?: boolean;
+    slideshowIntervalSec?: number;
     screensConfig: Record<ScreenKey, ScreenConfig>;
     screenOrder: ScreenKey[];
     visibleWidgetsCount: (screen: ScreenKey) => number;
@@ -332,7 +335,16 @@ export interface WidgetProps {
     onToggleClockSeconds: () => void;
     onNavigateScreen: (screen: ScreenKey) => void;
     onOpenSettings: (tab?: string) => void;
+    onToggleArrangeMode?: () => void;
+    onToggleFullscreen?: () => void;
     onToggleDarkMode: () => void;
+    onCycleThemeMode?: () => void;
+    onToggleLanguage?: () => void;
+    onToggleGlassMode?: () => void;
+    onOpenAddWidgetModal?: (screen: ScreenKey) => void;
+    onRefreshDashboard?: () => void;
+    onToggleSlideshow?: (intervalSec?: number) => void;
+    onFocusSearch?: (prefix?: string) => void;
     onOpenUrl: (url: string, newTab: boolean) => void;
     onUpdateTodos: (updater: (prev: TodoItem[]) => TodoItem[]) => void;
     onUpdateWidget?: (tileId: string, patch: Partial<WidgetInstanceConfig>) => void;

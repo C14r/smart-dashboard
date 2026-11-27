@@ -83,7 +83,7 @@ export const WIDGET_ICON_OPTIONS: IconOption[] = [
     { value: 'ph-duotone ph-calendar', label: 'Kalender' },
     { value: 'ph-duotone ph-envelope', label: 'Mail' },
     { value: 'ph-duotone ph-github-logo', label: 'GitHub' },
-    { value: 'ph-duotone ph-check-square', label: 'To-Do-Liste' },
+    { value: 'ph-duotone ph-check-square', label: 'Aufgaben' },
     { value: 'ph-duotone ph-note-pencil', label: 'Notiz' },
     { value: 'ph-duotone ph-shield-check', label: 'Sicherheit' },
     { value: 'ph-duotone ph-wrench', label: 'Werkzeug' },

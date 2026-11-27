@@ -6,6 +6,14 @@ interface CachedEntry<T> {
 }
 
 const memoryCache = new Map<string, CachedEntry<unknown>>();
+const WIDGET_REFRESH_EVENT = 'smartdash:refresh-widgets';
+
+export function refreshAllWidgetQueries(): void {
+    memoryCache.clear();
+    if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent(WIDGET_REFRESH_EVENT));
+    }
+}
 
 export interface UseWidgetQueryOptions<T> {
     queryKey: string;
@@ -169,6 +177,16 @@ export function useWidgetQuery<T>(options: UseWidgetQueryOptions<T>): UseWidgetQ
             document.removeEventListener('visibilitychange', onVisibilityChange);
         };
     }, [enabled, pollIntervalMs, executeFetch]);
+
+    useEffect(() => {
+        const onManualRefresh = () => {
+            if (enabled && document.visibilityState === 'visible') {
+                void executeFetch();
+            }
+        };
+        window.addEventListener(WIDGET_REFRESH_EVENT, onManualRefresh);
+        return () => window.removeEventListener(WIDGET_REFRESH_EVENT, onManualRefresh);
+    }, [enabled, executeFetch]);
 
     return {
         data,

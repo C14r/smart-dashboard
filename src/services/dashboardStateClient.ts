@@ -32,7 +32,7 @@ import type {
 } from '@/types/dashboard';
 
 export interface PersistedDashboardState {
-    version: 1 | 2 | 3;
+    version: 1 | 2 | 3 | 4;
     updatedAt?: number;
     activeProfile?: AppProfile;
     screenOrder: ScreenKey[];
@@ -179,7 +179,7 @@ export function buildPresetDashboardState(profile: AppProfile): PersistedDashboa
         }
 
         return {
-            version: 3,
+            version: 4,
             activeProfile: 'prod',
             screenOrder: ['main'],
             screensConfig: {
@@ -204,7 +204,7 @@ export function buildPresetDashboardState(profile: AppProfile): PersistedDashboa
     }
 
     return {
-        version: 3,
+        version: 4,
         activeProfile: 'demo',
         screenOrder: [...DEFAULT_SCREEN_ORDER],
         screensConfig: createInitialScreensConfig(),
@@ -271,10 +271,12 @@ export function normalizeHydratedStateWithMeta(
             ? remote.activeProfile
             : fallbackProfile;
 
-    const remoteVersion = remote.version === 3 ? 3 : remote.version === 2 ? 2 : 1;
+    const remoteVersion =
+        remote.version === 4 ? 4 : remote.version === 3 ? 3 : remote.version === 2 ? 2 : 1;
     const shouldMigrateDemoV1ToV2 = remoteVersion < 2 && activeProfile === 'demo';
     const shouldMigrateToV3 = remoteVersion < 3;
-    const shouldBumpVersion = remoteVersion < 3;
+    const shouldMigrateToV4 = remoteVersion < 4;
+    const shouldBumpVersion = remoteVersion < 4;
 
     const removedScreens = shouldMigrateDemoV1ToV2
         ? LEGACY_REMOVED_SCREENS_V2
@@ -389,6 +391,43 @@ export function normalizeHydratedStateWithMeta(
         }
     }
 
+    if (shouldMigrateToV4 && activeProfile === 'demo' && screensConfig.core) {
+        const coreDividers: Array<{ id: string; beforeIds: string[] }> = [
+            { id: 'pkg-core-div-system', beforeIds: ['pkg-core-settings', 'pkg-core-theme'] },
+            { id: 'pkg-core-div-layout', beforeIds: ['pkg-core-empty', 'pkg-core-recessed'] },
+        ];
+        const nextCoreOrder = [...(tileOrders.core || [])];
+        const nextCoreSizes: Record<string, TileSize> = { ...(tileSizes.core || {}) };
+
+        for (const { id, beforeIds } of coreDividers) {
+            const def = WIDGET_DEFAULTS_MAP.get(id);
+            if (!def) continue;
+            if (!existingWidgetIds.has(id)) {
+                existingWidgetIds.add(id);
+                addedWidgets.push({
+                    ...def,
+                    availableSizes: [...def.availableSizes],
+                });
+            }
+            if (!nextCoreOrder.includes(id)) {
+                const insertIdx = beforeIds
+                    .map((targetId) => nextCoreOrder.indexOf(targetId))
+                    .find((idx) => idx !== -1);
+                if (insertIdx !== undefined && insertIdx >= 0) {
+                    nextCoreOrder.splice(insertIdx, 0, id);
+                } else {
+                    nextCoreOrder.push(id);
+                }
+            }
+            if (!nextCoreSizes[id]) {
+                nextCoreSizes[id] = def.size;
+            }
+        }
+
+        tileOrders.core = nextCoreOrder;
+        tileSizes.core = nextCoreSizes;
+    }
+
     const widgetInstances = [...existingWidgets, ...addedWidgets];
 
     const directJumps: DirectJump[] = Array.isArray(remote.directJumps)
@@ -402,7 +441,7 @@ export function normalizeHydratedStateWithMeta(
     return {
         migrated: shouldBumpVersion || addedScreenKeys.length > 0,
         state: {
-            version: 3,
+            version: 4,
             updatedAt: remote.updatedAt,
             activeProfile,
             screenOrder: effectiveScreenOrder,

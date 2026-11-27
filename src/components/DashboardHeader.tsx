@@ -91,6 +91,28 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
         }
     }, [searchQuery]);
 
+    useEffect(() => {
+        const onFocusSearch = (event: Event) => {
+            const customEvent = event as CustomEvent<{ prefix?: string } | undefined>;
+            const prefix = customEvent.detail?.prefix;
+            if (typeof prefix === 'string' && prefix.length > 0) {
+                setSearchQuery(prefix);
+                setSearchDropdownOpen(true);
+                setSearchActiveIndex(0);
+                requestAnimationFrame(() => {
+                    const input = headerSearchInputRef.current;
+                    if (!input) return;
+                    input.focus();
+                    input.setSelectionRange(prefix.length, prefix.length);
+                });
+                return;
+            }
+            focusHeaderSearch();
+        };
+        window.addEventListener('smartdash:focus-search', onFocusSearch);
+        return () => window.removeEventListener('smartdash:focus-search', onFocusSearch);
+    }, [focusHeaderSearch]);
+
     const closeSearchDropdown = useCallback((blurInput = false) => {
         setSearchDropdownOpen(false);
         setSearchActiveIndex(0);

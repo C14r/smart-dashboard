@@ -561,7 +561,7 @@
     "ph-duotone ph-calendar": "Calendar",
     "ph-duotone ph-envelope": "Mail",
     "ph-duotone ph-github-logo": "GitHub",
-    "ph-duotone ph-check-square": "To-Do List",
+    "ph-duotone ph-check-square": "Tasks",
     "ph-duotone ph-note-pencil": "Note",
     "ph-duotone ph-shield-check": "Security",
     "ph-duotone ph-wrench": "Tools",
@@ -619,7 +619,7 @@
         "description": "Quick timer with switchable preset durations"
       },
       "cat-todo": {
-        "title": "To-Do List",
+        "title": "Tasks",
         "description": "Compact task list for checking off items directly on the dashboard",
         "subtitle": "Checklist"
       },
@@ -643,16 +643,61 @@
         "detailLabel": "Translation"
       },
       "cat-back": {
-        "title": "Back to Home",
+        "title": "Back",
         "description": "Navigation tile back to the main dashboard"
       },
       "cat-settings": {
-        "title": "Settings Tile",
+        "title": "Settings",
         "description": "Direct shortcut to dashboard settings"
       },
       "cat-theme": {
-        "title": "Light / Dark Tile",
-        "description": "Quick color mode toggle as a dedicated tile"
+        "title": "Light / Dark",
+        "description": "Quick switcher between system, light, and dark mode"
+      },
+      "cat-arrange": {
+        "title": "Arrange",
+        "description": "Triggers arrange mode for moving and resizing dashboard tiles"
+      },
+      "cat-fullscreen": {
+        "title": "Maximize",
+        "description": "Toggles between fullscreen mode and restored window view"
+      },
+      "cat-packages": {
+        "title": "Packages",
+        "description": "Direct shortcut to the package manager to enable or disable packages"
+      },
+      "cat-docs": {
+        "title": "Documentation",
+        "description": "Opens the built-in documentation and package references directly"
+      },
+      "cat-language": {
+        "title": "Language",
+        "description": "Switches directly between German and English on click"
+      },
+      "cat-glass": {
+        "title": "Glass Mode",
+        "description": "Toggles the translucent frosted-blur tile surface"
+      },
+      "cat-add-tile": {
+        "title": "Add Tile",
+        "description": "Opens the tile catalog directly for the active dashboard"
+      },
+      "cat-refresh": {
+        "title": "Refresh",
+        "description": "Reloads live data for all visible widgets at once"
+      },
+      "cat-slideshow": {
+        "title": "Slideshow",
+        "description": "Starts or pauses automatic cycling across dashboards"
+      },
+      "cat-screen-switcher": {
+        "title": "Dashboard Switcher",
+        "description": "Compact list of all available dashboards for quick navigation"
+      },
+      "cat-search-trigger": {
+        "title": "Search",
+        "description": "Focuses the search bar on click – optionally prefilling a ? bang or ! shortcut",
+        "detailLabel": "Search Prefix"
       },
       "cat-empty": {
         "title": "Empty Spacer",
@@ -665,6 +710,10 @@
       "cat-section": {
         "title": "Section Heading",
         "description": "Full-width divider bar for grouping tiles inside a dashboard"
+      },
+      "cat-divider": {
+        "title": "Divider Line",
+        "description": "Slim full-width divider line with optional small label"
       },
       "cat-hue-room": {
         "title": "Hue Room Switch",
@@ -764,7 +813,7 @@
       "m-hue-scene": { "title": "Hue Scene", "detailLabel": "Default Scene" },
       "m-stopwatch": { "title": "Stopwatch" },
       "m-countdown": { "title": "Countdown" },
-      "m-todo": { "title": "To-Do List", "subtitle": "Checklist" },
+      "m-todo": { "title": "Tasks", "subtitle": "Checklist" },
       "m-notes": { "title": "Notes" },
       "m-nav-network": { "title": "Network", "detailLabel": "Target Dashboard" },
       "m-nav-bookmarks": { "title": "Bookmarks", "detailLabel": "Target Dashboard" },
@@ -798,6 +847,14 @@
       "pkg-core-sec-system": {
         "title": "Navigation & System",
         "subtitle": "Shortcuts, daily quote, and layout tiles"
+      },
+      "pkg-core-div-system": {
+        "title": "Divider Line",
+        "subtitle": "System & Controls"
+      },
+      "pkg-core-div-layout": {
+        "title": "Divider Line",
+        "subtitle": "Layout Helpers"
       }
     }
   },
@@ -808,9 +865,9 @@
       "allSections": "All Sections",
       "sectionClockHeader": "Clock & Timers (clock · stopwatch · countdown)",
       "sectionProductivityHeader": "Tasks & Notes (todo · notes)",
-      "sectionNavigationHeader": "Navigation & Links (bookmark · dashboard · back)",
+      "sectionNavigationHeader": "Navigation & Links (bookmark · dashboard · screen-switcher · search-trigger · back)",
       "sectionInspirationHeader": "Daily & Inspiration (daily-verse)",
-      "sectionSystemHeader": "System & Layout (settings · theme · empty · recessed)",
+      "sectionSystemHeader": "System & Layout (settings · theme · arrange · fullscreen · packages · docs · language · glass · add-tile · refresh · slideshow · empty · recessed · divider)",
       "showSeconds": "Show seconds",
       "showSecondsDesc": "Default for clock widgets",
       "showSecondsTileDesc": "Show seconds inside the clock tile",
@@ -897,15 +954,26 @@
       "todoCompletedTitle": "Completed tasks",
       "todoDemoTitle": "Demo tasks",
       "todoDemoDesc": "Restore default checklist",
+      "themeModeSystem": "System",
       "themeModeDark": "Dark",
       "themeModeLight": "Light",
       "themeCurrentModeLabel": "Current mode",
-      "themeSwitchLabel": "Switches between light and dark mode",
+      "themeSwitchLabel": "Cycles between system, light, and dark mode",
       "themeToggleBtn": "Toggle",
       "themeGlassLabel": "Glass Mode (Frosted Blur)",
       "themeGlassDesc": "Semi-transparent tiles with blur",
       "themeTileSchemaTitle": "Color scheme",
-      "themeTileSchemaDesc": "Light, dark, or system default"
+      "themeTileSchemaDesc": "Light, dark, or system default",
+      "fullscreenEnter": "Fullscreen",
+      "fullscreenRestore": "Restore",
+      "refreshReady": "Refresh",
+      "refreshDone": "Refreshed",
+      "slideshowActive": "Running · {sec}s",
+      "slideshowPaused": "Paused · {sec}s",
+      "slideshowIntervalLabel": "Rotation Interval",
+      "slideshowIntervalDesc": "Display duration per dashboard during slideshow",
+      "searchTriggerHint": "Focus search bar",
+      "searchTriggerPrefixLabel": "Prefix"
     },
     "hue": {
       "name": "Philips Hue",

@@ -107,7 +107,7 @@ export interface PersistedDirectJump {
 }
 
 export interface PersistedDashboardState {
-    version: 1 | 2 | 3;
+    version: 1 | 2 | 3 | 4;
     updatedAt: number;
     activeProfile?: AppProfile;
     screenOrder: string[];
@@ -587,8 +587,8 @@ export function validateAndNormalizeState(raw: unknown): PersistedDashboardState
             ? raw.activeProfile
             : undefined;
 
-    const version: 1 | 2 | 3 =
-        raw.version === 3 ? 3 : raw.version === 2 ? 2 : 1;
+    const version: 1 | 2 | 3 | 4 =
+        raw.version === 4 ? 4 : raw.version === 3 ? 3 : raw.version === 2 ? 2 : 1;
 
     return {
         version,

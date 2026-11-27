@@ -309,7 +309,7 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
         id: 'm-todo',
         type: 'todo',
         screen: 'main',
-        title: 'To-Do-Liste',
+        title: 'Aufgaben',
         icon: 'ph-duotone ph-check-square',
         iconColor: 'text-accent-500',
         visible: true,
@@ -321,7 +321,7 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
         id: 'm-notes',
         type: 'notes',
         screen: 'main',
-        title: 'Notizfeld',
+        title: 'Notizen',
         icon: 'ph-duotone ph-note-pencil',
         iconColor: 'text-accent-500',
         visible: true,
@@ -639,7 +639,7 @@ function buildPackageDashboardWidgets(): WidgetInstanceConfig[] {
         }
 
         const pkgItems = WIDGET_CATALOG.filter(
-            (item) => item.pkg === pkg.slug && item.type !== 'section',
+            (item) => item.pkg === pkg.slug && item.type !== 'section' && item.type !== 'divider',
         );
 
         if (pkg.slug === 'core') {
@@ -648,7 +648,7 @@ function buildPackageDashboardWidgets(): WidgetInstanceConfig[] {
                 type: 'section',
                 screen: 'core',
                 title: 'Zeit, Aufgaben & Notizen',
-                subtitle: 'Uhrzeit, Timer, Checkliste und Notizfeld',
+                subtitle: 'Uhrzeit, Timer, Checkliste und Notizen',
                 icon: 'ph-duotone ph-clock',
                 iconColor: 'text-accent-500',
                 visible: true,
@@ -667,6 +667,36 @@ function buildPackageDashboardWidgets(): WidgetInstanceConfig[] {
                     subtitle: 'Verknüpfungen, Tagesimpuls und Layout-Kacheln',
                     icon: 'ph-duotone ph-compass',
                     iconColor: 'text-accent-500',
+                    visible: true,
+                    size: '2x1',
+                    availableSizes: ['2x1'],
+                });
+            }
+
+            if (pkg.slug === 'core' && item.type === 'settings') {
+                result.push({
+                    id: 'pkg-core-div-system',
+                    type: 'divider',
+                    screen: 'core',
+                    title: 'Trennlinie',
+                    subtitle: 'System & Bedienung',
+                    icon: 'ph-duotone ph-minus',
+                    iconColor: 'text-slate-500 dark:text-slate-400',
+                    visible: true,
+                    size: '2x1',
+                    availableSizes: ['2x1'],
+                });
+            }
+
+            if (pkg.slug === 'core' && item.type === 'empty') {
+                result.push({
+                    id: 'pkg-core-div-layout',
+                    type: 'divider',
+                    screen: 'core',
+                    title: 'Trennlinie',
+                    subtitle: 'Layout-Helfer',
+                    icon: 'ph-duotone ph-minus',
+                    iconColor: 'text-slate-500 dark:text-slate-400',
                     visible: true,
                     size: '2x1',
                     availableSizes: ['2x1'],

@@ -205,7 +205,7 @@
     "emptyFilter": "Keine passenden Pakete gefunden.",
     "nonDestructiveHint": "Deaktivierte Pakete blenden ihre Kacheln, Paket-Dashboards und Einstellungen aus, ohne bestehende Konfigurationen oder Kacheln zu löschen.",
     "descriptions": {
-      "core": "Uhr, Timer, Stoppuhr, To-Do-Liste, Notizen, Lesezeichen, Dashboard-Links und Layout-Helfer.",
+      "core": "Uhr, Timer, Stoppuhr, Aufgaben, Notizen, Lesezeichen, Dashboard-Links und Layout-Helfer.",
       "hue": "Raumschalter, Einzellampen, Dimm-Slider und Lichtszenen für Philips Hue.",
       "fritzbox": "DSL-Sync, Up-/Downstream, verbundene Geräte und Gast-WLAN-Schalter.",
       "weather": "Aktuelle Wetterlage, Standort-Ortung per IP und 3-Tage-Vorhersage.",
@@ -424,7 +424,7 @@
     "closeAria": "Auswahl schließen",
     "allPackages": "Alle Pakete",
     "byPackage": "Nach Paket",
-    "searchPlaceholder": "Kacheln durchsuchen (z. B. Uhr, Notizfeld, To-Do-Liste, Sport)...",
+    "searchPlaceholder": "Kacheln durchsuchen (z. B. Uhr, Notizen, Aufgaben, Sport)...",
     "searchAria": "Kacheln durchsuchen",
     "clearSearchAria": "Suche leeren",
     "selectPackageAria": "Paket auswählen",
@@ -561,7 +561,7 @@
     "ph-duotone ph-calendar": "Kalender",
     "ph-duotone ph-envelope": "Mail",
     "ph-duotone ph-github-logo": "GitHub",
-    "ph-duotone ph-check-square": "To-Do-Liste",
+    "ph-duotone ph-check-square": "Aufgaben",
     "ph-duotone ph-note-pencil": "Notiz",
     "ph-duotone ph-shield-check": "Sicherheit",
     "ph-duotone ph-wrench": "Werkzeug",
@@ -619,12 +619,12 @@
         "description": "Schnelltimer mit wechselbaren Zeitvorgaben"
       },
       "cat-todo": {
-        "title": "To-Do-Liste",
+        "title": "Aufgaben",
         "description": "Kompakte Aufgabenliste zum schnellen Abhaken direkt auf dem Dashboard",
         "subtitle": "Checkliste"
       },
       "cat-notes": {
-        "title": "Notizfeld",
+        "title": "Notizen",
         "description": "Kompaktes Textfeld für schnelle Notizen, Merksätze oder Einkaufszettel"
       },
       "cat-bookmark": {
@@ -643,16 +643,61 @@
         "detailLabel": "Übersetzung"
       },
       "cat-back": {
-        "title": "Zurück zum Start",
+        "title": "Zurück",
         "description": "Navigationskachel zurück zum Haupt-Dashboard"
       },
       "cat-settings": {
-        "title": "Einstellungen-Kachel",
+        "title": "Einstellungen",
         "description": "Direktzugriff auf die Dashboard-Einstellungen"
       },
       "cat-theme": {
-        "title": "Hell / Dunkel Kachel",
-        "description": "Schneller Farbmodus-Umschalter als eigene Kachel"
+        "title": "Hell / Dunkel",
+        "description": "Schneller Umschalter zwischen System, Hell und Dunkel"
+      },
+      "cat-arrange": {
+        "title": "Anpassen",
+        "description": "Aktiviert den Anpassen-Modus zum Verschieben und Skalieren von Kacheln"
+      },
+      "cat-fullscreen": {
+        "title": "Maximieren",
+        "description": "Wechselt zwischen Vollbild-Modus und normaler Fensteransicht"
+      },
+      "cat-packages": {
+        "title": "Pakete",
+        "description": "Direktzugriff auf die Paketverwaltung zum Aktivieren oder Deaktivieren von Paketen"
+      },
+      "cat-docs": {
+        "title": "Dokumentation",
+        "description": "Öffnet direkt die integrierte Dokumentation und Paket-Referenzen"
+      },
+      "cat-language": {
+        "title": "Sprache",
+        "description": "Wechselt per Klick direkt zwischen Deutsch und Englisch"
+      },
+      "cat-glass": {
+        "title": "Glas-Modus",
+        "description": "Schaltet den transluzenten Frosted-Blur-Effekt für Kacheln um"
+      },
+      "cat-add-tile": {
+        "title": "Kachel hinzufügen",
+        "description": "Öffnet direkt die Kachel-Auswahl für das aktuelle Dashboard"
+      },
+      "cat-refresh": {
+        "title": "Neu laden",
+        "description": "Aktualisiert alle Live-Daten der sichtbaren Widgets auf Knopfdruck"
+      },
+      "cat-slideshow": {
+        "title": "Diashow",
+        "description": "Startet oder pausiert den automatischen Wechsel zwischen Dashboards"
+      },
+      "cat-screen-switcher": {
+        "title": "Dashboard-Umschalter",
+        "description": "Kompakte Liste aller verfügbaren Dashboards zum direkten Umschalten"
+      },
+      "cat-search-trigger": {
+        "title": "Suche",
+        "description": "Fokussiert die Suchleiste per Klick – optional direkt mit ?-Bang oder !-Kürzel",
+        "detailLabel": "Such-Präfix"
       },
       "cat-empty": {
         "title": "Leere Kachel",
@@ -665,6 +710,10 @@
       "cat-section": {
         "title": "Abschnitts-Überschrift",
         "description": "Trennleiste über die volle Breite zum Strukturieren eines Dashboards"
+      },
+      "cat-divider": {
+        "title": "Trennlinie",
+        "description": "Schmale Trennlinie über die volle Breite – optional mit kleinem Text"
       },
       "cat-hue-room": {
         "title": "Hue Raumschalter",
@@ -764,8 +813,8 @@
       "m-hue-scene": { "title": "Hue Szene", "detailLabel": "Standard-Szene" },
       "m-stopwatch": { "title": "Stoppuhr" },
       "m-countdown": { "title": "Countdown" },
-      "m-todo": { "title": "To-Do-Liste", "subtitle": "Checkliste" },
-      "m-notes": { "title": "Notizfeld" },
+      "m-todo": { "title": "Aufgaben", "subtitle": "Checkliste" },
+      "m-notes": { "title": "Notizen" },
       "m-nav-network": { "title": "Netzwerk", "detailLabel": "Ziel-Dashboard" },
       "m-nav-bookmarks": { "title": "Lesezeichen", "detailLabel": "Ziel-Dashboard" },
       "m-nav-settings": { "title": "Einstellungen" },
@@ -793,11 +842,19 @@
       "dashboardHomeBuiltin": { "title": "Smart Home", "detailLabel": "Ziel-Dashboard" },
       "pkg-core-sec-productivity": {
         "title": "Zeit, Aufgaben & Notizen",
-        "subtitle": "Uhrzeit, Timer, Checkliste und Notizfeld"
+        "subtitle": "Uhrzeit, Timer, Checkliste und Notizen"
       },
       "pkg-core-sec-system": {
         "title": "Navigation & System",
         "subtitle": "Verknüpfungen, Tagesimpuls und Layout-Kacheln"
+      },
+      "pkg-core-div-system": {
+        "title": "Trennlinie",
+        "subtitle": "System & Bedienung"
+      },
+      "pkg-core-div-layout": {
+        "title": "Trennlinie",
+        "subtitle": "Layout-Helfer"
       }
     }
   },
@@ -808,9 +865,9 @@
       "allSections": "Alle Bereiche",
       "sectionClockHeader": "Uhr & Timer (clock · stopwatch · countdown)",
       "sectionProductivityHeader": "Aufgaben & Notizen (todo · notes)",
-      "sectionNavigationHeader": "Navigation & Links (bookmark · dashboard · back)",
+      "sectionNavigationHeader": "Navigation & Links (bookmark · dashboard · screen-switcher · search-trigger · back)",
       "sectionInspirationHeader": "Alltag & Impulse (daily-verse)",
-      "sectionSystemHeader": "System & Layout (settings · theme · empty · recessed)",
+      "sectionSystemHeader": "System & Layout (settings · theme · arrange · fullscreen · packages · docs · language · glass · add-tile · refresh · slideshow · empty · recessed · divider)",
       "showSeconds": "Sekunden anzeigen",
       "showSecondsDesc": "Standard für Uhrzeit-Widgets",
       "showSecondsTileDesc": "Sekundenanzeige in der Uhrzeit-Kachel",
@@ -825,12 +882,12 @@
       "tileDurationLabel": "Dauer für diese Kachel (Minuten)",
       "useGlobalDefault": "Globalen Standard nutzen",
       "customTimerDurationAria": "Benutzerdefinierte Timer-Dauer in Minuten",
-      "cleanupTodos": "To-Do-Liste aufräumen",
+      "cleanupTodos": "Aufgaben aufräumen",
       "todoCountSummary": "{open} offen · {done} erledigt",
       "clearCompleted": "Erledigte leeren",
       "loadExamples": "Beispiele laden",
-      "notesTilesTitle": "Notizfeld-Kacheln",
-      "notesTilesDesc": "Jedes Notizfeld speichert seinen eigenen Text direkt pro Kachel auf dem Server.",
+      "notesTilesTitle": "Notizen-Kacheln",
+      "notesTilesDesc": "Jede Notizen-Kachel speichert ihren eigenen Text direkt pro Kachel auf dem Server.",
       "openBookmarksNewTab": "Lesezeichen in neuem Tab öffnen",
       "openBookmarksNewTabDesc": "Standardverhalten für alle Lesezeichen-Kacheln",
       "openLinksTileDesc": "Globales Verhalten für Lesezeichen & Dienste",
@@ -872,8 +929,8 @@
       "notesAddPlaceholder": "Notiz hinzufügen…",
       "notesFullPlaceholder": "Kurze Notiz, Einkaufsliste oder Merkzettel…",
       "notesClearBtn": "Leeren",
-      "notesClearTitle": "Notizfeld leeren",
-      "notesClearAria": "Notizfeld leeren",
+      "notesClearTitle": "Notizen leeren",
+      "notesClearAria": "Notizen leeren",
       "notesEmptyBadge": "Leer",
       "notesLinesSingular": "1 Zeile",
       "notesLinesPlural": "{count} Zeilen",
@@ -897,15 +954,26 @@
       "todoCompletedTitle": "Erledigte Aufgaben",
       "todoDemoTitle": "Demo-Aufgaben",
       "todoDemoDesc": "Standard-Checkliste wiederherstellen",
+      "themeModeSystem": "System",
       "themeModeDark": "Dunkel",
       "themeModeLight": "Hell",
       "themeCurrentModeLabel": "Aktueller Modus",
-      "themeSwitchLabel": "Wechselt zwischen Hell- und Dunkel-Modus",
+      "themeSwitchLabel": "Wechselt zwischen System-, Hell- und Dunkel-Modus",
       "themeToggleBtn": "Umschalten",
       "themeGlassLabel": "Glas-Modus (Frosted Blur)",
       "themeGlassDesc": "Halbtransparente Kacheln mit Unschärfe",
       "themeTileSchemaTitle": "Farbschema",
-      "themeTileSchemaDesc": "Hell, Dunkel oder Systemvorgabe"
+      "themeTileSchemaDesc": "Hell, Dunkel oder Systemvorgabe",
+      "fullscreenEnter": "Vollbild",
+      "fullscreenRestore": "Wiederherstellen",
+      "refreshReady": "Aktualisieren",
+      "refreshDone": "Aktualisiert",
+      "slideshowActive": "Läuft · {sec}s",
+      "slideshowPaused": "Pausiert · {sec}s",
+      "slideshowIntervalLabel": "Wechsel-Intervall",
+      "slideshowIntervalDesc": "Anzeigedauer je Dashboard während der Diashow",
+      "searchTriggerHint": "Suchleiste fokussieren",
+      "searchTriggerPrefixLabel": "Präfix"
     },
     "hue": {
       "name": "Philips Hue",

@@ -13,6 +13,7 @@ import { QuickEditModal } from '@/components/QuickEditModal';
 import { SettingsModal } from '@/components/SettingsModal/SettingsModal';
 import { openTargetUrl, useDashboardSearch } from '@/hooks/useDashboardSearch';
 import { useTileDragResize } from '@/hooks/useTileDragResize';
+import { refreshAllWidgetQueries } from '@/hooks/useWidgetQuery';
 import {
     I18nProvider,
     getLocalizedPackageName,
@@ -134,6 +135,8 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
     );
     const [darkMode, setDarkMode] = useState<boolean>(false);
     const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+    const [slideshowActive, setSlideshowActive] = useState<boolean>(false);
+    const [slideshowIntervalSec, setSlideshowIntervalSec] = useState<number>(20);
     const [isHydratingState, setIsHydratingState] = useState<boolean>(true);
     const [serverProfile, setServerProfile] = useState<AppProfile>('demo');
     const [activeProfile, setActiveProfile] = useState<AppProfile>('demo');
@@ -365,7 +368,7 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
                 );
 
                 const snapshot: PersistedDashboardState = {
-                    version: 3,
+                    version: 4,
                     activeProfile: resolvedProfile,
                     screenOrder: state.screenOrder,
                     screensConfig: state.screensConfig,
@@ -407,7 +410,7 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
         if (!isHydratedRef.current) return;
 
         const payload: PersistedDashboardState = {
-            version: 3,
+            version: 4,
             activeProfile,
             screenOrder,
             screensConfig,
@@ -610,6 +613,18 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
         setThemeMode(darkMode ? 'light' : 'dark');
     };
 
+    const cycleThemeMode = () => {
+        setSettings((prev) => {
+            const nextMode: DashboardSettings['themeMode'] =
+                prev.themeMode === 'system'
+                    ? 'light'
+                    : prev.themeMode === 'light'
+                      ? 'dark'
+                      : 'system';
+            return { ...prev, themeMode: nextMode };
+        });
+    };
+
     const toggleGlassMode = (force?: boolean) => {
         setSettings((prev) => ({
             ...prev,
@@ -632,6 +647,54 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
             setIsFullscreen((prev) => !prev);
         }
     };
+
+    const toggleLanguage = () => {
+        setLanguage(settings.language === 'en' ? 'de' : 'en');
+    };
+
+    const refreshDashboardData = () => {
+        refreshAllWidgetQueries();
+    };
+
+    const toggleSlideshow = (intervalSec?: number) => {
+        if (typeof intervalSec === 'number' && Number.isFinite(intervalSec) && intervalSec >= 5) {
+            setSlideshowIntervalSec(intervalSec);
+        }
+        setSlideshowActive((prev) => !prev);
+    };
+
+    const focusSearchBar = (prefix?: string) => {
+        window.dispatchEvent(
+            new CustomEvent('smartdash:focus-search', {
+                detail: prefix ? { prefix } : undefined,
+            }),
+        );
+    };
+
+    useEffect(() => {
+        if (!slideshowActive) return;
+        if (arrangeMode || settingsOpen || addWidgetOpen || Boolean(quickEditWidgetId)) return;
+        if (visibleScreenOrder.length <= 1) return;
+
+        const timer = window.setInterval(() => {
+            if (document.visibilityState !== 'visible') return;
+            setScreenState((current) => {
+                const idx = visibleScreenOrder.indexOf(current);
+                const nextIdx = idx === -1 ? 0 : (idx + 1) % visibleScreenOrder.length;
+                return visibleScreenOrder[nextIdx];
+            });
+        }, Math.max(5, slideshowIntervalSec) * 1000);
+
+        return () => window.clearInterval(timer);
+    }, [
+        slideshowActive,
+        slideshowIntervalSec,
+        arrangeMode,
+        settingsOpen,
+        addWidgetOpen,
+        quickEditWidgetId,
+        visibleScreenOrder,
+    ]);
 
     const createNewScreen = (alsoSelectInSettings = false) => {
         setConfirmDeleteScreenKey(null);
@@ -966,7 +1029,7 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
 
     const exportBackup = useCallback(async () => {
         const currentSnapshot: PersistedDashboardState = latestPersistedStateRef.current || {
-            version: 3,
+            version: 4,
             activeProfile,
             screenOrder,
             screensConfig,
@@ -1509,7 +1572,7 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
                         let gridCounter = 0;
 
                         for (const w of orderedWidgets) {
-                            if (w.type === 'section') {
+                            if (w.type === 'section' || w.type === 'divider') {
                                 if (!w.visible) continue;
                                 if (currentItems.length > 0) {
                                     segments.push({
@@ -1584,8 +1647,11 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
                                             arrangeMode={arrangeMode}
                                             settings={settings}
                                             darkMode={darkMode}
+                                            isFullscreen={isFullscreen}
+                                            slideshowActive={slideshowActive}
+                                            slideshowIntervalSec={slideshowIntervalSec}
                                             screensConfig={screensConfig}
-                                            screenOrder={screenOrder}
+                                            screenOrder={visibleScreenOrder}
                                             visibleWidgetsCount={visibleWidgetsCount}
                                             todos={todos}
                                             currentTime={currentTime}
@@ -1603,7 +1669,16 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
                                             }
                                             onNavigateScreen={setScreen}
                                             onOpenSettings={openSettings}
+                                            onToggleArrangeMode={() => toggleArrangeMode()}
+                                            onToggleFullscreen={toggleFullscreen}
                                             onToggleDarkMode={toggleDarkMode}
+                                            onCycleThemeMode={cycleThemeMode}
+                                            onToggleLanguage={toggleLanguage}
+                                            onToggleGlassMode={() => toggleGlassMode()}
+                                            onOpenAddWidgetModal={openAddWidgetModal}
+                                            onRefreshDashboard={refreshDashboardData}
+                                            onToggleSlideshow={toggleSlideshow}
+                                            onFocusSearch={focusSearchBar}
                                             onOpenUrl={openTargetUrl}
                                             onUpdateTodos={updateTodos}
                                             onUpdateWidget={updateWidgetById}
