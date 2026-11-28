@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import { REGISTERED_PACKAGE_LIST } from '@/services/packageRegistry';
 import type { AppLanguage, PackageCommandDefinition } from '@/types/dashboard';
 
@@ -24,9 +25,9 @@ export function getLocalizedCommandText(
     lang: AppLanguage,
 ): { title: string; description: string; category: string } {
     return {
-        title: lang === 'en' && cmd.titleEn ? cmd.titleEn : cmd.title,
-        description: lang === 'en' && cmd.descriptionEn ? cmd.descriptionEn : cmd.description,
-        category: lang === 'en' && cmd.categoryEn ? cmd.categoryEn : cmd.category,
+        title: cmd.titleKey ? translate(lang, cmd.titleKey) : cmd.title || cmd.trigger,
+        description: cmd.descriptionKey ? translate(lang, cmd.descriptionKey) : cmd.description || '',
+        category: cmd.categoryKey ? translate(lang, cmd.categoryKey) : cmd.category || cmd.package,
     };
 }
 

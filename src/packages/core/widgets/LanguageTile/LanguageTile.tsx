@@ -17,11 +17,11 @@ export const LanguageTile: React.FC<WidgetProps> = ({
     onDelete,
     onToggleLanguage,
 }) => {
-    const { lang } = useI18n();
+    const { lang, t } = useI18n();
     if (!widget.visible) return null;
 
     const resolved = resolveWidgetText(widget, lang);
-    const activeLabel = lang === 'en' ? 'EN · English' : 'DE · Deutsch';
+    const activeLabel = t('packages.core.languageTileActiveLabel');
 
     return (
         <button

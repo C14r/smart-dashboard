@@ -14,7 +14,7 @@ In `prod` mode, the widget catalog highlights and filters exclusively to product
 ### Core (`core`)
 Organized into four subsections in both the widget catalog and Core package settings:
 - **Uhr & Timer**: Live clock (`clock`) with optional seconds and 12h/24h toggle, stopwatch (`stopwatch`), and countdown timer (`countdown`).
-- **Aufgaben & Notizen**: Persistent To-Do List (`todo`) and per-tile Quick Notes scratchpad (`notes`, `Notizfeld`).
+- **Aufgaben & Notizen**: Persistent To-Do List (`todo`) and per-tile Quick Notes (`notes`, `Notizfeld`) with GFM Markdown formatting, clickable checklists (`- [ ]`), external links, view/edit toggle, and optional plain-text mode per tile.
 - **Navigation & Links**: Web bookmarks (`bookmark`) with optional background HTTP reachability status badges via `/api/core/bookmark-status`, dashboard switcher links (`dashboard`), header search trigger (`search-trigger`), and back-to-home tiles (`back`). Bookmarks, notes, and to-dos are indexed directly in header search.
 - **APIs & Webhooks**: Generic REST/JSON tile (`custom-api`) with `{{path}}` templates, custom headers, and threshold alerts via `/api/core/custom-api`; plus clickable HTTP trigger buttons (`webhook`) with optional confirmation and JSON payload via `/api/core/webhook/trigger`.
 - **System & Layout**: Settings shortcut (`settings`), theme toggle (`theme`), empty spacer (`empty`), and recessed spacer (`recessed`). Core also registers system slash commands (`/settings`, `/shortcuts`, `/history`, `/clear`, `/theme`, `/arrange`, `/fullscreen`, `/refresh`, `/packages`, `/docs`) for the header search bar.

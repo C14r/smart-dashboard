@@ -1,4 +1,4 @@
-import { resolveScreenTitle, resolveWidgetText } from '@/i18n';
+import { resolveScreenTitle, resolveWidgetText, translate } from '@/i18n';
 import type { PackageSearchContext, PackageSearchEntry } from '@/types/dashboard';
 
 export function homelabSearchProvider(ctx: PackageSearchContext): PackageSearchEntry[] {
@@ -17,9 +17,10 @@ export function homelabSearchProvider(ctx: PackageSearchContext): PackageSearchE
             ? w.uptimeTargets.map((t) => `${t.name} ${t.url}`).join(' ')
             : '';
 
+        const serviceLabel = translate(lang, 'packages.homelab.searchServiceLabel');
         const targetDetails = Array.isArray(w.uptimeTargets)
             ? w.uptimeTargets.map((t) => ({
-                  label: lang === 'en' ? 'Service' : 'Dienst',
+                  label: serviceLabel,
                   text: `${t.name} (${t.url})`,
               }))
             : [];

@@ -353,7 +353,49 @@
     "locateTileAria": "Show on dashboard",
     "editTileAria": "Edit tile",
     "footerHints": "↑/↓ Navigate · Tab Autocomplete · Enter Execute · Esc Close",
-    "footerNewTabHint": "Ctrl/⌘+Enter: New tab"
+    "footerNewTabHint": "Ctrl/⌘+Enter: New tab",
+    "types": {
+      "dashboard": "Dashboard",
+      "widget": "Tile",
+      "bookmark": "Bookmark",
+      "jump": "Quick Jump",
+      "scoped": "Scoped Search",
+      "command": "Command",
+      "clipboard": "Clipboard",
+      "history": "History",
+      "calculator": "Calculator",
+      "converter": "Converter",
+      "url": "Direct URL",
+      "web": "Web Search"
+    },
+    "liveTools": {
+      "clickToCopy": "Click to copy",
+      "clickToCopyRgb": "Click to copy RGB",
+      "cssBase": "{value} {unit} (base 16px)",
+      "length": "Length",
+      "weight": "Weight",
+      "temperature": "Temperature",
+      "unixTimestamp": "Unix Timestamp",
+      "unixSeconds": "seconds",
+      "unixMilliseconds": "milliseconds"
+    },
+    "suggestions": {
+      "tileCountSingular": "{count} tile",
+      "tileCountPlural": "{count} tiles",
+      "scopedSearchFor": "Search {name} for “{term}”",
+      "scopedOpenDirect": "Open {name}",
+      "scopedSearchWith": "Search with {name}",
+      "aliasesLabel": "Aliases",
+      "clipboardOpenUrl": "Open copied URL: {url}",
+      "clipboardSearchText": "Search for “{text}”",
+      "clipboardSearchHint": "Enter to search · Tab to edit in search bar",
+      "switchToDashboard": "Switch to dashboard",
+      "switchToDashboardNamed": "Switch to dashboard “{title}”",
+      "openUrl": "Open {target}",
+      "callUrl": "Open {target}",
+      "webSearchFor": "Search web for “{term}”",
+      "onDashboard": "On dashboard “{title}”"
+    }
   },
   "searchHistory": {
     "modalAria": "Search History",
@@ -978,15 +1020,23 @@
       "stopwatchStartAria": "Start stopwatch",
       "stopwatchResetAria": "Reset stopwatch",
       "notesAddPlaceholder": "Add note…",
-      "notesFullPlaceholder": "Quick note, shopping list, or reminder…",
+      "notesFullPlaceholder": "Write a note… Markdown supported (**bold**, - [ ] checklist, [link](https://…))",
+      "notesPlainPlaceholder": "Quick note, shopping list, or reminder…",
       "notesClearBtn": "Clear",
       "notesClearTitle": "Clear note",
       "notesClearAria": "Clear note",
+      "notesEditBtn": "Edit",
+      "notesPreviewBtn": "View",
+      "notesEditAria": "Edit note",
+      "notesPreviewAria": "Show rendered Markdown",
+      "notesPreviewHint": "Double-click to edit · Esc for view",
       "notesEmptyBadge": "Empty",
       "notesLinesSingular": "1 line",
       "notesLinesPlural": "{count} lines",
-      "notesSettingsPlaceholder": "Enter note text here…",
+      "notesSettingsPlaceholder": "Enter note text or Markdown (e.g. # Heading, - [ ] Task)…",
       "notesSettingsHint": "Each note tile persists its content independently per instance.",
+      "notesMarkdownToggleTitle": "Markdown formatting",
+      "notesMarkdownToggleDesc": "Render headings, lists, clickable checklists (- [ ]), and links inside the tile (adds view/edit toggle)",
       "notesContentTitle": "Note Content",
       "notesContentDesc": "Saved directly inside this tile ({count}/4000 characters)",
       "notesTextAreaAria": "{title} text area",
@@ -1092,7 +1142,65 @@
       "bookmarkStatusSlow": "Slow",
       "bookmarkStatusOffline": "Offline",
       "bookmarkStatusLocal": "Local",
-      "bookmarkStatusLocalHint": "Local or private address – server-side reachability checks disabled"
+      "bookmarkStatusLocalHint": "Local or private address – server-side reachability checks disabled",
+      "languageTileActiveLabel": "EN · English",
+      "search": {
+        "noteLabel": "Note",
+        "notesTileFallback": "Notes tile",
+        "todoDoneLabel": "Done task",
+        "todoOpenLabel": "Task",
+        "todoOpenCountSubtitle": "{count} open tasks",
+        "dashboardLinkSubtitle": "Link to dashboard “{title}”",
+        "targetLabel": "Target"
+      },
+      "commands": {
+        "categories": {
+          "systemSettings": "System & Settings",
+          "searchNavigation": "Search & Navigation",
+          "history": "History",
+          "systemAppearance": "System & Appearance"
+        },
+        "settings": {
+          "title": "Open Settings",
+          "description": "Opens dashboard and system settings"
+        },
+        "shortcuts": {
+          "title": "Manage Quick Jumps & Scoped Searches",
+          "description": "Manage ! Quick Jumps and ? Scoped Searches"
+        },
+        "history": {
+          "title": "View / Manage Search History",
+          "description": "Opens frequently and recently used searches and actions"
+        },
+        "clear": {
+          "title": "Clear Search History",
+          "description": "Permanently clears all saved search history entries"
+        },
+        "theme": {
+          "title": "Toggle Light / Dark Theme",
+          "description": "Switches between light and dark appearance"
+        },
+        "arrange": {
+          "title": "Toggle Arrange Mode",
+          "description": "Enables or exits tile drag and resize mode"
+        },
+        "fullscreen": {
+          "title": "Toggle Fullscreen",
+          "description": "Switches between fullscreen and standard layout"
+        },
+        "refresh": {
+          "title": "Reload Tiles",
+          "description": "Refreshes live data across all visible tiles"
+        },
+        "packages": {
+          "title": "Open Package Manager",
+          "description": "Enable, disable, and manage dashboard packages"
+        },
+        "docs": {
+          "title": "Open Documentation",
+          "description": "Opens built-in help and package documentation"
+        }
+      }
     },
     "hue": {
       "name": "Philips Hue",
@@ -1289,7 +1397,8 @@
       "bibleTranslationTitle": "Translation",
       "bibleTranslationDesc": "Bible translation used for the displayed text",
       "selectBibleTranslationAria": "Select Bible translation",
-      "bibleTranslationSourceHint": "Data source: Daily selection via OurManna, Bible texts via Bolls.life (default: Luther 1912)."
+      "bibleTranslationSourceHint": "Data source: Daily selection via OurManna, Bible texts via Bolls.life (default: Luther 1912).",
+      "wikiArticleOfDay": "Article of the Day"
     },
     "homelab": {
       "name": "Homelab & Network",
@@ -1349,7 +1458,8 @@
         "Online": "Online",
         "Offline": "Offline",
         "Aktiv": "Active"
-      }
+      },
+      "searchServiceLabel": "Service"
     },
     "finance": {
       "name": "Finance & Markets",
@@ -1559,7 +1669,8 @@
         "paper": "Paper"
       },
       "wasteQuickTypes": ["Residual Waste", "Organic Waste", "Recycling", "Paper", "Garden Waste", "Glass"],
-      "wasteCsvHeader": "Date;WasteType"
+      "wasteCsvHeader": "Date;WasteType",
+      "searchCollectionLabel": "Collection"
     },
     "mail": {
       "name": "Email (IMAP)",

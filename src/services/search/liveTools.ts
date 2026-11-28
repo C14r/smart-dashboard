@@ -1,3 +1,4 @@
+import { getIntlLocale, translate } from '@/i18n';
 import type { AppLanguage } from '@/types/dashboard';
 
 export interface LiveToolResult {
@@ -16,7 +17,7 @@ export interface LiveToolResult {
 function formatNumberLocale(value: number, lang: AppLanguage, maxDecimals = 6): string {
     if (!Number.isFinite(value)) return '';
     const rounded = Math.abs(value) < 1e-12 ? 0 : Number(value.toPrecision(12));
-    return new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'de-DE', {
+    return new Intl.NumberFormat(getIntlLocale(lang), {
         maximumFractionDigits: maxDecimals,
     }).format(rounded);
 }
@@ -201,8 +202,8 @@ function tryEvaluateMath(raw: string, lang: AppLanguage): LiveToolResult | null 
         kind: 'calculator',
         title: `= ${formatted}`,
         meta: cleaned,
-        typeLabel: lang === 'en' ? 'Calculator' : 'Rechner',
-        originLabel: lang === 'en' ? 'Click to copy' : 'Klicken zum Kopieren',
+        typeLabel: translate(lang, 'search.types.calculator'),
+        originLabel: translate(lang, 'search.liveTools.clickToCopy'),
         copyValue: formatted,
         icon: 'ph-duotone ph-calculator',
         iconColor: 'text-emerald-600 dark:text-emerald-400',
@@ -334,8 +335,8 @@ function tryConvertUnits(raw: string, lang: AppLanguage): LiveToolResult | null 
             id: 'conv-css',
             kind: 'converter',
             title: formatted,
-            meta: `${match[1]} px (${lang === 'en' ? 'base 16px' : 'Basis 16px'})`,
-            typeLabel: lang === 'en' ? 'Converter' : 'Konverter',
+            meta: translate(lang, 'search.liveTools.cssBase', { value: match[1], unit: 'px' }),
+            typeLabel: translate(lang, 'search.types.converter'),
             originLabel: 'CSS px → rem',
             copyValue: `${Number(remVal.toFixed(4))}rem`,
             icon: 'ph-duotone ph-arrows-left-right',
@@ -349,8 +350,8 @@ function tryConvertUnits(raw: string, lang: AppLanguage): LiveToolResult | null 
             id: 'conv-css',
             kind: 'converter',
             title: formatted,
-            meta: `${match[1]} rem (${lang === 'en' ? 'base 16px' : 'Basis 16px'})`,
-            typeLabel: lang === 'en' ? 'Converter' : 'Konverter',
+            meta: translate(lang, 'search.liveTools.cssBase', { value: match[1], unit: 'rem' }),
+            typeLabel: translate(lang, 'search.types.converter'),
             originLabel: 'CSS rem → px',
             copyValue: `${Number(pxVal.toFixed(2))}px`,
             icon: 'ph-duotone ph-arrows-left-right',
@@ -369,8 +370,8 @@ function tryConvertUnits(raw: string, lang: AppLanguage): LiveToolResult | null 
             kind: 'converter',
             title,
             meta: conv.summary ? `${trimmed} · ${conv.summary}` : trimmed,
-            typeLabel: lang === 'en' ? 'Converter' : 'Konverter',
-            originLabel: lang === 'en' ? 'Length' : 'Länge',
+            typeLabel: translate(lang, 'search.types.converter'),
+            originLabel: translate(lang, 'search.liveTools.length'),
             copyValue: `${Number(targetVal.toFixed(4))} ${LENGTH_TO_METERS[conv.primary].label}`,
             icon: 'ph-duotone ph-ruler',
             iconColor: 'text-sky-600 dark:text-sky-400',
@@ -386,8 +387,8 @@ function tryConvertUnits(raw: string, lang: AppLanguage): LiveToolResult | null 
             kind: 'converter',
             title,
             meta: conv.summary ? `${trimmed} · ${conv.summary}` : trimmed,
-            typeLabel: lang === 'en' ? 'Converter' : 'Konverter',
-            originLabel: lang === 'en' ? 'Weight' : 'Gewicht',
+            typeLabel: translate(lang, 'search.types.converter'),
+            originLabel: translate(lang, 'search.liveTools.weight'),
             copyValue: `${Number(conv.destVal.toFixed(3))} ${conv.destLabel}`,
             icon: 'ph-duotone ph-scales',
             iconColor: 'text-amber-600 dark:text-amber-400',
@@ -408,8 +409,8 @@ function tryConvertUnits(raw: string, lang: AppLanguage): LiveToolResult | null 
             kind: 'converter',
             title,
             meta: conv.secondary ? `${trimmed} · ${conv.secondary}` : trimmed,
-            typeLabel: lang === 'en' ? 'Converter' : 'Konverter',
-            originLabel: lang === 'en' ? 'Temperature' : 'Temperatur',
+            typeLabel: translate(lang, 'search.types.converter'),
+            originLabel: translate(lang, 'search.liveTools.temperature'),
             copyValue: `${Number(conv.destVal.toFixed(2))} ${unitSymbol}`,
             icon: 'ph-duotone ph-thermometer',
             iconColor: 'text-orange-600 dark:text-orange-400',
@@ -445,8 +446,8 @@ function tryConvertColor(raw: string, lang: AppLanguage): LiveToolResult | null 
         id: 'conv-color',
         kind: 'converter',
         title: rgbStr,
-        meta: `${normalizedHex.toUpperCase()} · ${lang === 'en' ? 'Click to copy RGB' : 'Klicken zum Kopieren'}`,
-        typeLabel: lang === 'en' ? 'Converter' : 'Konverter',
+        meta: `${normalizedHex.toUpperCase()} · ${translate(lang, 'search.liveTools.clickToCopyRgb')}`,
+        typeLabel: translate(lang, 'search.types.converter'),
         originLabel: 'Hex → RGB',
         copyValue: rgbStr,
         colorSwatchHex: normalizedHex,
@@ -461,7 +462,9 @@ function tryConvertColor(raw: string, lang: AppLanguage): LiveToolResult | null 
 
 function tryConvertTimestamp(raw: string, lang: AppLanguage): LiveToolResult | null {
     const trimmed = raw.trim();
-    const locale = lang === 'en' ? 'en-US' : 'de-DE';
+    const locale = getIntlLocale(lang);
+    const unixLabel = translate(lang, 'search.liveTools.unixTimestamp');
+    const converterLabel = translate(lang, 'search.types.converter');
 
     if (trimmed.toLowerCase() === 'now') {
         const nowSec = Math.floor(Date.now() / 1000);
@@ -473,9 +476,9 @@ function tryConvertTimestamp(raw: string, lang: AppLanguage): LiveToolResult | n
             id: 'conv-unix-now',
             kind: 'converter',
             title: String(nowSec),
-            meta: `${readable} · ${lang === 'en' ? 'Unix timestamp' : 'Unix-Zeitstempel'}`,
-            typeLabel: lang === 'en' ? 'Converter' : 'Konverter',
-            originLabel: lang === 'en' ? 'Unix Timestamp' : 'Unix-Zeitstempel',
+            meta: `${readable} · ${unixLabel}`,
+            typeLabel: converterLabel,
+            originLabel: unixLabel,
             copyValue: String(nowSec),
             icon: 'ph-duotone ph-clock-countdown',
             iconColor: 'text-violet-600 dark:text-violet-400',
@@ -496,21 +499,19 @@ function tryConvertTimestamp(raw: string, lang: AppLanguage): LiveToolResult | n
             minute: '2-digit',
             second: '2-digit',
         });
-        const unitLabel =
-            lang === 'en'
-                ? trimmed.length === 10
-                    ? 'seconds'
-                    : 'milliseconds'
-                : trimmed.length === 10
-                  ? 'Sekunden'
-                  : 'Millisekunden';
+        const unitLabel = translate(
+            lang,
+            trimmed.length === 10
+                ? 'search.liveTools.unixSeconds'
+                : 'search.liveTools.unixMilliseconds',
+        );
         return {
             id: 'conv-unix-epoch',
             kind: 'converter',
             title: readable,
             meta: `${date.toISOString()} (${unitLabel})`,
-            typeLabel: lang === 'en' ? 'Converter' : 'Konverter',
-            originLabel: lang === 'en' ? 'Unix Timestamp' : 'Unix-Zeitstempel',
+            typeLabel: converterLabel,
+            originLabel: unixLabel,
             copyValue: readable,
             icon: 'ph-duotone ph-calendar-check',
             iconColor: 'text-violet-600 dark:text-violet-400',

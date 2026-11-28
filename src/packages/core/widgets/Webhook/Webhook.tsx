@@ -19,7 +19,7 @@ export const Webhook: React.FC<WidgetProps> = ({
     onEdit,
     onDelete,
 }) => {
-    const { lang, t } = useI18n();
+    const { lang, t, intlLocale } = useI18n();
     const resolved = resolveWidgetText(widget, lang);
     const cfg = resolveWebhookConfig(widget.config);
     const hasUrl = Boolean(cfg.url.trim());
@@ -103,7 +103,7 @@ export const Webhook: React.FC<WidgetProps> = ({
         (hasUrl ? cfg.method : t('packages.core.webhookUnconfigured'));
 
     const lastTimeStr = lastTriggeredAt
-        ? new Date(lastTriggeredAt).toLocaleTimeString(lang === 'de' ? 'de-DE' : 'en-US', {
+        ? new Date(lastTriggeredAt).toLocaleTimeString(intlLocale, {
               hour: '2-digit',
               minute: '2-digit',
               second: '2-digit',

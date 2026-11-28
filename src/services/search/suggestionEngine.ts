@@ -1,4 +1,4 @@
-import { resolveScreenDescription, resolveScreenTitle } from '@/i18n';
+import { resolveScreenDescription, resolveScreenTitle, translate } from '@/i18n';
 import {
     findMatchingCommands,
     getLocalizedCommandText,
@@ -161,35 +161,16 @@ export function parseScopedChipInput(
     };
 }
 
-function formatTileCountLabel(count: number, isEn: boolean): string {
-    if (isEn) {
-        return `${count} ${count === 1 ? 'tile' : 'tiles'}`;
-    }
-    return `${count} ${count === 1 ? 'Kachel' : 'Kacheln'}`;
+function formatTileCountLabel(count: number, lang: AppLanguage): string {
+    return translate(
+        lang,
+        count === 1 ? 'search.suggestions.tileCountSingular' : 'search.suggestions.tileCountPlural',
+        { count },
+    );
 }
 
 function formatHistoryOriginLabel(kind: SearchHistoryKind, lang: AppLanguage): string {
-    const deMap: Record<SearchHistoryKind, string> = {
-        dashboard: 'Dashboard',
-        widget: 'Kachel',
-        bookmark: 'Lesezeichen',
-        jump: 'Schnellsprung',
-        scoped: 'Zielsuche',
-        command: 'Befehl',
-        url: 'Direktadresse',
-        web: 'Websuche',
-    };
-    const enMap: Record<SearchHistoryKind, string> = {
-        dashboard: 'Dashboard',
-        widget: 'Tile',
-        bookmark: 'Bookmark',
-        jump: 'Quick Jump',
-        scoped: 'Scoped Search',
-        command: 'Command',
-        url: 'Direct URL',
-        web: 'Web Search',
-    };
-    return (lang === 'en' ? enMap : deMap)[kind];
+    return translate(lang, `search.types.${kind}`);
 }
 
 export interface BuildSuggestionsParams {
@@ -231,7 +212,6 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
         searchEngineLabel,
     } = params;
 
-    const isEn = lang === 'en';
     const trimmed = rawQuery.trim();
 
     // ========================================================================
@@ -247,15 +227,16 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
                 group: 'scoped',
                 prefix: activeScopedBang.prefix,
                 badgeToken: activeScopedBang.prefix,
-                typeLabel: isEn ? 'Scoped Search' : 'Zielsuche',
+                typeLabel: translate(lang, 'search.types.scoped'),
                 originLabel: activeScopedBang.name,
                 title: term
-                    ? isEn
-                        ? `Search ${activeScopedBang.name} for “${term}”`
-                        : `Auf ${activeScopedBang.name} nach „${term}“ suchen`
-                    : isEn
-                      ? `Open ${activeScopedBang.name}`
-                      : `${activeScopedBang.name} direkt öffnen`,
+                    ? translate(lang, 'search.suggestions.scopedSearchFor', {
+                          name: activeScopedBang.name,
+                          term,
+                      })
+                    : translate(lang, 'search.suggestions.scopedOpenDirect', {
+                          name: activeScopedBang.name,
+                      }),
                 meta: activeScopedBang.hint || targetUrl,
                 icon: activeScopedBang.icon || 'ph ph-magnifying-glass',
                 iconColor: 'text-accent-600 dark:text-accent-400',
@@ -286,11 +267,11 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
                     key: 'clipboard-url',
                     kind: 'clipboard',
                     group: 'clipboard',
-                    typeLabel: isEn ? 'Clipboard' : 'Zwischenablage',
+                    typeLabel: translate(lang, 'search.types.clipboard'),
                     originLabel: 'URL',
-                    title: isEn
-                        ? `Open copied URL: ${clipboardHint.display}`
-                        : `Kopierte URL öffnen: ${clipboardHint.display}`,
+                    title: translate(lang, 'search.suggestions.clipboardOpenUrl', {
+                        url: clipboardHint.display,
+                    }),
                     meta: clipboardHint.raw,
                     icon: 'ph-duotone ph-clipboard-text',
                     iconColor: 'text-accent-600 dark:text-accent-400',
@@ -312,14 +293,12 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
                     key: 'clipboard-text',
                     kind: 'clipboard',
                     group: 'clipboard',
-                    typeLabel: isEn ? 'Clipboard' : 'Zwischenablage',
+                    typeLabel: translate(lang, 'search.types.clipboard'),
                     originLabel: searchEngineLabel,
-                    title: isEn
-                        ? `Search for “${clipboardHint.display}”`
-                        : `Nach „${clipboardHint.display}“ suchen`,
-                    meta: isEn
-                        ? 'Enter to search · Tab to edit in search bar'
-                        : 'Enter sucht direkt · Tab übernimmt Text ins Suchfeld',
+                    title: translate(lang, 'search.suggestions.clipboardSearchText', {
+                        text: clipboardHint.display,
+                    }),
+                    meta: translate(lang, 'search.suggestions.clipboardSearchHint'),
                     icon: 'ph-duotone ph-clipboard-text',
                     iconColor: 'text-accent-600 dark:text-accent-400',
                     url: webUrl,
@@ -343,7 +322,7 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
                 key: `hist-zero-${entry.id}`,
                 kind: 'history',
                 group: 'history',
-                typeLabel: isEn ? 'History' : 'Verlauf',
+                typeLabel: translate(lang, 'search.types.history'),
                 originLabel: formatHistoryOriginLabel(entry.kind, lang),
                 title: entry.title,
                 meta: entry.subtitle || entry.queryOrTarget,
@@ -391,7 +370,7 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
                 key: `cmd-${cmd.id}`,
                 kind: 'command',
                 group: 'commands',
-                typeLabel: isEn ? 'Command' : 'Befehl',
+                typeLabel: translate(lang, 'search.types.command'),
                 originLabel: loc.category,
                 badgeToken: `/${cmd.trigger}`,
                 title: loc.title,
@@ -427,6 +406,7 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
         const parsedChip = parseScopedChipInput(rawQuery, searchBangs, true);
         if (parsedChip) {
             const targetUrl = buildScopedSearchTargetUrl(parsedChip.bang, parsedChip.remainingQuery);
+            const term = parsedChip.remainingQuery.trim();
             return [
                 {
                     key: `scoped-exec-${parsedChip.bang.prefix}`,
@@ -434,25 +414,24 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
                     group: 'scoped',
                     prefix: parsedChip.bang.prefix,
                     badgeToken: parsedChip.bang.prefix,
-                    typeLabel: isEn ? 'Scoped Search' : 'Zielsuche',
+                    typeLabel: translate(lang, 'search.types.scoped'),
                     originLabel: parsedChip.bang.name,
-                    title: parsedChip.remainingQuery.trim()
-                        ? isEn
-                            ? `Search ${parsedChip.bang.name} for “${parsedChip.remainingQuery.trim()}”`
-                            : `Auf ${parsedChip.bang.name} nach „${parsedChip.remainingQuery.trim()}“ suchen`
+                    title: term
+                        ? translate(lang, 'search.suggestions.scopedSearchFor', {
+                              name: parsedChip.bang.name,
+                              term,
+                          })
                         : parsedChip.bang.name,
                     meta: parsedChip.bang.hint || targetUrl,
                     icon: parsedChip.bang.icon || 'ph ph-magnifying-glass',
                     iconColor: 'text-accent-600 dark:text-accent-400',
                     url: targetUrl,
                     historyPayload: {
-                        id: `scoped:${parsedChip.bang.prefix}:${parsedChip.remainingQuery.trim().toLowerCase()}`,
+                        id: `scoped:${parsedChip.bang.prefix}:${term.toLowerCase()}`,
                         kind: 'scoped',
-                        title: parsedChip.remainingQuery.trim()
-                            ? `${parsedChip.bang.name}: ${parsedChip.remainingQuery.trim()}`
-                            : parsedChip.bang.name,
+                        title: term ? `${parsedChip.bang.name}: ${term}` : parsedChip.bang.name,
                         subtitle: parsedChip.bang.prefix,
-                        queryOrTarget: `${parsedChip.bang.prefix} ${parsedChip.remainingQuery.trim()}`.trim(),
+                        queryOrTarget: `${parsedChip.bang.prefix} ${term}`.trim(),
                         url: targetUrl,
                         icon: parsedChip.bang.icon,
                         iconColor: 'text-accent-600 dark:text-accent-400',
@@ -477,16 +456,17 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
               });
 
         if (matchingBangs.length > 0) {
+            const aliasesLabel = translate(lang, 'search.suggestions.aliasesLabel');
             return matchingBangs.map((b) => ({
                 key: `scoped-list-${b.prefix}`,
                 kind: 'scoped',
                 group: 'scoped',
                 prefix: b.prefix,
                 badgeToken: b.prefix,
-                typeLabel: isEn ? 'Scoped Search' : 'Zielsuche',
+                typeLabel: translate(lang, 'search.types.scoped'),
                 originLabel: b.name,
                 title: b.name,
-                meta: `${b.hint}${(b.aliases || []).length ? ` · ${isEn ? 'Aliases' : 'Aliase'}: ${b.aliases!.join(', ')}` : ''}`,
+                meta: `${b.hint}${(b.aliases || []).length ? ` · ${aliasesLabel}: ${b.aliases!.join(', ')}` : ''}`,
                 icon: b.icon || 'ph ph-magnifying-glass',
                 iconColor: 'text-accent-600 dark:text-accent-400',
                 tabCompleteText: `${b.prefix} `,
@@ -539,13 +519,13 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
                     kind: 'jump',
                     group: 'jumps',
                     badgeToken: j.prefix,
-                    typeLabel: isEn ? 'Quick Jump' : 'Schnellsprung',
+                    typeLabel: translate(lang, 'search.types.jump'),
                     originLabel: dashTitle,
                     screenKey: j.target,
                     title: j.title,
-                    meta: isEn
-                        ? `Switch to dashboard “${dashTitle}”`
-                        : `Zu Dashboard „${dashTitle}“ wechseln`,
+                    meta: translate(lang, 'search.suggestions.switchToDashboardNamed', {
+                        title: dashTitle,
+                    }),
                     icon: `ph-duotone ${dashCfg?.icon || 'ph-squares-four'}`,
                     iconColor: 'text-accent-600 dark:text-accent-400',
                     tabCompleteText: j.prefix,
@@ -567,7 +547,7 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
                     kind: 'jump',
                     group: 'jumps',
                     badgeToken: j.prefix,
-                    typeLabel: isEn ? 'Quick Jump' : 'Schnellsprung',
+                    typeLabel: translate(lang, 'search.types.jump'),
                     title: j.title,
                     meta: safeTarget,
                     icon: 'ph-duotone ph-lightning',
@@ -608,7 +588,7 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
                 kind: 'jump',
                 group: 'jumps',
                 badgeToken: `!${primary}`,
-                typeLabel: isEn ? 'Quick Jump' : 'Schnellsprung',
+                typeLabel: translate(lang, 'search.types.jump'),
                 originLabel: b.name,
                 title: b.name,
                 meta: targetUrl,
@@ -640,17 +620,17 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
                         kind: 'dashboard',
                         group: 'dashboards',
                         screenKey: sk,
-                        typeLabel: 'Dashboard',
-                        originLabel: isEn ? 'Switch to dashboard' : 'Zu Dashboard wechseln',
+                        typeLabel: translate(lang, 'search.types.dashboard'),
+                        originLabel: translate(lang, 'search.suggestions.switchToDashboard'),
                         title,
-                        meta: formatTileCountLabel(visibleWidgetsCount(sk), isEn),
+                        meta: formatTileCountLabel(visibleWidgetsCount(sk), lang),
                         icon: `ph-duotone ${cfg.icon || 'ph-squares-four'}`,
                         iconColor: 'text-accent-600 dark:text-accent-400',
                         historyPayload: {
                             id: `dash:${sk}`,
                             kind: 'dashboard',
                             title,
-                            subtitle: 'Dashboard',
+                            subtitle: translate(lang, 'search.types.dashboard'),
                             queryOrTarget: title,
                             screenKey: sk,
                             icon: `ph-duotone ${cfg.icon || 'ph-squares-four'}`,
@@ -671,7 +651,7 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
             let widgetMatches = 0;
             for (const entry of entries) {
                 if (q && !entry.searchText.includes(q)) continue;
-                results.push(mapPackageEntryToSuggestion(entry, isEn, q));
+                results.push(mapPackageEntryToSuggestion(entry, lang, q));
                 widgetMatches++;
                 if (widgetMatches >= (q ? 6 : 4)) break;
             }
@@ -685,7 +665,7 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
                     kind: 'url',
                     group: 'url',
                     typeLabel: 'URL',
-                    title: isEn ? `Open ${effectiveRaw}` : `${effectiveRaw} aufrufen`,
+                    title: translate(lang, 'search.suggestions.callUrl', { target: effectiveRaw }),
                     meta: directUrl,
                     icon: 'ph-duotone ph-globe',
                     iconColor: 'text-accent-600 dark:text-accent-400',
@@ -728,7 +708,7 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
             iconColor: tool.iconColor,
             colorSwatchHex: tool.colorSwatchHex,
             copyValue: tool.copyValue,
-            copyFeedbackLabel: isEn ? 'Copied' : 'Kopiert',
+            copyFeedbackLabel: translate(lang, 'search.copiedFeedback'),
         });
     }
 
@@ -740,8 +720,8 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
             kind: 'url',
             group: 'url',
             typeLabel: 'URL',
-            originLabel: isEn ? 'Direct address' : 'Direktadresse',
-            title: isEn ? `Open ${trimmed}` : `Direkt öffnen: ${trimmed}`,
+            originLabel: translate(lang, 'search.types.url'),
+            title: translate(lang, 'search.suggestions.openUrl', { target: trimmed }),
             meta: detectedUrl,
             icon: 'ph-duotone ph-globe',
             iconColor: 'text-accent-600 dark:text-accent-400',
@@ -783,17 +763,17 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
                     kind: 'dashboard',
                     group: 'dashboards',
                     screenKey: sk,
-                    typeLabel: 'Dashboard',
-                    originLabel: isEn ? 'Switch to dashboard' : 'Zu Dashboard wechseln',
+                    typeLabel: translate(lang, 'search.types.dashboard'),
+                    originLabel: translate(lang, 'search.suggestions.switchToDashboard'),
                     title: resolvedTitle,
-                    meta: `${formatTileCountLabel(visibleWidgetsCount(sk), isEn)}${resolvedDesc ? ` · ${resolvedDesc}` : ''}`,
+                    meta: `${formatTileCountLabel(visibleWidgetsCount(sk), lang)}${resolvedDesc ? ` · ${resolvedDesc}` : ''}`,
                     icon: `ph-duotone ${cfg.icon || 'ph-squares-four'}`,
                     iconColor: 'text-accent-600 dark:text-accent-400',
                     historyPayload: {
                         id: `dash:${sk}`,
                         kind: 'dashboard',
                         title: resolvedTitle,
-                        subtitle: 'Dashboard',
+                        subtitle: translate(lang, 'search.types.dashboard'),
                         queryOrTarget: resolvedTitle,
                         screenKey: sk,
                         icon: `ph-duotone ${cfg.icon || 'ph-squares-four'}`,
@@ -832,7 +812,7 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
     }
     scoredWidgets.sort((a, b) => b.score - a.score);
     scoredWidgets.slice(0, 8).forEach(({ entry }) => {
-        results.push(mapPackageEntryToSuggestion(entry, isEn, q));
+        results.push(mapPackageEntryToSuggestion(entry, lang, q));
     });
 
     // Priority 4c: Matching History
@@ -850,7 +830,7 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
             key: `hist-q-${h.id}`,
             kind: 'history',
             group: 'history',
-            typeLabel: isEn ? 'History' : 'Verlauf',
+            typeLabel: translate(lang, 'search.types.history'),
             originLabel: formatHistoryOriginLabel(h.kind, lang),
             title: h.title,
             meta: h.subtitle || h.queryOrTarget,
@@ -890,7 +870,7 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
                 kind: 'jump',
                 group: 'jumps',
                 badgeToken: j.prefix,
-                typeLabel: isEn ? 'Quick Jump' : 'Schnellsprung',
+                typeLabel: translate(lang, 'search.types.jump'),
                 title: j.title,
                 meta: j.targetType === 'dashboard' ? `Dashboard: ${j.target}` : j.target,
                 icon: 'ph-duotone ph-lightning',
@@ -924,9 +904,9 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
                 group: 'scoped',
                 badgeToken: b.prefix,
                 prefix: b.prefix,
-                typeLabel: isEn ? 'Scoped Search' : 'Zielsuche',
+                typeLabel: translate(lang, 'search.types.scoped'),
                 originLabel: b.name,
-                title: isEn ? `Search with ${b.name}` : `Mit ${b.name} suchen`,
+                title: translate(lang, 'search.suggestions.scopedSearchWith', { name: b.name }),
                 meta: b.hint,
                 icon: b.icon || 'ph ph-magnifying-glass',
                 iconColor: 'text-accent-600 dark:text-accent-400',
@@ -943,7 +923,7 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
             kind: 'command',
             group: 'commands',
             badgeToken: `/${cmd.trigger}`,
-            typeLabel: isEn ? 'Command' : 'Befehl',
+            typeLabel: translate(lang, 'search.types.command'),
             originLabel: loc.category,
             title: loc.title,
             meta: loc.description,
@@ -975,9 +955,9 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
         key: 'web-fallback',
         kind: 'web',
         group: 'web',
-        typeLabel: isEn ? 'Web Search' : 'Websuche',
+        typeLabel: translate(lang, 'search.types.web'),
         originLabel: searchEngineLabel,
-        title: isEn ? `Search web for “${trimmed}”` : `Im Web nach „${trimmed}“ suchen`,
+        title: translate(lang, 'search.suggestions.webSearchFor', { term: trimmed }),
         meta: searchEngineLabel,
         icon: 'ph ph-magnifying-glass',
         iconColor: 'text-slate-500 dark:text-slate-400',
@@ -999,7 +979,7 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
 
 function mapPackageEntryToSuggestion(
     entry: PackageSearchEntry,
-    isEn: boolean,
+    lang: AppLanguage,
     lowerQuery = '',
 ): SearchSuggestion {
     let matchedMeta = '';
@@ -1019,22 +999,18 @@ function mapPackageEntryToSuggestion(
     const fallbackMeta =
         entry.subtitle && entry.subtitle !== entry.screenTitle
             ? entry.subtitle
-            : isEn
-              ? `On dashboard “${entry.screenTitle}”`
-              : `Auf Dashboard „${entry.screenTitle}“`;
+            : translate(lang, 'search.suggestions.onDashboard', {
+                  title: entry.screenTitle,
+              });
 
     return {
         key: entry.id,
         kind: entry.kind,
         group: 'widgets',
-        typeLabel:
-            entry.kind === 'bookmark'
-                ? isEn
-                    ? 'Bookmark'
-                    : 'Lesezeichen'
-                : isEn
-                  ? 'Tile'
-                  : 'Kachel',
+        typeLabel: translate(
+            lang,
+            entry.kind === 'bookmark' ? 'search.types.bookmark' : 'search.types.widget',
+        ),
         originLabel: entry.screenTitle,
         screenKey: entry.screenKey,
         widgetId: entry.widgetId,

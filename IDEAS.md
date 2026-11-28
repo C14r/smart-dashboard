@@ -8,7 +8,7 @@ Strukturierte Ideensammlung für Erweiterungen, neue Widgets und Systemfeatures 
 
 ### Phase 1: Quick Wins & Kern-Verbesserungen (Hoher Nutzen, geringe Komplexität)
 Fokus auf sofort sichtbare Verbesserungen an bestehenden Kacheln und Display-Tauglichkeit.
-- [ ] **Markdown im Notiz-Widget** (Formatierung, Checklisten, URLs)
+- [x] **Markdown im Notiz-Widget** (Formatierung, Checklisten, URLs)
 - [x] **Status-Badges auf Lesezeichen-Kacheln** (HTTP/Ping-Erreichbarkeit als dezente Farbpunkte)
 - [ ] **Kiosk-Modus-Dokumentation** (Doku für Raspberry Pi / Vollbild / Autostart)
 - [ ] **Blättern-Modus (Carousel)** (Zeitgesteuertes automatisches Wechseln zwischen Screens)

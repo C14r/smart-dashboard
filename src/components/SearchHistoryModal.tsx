@@ -19,33 +19,11 @@ export const SearchHistoryModal: React.FC<SearchHistoryModalProps> = ({
     onDeleteEntry,
     onClearAll,
 }) => {
-    const { t, lang, intlLocale } = useI18n();
+    const { t, intlLocale } = useI18n();
 
     if (!open) return null;
 
-    const kindLabel = (kind: SearchHistoryKind): string => {
-        const de: Record<SearchHistoryKind, string> = {
-            dashboard: 'Dashboard',
-            widget: 'Kachel',
-            bookmark: 'Lesezeichen',
-            jump: 'Schnellsprung',
-            scoped: 'Zielsuche',
-            command: 'Befehl',
-            url: 'Direktadresse',
-            web: 'Websuche',
-        };
-        const en: Record<SearchHistoryKind, string> = {
-            dashboard: 'Dashboard',
-            widget: 'Tile',
-            bookmark: 'Bookmark',
-            jump: 'Quick Jump',
-            scoped: 'Scoped Search',
-            command: 'Command',
-            url: 'Direct URL',
-            web: 'Web Search',
-        };
-        return (lang === 'en' ? en : de)[kind];
-    };
+    const kindLabel = (kind: SearchHistoryKind): string => t(`search.types.${kind}`);
 
     const formatTimestamp = (ts: number): string => {
         try {

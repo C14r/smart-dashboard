@@ -1,4 +1,4 @@
-import { resolveScreenTitle, resolveWidgetText } from '@/i18n';
+import { resolveScreenTitle, resolveWidgetText, translate } from '@/i18n';
 import type { PackageSearchContext, PackageSearchEntry } from '@/types/dashboard';
 
 function normalizeUrl(rawUrl?: string): string | undefined {
@@ -33,7 +33,7 @@ export function coreSearchProvider(ctx: PackageSearchContext): PackageSearchEntr
             const subtitle =
                 resolved.subtitle ||
                 w.detailValue ||
-                (lang === 'en' ? 'Bookmark' : 'Lesezeichen');
+                translate(lang, 'search.types.bookmark');
             const details: Array<{ label: string; text: string }> = [];
             if (rawTags) details.push({ label: 'Tags', text: rawTags });
             if (url) details.push({ label: 'URL', text: url });
@@ -58,11 +58,12 @@ export function coreSearchProvider(ctx: PackageSearchContext): PackageSearchEntr
 
         if (w.type === 'notes') {
             const snippet = (w.noteContent || '').replace(/\s+/g, ' ').trim();
+            const noteLabel = translate(lang, 'packages.core.search.noteLabel');
             const noteLines = (w.noteContent || '')
                 .split(/\r?\n/)
                 .map((l) => l.trim())
                 .filter(Boolean)
-                .map((line) => ({ label: lang === 'en' ? 'Note' : 'Notiz', text: line }));
+                .map((line) => ({ label: noteLabel, text: line }));
             entries.push({
                 id: `widget:${w.id}`,
                 widgetId: w.id,
@@ -71,9 +72,7 @@ export function coreSearchProvider(ctx: PackageSearchContext): PackageSearchEntr
                 title: resolved.title,
                 subtitle: snippet
                     ? snippet.slice(0, 90)
-                    : lang === 'en'
-                      ? 'Notes tile'
-                      : 'Notizen-Kachel',
+                    : translate(lang, 'packages.core.search.notesTileFallback'),
                 searchText: `${resolved.title} ${w.title} ${w.noteContent || ''} ${screenTitle} notizen notes`.toLowerCase(),
                 screenKey: w.screen,
                 screenTitle,
@@ -88,17 +87,12 @@ export function coreSearchProvider(ctx: PackageSearchContext): PackageSearchEntr
         if (w.type === 'todo') {
             const todoTexts = todos.map((t) => t.text).join(' ');
             const openCount = todos.filter((t) => !t.done).length;
+            const doneLabel = translate(lang, 'packages.core.search.todoDoneLabel');
+            const openLabel = translate(lang, 'packages.core.search.todoOpenLabel');
             const todoDetails = todos
                 .filter((t) => t.text.trim().length > 0)
                 .map((t) => ({
-                    label:
-                        lang === 'en'
-                            ? t.done
-                                ? 'Done task'
-                                : 'Task'
-                            : t.done
-                              ? 'Erledigt'
-                              : 'Aufgabe',
+                    label: t.done ? doneLabel : openLabel,
                     text: t.text.trim(),
                 }));
             entries.push({
@@ -107,10 +101,9 @@ export function coreSearchProvider(ctx: PackageSearchContext): PackageSearchEntr
                 widgetType: w.type,
                 kind: 'widget',
                 title: resolved.title,
-                subtitle:
-                    lang === 'en'
-                        ? `${openCount} open tasks`
-                        : `${openCount} offene Aufgaben`,
+                subtitle: translate(lang, 'packages.core.search.todoOpenCountSubtitle', {
+                    count: openCount,
+                }),
                 searchText: `${resolved.title} ${w.title} ${todoTexts} ${screenTitle} todo aufgaben`.toLowerCase(),
                 screenKey: w.screen,
                 screenTitle,
@@ -170,9 +163,9 @@ export function coreSearchProvider(ctx: PackageSearchContext): PackageSearchEntr
                 kind: 'widget',
                 title: resolved.title,
                 subtitle: targetTitle
-                    ? lang === 'en'
-                        ? `Link to dashboard “${targetTitle}”`
-                        : `Verknüpfung zu Dashboard „${targetTitle}“`
+                    ? translate(lang, 'packages.core.search.dashboardLinkSubtitle', {
+                          title: targetTitle,
+                      })
                     : resolved.subtitle || '',
                 searchText: `${resolved.title} ${w.title} ${targetTitle} ${w.detailValue || ''} ${screenTitle}`.toLowerCase(),
                 screenKey: w.screen,
@@ -181,7 +174,12 @@ export function coreSearchProvider(ctx: PackageSearchContext): PackageSearchEntr
                 icon: w.icon || 'ph-duotone ph-squares-four',
                 iconColor: w.iconColor || 'text-accent-500',
                 searchableDetails: targetTitle
-                    ? [{ label: lang === 'en' ? 'Target' : 'Ziel', text: targetTitle }]
+                    ? [
+                          {
+                              label: translate(lang, 'packages.core.search.targetLabel'),
+                              text: targetTitle,
+                          },
+                      ]
                     : undefined,
             });
         }

@@ -353,7 +353,49 @@
     "locateTileAria": "Auf Dashboard zeigen",
     "editTileAria": "Kachel bearbeiten",
     "footerHints": "↑/↓ Navigieren · Tab Übernehmen · Enter Ausführen · Esc Schließen",
-    "footerNewTabHint": "Strg/⌘+Enter: Neuer Tab"
+    "footerNewTabHint": "Strg/⌘+Enter: Neuer Tab",
+    "types": {
+      "dashboard": "Dashboard",
+      "widget": "Kachel",
+      "bookmark": "Lesezeichen",
+      "jump": "Schnellsprung",
+      "scoped": "Zielsuche",
+      "command": "Befehl",
+      "clipboard": "Zwischenablage",
+      "history": "Verlauf",
+      "calculator": "Rechner",
+      "converter": "Konverter",
+      "url": "Direktadresse",
+      "web": "Websuche"
+    },
+    "liveTools": {
+      "clickToCopy": "Klicken zum Kopieren",
+      "clickToCopyRgb": "Klicken zum Kopieren",
+      "cssBase": "{value} {unit} (Basis 16px)",
+      "length": "Länge",
+      "weight": "Gewicht",
+      "temperature": "Temperatur",
+      "unixTimestamp": "Unix-Zeitstempel",
+      "unixSeconds": "Sekunden",
+      "unixMilliseconds": "Millisekunden"
+    },
+    "suggestions": {
+      "tileCountSingular": "{count} Kachel",
+      "tileCountPlural": "{count} Kacheln",
+      "scopedSearchFor": "Auf {name} nach „{term}“ suchen",
+      "scopedOpenDirect": "{name} direkt öffnen",
+      "scopedSearchWith": "Mit {name} suchen",
+      "aliasesLabel": "Aliase",
+      "clipboardOpenUrl": "Kopierte URL öffnen: {url}",
+      "clipboardSearchText": "Nach „{text}“ suchen",
+      "clipboardSearchHint": "Enter sucht direkt · Tab übernimmt Text ins Suchfeld",
+      "switchToDashboard": "Zu Dashboard wechseln",
+      "switchToDashboardNamed": "Zu Dashboard „{title}“ wechseln",
+      "openUrl": "Direkt öffnen: {target}",
+      "callUrl": "{target} aufrufen",
+      "webSearchFor": "Im Web nach „{term}“ suchen",
+      "onDashboard": "Auf Dashboard „{title}“"
+    }
   },
   "searchHistory": {
     "modalAria": "Suchverlauf",
@@ -978,15 +1020,23 @@
       "stopwatchStartAria": "Stoppuhr starten",
       "stopwatchResetAria": "Stoppuhr zurücksetzen",
       "notesAddPlaceholder": "Notiz hinzufügen…",
-      "notesFullPlaceholder": "Kurze Notiz, Einkaufsliste oder Merkzettel…",
+      "notesFullPlaceholder": "Notiz eingeben… Markdown wird unterstützt (**fett**, - [ ] Checkliste, [Link](https://…))",
+      "notesPlainPlaceholder": "Kurze Notiz, Einkaufsliste oder Merkzettel…",
       "notesClearBtn": "Leeren",
       "notesClearTitle": "Notizen leeren",
       "notesClearAria": "Notizen leeren",
+      "notesEditBtn": "Bearbeiten",
+      "notesPreviewBtn": "Ansicht",
+      "notesEditAria": "Notiz bearbeiten",
+      "notesPreviewAria": "Markdown-Vorschau anzeigen",
+      "notesPreviewHint": "Doppelklick zum Bearbeiten · Esc für Ansicht",
       "notesEmptyBadge": "Leer",
       "notesLinesSingular": "1 Zeile",
       "notesLinesPlural": "{count} Zeilen",
-      "notesSettingsPlaceholder": "Notiztext hier eingeben…",
+      "notesSettingsPlaceholder": "Notiztext oder Markdown eingeben (z. B. # Überschrift, - [ ] Aufgabe)…",
       "notesSettingsHint": "Jede Notiz-Kachel speichert ihren Inhalt getrennt pro Instanz.",
+      "notesMarkdownToggleTitle": "Markdown-Formatierung",
+      "notesMarkdownToggleDesc": "Überschriften, Listen, abhakbare Checklisten (- [ ]) und Links in der Kachel rendern (inkl. Ansichts-/Bearbeitungsmodus)",
       "notesContentTitle": "Notiz-Inhalt",
       "notesContentDesc": "Wird direkt in dieser Kachel gespeichert ({count}/4000 Zeichen)",
       "notesTextAreaAria": "{title} Textfeld",
@@ -1092,7 +1142,65 @@
       "bookmarkStatusSlow": "Langsam",
       "bookmarkStatusOffline": "Offline",
       "bookmarkStatusLocal": "Lokal",
-      "bookmarkStatusLocalHint": "Lokale bzw. private Adresse – Direktprüfung serverseitig deaktiviert"
+      "bookmarkStatusLocalHint": "Lokale bzw. private Adresse – Direktprüfung serverseitig deaktiviert",
+      "languageTileActiveLabel": "DE · Deutsch",
+      "search": {
+        "noteLabel": "Notiz",
+        "notesTileFallback": "Notizen-Kachel",
+        "todoDoneLabel": "Erledigt",
+        "todoOpenLabel": "Aufgabe",
+        "todoOpenCountSubtitle": "{count} offene Aufgaben",
+        "dashboardLinkSubtitle": "Verknüpfung zu Dashboard „{title}“",
+        "targetLabel": "Ziel"
+      },
+      "commands": {
+        "categories": {
+          "systemSettings": "System & Einstellungen",
+          "searchNavigation": "Suche & Navigation",
+          "history": "Verlauf",
+          "systemAppearance": "System & Darstellung"
+        },
+        "settings": {
+          "title": "Einstellungen öffnen",
+          "description": "Öffnet die Dashboard- und System-Einstellungen"
+        },
+        "shortcuts": {
+          "title": "Schnellsprünge & Zielsuchen verwalten",
+          "description": "Verwaltet !-Schnellsprünge und ?-Zielsuchen"
+        },
+        "history": {
+          "title": "Suchverlauf anzeigen / verwalten",
+          "description": "Öffnet häufig und zuletzt genutzte Suchen und Aktionen"
+        },
+        "clear": {
+          "title": "Suchverlauf leeren",
+          "description": "Löscht alle gespeicherten Verlaufseinträge dauerhaft"
+        },
+        "theme": {
+          "title": "Hell / Dunkel umschalten",
+          "description": "Wechselt direkt zwischen hellem und dunklem Design"
+        },
+        "arrange": {
+          "title": "Anpassen-Modus umschalten",
+          "description": "Aktiviert oder beendet das Verschieben und Skalieren von Kacheln"
+        },
+        "fullscreen": {
+          "title": "Vollbild umschalten",
+          "description": "Wechselt zwischen Vollbild und normaler Ansicht"
+        },
+        "refresh": {
+          "title": "Kacheln neu laden",
+          "description": "Aktualisiert alle Live-Daten der sichtbaren Kacheln"
+        },
+        "packages": {
+          "title": "Paketverwaltung öffnen",
+          "description": "Pakete aktivieren, deaktivieren und verwalten"
+        },
+        "docs": {
+          "title": "Dokumentation öffnen",
+          "description": "Öffnet die integrierte Hilfe und Paket-Referenz"
+        }
+      }
     },
     "hue": {
       "name": "Philips Hue",
@@ -1289,7 +1397,8 @@
       "bibleTranslationTitle": "Übersetzung",
       "bibleTranslationDesc": "Bibelübersetzung für den angezeigten Text",
       "selectBibleTranslationAria": "Bibelübersetzung auswählen",
-      "bibleTranslationSourceHint": "Datenquelle: Tagesauswahl über OurManna, Bibeltexte über Bolls.life (Standard: Luther 1912)."
+      "bibleTranslationSourceHint": "Datenquelle: Tagesauswahl über OurManna, Bibeltexte über Bolls.life (Standard: Luther 1912).",
+      "wikiArticleOfDay": "Artikel des Tages"
     },
     "homelab": {
       "name": "Homelab & Netzwerk",
@@ -1349,7 +1458,8 @@
         "Online": "Online",
         "Offline": "Offline",
         "Aktiv": "Aktiv"
-      }
+      },
+      "searchServiceLabel": "Dienst"
     },
     "finance": {
       "name": "Finanzen & Kurse",
@@ -1559,7 +1669,8 @@
         "paper": "Altpapier"
       },
       "wasteQuickTypes": ["Restmüll", "Biomüll", "Gelber Sack", "Altpapier", "Grünschnitt", "Glas"],
-      "wasteCsvHeader": "Datum;Abfallart"
+      "wasteCsvHeader": "Datum;Abfallart",
+      "searchCollectionLabel": "Abfuhr"
     },
     "mail": {
       "name": "E-Mail (IMAP)",

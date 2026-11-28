@@ -1,4 +1,4 @@
-import { resolveScreenTitle, resolveWidgetText } from '@/i18n';
+import { resolveScreenTitle, resolveWidgetText, translate } from '@/i18n';
 import type { PackageSearchContext, PackageSearchEntry } from '@/types/dashboard';
 
 export function calendarSearchProvider(ctx: PackageSearchContext): PackageSearchEntry[] {
@@ -14,9 +14,10 @@ export function calendarSearchProvider(ctx: PackageSearchContext): PackageSearch
             ? w.wasteEntries.map((e) => `${e.type} ${e.date}`).join(' ')
             : '';
 
+        const collectionLabel = translate(lang, 'packages.calendar.searchCollectionLabel');
         const wasteDetails = Array.isArray(w.wasteEntries)
             ? w.wasteEntries.map((e) => ({
-                  label: lang === 'en' ? 'Collection' : 'Abfuhr',
+                  label: collectionLabel,
                   text: `${e.type} (${e.date})`,
               }))
             : [];

@@ -1,4 +1,4 @@
-import { resolveScreenTitle, resolveWidgetText } from '@/i18n';
+import { resolveScreenTitle, resolveWidgetText, translate } from '@/i18n';
 import type { PackageSearchContext, PackageSearchEntry } from '@/types/dashboard';
 
 export function newsSearchProvider(ctx: PackageSearchContext): PackageSearchEntry[] {
@@ -23,7 +23,7 @@ export function newsSearchProvider(ctx: PackageSearchContext): PackageSearchEntr
                 w.type === 'news:rss'
                     ? w.detailValue || 'RSS-Feed'
                     : w.type === 'news:wiki'
-                      ? w.detailValue || (lang === 'en' ? 'Article of the Day' : 'Artikel des Tages')
+                      ? w.detailValue || translate(lang, 'packages.news.wikiArticleOfDay')
                       : w.detailValue || 'LUT',
             searchText: `${resolved.title} ${w.title} ${w.detailValue || ''} ${screenTitle}`.toLowerCase(),
             screenKey: w.screen,
