@@ -1,0 +1,31 @@
+import { resolveScreenTitle, resolveWidgetText } from '@/i18n';
+import type { PackageSearchContext, PackageSearchEntry } from '@/types/dashboard';
+
+export function sportsSearchProvider(ctx: PackageSearchContext): PackageSearchEntry[] {
+    const entries: PackageSearchEntry[] = [];
+    const { lang, widgets, screensConfig } = ctx;
+
+    for (const w of widgets) {
+        if (!w.visible || w.type !== 'sports:club') continue;
+        const screenCfg = screensConfig[w.screen];
+        const screenTitle = screenCfg ? resolveScreenTitle(screenCfg, lang) : w.screen;
+        const resolved = resolveWidgetText(w, lang);
+
+        entries.push({
+            id: `widget:${w.id}`,
+            widgetId: w.id,
+            widgetType: w.type,
+            kind: 'widget',
+            title: resolved.title,
+            subtitle: w.detailValue || '',
+            searchText: `${resolved.title} ${w.title} ${w.detailValue || ''} ${screenTitle}`.toLowerCase(),
+            screenKey: w.screen,
+            screenTitle,
+            originLabel: screenTitle,
+            icon: w.icon || 'ph-duotone ph-trophy',
+            iconColor: w.iconColor || 'text-amber-500',
+        });
+    }
+
+    return entries;
+}

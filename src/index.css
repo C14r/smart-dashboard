@@ -199,6 +199,35 @@
     -webkit-user-drag: none;
 }
 
+@keyframes tileSpotlightPulse {
+    0% {
+        box-shadow:
+            0 0 0 0 color-mix(in oklab, var(--accent-500) 65%, transparent),
+            0 12px 28px -6px color-mix(in oklab, var(--accent-500) 35%, transparent);
+    }
+    50% {
+        box-shadow:
+            0 0 0 6px color-mix(in oklab, var(--accent-500) 26%, transparent),
+            0 16px 34px -6px color-mix(in oklab, var(--accent-500) 42%, transparent);
+    }
+    100% {
+        box-shadow:
+            0 0 0 3px color-mix(in oklab, var(--accent-500) 45%, transparent),
+            0 12px 28px -6px color-mix(in oklab, var(--accent-500) 32%, transparent);
+    }
+}
+
+[data-tile-highlight="true"] {
+    position: relative;
+    z-index: 20;
+    outline: 2px solid var(--accent-500);
+    outline-offset: 2px;
+    animation: tileSpotlightPulse 0.9s ease-in-out 2;
+    box-shadow:
+        0 0 0 3px color-mix(in oklab, var(--accent-500) 35%, transparent),
+        0 12px 28px -6px color-mix(in oklab, var(--accent-500) 32%, transparent);
+}
+
 .arrange-tile {
     touch-action: none;
     user-select: none;
@@ -207,6 +236,9 @@
 @media (prefers-reduced-motion: reduce) {
     .tile-interactive {
         transition: none;
+    }
+    [data-tile-highlight="true"] {
+        animation: none;
     }
 }
 

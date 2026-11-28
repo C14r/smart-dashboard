@@ -112,6 +112,8 @@ export interface SearchBang {
     icon: string;
     urlTemplate: string;
     hint: string;
+    aliases?: string[];
+    baseUrl?: string;
 }
 
 export interface DirectJump {
@@ -120,6 +122,7 @@ export interface DirectJump {
     title: string;
     targetType: 'url' | 'dashboard';
     target: string;
+    aliases?: string[];
 }
 
 export interface SavedSearchShortcuts {
@@ -130,17 +133,145 @@ export interface SavedSearchShortcuts {
     includeLocalInDirectJumps: boolean;
 }
 
+export type SearchHistoryKind =
+    | 'dashboard'
+    | 'widget'
+    | 'bookmark'
+    | 'jump'
+    | 'scoped'
+    | 'command'
+    | 'url'
+    | 'web';
+
+export interface SearchHistoryEntry {
+    id: string;
+    kind: SearchHistoryKind;
+    title: string;
+    subtitle: string;
+    queryOrTarget: string;
+    screenKey?: ScreenKey;
+    widgetId?: string;
+    url?: string;
+    commandTrigger?: string;
+    icon?: string;
+    iconColor?: string;
+    count: number;
+    lastUsed: number;
+}
+
+export type SearchSuggestionKind =
+    | 'dashboard'
+    | 'widget'
+    | 'bookmark'
+    | 'jump'
+    | 'scoped'
+    | 'command'
+    | 'calculator'
+    | 'converter'
+    | 'clipboard'
+    | 'history'
+    | 'url'
+    | 'web';
+
+export type SearchGroupId =
+    | 'clipboard'
+    | 'history'
+    | 'calculator'
+    | 'dashboards'
+    | 'widgets'
+    | 'jumps'
+    | 'scoped'
+    | 'commands'
+    | 'url'
+    | 'web';
+
 export interface SearchSuggestion {
     key: string;
-    kind: 'bang' | 'dashboard' | 'bookmark' | 'web';
+    kind: SearchSuggestionKind;
+    group: SearchGroupId;
     title: string;
     meta: string;
+    typeLabel: string;
+    originLabel?: string;
+    badgeToken?: string;
     icon: string;
     iconColor: string;
+    colorSwatchHex?: string;
+    copyValue?: string;
+    copyFeedbackLabel?: string;
     prefix?: string;
     screenKey?: ScreenKey;
+    widgetId?: string;
     url?: string;
+    tabCompleteText?: string;
+    commandTrigger?: string;
+    commandQuery?: string;
+    historyId?: string;
+    historyOriginalKind?: SearchHistoryKind;
+    historyPayload?: Omit<SearchHistoryEntry, 'count' | 'lastUsed'>;
+    onExecuteCommand?: () => void | Promise<void>;
 }
+
+export interface CommandActionContext {
+    lang: AppLanguage;
+    activeScreen: ScreenKey;
+    screenOrder: ScreenKey[];
+    screensConfig: Record<ScreenKey, ScreenConfig>;
+    darkMode: boolean;
+    arrangeMode: boolean;
+    onSelectScreen: (screen: ScreenKey) => void;
+    onOpenSettings: (tab?: string, searchSubTab?: 'general' | 'bangs' | 'jumps') => void;
+    onOpenHistoryModal: () => void;
+    onClearHistory: () => Promise<void>;
+    onToggleDarkMode: () => void;
+    onToggleArrangeMode: () => void;
+    onToggleFullscreen: () => void;
+    onRefreshDashboard: () => void;
+    onFocusSearch: (prefix?: string) => void;
+}
+
+export interface PackageCommandDefinition {
+    id: string;
+    trigger: string;
+    aliases?: string[];
+    title: string;
+    titleEn?: string;
+    description: string;
+    descriptionEn?: string;
+    package: string;
+    category: string;
+    categoryEn?: string;
+    icon: string;
+    iconColor?: string;
+    keepsDropdownOpen?: boolean;
+    execute: (ctx: CommandActionContext, args: string) => void | Promise<void>;
+}
+
+export interface PackageSearchEntry {
+    id: string;
+    widgetId: string;
+    widgetType: string;
+    kind: 'bookmark' | 'widget';
+    title: string;
+    subtitle: string;
+    searchText: string;
+    screenKey: ScreenKey;
+    screenTitle: string;
+    originLabel: string;
+    icon: string;
+    iconColor: string;
+    url?: string;
+    searchableDetails?: Array<{ label: string; text: string }>;
+}
+
+export interface PackageSearchContext {
+    lang: AppLanguage;
+    widgets: WidgetInstanceConfig[];
+    screensConfig: Record<ScreenKey, ScreenConfig>;
+    todos: TodoItem[];
+}
+
+export type PackageSearchProvider = (ctx: PackageSearchContext) => PackageSearchEntry[];
 
 export interface TodoItem {
     id: string;
@@ -157,6 +288,7 @@ export interface SearchSettings {
     enableBangs: boolean;
     enableDirectJumps: boolean;
     includeLocalInDirectJumps: boolean;
+    clipboardSuggestions: boolean;
 }
 
 export interface ClockSettings {
@@ -334,7 +466,7 @@ export interface WidgetProps {
     onDelete: (screen: ScreenKey, tileId: string) => void;
     onToggleClockSeconds: () => void;
     onNavigateScreen: (screen: ScreenKey) => void;
-    onOpenSettings: (tab?: string) => void;
+    onOpenSettings: (tab?: string, searchSubTab?: 'general' | 'bangs' | 'jumps') => void;
     onToggleArrangeMode?: () => void;
     onToggleFullscreen?: () => void;
     onToggleDarkMode: () => void;
@@ -494,6 +626,8 @@ export interface DashboardPackageManifest {
     widgets: WidgetCatalogItem[];
     locales?: Partial<Record<AppLanguage, PackageLocaleBundle>>;
     customDetailUiTypes?: string[];
+    commands?: PackageCommandDefinition[];
+    searchProvider?: PackageSearchProvider;
     PackageSettings?: React.ComponentType<PackageSettingsProps>;
     widgetComponents: Record<string, React.ComponentType<WidgetProps>>;
     widgetSettingsComponents?: Record<string, React.ComponentType<WidgetSettingsProps>>;

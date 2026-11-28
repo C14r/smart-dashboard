@@ -1,3 +1,4 @@
+import { weatherSearchProvider } from '@/packages/weather/searchProvider';
 import { WeatherPackageSettings } from '@/packages/weather/PackageSettings';
 import { WeatherForecast } from '@/packages/weather/widgets/WeatherForecast/WeatherForecast';
 import { WeatherForecastSettings } from '@/packages/weather/widgets/WeatherForecast/WeatherForecastSettings';
@@ -20,6 +21,7 @@ export const weatherPackageManifest: DashboardPackageManifest = {
         },
     },
     customDetailUiTypes: ['weather:forecast'],
+    searchProvider: weatherSearchProvider,
     widgets: [
         {
             key: 'cat-weather',

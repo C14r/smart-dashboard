@@ -1,3 +1,4 @@
+import { sportsSearchProvider } from '@/packages/sports/searchProvider';
 import { SportsPackageSettings } from '@/packages/sports/PackageSettings';
 import { SportsClub } from '@/packages/sports/widgets/SportsClub/SportsClub';
 import { SportsClubSettings } from '@/packages/sports/widgets/SportsClub/SportsClubSettings';
@@ -19,6 +20,7 @@ export const sportsPackageManifest: DashboardPackageManifest = {
         },
     },
     customDetailUiTypes: ['sports:club'],
+    searchProvider: sportsSearchProvider,
     widgets: [
         {
             key: 'cat-sports-club',

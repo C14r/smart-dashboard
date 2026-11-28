@@ -537,6 +537,8 @@ export function resolveSearchPlaceholder(rawPlaceholder: string, lang: AppLangua
         matchesAnyLocaleValue(rawPlaceholder, [
             deJson.shell.searchPlaceholderDefault,
             enMessages.shell.searchPlaceholderDefault,
+            'Suche, ?Bang oder !Direktaufruf...',
+            'Search, ?Bang or !Shortcut...',
         ])
     ) {
         return getMessages(lang).shell.searchPlaceholderDefault;

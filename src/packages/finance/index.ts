@@ -1,3 +1,4 @@
+import { financeSearchProvider } from '@/packages/finance/searchProvider';
 import { FinancePackageSettings } from '@/packages/finance/PackageSettings';
 import { FinanceFx } from '@/packages/finance/widgets/FinanceFx/FinanceFx';
 import { FinanceFxSettings } from '@/packages/finance/widgets/FinanceFx/FinanceFxSettings';
@@ -22,6 +23,7 @@ export const financePackageManifest: DashboardPackageManifest = {
         },
     },
     customDetailUiTypes: ['finance:stocks', 'finance:fx'],
+    searchProvider: financeSearchProvider,
     widgets: [
         {
             key: 'cat-stocks',

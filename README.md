@@ -5,12 +5,12 @@ A modular, self-hosted startpage and homelab dashboard built with React, TypeScr
 ## Features
 
 - **Multi-Dashboard Grid & Customization**: Create and organize multiple dashboards with drag-and-drop tile reordering, flexible tile spans (`1x1` up to `3x4`), configurable tile sizes/gaps, light/dark/system themes, frosted glass mode, and per-dashboard background wallpapers.
-- **Server-Side Persistence (No `localStorage`)**: All dashboards, widget configurations, shortcuts, to-dos, settings, and uploaded wallpapers are persisted on the server inside `DATA_DIR` (`dashboard-state.json` and `uploads/`).
+- **Server-Side Persistence (No `localStorage`)**: All dashboards, widget configurations, shortcuts, to-dos, search history, settings, and uploaded wallpapers are persisted on the server inside `DATA_DIR` (`dashboard-state.json`, `search-history.json`, and `uploads/`).
 - **Production & Demo Profiles (`APP_PROFILE`)**:
   - `prod` (default in Docker / production): Launches with a clean starter dashboard (Clock, Header Search, Weather, Settings) and filters the widget catalog to production-ready integrations.
-  - `demo`: Loads the full 4-dashboard showcase (`Smart Home`, `Netzwerk`, `Bibel`, `Lesezeichen`) and exposes all placeholder/demo packs for development and testing.
-  - Switch presets anytime via **Settings → Design & System → Start-Vorlage & Profil**.
-- **Smart Header Search**: Press `/` or `Ctrl/Cmd+K` to search across dashboards, bookmarks, custom `?bang` web shortcuts, `!direct` jump prefixes, or direct URLs.
+  - `demo`: Loads the full showcase (`Smart Home` plus dedicated package dashboards) and exposes all prototype packs for development and testing.
+  - Switch presets anytime via **Settings → System → Start-Vorlage & Profil**.
+- **Smart Header Search & Command Bar**: Press `/` or `Ctrl/Cmd+K` to search across dashboards, widgets & bookmarks, `!` quick jumps, `?` scoped searches (with aliases & inline chips), `/` modular package commands, live calculator/unit/hex/timestamp converters, clipboard detection, direct URLs, and server-side Frecency search history.
 - **Live-Integrated Widgets**:
   - **Core**: Clock & Countdown timer, Bookmarks, Dashboard links, To-Do list, Quick Notes, Theme toggle, Settings shortcut, Layout spacers.
   - **Weather**: Live forecast powered by Open-Meteo with automatic client IP/GeoIP detection or manual city override.
@@ -114,6 +114,8 @@ Open `http://localhost:3000`. In development mode (`NODE_ENV=development`), `APP
 | --- | --- |
 | `GET /api/health` | Container & server health check |
 | `GET / PUT / DELETE /api/state` | Load, save, or reset persisted dashboard state |
+| `GET / POST / DELETE /api/state/search-history` | Read, record, or clear Frecency search history (`search-history.json`) |
+| `DELETE /api/state/search-history/:id` | Delete a single entry from Frecency search history |
 | `GET / POST /api/state/backup` | Export or restore full JSON backup bundle (incl. wallpapers) |
 | `POST /api/state/wallpaper` | Upload custom dashboard background image (`PNG`, `JPG`, `WebP`, `GIF`, max 6 MB) |
 | `GET /api/state/uploads/:filename` | Serve uploaded dashboard wallpapers |

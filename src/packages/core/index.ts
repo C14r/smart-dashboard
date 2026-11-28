@@ -2,6 +2,8 @@ import {
     DEFAULT_CUSTOM_API_CONFIG,
     DEFAULT_WEBHOOK_CONFIG,
 } from '@/packages/core/api';
+import { coreCommands } from '@/packages/core/commands';
+import { coreSearchProvider } from '@/packages/core/searchProvider';
 import { CorePackageSettings } from '@/packages/core/PackageSettings';
 import { AddTile } from '@/packages/core/widgets/AddTile/AddTile';
 import { ArrangeTile } from '@/packages/core/widgets/ArrangeTile/ArrangeTile';
@@ -66,6 +68,8 @@ export const corePackageManifest: DashboardPackageManifest = {
         },
     },
     customDetailUiTypes: ['clock', 'dashboard', 'bookmark', 'custom-api', 'webhook'],
+    commands: coreCommands,
+    searchProvider: coreSearchProvider,
     widgets: [
         {
             key: 'cat-clock',

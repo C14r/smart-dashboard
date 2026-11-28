@@ -156,12 +156,13 @@ export const DEFAULT_SETTINGS: DashboardSettings = {
     search: {
         engine: 'google',
         customUrl: 'https://search.home.arpa/?q={query}',
-        placeholder: 'Suche, ?Bang oder !Direktaufruf...',
+        placeholder: 'Suchen, URL eingeben oder !Schnellsprung · ?Zielsuche · /Befehl',
         autoOpenUrls: true,
         openNewTab: true,
         enableBangs: true,
         enableDirectJumps: true,
         includeLocalInDirectJumps: true,
+        clipboardSuggestions: true,
     },
     clock: {
         showSeconds: true,

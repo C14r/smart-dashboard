@@ -10,6 +10,7 @@ import {
     WidgetTileErrorBoundary,
 } from '@/components/PluginErrorBoundary';
 import { QuickEditModal } from '@/components/QuickEditModal';
+import { SearchHistoryModal } from '@/components/SearchHistoryModal';
 import { SettingsModal } from '@/components/SettingsModal/SettingsModal';
 import { openTargetUrl, useDashboardSearch } from '@/hooks/useDashboardSearch';
 import { useTileDragResize } from '@/hooks/useTileDragResize';
@@ -56,13 +57,23 @@ import {
     type PersistedDashboardState,
 } from '@/services/dashboardStateClient';
 import { REGISTERED_PACKAGES } from '@/services/packageRegistry';
+import { resolveExactCommand } from '@/services/search/commandRegistry';
+import {
+    clearAllSearchHistory,
+    fetchSearchHistory,
+    recordSearchHistory,
+    removeSearchHistoryItem,
+} from '@/services/search/historyClient';
+import { sanitizeExternalHttpUrl } from '@/services/search/suggestionEngine';
 import type {
     AccentPreset,
     AppLanguage,
     AppProfile,
+    CommandActionContext,
     DashboardSettings,
     ScreenConfig,
     ScreenKey,
+    SearchHistoryEntry,
     TileSize,
     TodoItem,
     WidgetCatalogItem,
@@ -166,6 +177,8 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
     const [widgetSearchQuery, setWidgetSearchQuery] = useState<string>('');
     const [widgetPackageFilter, setWidgetPackageFilter] = useState<string>('all');
     const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
+    const [historyModalOpen, setHistoryModalOpen] = useState<boolean>(false);
+    const [searchHistory, setSearchHistory] = useState<SearchHistoryEntry[]>([]);
     const [settingsTab, setSettingsTab] = useState<string>('screen-main');
     const [dashboardSettingsTab, setDashboardSettingsTab] = useState<
         'general' | 'background' | 'widgets'
@@ -189,6 +202,8 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
     const isHydratedRef = useRef<boolean>(false);
     const lastSavedJsonRef = useRef<string>('');
     const latestPersistedStateRef = useRef<PersistedDashboardState | null>(null);
+    const [highlightedWidgetId, setHighlightedWidgetId] = useState<string | null>(null);
+    const highlightTimerRef = useRef<number | null>(null);
 
     const disabledPackageSet = useMemo(
         () => new Set((settings.disabledPackages || []).filter((slug) => slug !== 'core')),
@@ -316,7 +331,7 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
         setTileOrders,
         tileSizes,
         screensConfig,
-        modalOpen: settingsOpen || addWidgetOpen || Boolean(quickEditWidgetId),
+        modalOpen: settingsOpen || addWidgetOpen || historyModalOpen || Boolean(quickEditWidgetId),
         getAllowedSizesForTile,
         getDefaultSizeForTile,
         getTileSize,
@@ -368,7 +383,7 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
                 );
 
                 const snapshot: PersistedDashboardState = {
-                    version: 8,
+                    version: 9,
                     activeProfile: resolvedProfile,
                     screenOrder: state.screenOrder,
                     screensConfig: state.screensConfig,
@@ -402,6 +417,14 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
                 setIsHydratingState(false);
             });
 
+        fetchSearchHistory(controller.signal)
+            .then((entries) => {
+                if (!controller.signal.aborted) {
+                    setSearchHistory(entries);
+                }
+            })
+            .catch(() => undefined);
+
         return () => controller.abort();
     }, [setDirectJumps, setSearchBangs, setSettings]);
 
@@ -410,7 +433,7 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
         if (!isHydratedRef.current) return;
 
         const payload: PersistedDashboardState = {
-            version: 8,
+            version: 9,
             activeProfile,
             screenOrder,
             screensConfig,
@@ -551,6 +574,8 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
 
             if (quickEditWidgetId) {
                 setQuickEditWidgetId('');
+            } else if (historyModalOpen) {
+                setHistoryModalOpen(false);
             } else if (addWidgetOpen) {
                 setAddWidgetOpen(false);
             } else if (settingsOpen) {
@@ -574,6 +599,7 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
         arrangeMode,
         draggingId,
         finishInteractions,
+        historyModalOpen,
         isFullscreen,
         quickEditWidgetId,
         resizingId,
@@ -673,7 +699,7 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
 
     useEffect(() => {
         if (!slideshowActive) return;
-        if (arrangeMode || settingsOpen || addWidgetOpen || Boolean(quickEditWidgetId)) return;
+        if (arrangeMode || settingsOpen || addWidgetOpen || historyModalOpen || Boolean(quickEditWidgetId)) return;
         if (visibleScreenOrder.length <= 1) return;
 
         const timer = window.setInterval(() => {
@@ -692,6 +718,7 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
         arrangeMode,
         settingsOpen,
         addWidgetOpen,
+        historyModalOpen,
         quickEditWidgetId,
         visibleScreenOrder,
     ]);
@@ -841,6 +868,68 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
             }, 30);
         },
         [finishInteractions],
+    );
+
+    useEffect(() => {
+        return () => {
+            if (highlightTimerRef.current) {
+                window.clearTimeout(highlightTimerRef.current);
+            }
+        };
+    }, []);
+
+    useEffect(() => {
+        if (!highlightedWidgetId) return;
+
+        const escapedId =
+            typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+                ? CSS.escape(highlightedWidgetId)
+                : highlightedWidgetId.replace(/["\\]/g, '\\$&');
+
+        let appliedEl: HTMLElement | null = null;
+        let rafId = 0;
+        const timerId = window.setTimeout(() => {
+            rafId = window.requestAnimationFrame(() => {
+                document
+                    .querySelectorAll('[data-tile-highlight="true"]')
+                    .forEach((node) => node.removeAttribute('data-tile-highlight'));
+                const el = document.querySelector(`[data-tile-id="${escapedId}"]`) as HTMLElement | null;
+                if (el) {
+                    appliedEl = el;
+                    el.setAttribute('data-tile-highlight', 'true');
+                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            });
+        }, 40);
+
+        return () => {
+            window.clearTimeout(timerId);
+            if (rafId) window.cancelAnimationFrame(rafId);
+            if (appliedEl) {
+                appliedEl.removeAttribute('data-tile-highlight');
+            }
+        };
+    }, [highlightedWidgetId, screen]);
+
+    const jumpToWidget = useCallback(
+        (sk: ScreenKey, widgetId: string, options?: { openEdit?: boolean }) => {
+            if (!screensConfig[sk]) return;
+            setScreen(sk);
+            setHighlightedWidgetId(widgetId);
+            if (highlightTimerRef.current) {
+                window.clearTimeout(highlightTimerRef.current);
+            }
+            highlightTimerRef.current = window.setTimeout(() => {
+                setHighlightedWidgetId(null);
+            }, 2600);
+
+            if (options?.openEdit) {
+                window.setTimeout(() => {
+                    openQuickEdit(sk, widgetId);
+                }, 80);
+            }
+        },
+        [openQuickEdit, screensConfig, setScreen],
     );
 
     const duplicateWidget = (sk: ScreenKey, tileId: string) => {
@@ -1029,7 +1118,7 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
 
     const exportBackup = useCallback(async () => {
         const currentSnapshot: PersistedDashboardState = latestPersistedStateRef.current || {
-            version: 8,
+            version: 9,
             activeProfile,
             screenOrder,
             screensConfig,
@@ -1256,14 +1345,18 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
 
     // Settings modal & background helpers
     const openSettings = useCallback(
-        (tab?: string) => {
+        (tab?: string, searchSubTab?: 'general' | 'bangs' | 'jumps') => {
             setConfirmDeleteScreenKey(null);
             setBgUploadError('');
             setBgImageLoadError(false);
             setWidgetSettingsSearch('');
+            search.setShortcutFormError('');
             finishInteractions();
             const targetTab = tab || `screen-${screen}`;
             setSettingsTab(targetTab);
+            if (targetTab === 'search' && searchSubTab) {
+                search.setSearchSettingsTab(searchSubTab);
+            }
             if (targetTab.startsWith('screen-')) {
                 setDashboardSettingsTab('general');
                 const sk = targetTab.replace('screen-', '');
@@ -1272,7 +1365,129 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
             }
             setSettingsOpen(true);
         },
-        [finishInteractions, screen, widgetInstances],
+        [finishInteractions, screen, search, widgetInstances],
+    );
+
+    const handleRecordHistory = useCallback(
+        (entry: Omit<SearchHistoryEntry, 'count' | 'lastUsed'>) => {
+            const now = Date.now();
+            setSearchHistory((prev) => {
+                const existing = prev.find((item) => item.id === entry.id);
+                if (existing) {
+                    return prev.map((item) =>
+                        item.id === entry.id
+                            ? { ...item, ...entry, count: item.count + 1, lastUsed: now }
+                            : item,
+                    );
+                }
+                return [{ ...entry, count: 1, lastUsed: now }, ...prev].slice(0, 60);
+            });
+            void recordSearchHistory(entry)
+                .then((updated) => {
+                    if (updated) setSearchHistory(updated);
+                })
+                .catch(() => undefined);
+        },
+        [],
+    );
+
+    const handleDeleteHistoryEntry = useCallback((id: string) => {
+        setSearchHistory((prev) => prev.filter((item) => item.id !== id));
+        void removeSearchHistoryItem(id)
+            .then((updated) => {
+                if (updated) setSearchHistory(updated);
+            })
+            .catch(() => undefined);
+    }, []);
+
+    const handleClearHistory = useCallback(async () => {
+        setSearchHistory([]);
+        try {
+            await clearAllSearchHistory();
+        } catch {
+            // Keep cleared state in UI if server unavailable
+        }
+    }, []);
+
+    const handleSelectHistoryEntry = useCallback(
+        (entry: SearchHistoryEntry) => {
+            handleRecordHistory({
+                id: entry.id,
+                kind: entry.kind,
+                title: entry.title,
+                subtitle: entry.subtitle,
+                queryOrTarget: entry.queryOrTarget,
+                url: entry.url,
+                screenKey: entry.screenKey,
+                widgetId: entry.widgetId,
+                commandTrigger: entry.commandTrigger,
+                icon: entry.icon,
+                iconColor: entry.iconColor,
+            });
+            if (entry.kind === 'command' && entry.queryOrTarget.startsWith('/')) {
+                const match = resolveExactCommand(
+                    entry.queryOrTarget,
+                    settings.disabledPackages || [],
+                );
+                if (match) {
+                    const ctx: CommandActionContext = {
+                        lang,
+                        activeScreen: screen,
+                        screenOrder: visibleScreenOrder,
+                        screensConfig,
+                        darkMode,
+                        arrangeMode,
+                        onSelectScreen: setScreen,
+                        onOpenSettings: openSettings,
+                        onOpenHistoryModal: () => setHistoryModalOpen(true),
+                        onClearHistory: handleClearHistory,
+                        onToggleDarkMode: toggleDarkMode,
+                        onToggleArrangeMode: () => toggleArrangeMode(),
+                        onToggleFullscreen: toggleFullscreen,
+                        onRefreshDashboard: refreshDashboardData,
+                        onFocusSearch: focusSearchBar,
+                    };
+                    void match.command.execute(ctx, match.args);
+                    return;
+                }
+            }
+            if (entry.screenKey && screensConfig[entry.screenKey] && !entry.url) {
+                if (entry.widgetId) {
+                    jumpToWidget(entry.screenKey, entry.widgetId);
+                } else {
+                    setScreen(entry.screenKey);
+                }
+                return;
+            }
+            if (entry.url) {
+                const safeUrl = sanitizeExternalHttpUrl(entry.url);
+                if (safeUrl) {
+                    openTargetUrl(
+                        safeUrl,
+                        entry.kind === 'bookmark'
+                            ? settings.openLinksNewTab
+                            : settings.search.openNewTab,
+                    );
+                }
+            }
+        },
+        [
+            arrangeMode,
+            darkMode,
+            handleClearHistory,
+            handleRecordHistory,
+            jumpToWidget,
+            lang,
+            openSettings,
+            screen,
+            screensConfig,
+            setScreen,
+            settings.disabledPackages,
+            settings.openLinksNewTab,
+            settings.search.openNewTab,
+            toggleArrangeMode,
+            visibleScreenOrder,
+        ],
     );
 
     const selectSettingsScreen = (sk: ScreenKey) => {
@@ -1529,6 +1744,8 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
                     activeScreenConfig={activeScreenConfig}
                     visibleWidgetsCount={visibleWidgetsCount}
                     widgetInstances={enabledWidgetInstances}
+                    todos={todos}
+                    disabledPackages={settings.disabledPackages || []}
                     searchSettings={settings.search}
                     openLinksNewTab={settings.openLinksNewTab}
                     searchBangs={search.searchBangs}
@@ -1536,14 +1753,23 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
                     arrangeMode={arrangeMode}
                     darkMode={darkMode}
                     isFullscreen={isFullscreen}
-                    modalsOpen={settingsOpen || addWidgetOpen || Boolean(quickEditWidgetId)}
+                    modalsOpen={
+                        settingsOpen || addWidgetOpen || historyModalOpen || Boolean(quickEditWidgetId)
+                    }
                     currentDate={currentDate}
+                    historyEntries={searchHistory}
+                    onRecordHistory={handleRecordHistory}
+                    onDeleteHistoryEntry={handleDeleteHistoryEntry}
+                    onClearHistory={handleClearHistory}
+                    onOpenHistoryModal={() => setHistoryModalOpen(true)}
                     onSelectScreen={setScreen}
+                    onJumpToWidget={jumpToWidget}
                     onCreateNewScreen={() => createNewScreen(false)}
                     onToggleArrangeMode={() => toggleArrangeMode()}
                     onToggleDarkMode={toggleDarkMode}
                     onToggleFullscreen={toggleFullscreen}
-                    onOpenSettings={() => openSettings()}
+                    onRefreshDashboard={refreshDashboardData}
+                    onOpenSettings={openSettings}
                 />
 
                 {arrangeMode && (
@@ -1849,9 +2075,23 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
                     onAddDirectJump={search.addDirectJump}
                     onRemoveDirectJump={search.removeDirectJump}
                     onResetDirectJumps={search.resetDirectJumps}
+                    searchHistoryCount={searchHistory.length}
+                    onOpenHistoryModal={() => {
+                        setSettingsOpen(false);
+                        setHistoryModalOpen(true);
+                    }}
                     onClockFormatChanged={updateClock}
                     todos={todos}
                     onUpdateTodos={updateTodos}
+                />
+
+                <SearchHistoryModal
+                    open={historyModalOpen}
+                    entries={searchHistory}
+                    onClose={() => setHistoryModalOpen(false)}
+                    onSelectEntry={handleSelectHistoryEntry}
+                    onDeleteEntry={handleDeleteHistoryEntry}
+                    onClearAll={() => void handleClearHistory()}
                 />
 
                 <AddWidgetModal

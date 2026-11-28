@@ -8,6 +8,22 @@ import {
 } from '@/services/api';
 import type { DashboardSettings, DirectJump, SearchBang } from '@/types/dashboard';
 
+export function parseAliasesInput(raw: string): string[] {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const part of raw.split(',')) {
+        const cleaned = part
+            .trim()
+            .toLowerCase()
+            .replace(/^[?!]+/, '')
+            .replace(/\s+/g, '');
+        if (!cleaned || seen.has(cleaned)) continue;
+        seen.add(cleaned);
+        list.push(cleaned);
+    }
+    return list;
+}
+
 export const openTargetUrl = (url: string, newTab: boolean) => {
     if (newTab) {
         const anchor = document.createElement('a');
@@ -42,17 +58,21 @@ export function useDashboardSearch({
         name: '',
         urlTemplate: '',
         hint: '',
+        aliases: '',
+        baseUrl: '',
     });
     const [newJumpForm, setNewJumpForm] = useState<{
         prefix: string;
         title: string;
         targetType: 'url' | 'dashboard';
         target: string;
+        aliases: string;
     }>({
         prefix: '',
         title: '',
         targetType: 'url',
         target: '',
+        aliases: '',
     });
     const [shortcutFormError, setShortcutFormError] = useState<string>('');
 
@@ -76,6 +96,8 @@ export function useDashboardSearch({
         const name = newBangForm.name.trim();
         let urlTemplate = newBangForm.urlTemplate.trim();
         const hint = newBangForm.hint.trim() || t('searchSettings.defaultHint');
+        const aliases = parseAliasesInput(newBangForm.aliases);
+        let baseUrl = newBangForm.baseUrl.trim();
 
         if (!prefix || !name || !urlTemplate) {
             setShortcutFormError(t('searchSettings.bangFillRequired'));
@@ -87,17 +109,28 @@ export function useDashboardSearch({
         if (!urlTemplate.includes('{query}')) {
             urlTemplate += urlTemplate.includes('?') ? '&q={query}' : '?q={query}';
         }
+        if (baseUrl && !/^https?:\/\//i.test(baseUrl)) {
+            baseUrl = `https://${baseUrl}`;
+        }
         if (searchBangs.some((b) => b.prefix === prefix)) {
             setShortcutFormError(t('searchSettings.bangExists', { prefix }));
             return;
         }
 
-        const next = [
+        const next: SearchBang[] = [
             ...searchBangs,
-            { prefix, name, icon: 'ph ph-magnifying-glass', urlTemplate, hint },
+            {
+                prefix,
+                name,
+                icon: 'ph ph-magnifying-glass',
+                urlTemplate,
+                hint,
+                ...(aliases.length > 0 ? { aliases } : {}),
+                ...(baseUrl ? { baseUrl } : {}),
+            },
         ];
         setSearchBangs(next);
-        setNewBangForm({ prefix: '', name: '', urlTemplate: '', hint: '' });
+        setNewBangForm({ prefix: '', name: '', urlTemplate: '', hint: '', aliases: '', baseUrl: '' });
         persistShortcuts(next, directJumps);
     };
 
@@ -109,7 +142,7 @@ export function useDashboardSearch({
 
     const resetSearchBangs = () => {
         setShortcutFormError('');
-        const next = SEARCH_BANGS.map((b) => ({ ...b }));
+        const next = SEARCH_BANGS.map((b) => ({ ...b, aliases: b.aliases ? [...b.aliases] : undefined }));
         setSearchBangs(next);
         persistShortcuts(next, directJumps);
     };
@@ -121,6 +154,7 @@ export function useDashboardSearch({
         const title = newJumpForm.title.trim();
         const targetType = newJumpForm.targetType;
         let target = newJumpForm.target.trim();
+        const aliases = parseAliasesInput(newJumpForm.aliases);
 
         if (!prefix || !title || !target) {
             setShortcutFormError(t('searchSettings.jumpFillRequired'));
@@ -142,10 +176,11 @@ export function useDashboardSearch({
                 title,
                 targetType,
                 target,
+                ...(aliases.length > 0 ? { aliases } : {}),
             },
         ];
         setDirectJumps(next);
-        setNewJumpForm({ prefix: '', title: '', targetType: 'url', target: '' });
+        setNewJumpForm({ prefix: '', title: '', targetType: 'url', target: '', aliases: '' });
         persistShortcuts(searchBangs, next);
     };
 
@@ -157,7 +192,10 @@ export function useDashboardSearch({
 
     const resetDirectJumps = () => {
         setShortcutFormError('');
-        const next = DEFAULT_DIRECT_JUMPS.map((j) => ({ ...j }));
+        const next = DEFAULT_DIRECT_JUMPS.map((j) => ({
+            ...j,
+            aliases: j.aliases ? [...j.aliases] : undefined,
+        }));
         setDirectJumps(next);
         persistShortcuts(searchBangs, next);
     };

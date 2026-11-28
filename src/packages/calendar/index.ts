@@ -1,3 +1,4 @@
+import { calendarSearchProvider } from '@/packages/calendar/searchProvider';
 import { CalendarPackageSettings } from '@/packages/calendar/PackageSettings';
 import { CalendarEvents } from '@/packages/calendar/widgets/CalendarEvents/CalendarEvents';
 import { CalendarEventsSettings } from '@/packages/calendar/widgets/CalendarEvents/CalendarEventsSettings';
@@ -21,6 +22,7 @@ export const calendarPackageManifest: DashboardPackageManifest = {
         },
     },
     customDetailUiTypes: ['calendar:waste'],
+    searchProvider: calendarSearchProvider,
     widgets: [
         {
             key: 'cat-calendar',

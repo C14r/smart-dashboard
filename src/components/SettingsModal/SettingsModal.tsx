@@ -111,6 +111,8 @@ interface SettingsModalProps {
         name: string;
         urlTemplate: string;
         hint: string;
+        aliases: string;
+        baseUrl: string;
     };
     setNewBangForm: React.Dispatch<
         React.SetStateAction<{
@@ -118,6 +120,8 @@ interface SettingsModalProps {
             name: string;
             urlTemplate: string;
             hint: string;
+            aliases: string;
+            baseUrl: string;
         }>
     >;
     newJumpForm: {
@@ -125,6 +129,7 @@ interface SettingsModalProps {
         title: string;
         targetType: 'url' | 'dashboard';
         target: string;
+        aliases: string;
     };
     setNewJumpForm: React.Dispatch<
         React.SetStateAction<{
@@ -132,10 +137,13 @@ interface SettingsModalProps {
             title: string;
             targetType: 'url' | 'dashboard';
             target: string;
+            aliases: string;
         }>
     >;
     shortcutFormError: string;
     setShortcutFormError: React.Dispatch<React.SetStateAction<string>>;
+    searchHistoryCount?: number;
+    onOpenHistoryModal?: () => void;
     onPersistShortcuts: (
         nextBangs: SearchBang[],
         nextJumps: DirectJump[],
@@ -233,6 +241,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setNewJumpForm,
     shortcutFormError,
     setShortcutFormError,
+    searchHistoryCount,
+    onOpenHistoryModal,
     onPersistShortcuts,
     onAddSearchBang,
     onRemoveSearchBang,
@@ -575,6 +585,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 setShortcutFormError={setShortcutFormError}
                                 screensConfig={screensConfig}
                                 screenOrder={screenOrder}
+                                searchHistoryCount={searchHistoryCount}
+                                onOpenHistoryModal={onOpenHistoryModal}
                                 onPersistShortcuts={onPersistShortcuts}
                                 onAddSearchBang={onAddSearchBang}
                                 onRemoveSearchBang={onRemoveSearchBang}

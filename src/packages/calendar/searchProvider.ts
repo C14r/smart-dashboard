@@ -1,0 +1,42 @@
+import { resolveScreenTitle, resolveWidgetText } from '@/i18n';
+import type { PackageSearchContext, PackageSearchEntry } from '@/types/dashboard';
+
+export function calendarSearchProvider(ctx: PackageSearchContext): PackageSearchEntry[] {
+    const entries: PackageSearchEntry[] = [];
+    const { lang, widgets, screensConfig } = ctx;
+
+    for (const w of widgets) {
+        if (!w.visible || !w.type.startsWith('calendar:')) continue;
+        const screenCfg = screensConfig[w.screen];
+        const screenTitle = screenCfg ? resolveScreenTitle(screenCfg, lang) : w.screen;
+        const resolved = resolveWidgetText(w, lang);
+        const wasteKeywords = Array.isArray(w.wasteEntries)
+            ? w.wasteEntries.map((e) => `${e.type} ${e.date}`).join(' ')
+            : '';
+
+        const wasteDetails = Array.isArray(w.wasteEntries)
+            ? w.wasteEntries.map((e) => ({
+                  label: lang === 'en' ? 'Collection' : 'Abfuhr',
+                  text: `${e.type} (${e.date})`,
+              }))
+            : [];
+
+        entries.push({
+            id: `widget:${w.id}`,
+            widgetId: w.id,
+            widgetType: w.type,
+            kind: 'widget',
+            title: resolved.title,
+            subtitle: w.detailValue || '',
+            searchText: `${resolved.title} ${w.title} ${w.detailValue || ''} ${wasteKeywords} ${screenTitle}`.toLowerCase(),
+            screenKey: w.screen,
+            screenTitle,
+            originLabel: screenTitle,
+            icon: w.icon || 'ph-duotone ph-calendar',
+            iconColor: w.iconColor || 'text-orange-500',
+            searchableDetails: wasteDetails,
+        });
+    }
+
+    return entries;
+}

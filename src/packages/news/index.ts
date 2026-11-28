@@ -1,3 +1,4 @@
+import { newsSearchProvider } from '@/packages/news/searchProvider';
 import { NewsPackageSettings } from '@/packages/news/PackageSettings';
 import { DailyVerse } from '@/packages/news/widgets/DailyVerse/DailyVerse';
 import { DailyVerseSettings } from '@/packages/news/widgets/DailyVerse/DailyVerseSettings';
@@ -23,6 +24,7 @@ export const newsPackageManifest: DashboardPackageManifest = {
         },
     },
     customDetailUiTypes: ['news:rss', 'news:wiki', 'daily-verse'],
+    searchProvider: newsSearchProvider,
     widgets: [
         {
             key: 'cat-rss',

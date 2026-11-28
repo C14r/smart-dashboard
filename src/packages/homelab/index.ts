@@ -1,3 +1,4 @@
+import { homelabSearchProvider } from '@/packages/homelab/searchProvider';
 import { HomelabPackageSettings } from '@/packages/homelab/PackageSettings';
 import { HomelabIp } from '@/packages/homelab/widgets/HomelabIp/HomelabIp';
 import { HomelabIpSettings } from '@/packages/homelab/widgets/HomelabIp/HomelabIpSettings';
@@ -24,6 +25,7 @@ export const homelabPackageManifest: DashboardPackageManifest = {
         },
     },
     customDetailUiTypes: ['homelab:uptime'],
+    searchProvider: homelabSearchProvider,
     widgets: [
         {
             key: 'cat-proxmox',

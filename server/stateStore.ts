@@ -96,6 +96,8 @@ export interface PersistedSearchBang {
     icon: string;
     urlTemplate: string;
     hint: string;
+    aliases?: string[];
+    baseUrl?: string;
 }
 
 export interface PersistedDirectJump {
@@ -104,10 +106,11 @@ export interface PersistedDirectJump {
     title: string;
     targetType: 'url' | 'dashboard';
     target: string;
+    aliases?: string[];
 }
 
 export interface PersistedDashboardState {
-    version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+    version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
     updatedAt: number;
     activeProfile?: AppProfile;
     screenOrder: string[];
@@ -544,6 +547,40 @@ export function validateAndNormalizeState(raw: unknown): PersistedDashboardState
               .filter((t) => t.id.length > 0 && t.text.trim().length > 0)
         : [];
 
+    const sanitizeAliases = (rawAliases: unknown): string[] => {
+        if (!Array.isArray(rawAliases)) return [];
+        const seen = new Set<string>();
+        const result: string[] = [];
+        for (const entry of rawAliases.slice(0, 12)) {
+            if (typeof entry !== 'string') continue;
+            const cleaned = entry
+                .trim()
+                .toLowerCase()
+                .replace(/^[?!]+/, '')
+                .replace(/\s+/g, '')
+                .slice(0, 32);
+            if (!cleaned || seen.has(cleaned)) continue;
+            seen.add(cleaned);
+            result.push(cleaned);
+        }
+        return result;
+    };
+
+    const sanitizeOptionalBaseUrl = (rawUrl: unknown): string | undefined => {
+        if (typeof rawUrl !== 'string') return undefined;
+        const trimmed = rawUrl.trim();
+        if (!trimmed) return undefined;
+        try {
+            const parsed = new URL(trimmed);
+            if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+                return parsed.toString().slice(0, 1024);
+            }
+        } catch {
+            // Ignore invalid URL
+        }
+        return undefined;
+    };
+
     const searchBangs: PersistedSearchBang[] = Array.isArray(raw.searchBangs)
         ? raw.searchBangs
               .filter((b): b is Record<string, unknown> => isPlainRecord(b))
@@ -551,12 +588,16 @@ export function validateAndNormalizeState(raw: unknown): PersistedDashboardState
               .map((b) => {
                   const prefix = cleanString(b.prefix, 32).trim().toLowerCase();
                   const urlTemplate = sanitizeHttpTemplate(b.urlTemplate);
+                  const aliases = sanitizeAliases(b.aliases);
+                  const baseUrl = sanitizeOptionalBaseUrl(b.baseUrl);
                   return {
                       prefix: prefix.startsWith('?') ? prefix : `?${prefix.replace(/^[?!]+/, '')}`,
                       name: cleanString(b.name, 80, prefix),
                       icon: cleanString(b.icon, 64, 'ph ph-magnifying-glass'),
                       urlTemplate,
-                      hint: cleanString(b.hint, 120, 'Suchkürzel'),
+                      hint: cleanString(b.hint, 120, 'Zielsuche'),
+                      ...(aliases.length > 0 ? { aliases } : {}),
+                      ...(baseUrl ? { baseUrl } : {}),
                   };
               })
               .filter((b) => b.prefix.length > 1 && b.urlTemplate.length > 0)
@@ -571,12 +612,14 @@ export function validateAndNormalizeState(raw: unknown): PersistedDashboardState
                       j.targetType === 'dashboard' ? 'dashboard' : 'url';
                   const prefix = cleanString(j.prefix, 32).trim().toLowerCase();
                   const target = sanitizeJumpTarget(targetType, j.target);
+                  const aliases = sanitizeAliases(j.aliases);
                   return {
                       id: cleanString(j.id, 64, `dj-${idx}`),
                       prefix: prefix.startsWith('!') ? prefix : `!${prefix.replace(/^[?!]+/, '')}`,
                       title: cleanString(j.title, 80, prefix),
                       targetType,
                       target,
+                      ...(aliases.length > 0 ? { aliases } : {}),
                   };
               })
               .filter((j) => j.prefix.length > 1 && j.target.length > 0)
@@ -587,22 +630,24 @@ export function validateAndNormalizeState(raw: unknown): PersistedDashboardState
             ? raw.activeProfile
             : undefined;
 
-    const version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 =
-        raw.version === 8
-            ? 8
-            : raw.version === 7
-              ? 7
-              : raw.version === 6
-                ? 6
-                : raw.version === 5
-                  ? 5
-                  : raw.version === 4
-                    ? 4
-                    : raw.version === 3
-                      ? 3
-                      : raw.version === 2
-                        ? 2
-                        : 1;
+    const version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 =
+        raw.version === 9
+            ? 9
+            : raw.version === 8
+              ? 8
+              : raw.version === 7
+                ? 7
+                : raw.version === 6
+                  ? 6
+                  : raw.version === 5
+                    ? 5
+                    : raw.version === 4
+                      ? 4
+                      : raw.version === 3
+                        ? 3
+                        : raw.version === 2
+                          ? 2
+                          : 1;
 
     return {
         version,

@@ -1,5 +1,11 @@
 import express, { Router } from 'express';
 import {
+    clearSearchHistory,
+    deleteSearchHistoryEntry,
+    readSearchHistory,
+    recordSearchHistoryEntry,
+} from '../searchHistoryStore.ts';
+import {
     buildBackupBundle,
     clearPersistedState,
     getServerProfile,
@@ -12,6 +18,50 @@ import {
 
 export function createStateRouter(): Router {
     const router = Router();
+
+    router.get('/search-history', async (_req, res) => {
+        try {
+            const entries = await readSearchHistory();
+            res.json({ entries });
+        } catch (err) {
+            const message =
+                err instanceof Error ? err.message : 'Suchverlauf konnte nicht geladen werden';
+            res.status(500).json({ error: message });
+        }
+    });
+
+    router.post('/search-history', express.json({ limit: '64kb' }), async (req, res) => {
+        try {
+            const entries = await recordSearchHistoryEntry(req.body);
+            res.json({ ok: true, entries });
+        } catch (err) {
+            const message =
+                err instanceof Error ? err.message : 'Verlaufseintrag konnte nicht gespeichert werden';
+            res.status(400).json({ error: message });
+        }
+    });
+
+    router.delete('/search-history/:id', async (req, res) => {
+        try {
+            const entries = await deleteSearchHistoryEntry(req.params.id);
+            res.json({ ok: true, entries });
+        } catch (err) {
+            const message =
+                err instanceof Error ? err.message : 'Verlaufseintrag konnte nicht gelöscht werden';
+            res.status(400).json({ error: message });
+        }
+    });
+
+    router.delete('/search-history', async (_req, res) => {
+        try {
+            const entries = await clearSearchHistory();
+            res.json({ ok: true, entries });
+        } catch (err) {
+            const message =
+                err instanceof Error ? err.message : 'Suchverlauf konnte nicht geleert werden';
+            res.status(500).json({ error: message });
+        }
+    });
 
     router.get('/', async (_req, res) => {
         try {

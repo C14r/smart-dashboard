@@ -32,7 +32,7 @@ import type {
 } from '@/types/dashboard';
 
 export interface PersistedDashboardState {
-    version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+    version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
     updatedAt?: number;
     activeProfile?: AppProfile;
     screenOrder: ScreenKey[];
@@ -179,7 +179,7 @@ export function buildPresetDashboardState(profile: AppProfile): PersistedDashboa
         }
 
         return {
-            version: 8,
+            version: 9,
             activeProfile: 'prod',
             screenOrder: ['main'],
             screensConfig: {
@@ -204,7 +204,7 @@ export function buildPresetDashboardState(profile: AppProfile): PersistedDashboa
     }
 
     return {
-        version: 8,
+        version: 9,
         activeProfile: 'demo',
         screenOrder: [...DEFAULT_SCREEN_ORDER],
         screensConfig: createInitialScreensConfig(),
@@ -273,21 +273,23 @@ export function normalizeHydratedStateWithMeta(
             : fallbackProfile;
 
     const remoteVersion =
-        remote.version === 8
-            ? 8
-            : remote.version === 7
-              ? 7
-              : remote.version === 6
-                ? 6
-                : remote.version === 5
-                  ? 5
-                  : remote.version === 4
-                    ? 4
-                    : remote.version === 3
-                      ? 3
-                      : remote.version === 2
-                        ? 2
-                        : 1;
+        remote.version === 9
+            ? 9
+            : remote.version === 8
+              ? 8
+              : remote.version === 7
+                ? 7
+                : remote.version === 6
+                  ? 6
+                  : remote.version === 5
+                    ? 5
+                    : remote.version === 4
+                      ? 4
+                      : remote.version === 3
+                        ? 3
+                        : remote.version === 2
+                          ? 2
+                          : 1;
     const shouldMigrateDemoV1ToV2 = remoteVersion < 2 && activeProfile === 'demo';
     const shouldMigrateToV3 = remoteVersion < 3;
     const shouldMigrateToV4 = remoteVersion < 4;
@@ -295,7 +297,8 @@ export function normalizeHydratedStateWithMeta(
     const shouldMigrateToV6 = remoteVersion < 6;
     const shouldMigrateToV7 = remoteVersion < 7;
     const shouldMigrateToV8 = remoteVersion < 8;
-    const shouldBumpVersion = remoteVersion < 8;
+    const shouldMigrateToV9 = remoteVersion < 9;
+    const shouldBumpVersion = remoteVersion < 9;
 
     const removedScreens = shouldMigrateDemoV1ToV2
         ? LEGACY_REMOVED_SCREENS_V2
@@ -577,28 +580,67 @@ export function normalizeHydratedStateWithMeta(
 
     const widgetInstances = [...existingWidgets, ...addedWidgets];
 
+    const mergedSettings = mergeSettingsWithDefaults(remote.settings);
+    if (shouldMigrateToV9) {
+        const legacyPlaceholders = new Set([
+            'Suche, ?Bang oder !Direktaufruf...',
+            'Search, ?Bang or !Shortcut...',
+        ]);
+        if (legacyPlaceholders.has((mergedSettings.search.placeholder || '').trim())) {
+            mergedSettings.search = {
+                ...mergedSettings.search,
+                placeholder: DEFAULT_SETTINGS.search.placeholder,
+            };
+        }
+    }
+
+    const defaultBangLookup = new Map(SEARCH_BANGS.map((b) => [b.prefix, b]));
+    const searchBangs: SearchBang[] = Array.isArray(remote.searchBangs)
+        ? remote.searchBangs.map((b) => {
+              if (!shouldMigrateToV9) return b;
+              const def = defaultBangLookup.get(b.prefix);
+              if (!def) return b;
+              return {
+                  ...b,
+                  ...(b.aliases === undefined && def.aliases ? { aliases: [...def.aliases] } : {}),
+                  ...(b.baseUrl === undefined && def.baseUrl ? { baseUrl: def.baseUrl } : {}),
+              };
+          })
+        : fallback.searchBangs;
+
+    const defaultJumpLookup = new Map(DEFAULT_DIRECT_JUMPS.map((j) => [j.prefix, j]));
     const directJumps: DirectJump[] = Array.isArray(remote.directJumps)
-        ? remote.directJumps.map((j) =>
-              shouldMigrateDemoV1ToV2 && j.targetType === 'dashboard'
-                  ? { ...j, target: remapLegacyScreenTarget(j.target) || j.target }
-                  : j,
-          )
+        ? remote.directJumps.map((j) => {
+              const remapped =
+                  shouldMigrateDemoV1ToV2 && j.targetType === 'dashboard'
+                      ? { ...j, target: remapLegacyScreenTarget(j.target) || j.target }
+                      : j;
+              if (!shouldMigrateToV9) return remapped;
+              const def = defaultJumpLookup.get(remapped.prefix);
+              if (!def) return remapped;
+              return {
+                  ...remapped,
+                  ...(remapped.aliases === undefined && def.aliases
+                      ? { aliases: [...def.aliases] }
+                      : {}),
+              };
+          })
         : fallback.directJumps;
 
     return {
         migrated: shouldBumpVersion || addedScreenKeys.length > 0,
         state: {
-            version: 8,
+            version: 9,
             updatedAt: remote.updatedAt,
             activeProfile,
             screenOrder: effectiveScreenOrder,
             screensConfig,
-            settings: mergeSettingsWithDefaults(remote.settings),
+            settings: mergedSettings,
             tileOrders,
             tileSizes,
             widgetInstances,
             todos: Array.isArray(remote.todos) ? remote.todos : fallback.todos,
-            searchBangs: Array.isArray(remote.searchBangs) ? remote.searchBangs : fallback.searchBangs,
+            searchBangs,
             directJumps,
         },
     };
