@@ -17,7 +17,7 @@ Fokus auf sofort sichtbare Verbesserungen an bestehenden Kacheln und Display-Tau
 Ermöglicht Nutzern, beliebige eigene Dienste ohne Code-Änderungen einzubinden.
 - [x] **Generische "Custom API" / JSON-Kachel** (Werte per JSON-Path / Template anzeigen)
 - [x] **Webhook- & Schalt-Kachel** (Trigger-Button für HTTP POST/GET, Taster-Funktion)
-- [ ] **Host-System-Monitor** (CPU-Auslastung, RAM, Disk-Space, Temperatur des Host-Systems)
+- [x] **Host-System-Monitor** (CPU-Auslastung, RAM, Disk-Space, Temperatur des Host-Systems)
 
 ### Phase 3: Homelab- & Smart-Home-Ökosystem (Die beliebtesten Integrationen)
 Direkte Anbindung an die Standard-Dienste im Heimnetzwerk.

@@ -1,10 +1,16 @@
 import React, { useRef, useState } from 'react';
 import { PWAInstallButton } from '@/components/PWAInstallButton';
+import { refreshAllWidgetQueries } from '@/hooks/useWidgetQuery';
 import { LANGUAGE_OPTIONS, useI18n } from '@/i18n';
 import {
     parseBackupFileText,
     type BackupPreviewSummary,
 } from '@/services/dashboardStateClient';
+import {
+    clearUrlMockOverride,
+    getMockModeState,
+    setRuntimeMockMode,
+} from '@/services/widgetClient';
 import type { AppLanguage, AppProfile, DashboardSettings } from '@/types/dashboard';
 
 interface SystemSettingsTabProps {
@@ -41,6 +47,19 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
     const [pendingBackupFileName, setPendingBackupFileName] = useState<string>('');
     const [backupStatus, setBackupStatus] = useState<string>('');
     const [backupError, setBackupError] = useState<string>('');
+    const mockState = getMockModeState(settings.mockMode);
+
+    const handleToggleMockMode = () => {
+        if (mockState.envLockedMock) return;
+        const nextMockMode = !mockState.enabled;
+        clearUrlMockOverride();
+        setRuntimeMockMode(nextMockMode);
+        onUpdateSettings((prev) => ({
+            ...prev,
+            mockMode: nextMockMode,
+        }));
+        refreshAllWidgetQueries({ resetState: true });
+    };
 
     const handleConfirmPreset = async () => {
         if (!confirmPreset || isApplyingPreset) return;
@@ -193,6 +212,41 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                         {settings.openLinksNewTab
                             ? t('system.openLinksActive')
                             : t('system.openLinksSameTab')}
+                    </button>
+                </div>
+
+                <div className="py-4 flex items-center justify-between gap-4">
+                    <div className="min-w-0">
+                        <div className="font-medium">{t('system.mockModeTitle')}</div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400">
+                            {t('system.mockModeSubtitle')}
+                        </div>
+                        {mockState.envLockedMock ? (
+                            <div className="text-[11px] text-amber-600 dark:text-amber-400 mt-1">
+                                {t('system.mockModeEnvLocked')}
+                            </div>
+                        ) : mockState.urlOverride !== null ? (
+                            <div className="text-[11px] text-amber-600 dark:text-amber-400 mt-1">
+                                {mockState.urlOverride
+                                    ? t('system.mockModeUrlActive')
+                                    : t('system.mockModeUrlOff')}
+                            </div>
+                        ) : null}
+                    </div>
+                    <button
+                        type="button"
+                        disabled={mockState.envLockedMock}
+                        aria-pressed={mockState.enabled}
+                        onClick={handleToggleMockMode}
+                        className={`${
+                            mockState.enabled
+                                ? 'bg-amber-500 text-slate-950 font-semibold'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                        } px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 transition-colors disabled:opacity-60 disabled:cursor-not-allowed`}
+                    >
+                        {mockState.enabled
+                            ? t('system.mockModeActive')
+                            : t('system.mockModeOff')}
                     </button>
                 </div>
 

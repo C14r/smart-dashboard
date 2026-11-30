@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useI18n } from '@/i18n';
+import { fetchShopifyMetrics, type ShopifyMetricsPayload } from '@/packages/shop/api';
 import type { PackageSettingsProps } from '@/types/dashboard';
 
 export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
@@ -8,6 +9,30 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
     onUpdateSettings,
 }) => {
     const { t } = useI18n();
+    const [statusPayload, setStatusPayload] = useState<ShopifyMetricsPayload | null>(null);
+    const [statusError, setStatusError] = useState<string | null>(null);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        setStatusError(null);
+        void fetchShopifyMetrics(
+            {
+                domain: settings.mailShop.shopifyDomain,
+                period: 'today',
+                pollMin: settings.mailShop.shopifyPollMin,
+            },
+            controller.signal,
+        )
+            .then((res) => setStatusPayload(res))
+            .catch((err) => {
+                if (err instanceof DOMException && err.name === 'AbortError') return;
+                setStatusPayload(null);
+                setStatusError(err instanceof Error ? err.message : null);
+            });
+        return () => controller.abort();
+    }, [settings.mailShop.shopifyDomain, settings.mailShop.shopifyPollMin, settings.mockMode]);
+
+    const isLive = statusPayload?.isDemo === false;
 
     return (
         <div className="space-y-6">
@@ -54,6 +79,33 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
                     >
                         {t('common.everyMinutes', { min: settings.mailShop.shopifyPollMin })}
                     </button>
+                </div>
+                <div
+                    className={`rounded-xl border p-3.5 text-xs space-y-1.5 ${
+                        isLive
+                            ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/60'
+                            : 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800/60'
+                    }`}
+                >
+                    <div className="font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                        <i
+                            className={`ph ${
+                                isLive
+                                    ? 'ph-check-circle text-emerald-600 dark:text-emerald-400'
+                                    : 'ph-flask text-amber-600 dark:text-amber-400'
+                            }`}
+                        ></i>
+                        <span>
+                            {isLive
+                                ? t('packages.shop.statusLiveTitle', {
+                                      store: statusPayload?.storeDomain || settings.mailShop.shopifyDomain,
+                                  })
+                                : t('packages.shop.statusDemoTitle')}
+                        </span>
+                    </div>
+                    <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+                        {statusError || t('packages.shop.serverEnvHintBody')}
+                    </p>
                 </div>
             </div>
         </div>

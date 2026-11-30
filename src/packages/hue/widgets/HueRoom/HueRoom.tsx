@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
-import { WidgetError, WidgetSkeleton } from '@/components/WidgetState';
+import { WidgetDemoBadge, WidgetError, WidgetSkeleton } from '@/components/WidgetState';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import { fetchHueSwitchState, toggleHueSwitch } from '@/packages/hue/api';
@@ -34,7 +34,7 @@ export const HueRoom: React.FC<WidgetProps> = ({
         };
     }, []);
 
-    const { data, isLoading, error, refetch, setData } = useWidgetQuery({
+    const { data, isDemo, isLoading, error, refetch, setData } = useWidgetQuery({
         queryKey: `hue-room:${settings.hue.bridgeIp}:${settings.hue.apiUser}:${targetId}`,
         cacheKey: `hue-room:${widget.id}:${targetId}`,
         enabled: widget.visible,
@@ -55,6 +55,7 @@ export const HueRoom: React.FC<WidgetProps> = ({
 
     const isOn = data?.on ?? false;
     const briPct = data?.bri ?? 80;
+    const showDemoBadge = Boolean(data && (isDemo || data.demo === true));
 
     const handleToggle = () => {
         if (!data) return;
@@ -124,7 +125,7 @@ export const HueRoom: React.FC<WidgetProps> = ({
                 isOn
                     ? 'bg-amber-500 text-slate-950 border-amber-400'
                     : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
-            } tile-interactive border rounded-2xl p-3 flex flex-col items-center justify-center text-center cursor-pointer gap-1.5`.trim()}
+            } relative tile-interactive border rounded-2xl p-3 flex flex-col items-center justify-center text-center cursor-pointer gap-1.5`.trim()}
         >
             {isLoading && !data ? (
                 <WidgetSkeleton
@@ -173,6 +174,12 @@ export const HueRoom: React.FC<WidgetProps> = ({
                     )}
                 </>
             )}
+
+            <WidgetDemoBadge
+                visible={showDemoBadge}
+                arrangeMode={arrangeMode}
+                surface={isOn ? 'amber-active' : 'default'}
+            />
 
             <ArrangeTileOverlay
                 widget={widget}

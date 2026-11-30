@@ -4,6 +4,10 @@ import { HttpApiError } from '../providers/http.ts';
 import {
     getDailyBibleVerse,
     getRssArticles,
+    getWikiInNews,
+    getWikiMostRead,
+    getWikiOnThisDay,
+    getWikiPictureOfDay,
     getWikiSummary,
 } from '../services/newsService.ts';
 
@@ -64,6 +68,80 @@ export function createNewsRouter(): Router {
                 return;
             }
             res.status(502).json({ error: 'Wikipedia-Artikel konnte nicht geladen werden' });
+        }
+    });
+
+    router.get('/wiki/potd', async (req, res) => {
+        const lang = req.query.lang === 'en' ? 'en' : 'de';
+        const forceRefresh = parseForceRefresh(req.query.refresh);
+
+        try {
+            const { data, hit } = await getWikiPictureOfDay({ lang, forceRefresh });
+            res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
+            res.json(data);
+        } catch (err) {
+            if (err instanceof HttpApiError) {
+                res.status(err.statusCode).json({ error: err.message });
+                return;
+            }
+            res.status(502).json({ error: 'Wikipedia Bild des Tages konnte nicht geladen werden' });
+        }
+    });
+
+    router.get('/wiki/onthisday', async (req, res) => {
+        const lang = req.query.lang === 'en' ? 'en' : 'de';
+        const rawLimit = Number(req.query.limit);
+        const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(20, Math.round(rawLimit))) : 10;
+        const forceRefresh = parseForceRefresh(req.query.refresh);
+
+        try {
+            const { data, hit } = await getWikiOnThisDay({ lang, limit, forceRefresh });
+            res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
+            res.json(data);
+        } catch (err) {
+            if (err instanceof HttpApiError) {
+                res.status(err.statusCode).json({ error: err.message });
+                return;
+            }
+            res.status(502).json({ error: 'Wikipedia Chronik konnte nicht geladen werden' });
+        }
+    });
+
+    router.get('/wiki/mostread', async (req, res) => {
+        const lang = req.query.lang === 'en' ? 'en' : 'de';
+        const rawLimit = Number(req.query.limit);
+        const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(12, Math.round(rawLimit))) : 6;
+        const forceRefresh = parseForceRefresh(req.query.refresh);
+
+        try {
+            const { data, hit } = await getWikiMostRead({ lang, limit, forceRefresh });
+            res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
+            res.json(data);
+        } catch (err) {
+            if (err instanceof HttpApiError) {
+                res.status(err.statusCode).json({ error: err.message });
+                return;
+            }
+            res.status(502).json({ error: 'Meistgelesene Wikipedia-Artikel konnten nicht geladen werden' });
+        }
+    });
+
+    router.get('/wiki/news', async (req, res) => {
+        const lang = req.query.lang === 'en' ? 'en' : 'de';
+        const rawLimit = Number(req.query.limit);
+        const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(10, Math.round(rawLimit))) : 5;
+        const forceRefresh = parseForceRefresh(req.query.refresh);
+
+        try {
+            const { data, hit } = await getWikiInNews({ lang, limit, forceRefresh });
+            res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
+            res.json(data);
+        } catch (err) {
+            if (err instanceof HttpApiError) {
+                res.status(err.statusCode).json({ error: err.message });
+                return;
+            }
+            res.status(502).json({ error: 'Aktuelle Wikipedia-Ereignisse konnten nicht geladen werden' });
         }
     });
 

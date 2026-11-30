@@ -5,6 +5,7 @@ export interface WidgetApiRequestOptions<T> {
     signal?: AbortSignal;
     timeoutMs?: number;
     preferBackend?: boolean;
+    requiresCredentials?: boolean;
     mockDelayMs?: number;
     mockResolver: () => T | Promise<T>;
 }
@@ -17,13 +18,128 @@ export interface WidgetApiMutationOptions<TResponse, TBody = unknown> {
     signal?: AbortSignal;
     timeoutMs?: number;
     preferBackend?: boolean;
+    requiresCredentials?: boolean;
     mockDelayMs?: number;
     mockResolver: () => TResponse | Promise<TResponse>;
 }
 
 const USE_ALL_BACKEND = import.meta.env.VITE_USE_BACKEND === 'true';
 const FORCE_MOCK_ONLY = import.meta.env.VITE_USE_BACKEND === 'false';
+const ENV_MOCK_MODE_RAW = String(import.meta.env.VITE_MOCK_MODE || '').trim().toLowerCase();
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+
+export type MockModeSource = 'url' | 'env' | 'settings';
+
+export interface MockModeState {
+    enabled: boolean;
+    source: MockModeSource;
+    urlOverride: boolean | null;
+    envDefault: boolean;
+    envLockedMock: boolean;
+}
+
+function parseBooleanToken(raw: string | null | undefined): boolean | null {
+    if (!raw) return null;
+    const normalized = raw.trim().toLowerCase();
+    if (normalized === '1' || normalized === 'true' || normalized === 'yes' || normalized === 'on') {
+        return true;
+    }
+    if (normalized === '0' || normalized === 'false' || normalized === 'no' || normalized === 'off') {
+        return false;
+    }
+    return null;
+}
+
+export function getEnvDefaultMockMode(): boolean {
+    if (FORCE_MOCK_ONLY) return true;
+    return parseBooleanToken(ENV_MOCK_MODE_RAW) ?? false;
+}
+
+let runtimeConfiguredMockMode: boolean = getEnvDefaultMockMode();
+
+export function setRuntimeMockMode(enabled: boolean): void {
+    runtimeConfiguredMockMode = Boolean(enabled);
+}
+
+export function getUrlMockOverride(): boolean | null {
+    if (typeof window === 'undefined') return null;
+    try {
+        const params = new URLSearchParams(window.location.search);
+        return parseBooleanToken(params.get('mock'));
+    } catch {
+        return null;
+    }
+}
+
+export function clearUrlMockOverride(): void {
+    if (typeof window === 'undefined') return;
+    try {
+        const url = new URL(window.location.href);
+        if (!url.searchParams.has('mock')) return;
+        url.searchParams.delete('mock');
+        window.history.replaceState(window.history.state, '', url.toString());
+    } catch {
+        // Ignore history errors
+    }
+}
+
+export function getMockModeState(configuredSetting?: boolean): MockModeState {
+    const urlOverride = getUrlMockOverride();
+    const envDefault = getEnvDefaultMockMode();
+    const effectiveSetting =
+        typeof configuredSetting === 'boolean' ? configuredSetting : runtimeConfiguredMockMode;
+
+    if (FORCE_MOCK_ONLY) {
+        return {
+            enabled: true,
+            source: 'env',
+            urlOverride,
+            envDefault,
+            envLockedMock: true,
+        };
+    }
+
+    if (urlOverride !== null) {
+        return {
+            enabled: urlOverride,
+            source: 'url',
+            urlOverride,
+            envDefault,
+            envLockedMock: false,
+        };
+    }
+
+    return {
+        enabled: effectiveSetting,
+        source: 'settings',
+        urlOverride: null,
+        envDefault,
+        envLockedMock: false,
+    };
+}
+
+const mockResultObjects = new WeakSet<object>();
+
+function tagMockResult<T>(value: T): T {
+    if (value !== null && typeof value === 'object') {
+        mockResultObjects.add(value as object);
+    }
+    return value;
+}
+
+export function isMockResultData(value: unknown): boolean {
+    if (value === null || value === undefined) return false;
+    if (typeof value === 'object') {
+        if (mockResultObjects.has(value as object)) {
+            return true;
+        }
+        const record = value as { demo?: unknown; isDemo?: unknown };
+        if (record.demo === true || record.isDemo === true) {
+            return true;
+        }
+    }
+    return false;
+}
 
 function buildRequestUrl(
     endpoint: string,
@@ -116,6 +232,23 @@ async function extractErrorMessage(res: Response, endpoint: string): Promise<str
     return `HTTP ${res.status} (${endpoint})`;
 }
 
+async function parseJsonResponse<T>(res: Response, endpoint: string): Promise<T> {
+    const rawText = await res.text();
+    try {
+        return JSON.parse(rawText) as T;
+    } catch {
+        const contentType = res.headers.get('content-type') || '';
+        const looksLikeHtml =
+            contentType.includes('text/html') || /^\s*</.test(rawText);
+        if (looksLikeHtml) {
+            throw new Error(
+                `Server lieferte HTML statt JSON für ${endpoint} (HTTP ${res.status}).`,
+            );
+        }
+        throw new Error(`Ungültige JSON-Antwort von ${endpoint}.`);
+    }
+}
+
 export async function requestWidgetEndpoint<T>(
     options: WidgetApiRequestOptions<T>,
 ): Promise<T> {
@@ -126,15 +259,18 @@ export async function requestWidgetEndpoint<T>(
         signal,
         timeoutMs = 8000,
         preferBackend = false,
+        requiresCredentials = false,
         mockDelayMs = 450,
         mockResolver,
     } = options;
 
-    const shouldUseBackend = !FORCE_MOCK_ONLY && (USE_ALL_BACKEND || preferBackend);
+    const mockState = getMockModeState();
+    const forceCredentialMock = Boolean(requiresCredentials && mockState.enabled);
+    const shouldUseBackend = !FORCE_MOCK_ONLY && !forceCredentialMock && (USE_ALL_BACKEND || preferBackend);
 
     if (!shouldUseBackend) {
         await delayWithAbort(mockDelayMs, signal);
-        return await mockResolver();
+        return tagMockResult(await mockResolver());
     }
 
     const url = buildRequestUrl(endpoint, query);
@@ -154,7 +290,7 @@ export async function requestWidgetEndpoint<T>(
             throw new Error(await extractErrorMessage(res, endpoint));
         }
 
-        return (await res.json()) as T;
+        return await parseJsonResponse<T>(res, endpoint);
     } catch (err) {
         if (timeout.didTimeout()) {
             throw new Error(`Zeitüberschreitung nach ${Math.round(timeoutMs / 1000)}s`);
@@ -176,15 +312,18 @@ export async function mutateWidgetEndpoint<TResponse, TBody = unknown>(
         signal,
         timeoutMs = 8000,
         preferBackend = false,
+        requiresCredentials = false,
         mockDelayMs = 180,
         mockResolver,
     } = options;
 
-    const shouldUseBackend = !FORCE_MOCK_ONLY && (USE_ALL_BACKEND || preferBackend);
+    const mockState = getMockModeState();
+    const forceCredentialMock = Boolean(requiresCredentials && mockState.enabled);
+    const shouldUseBackend = !FORCE_MOCK_ONLY && !forceCredentialMock && (USE_ALL_BACKEND || preferBackend);
 
     if (!shouldUseBackend) {
         await delayWithAbort(mockDelayMs, signal);
-        return await mockResolver();
+        return tagMockResult(await mockResolver());
     }
 
     const url = buildRequestUrl(endpoint);
@@ -206,7 +345,7 @@ export async function mutateWidgetEndpoint<TResponse, TBody = unknown>(
             throw new Error(await extractErrorMessage(res, endpoint));
         }
 
-        return (await res.json()) as TResponse;
+        return await parseJsonResponse<TResponse>(res, endpoint);
     } catch (err) {
         if (timeout.didTimeout()) {
             throw new Error(`Zeitüberschreitung nach ${Math.round(timeoutMs / 1000)}s`);

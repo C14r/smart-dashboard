@@ -9,11 +9,15 @@ export interface WeatherForecastPayload {
         icon?: string;
         iconColorClass?: string;
         tempC: number;
+        feelsLikeC?: number;
         minC: number;
         maxC: number;
         windKmh: number;
         humidityPct: number;
         rainPct: number;
+        uvIndex?: number;
+        sunrise?: string;
+        sunset?: string;
     };
     forecast: WeatherForecastDay[];
 }

@@ -310,6 +310,14 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
                                     {settings.glassMode ? t('common.active') : t('common.off')}
                                 </button>
                             </div>
+                            <div className="py-3.5">
+                                <div className="font-medium">
+                                    {t('packages.core.hostInfoPackageTitle')}
+                                </div>
+                                <div className="text-xs text-slate-500 mt-0.5">
+                                    {t('packages.core.hostInfoPackageDesc')}
+                                </div>
+                            </div>
                             <div className="py-3.5 text-xs text-slate-500 dark:text-slate-400">
                                 {t('packages.core.spacerHintPrefix')}
                                 <span className="font-medium text-slate-700 dark:text-slate-200">

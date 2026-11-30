@@ -18,11 +18,15 @@ export interface WeatherForecastPayload {
         icon: string;
         iconColorClass: string;
         tempC: number;
+        feelsLikeC: number;
         minC: number;
         maxC: number;
         windKmh: number;
         humidityPct: number;
         rainPct: number;
+        uvIndex: number;
+        sunrise: string;
+        sunset: string;
     };
     forecast: Array<{
         day: string;
@@ -30,6 +34,7 @@ export interface WeatherForecastPayload {
         iconColorClass: string;
         minC: number;
         maxC: number;
+        rainPct: number;
     }>;
 }
 
@@ -96,6 +101,12 @@ function formatGermanWeekday(isoDate: string): string {
     return date.toLocaleDateString('de-DE', { weekday: 'long' });
 }
 
+function extractClockHm(isoDateTime?: string): string {
+    if (!isoDateTime) return '--:--';
+    const match = /T(\d{2}:\d{2})/.exec(isoDateTime);
+    return match ? match[1] : '--:--';
+}
+
 function normalizeForecastResponse(weatherJson: OpenMeteoForecastResponse) {
     const currentCode = weatherJson.current?.weather_code ?? 2;
     const currentMeta = mapWmoCode(currentCode);
@@ -104,6 +115,9 @@ function normalizeForecastResponse(weatherJson: OpenMeteoForecastResponse) {
     const dailyMax = weatherJson.daily?.temperature_2m_max ?? [];
     const dailyMin = weatherJson.daily?.temperature_2m_min ?? [];
     const dailyRain = weatherJson.daily?.precipitation_probability_max ?? [];
+    const dailyUv = weatherJson.daily?.uv_index_max ?? [];
+    const dailySunrise = weatherJson.daily?.sunrise ?? [];
+    const dailySunset = weatherJson.daily?.sunset ?? [];
 
     const forecast = [1, 2, 3]
         .filter((idx) => dailyTimes[idx] !== undefined)
@@ -115,20 +129,31 @@ function normalizeForecastResponse(weatherJson: OpenMeteoForecastResponse) {
                 iconColorClass: meta.iconColorClass,
                 minC: Math.round(dailyMin[idx] ?? 0),
                 maxC: Math.round(dailyMax[idx] ?? 0),
+                rainPct: Math.round(dailyRain[idx] ?? 0),
             };
         });
+
+    const tempC = Math.round(weatherJson.current?.temperature_2m ?? 0);
+    const feelsLikeC = Math.round(
+        weatherJson.current?.apparent_temperature ?? weatherJson.current?.temperature_2m ?? 0,
+    );
+    const rawUv = dailyUv[0] ?? 0;
 
     return {
         current: {
             condition: currentMeta.condition,
             icon: currentMeta.icon,
             iconColorClass: currentMeta.iconColorClass,
-            tempC: Math.round(weatherJson.current?.temperature_2m ?? 0),
+            tempC,
+            feelsLikeC,
             minC: Math.round(dailyMin[0] ?? weatherJson.current?.temperature_2m ?? 0),
             maxC: Math.round(dailyMax[0] ?? weatherJson.current?.temperature_2m ?? 0),
             windKmh: Math.round(weatherJson.current?.wind_speed_10m ?? 0),
             humidityPct: Math.round(weatherJson.current?.relative_humidity_2m ?? 0),
             rainPct: Math.round(dailyRain[0] ?? 0),
+            uvIndex: Math.round(rawUv * 10) / 10,
+            sunrise: extractClockHm(dailySunrise[0]),
+            sunset: extractClockHm(dailySunset[0]),
         },
         forecast,
     };

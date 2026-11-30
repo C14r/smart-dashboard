@@ -135,6 +135,27 @@ export function coreSearchProvider(ctx: PackageSearchContext): PackageSearchEntr
             continue;
         }
 
+        if (w.type === 'host-info') {
+            const diskPath = typeof w.config?.diskPath === 'string' && w.config.diskPath.trim()
+                ? w.config.diskPath.trim()
+                : '/';
+            entries.push({
+                id: `widget:${w.id}`,
+                widgetId: w.id,
+                widgetType: w.type,
+                kind: 'widget',
+                title: resolved.title,
+                subtitle: resolved.subtitle || translate(lang, 'packages.core.hostInfoSearchSubtitle'),
+                searchText: `${resolved.title} ${w.title} ${diskPath} ${screenTitle} cpu ram memory disk storage speicher uptime host server system`.toLowerCase(),
+                screenKey: w.screen,
+                screenTitle,
+                originLabel: screenTitle,
+                icon: w.icon || 'ph-duotone ph-cpu',
+                iconColor: w.iconColor || 'text-emerald-500',
+            });
+            continue;
+        }
+
         if (w.type === 'clock' || w.type === 'stopwatch' || w.type === 'countdown') {
             entries.push({
                 id: `widget:${w.id}`,

@@ -1,4 +1,7 @@
 import crypto from 'node:crypto';
+import fsPromises from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { serverCache, type CacheLoadResult } from '../cache.ts';
 import {
     executeTargetHttpRequest,
@@ -446,5 +449,213 @@ export async function checkBookmarkStatus(params: {
             shouldCache: (res) => res.status !== 'blocked',
         },
         probe,
+    );
+}
+
+export interface HostSystemStatsPayload {
+    hostname: string;
+    platform: string;
+    arch: string;
+    uptimeSec: number;
+    processUptimeSec: number;
+    cpu: {
+        percent: number;
+        cores: number;
+        model: string;
+        loadAvg1m: number;
+        loadAvg5m: number;
+    };
+    memory: {
+        totalBytes: number;
+        usedBytes: number;
+        freeBytes: number;
+        percent: number;
+    };
+    disk: {
+        path: string;
+        totalBytes: number;
+        usedBytes: number;
+        freeBytes: number;
+        percent: number;
+        error?: string;
+    };
+    temperatureC: number | null;
+    fetchedAt: number;
+}
+
+interface CpuTickSample {
+    idle: number;
+    total: number;
+}
+
+let lastCpuSample: CpuTickSample | null = null;
+
+function readCpuTickSample(): CpuTickSample {
+    const cpus = os.cpus();
+    let idle = 0;
+    let total = 0;
+    for (const cpu of cpus) {
+        const times = cpu.times;
+        idle += times.idle;
+        total += times.user + times.nice + times.sys + times.irq + times.idle;
+    }
+    return { idle, total };
+}
+
+async function measureCpuPercent(): Promise<number> {
+    let prev = lastCpuSample;
+    if (!prev) {
+        prev = readCpuTickSample();
+        await new Promise((resolve) => setTimeout(resolve, 120));
+    }
+    const curr = readCpuTickSample();
+    lastCpuSample = curr;
+
+    const totalDiff = curr.total - prev.total;
+    const idleDiff = curr.idle - prev.idle;
+    if (totalDiff <= 0) return 0;
+    const busyRatio = (totalDiff - idleDiff) / totalDiff;
+    const clamped = Math.max(0, Math.min(1, busyRatio));
+    return Math.round(clamped * 1000) / 10;
+}
+
+async function readLinuxMemAvailableBytes(): Promise<number | null> {
+    if (process.platform !== 'linux') return null;
+    try {
+        const content = await fsPromises.readFile('/proc/meminfo', 'utf8');
+        const match = /^MemAvailable:\s+(\d+)\s+kB/m.exec(content);
+        if (!match) return null;
+        const kb = Number(match[1]);
+        return Number.isFinite(kb) && kb >= 0 ? kb * 1024 : null;
+    } catch {
+        return null;
+    }
+}
+
+async function readLinuxCpuTemperatureC(): Promise<number | null> {
+    if (process.platform !== 'linux') return null;
+    const candidates = [
+        '/sys/class/thermal/thermal_zone0/temp',
+        '/sys/class/hwmon/hwmon0/temp1_input',
+        '/sys/class/hwmon/hwmon1/temp1_input',
+    ];
+    for (const filePath of candidates) {
+        try {
+            const raw = (await fsPromises.readFile(filePath, 'utf8')).trim();
+            const num = Number(raw);
+            if (!Number.isFinite(num)) continue;
+            const celsius = num > 1000 ? num / 1000 : num;
+            if (celsius >= 5 && celsius <= 125) {
+                return Math.round(celsius);
+            }
+        } catch {
+            // Try next thermal source
+        }
+    }
+    return null;
+}
+
+function normalizeDiskMountPath(rawPath?: string): string {
+    const trimmed = (rawPath || '').trim();
+    if (!trimmed || trimmed.includes('\0')) {
+        return process.platform === 'win32' ? path.parse(process.cwd()).root : '/';
+    }
+    if (process.platform !== 'win32' && !trimmed.startsWith('/')) {
+        return '/';
+    }
+    return path.resolve(trimmed.slice(0, 240));
+}
+
+export async function getHostSystemStats(params: {
+    diskPath?: string;
+    pollSec?: number;
+    forceRefresh?: boolean;
+}): Promise<CacheLoadResult<HostSystemStatsPayload>> {
+    const diskPath = normalizeDiskMountPath(params.diskPath);
+    const pollSec = Math.max(5, Math.min(300, Math.round(params.pollSec ?? 15)));
+    const ttlMs = Math.min(Math.max(3, Math.floor(pollSec / 2)), 30) * 1000;
+
+    const loadStats = async (): Promise<HostSystemStatsPayload> => {
+        const [cpuPercent, linuxMemAvail, temperatureC, diskStat] = await Promise.all([
+            measureCpuPercent(),
+            readLinuxMemAvailableBytes(),
+            readLinuxCpuTemperatureC(),
+            fsPromises
+                .statfs(diskPath)
+                .then((stat) => ({ ok: true as const, stat }))
+                .catch((err: unknown) => ({
+                    ok: false as const,
+                    error: err instanceof Error ? err.message : 'Pfad nicht lesbar',
+                })),
+        ]);
+
+        const cpus = os.cpus();
+        const [load1 = 0, load5 = 0] = os.loadavg();
+        const totalMem = os.totalmem();
+        const freeMem = linuxMemAvail !== null ? Math.min(totalMem, linuxMemAvail) : os.freemem();
+        const usedMem = Math.max(0, totalMem - freeMem);
+        const memPercent = totalMem > 0 ? Math.round((usedMem / totalMem) * 1000) / 10 : 0;
+
+        let disk: HostSystemStatsPayload['disk'];
+        if (diskStat.ok) {
+            const bsize = Number(diskStat.stat.bsize) || 0;
+            const blocks = Number(diskStat.stat.blocks) || 0;
+            const bfree = Number(diskStat.stat.bfree) || 0;
+            const bavail = Number(diskStat.stat.bavail) || 0;
+            const totalBytes = Math.max(0, blocks * bsize);
+            const freeBytes = Math.max(0, bavail * bsize);
+            const usedBytes = Math.max(0, (blocks - bfree) * bsize);
+            const diskPercent =
+                totalBytes > 0 ? Math.round((usedBytes / totalBytes) * 1000) / 10 : 0;
+            disk = {
+                path: diskPath,
+                totalBytes,
+                usedBytes,
+                freeBytes,
+                percent: diskPercent,
+            };
+        } else {
+            disk = {
+                path: diskPath,
+                totalBytes: 0,
+                usedBytes: 0,
+                freeBytes: 0,
+                percent: 0,
+                error: diskStat.error,
+            };
+        }
+
+        return {
+            hostname: os.hostname() || 'localhost',
+            platform: os.platform(),
+            arch: os.arch(),
+            uptimeSec: Math.max(0, Math.floor(os.uptime())),
+            processUptimeSec: Math.max(0, Math.floor(process.uptime())),
+            cpu: {
+                percent: cpuPercent,
+                cores: cpus.length || 1,
+                model: (cpus[0]?.model || '').trim(),
+                loadAvg1m: Math.round(load1 * 100) / 100,
+                loadAvg5m: Math.round(load5 * 100) / 100,
+            },
+            memory: {
+                totalBytes: totalMem,
+                usedBytes: usedMem,
+                freeBytes: freeMem,
+                percent: memPercent,
+            },
+            disk,
+            temperatureC,
+            fetchedAt: Date.now(),
+        };
+    };
+
+    return serverCache.getOrLoad<HostSystemStatsPayload>(
+        `core:host-info:${diskPath}`,
+        {
+            ttlMs,
+            forceRefresh: params.forceRefresh,
+        },
+        loadStats,
     );
 }

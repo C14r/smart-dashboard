@@ -68,6 +68,7 @@ export function discoverHueBridges(
         endpoint: '/api/hue/discover',
         signal,
         preferBackend: true,
+        requiresCredentials: true,
         mockDelayMs: 300,
         mockResolver: () => ({ bridges: [] }),
     });
@@ -83,6 +84,7 @@ export function pairHueBridge(
         body: params,
         signal,
         preferBackend: true,
+        requiresCredentials: true,
         mockDelayMs: 250,
         mockResolver: () => ({ bridgeIp: params.bridgeIp, username: 'hue-demo-token' }),
     });
@@ -101,6 +103,7 @@ export function fetchHueCatalog(
         headers: buildHueHeaders(params.apiUser),
         signal,
         preferBackend: true,
+        requiresCredentials: true,
         mockDelayMs: 320,
         mockResolver: () => ({
             demo: true,
@@ -132,6 +135,7 @@ export function fetchHueSwitchState(
         headers: buildHueHeaders(params.apiUser),
         signal,
         preferBackend: true,
+        requiresCredentials: true,
         mockDelayMs: params.kind === 'room' ? 280 : 340,
         mockResolver: () => ({
             targetId: params.targetId,
@@ -173,6 +177,7 @@ export function toggleHueSwitch(
         headers: buildHueHeaders(params.apiUser),
         signal,
         preferBackend: true,
+        requiresCredentials: true,
         mockDelayMs: 140,
         mockResolver: () => ({
             targetId: params.targetId,
@@ -197,6 +202,7 @@ export function fetchHueSceneState(
         headers: buildHueHeaders(params.apiUser),
         signal,
         preferBackend: true,
+        requiresCredentials: true,
         mockDelayMs: 390,
         mockResolver: () => ({
             activeScene:
@@ -240,6 +246,7 @@ export function activateHueScene(
         headers: buildHueHeaders(params.apiUser),
         signal,
         preferBackend: true,
+        requiresCredentials: true,
         mockDelayMs: 160,
         mockResolver: () => ({
             activeScene: params.scene,

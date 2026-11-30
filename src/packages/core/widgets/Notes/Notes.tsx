@@ -34,13 +34,44 @@ function toggleTaskCheckboxAtLine(content: string, lineNumber?: number): string 
     const idx = lineNumber - 1;
     if (idx < 0 || idx >= lines.length) return null;
     const line = lines[idx];
-    const match = line.match(/^(\s*(?:[-*+]|\d+[.)])\s+\[)([ xX])(\].*)$/);
+    const match = line.match(/^((?:\s*>\s*)*\s*(?:[-*+]|\d+[.)])\s+\[)([ xX])(\].*)$/);
     if (!match) return null;
     const nextState = match[2] === ' ' ? 'x' : ' ';
     lines[idx] = `${match[1]}${nextState}${match[3]}`;
     const lineBreak = content.includes('\r\n') ? '\r\n' : '\n';
     return lines.join(lineBreak);
 }
+
+const TaskLineContext = React.createContext<number | undefined>(undefined);
+
+const MarkdownTaskCheckbox: React.FC<{
+    checked: boolean;
+    disabled: boolean;
+    onToggle: (lineNum?: number) => void;
+}> = ({ checked, disabled, onToggle }) => {
+    const lineNum = React.useContext(TaskLineContext);
+    return (
+        <input
+            type="checkbox"
+            checked={checked}
+            disabled={disabled}
+            onPointerDown={(e) => {
+                if (!disabled) e.stopPropagation();
+            }}
+            onClick={(e) => {
+                if (!disabled) e.stopPropagation();
+            }}
+            onFocus={(e) => {
+                if (!disabled) e.stopPropagation();
+            }}
+            onDoubleClick={(e) => e.stopPropagation()}
+            onChange={() => {
+                if (!disabled) onToggle(lineNum);
+            }}
+            className="mt-1 h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 accent-accent-600 cursor-pointer shrink-0"
+        />
+    );
+};
 
 export const Notes: React.FC<WidgetProps> = ({
     widget,
@@ -95,6 +126,17 @@ export const Notes: React.FC<WidgetProps> = ({
         }
     }, [isEditing]);
 
+    const handleToggleCheckbox = React.useCallback(
+        (lineNum?: number) => {
+            if (arrangeMode) return;
+            const updated = toggleTaskCheckboxAtLine(noteContent, lineNum);
+            if (updated !== null) {
+                onUpdateWidget?.(widget.id, { noteContent: updated });
+            }
+        },
+        [arrangeMode, noteContent, onUpdateWidget, widget.id],
+    );
+
     const markdownComponents = React.useMemo<Components>(
         () => ({
             h1: ({ children }) => (
@@ -129,49 +171,42 @@ export const Notes: React.FC<WidgetProps> = ({
                     </ul>
                 );
             },
-            ol: ({ children }) => (
-                <ol className="list-decimal pl-4 text-xs leading-relaxed text-slate-700 dark:text-slate-200 space-y-0.5 mb-1.5 last:mb-0">
-                    {children}
-                </ol>
-            ),
-            li: ({ className, children }) => {
-                const isTaskItem = Boolean(className?.includes('task-list-item'));
+            ol: ({ className, children }) => {
+                const isTaskList = Boolean(className?.includes('contains-task-list'));
                 return (
-                    <li
-                        className={
-                            isTaskItem
-                                ? 'flex items-start gap-1.5 leading-relaxed'
-                                : 'leading-relaxed break-words'
-                        }
+                    <ol
+                        className={`${
+                            isTaskList ? 'list-none pl-0' : 'list-decimal pl-4'
+                        } text-xs leading-relaxed text-slate-700 dark:text-slate-200 space-y-0.5 mb-1.5 last:mb-0`}
                     >
                         {children}
-                    </li>
+                    </ol>
                 );
             },
-            input: ({ node, type, checked }) => {
-                if (type !== 'checkbox') return null;
-                const isChecked = Boolean(checked);
+            li: ({ node, className, children }) => {
+                const isTaskItem = Boolean(className?.includes('task-list-item'));
                 const lineNum = node?.position?.start?.line;
                 return (
-                    <input
-                        type="checkbox"
-                        checked={isChecked}
-                        disabled={arrangeMode}
-                        onPointerDown={(e) => {
-                            if (!arrangeMode) e.stopPropagation();
-                        }}
-                        onClick={(e) => {
-                            if (!arrangeMode) e.stopPropagation();
-                        }}
-                        onDoubleClick={(e) => e.stopPropagation()}
-                        onChange={() => {
-                            if (arrangeMode) return;
-                            const updated = toggleTaskCheckboxAtLine(noteContent, lineNum);
-                            if (updated !== null) {
-                                onUpdateWidget?.(widget.id, { noteContent: updated });
+                    <TaskLineContext.Provider value={lineNum}>
+                        <li
+                            className={
+                                isTaskItem
+                                    ? 'flex items-start gap-1.5 leading-relaxed'
+                                    : 'leading-relaxed break-words'
                             }
-                        }}
-                        className="mt-1 h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 accent-accent-600 cursor-pointer shrink-0"
+                        >
+                            {children}
+                        </li>
+                    </TaskLineContext.Provider>
+                );
+            },
+            input: ({ type, checked }) => {
+                if (type !== 'checkbox') return null;
+                return (
+                    <MarkdownTaskCheckbox
+                        checked={Boolean(checked)}
+                        disabled={arrangeMode}
+                        onToggle={handleToggleCheckbox}
                     />
                 );
             },
@@ -239,6 +274,9 @@ export const Notes: React.FC<WidgetProps> = ({
                         onClick={(e) => {
                             if (!arrangeMode) e.stopPropagation();
                         }}
+                        onFocus={(e) => {
+                            if (!arrangeMode) e.stopPropagation();
+                        }}
                         onDoubleClick={(e) => e.stopPropagation()}
                         className="text-accent-600 dark:text-accent-400 hover:underline font-medium break-all"
                     >
@@ -247,7 +285,7 @@ export const Notes: React.FC<WidgetProps> = ({
                 );
             },
         }),
-        [arrangeMode, noteContent, onUpdateWidget, widget.id],
+        [arrangeMode, handleToggleCheckbox],
     );
 
     if (!widget.visible) return null;
@@ -313,42 +351,6 @@ export const Notes: React.FC<WidgetProps> = ({
                             </span>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
-                            {markdownEnabled && trimmed.length > 0 && !arrangeMode && (
-                                <button
-                                    type="button"
-                                    onPointerDown={(e) => e.stopPropagation()}
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        if (isEditing) {
-                                            setIsEditing(false);
-                                        } else {
-                                            enterEditMode();
-                                        }
-                                    }}
-                                    title={
-                                        isEditing
-                                            ? t('packages.core.notesPreviewAria')
-                                            : t('packages.core.notesEditAria')
-                                    }
-                                    aria-label={
-                                        isEditing
-                                            ? t('packages.core.notesPreviewAria')
-                                            : t('packages.core.notesEditAria')
-                                    }
-                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[11px] font-medium text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
-                                >
-                                    <i
-                                        className={`ph-bold ${
-                                            isEditing ? 'ph-eye' : 'ph-pencil-simple'
-                                        } text-[11px]`}
-                                    ></i>
-                                    <span>
-                                        {isEditing
-                                            ? t('packages.core.notesPreviewBtn')
-                                            : t('packages.core.notesEditBtn')}
-                                    </span>
-                                </button>
-                            )}
                             {noteContent.length > 0 && (
                                 <button
                                     type="button"
@@ -374,16 +376,26 @@ export const Notes: React.FC<WidgetProps> = ({
 
                     {showPreview || (markdownEnabled && arrangeMode && trimmed.length > 0) ? (
                         <div
+                            tabIndex={!arrangeMode ? 0 : undefined}
                             onPointerDown={(e) => {
                                 if (!arrangeMode) e.stopPropagation();
                             }}
-                            onDoubleClick={(e) => {
+                            onClick={(e) => {
                                 if (arrangeMode) return;
+                                const target = e.target as HTMLElement | null;
+                                if (target?.closest('input[type="checkbox"], a, button, label')) {
+                                    return;
+                                }
                                 e.stopPropagation();
                                 enterEditMode();
                             }}
+                            onFocus={(e) => {
+                                if (arrangeMode) return;
+                                if (e.target !== e.currentTarget) return;
+                                enterEditMode();
+                            }}
                             title={!arrangeMode ? t('packages.core.notesPreviewHint') : undefined}
-                            className="flex-1 min-h-0 w-full overflow-y-auto custom-scrollbar rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/70 px-3 py-2"
+                            className="flex-1 min-h-0 w-full overflow-y-auto custom-scrollbar rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/70 px-3 py-2 cursor-text focus:outline-none focus:border-accent-500 dark:focus:border-accent-400"
                         >
                             <ReactMarkdown
                                 remarkPlugins={[remarkGfm]}
@@ -404,6 +416,11 @@ export const Notes: React.FC<WidgetProps> = ({
                             onClick={(e) => {
                                 if (!arrangeMode) e.stopPropagation();
                             }}
+                            onBlur={() => {
+                                if (markdownEnabled && trimmed.length > 0) {
+                                    setIsEditing(false);
+                                }
+                            }}
                             onKeyDown={(e) => {
                                 if (
                                     markdownEnabled &&
@@ -412,7 +429,7 @@ export const Notes: React.FC<WidgetProps> = ({
                                         ((e.metaKey || e.ctrlKey) && e.key === 'Enter'))
                                 ) {
                                     e.preventDefault();
-                                    setIsEditing(false);
+                                    e.currentTarget.blur();
                                 }
                             }}
                             onChange={(e) => {

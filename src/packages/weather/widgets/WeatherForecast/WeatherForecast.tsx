@@ -123,53 +123,124 @@ export const WeatherForecast: React.FC<WidgetProps> = ({
                             ></i>
                         </div>
 
-                        {weatherView === 'current' && (
-                            <div className="space-y-3">
-                                <div className="flex items-baseline gap-2">
-                                    <span className="font-display text-4xl font-bold tabular-nums tracking-tight">
-                                        {formatTemp(data.current.tempC, unit)}
-                                    </span>
-                                    <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                                        {t('packages.weather.minMax', {
-                                            min: formatTemp(data.current.minC, unit),
-                                            max: formatTemp(data.current.maxC, unit),
-                                        })}
-                                    </span>
+                        {weatherView === 'current' && (() => {
+                            const feelsLikeC = data.current.feelsLikeC ?? data.current.tempC;
+                            const uvValue = data.current.uvIndex;
+                            const hasSunTimes = Boolean(
+                                data.current.sunrise &&
+                                    data.current.sunset &&
+                                    data.current.sunrise !== '--:--',
+                            );
+                            const isExpanded = tileSize === '3x2' || tileSize === '2x3' || tileSize === '3x3';
+                            const uvRiskLabel =
+                                typeof uvValue === 'number'
+                                    ? uvValue >= 8
+                                        ? t('packages.weather.uvVeryHigh')
+                                        : uvValue >= 6
+                                          ? t('packages.weather.uvHigh')
+                                          : uvValue >= 3
+                                            ? t('packages.weather.uvModerate')
+                                            : t('packages.weather.uvLow')
+                                    : null;
+                            const uvToneClass =
+                                typeof uvValue === 'number' && uvValue >= 6
+                                    ? 'text-amber-600 dark:text-amber-400'
+                                    : 'text-slate-700 dark:text-slate-200';
+
+                            return (
+                                <div className="space-y-2">
+                                    <div>
+                                        <div className="flex items-baseline gap-2">
+                                            <span className="font-display text-3xl sm:text-4xl font-bold tabular-nums tracking-tight leading-none">
+                                                {formatTemp(data.current.tempC, unit)}
+                                            </span>
+                                            <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                                                {t('packages.weather.minMax', {
+                                                    min: formatTemp(data.current.minC, unit),
+                                                    max: formatTemp(data.current.maxC, unit),
+                                                })}
+                                            </span>
+                                        </div>
+                                        <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-1">
+                                            {t('packages.weather.feelsLike', {
+                                                temp: formatTemp(feelsLikeC, unit),
+                                            })}
+                                        </div>
+                                    </div>
+
+                                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5 text-xs">
+                                        <div className="grid grid-cols-3 gap-2">
+                                            <div>
+                                                <span className="block text-[11px] text-slate-400">
+                                                    {t('packages.weather.windLabel')}
+                                                </span>
+                                                <span className="tabular-nums font-medium">{`${data.current.windKmh} km/h`}</span>
+                                            </div>
+                                            <div>
+                                                <span className="block text-[11px] text-slate-400">
+                                                    {t('packages.weather.humidityLabel')}
+                                                </span>
+                                                <span className="tabular-nums font-medium">{`${data.current.humidityPct}%`}</span>
+                                            </div>
+                                            <div>
+                                                <span className="block text-[11px] text-slate-400">
+                                                    {t('packages.weather.rainLabel')}
+                                                </span>
+                                                <span className="tabular-nums font-medium">{`${data.current.rainPct}%`}</span>
+                                            </div>
+                                        </div>
+
+                                        {(typeof uvValue === 'number' || hasSunTimes) && (
+                                            <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100/80 dark:border-slate-800/70 text-[11px] text-slate-500 dark:text-slate-400">
+                                                {typeof uvValue === 'number' && (
+                                                    <span className="inline-flex items-center gap-1 tabular-nums">
+                                                        <i className="ph ph-sun text-amber-500 text-xs"></i>
+                                                        <span>{t('packages.weather.uvLabel')}</span>
+                                                        <span className={`font-medium ${uvToneClass}`}>
+                                                            {uvValue < 10 ? uvValue.toFixed(1) : Math.round(uvValue)}
+                                                            {isExpanded && uvRiskLabel ? ` · ${uvRiskLabel}` : ''}
+                                                        </span>
+                                                    </span>
+                                                )}
+                                                {hasSunTimes && (
+                                                    <span className="inline-flex items-center gap-1 tabular-nums ml-auto">
+                                                        <i className="ph ph-sun-horizon text-amber-500 text-xs"></i>
+                                                        <span aria-label={t('packages.weather.sunriseAria')}>
+                                                            {data.current.sunrise}
+                                                        </span>
+                                                        <span aria-hidden="true">–</span>
+                                                        <span aria-label={t('packages.weather.sunsetAria')}>
+                                                            {data.current.sunset}
+                                                        </span>
+                                                    </span>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
-                                <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs">
-                                    <div>
-                                        <span className="block text-slate-400">
-                                            {t('packages.weather.windLabel')}
-                                        </span>
-                                        <span className="tabular-nums font-medium">{`${data.current.windKmh} km/h`}</span>
-                                    </div>
-                                    <div>
-                                        <span className="block text-slate-400">
-                                            {t('packages.weather.humidityLabel')}
-                                        </span>
-                                        <span className="tabular-nums font-medium">{`${data.current.humidityPct}%`}</span>
-                                    </div>
-                                    <div>
-                                        <span className="block text-slate-400">
-                                            {t('packages.weather.rainLabel')}
-                                        </span>
-                                        <span className="tabular-nums font-medium">{`${data.current.rainPct}%`}</span>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
+                            );
+                        })()}
 
                         {weatherView === 'forecast' && (
                             <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
                                 {data.forecast.map((item) => (
                                     <div
                                         key={item.day}
-                                        className="py-1.5 flex items-center justify-between"
+                                        className="py-1.5 flex items-center justify-between gap-2"
                                     >
-                                        <span className="font-medium">
+                                        <span className="font-medium truncate">
                                             {translateWeekday(item.day)}
                                         </span>
-                                        <span className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
+                                        <span className="flex items-center gap-2 text-slate-500 dark:text-slate-400 shrink-0">
+                                            {typeof item.rainPct === 'number' && (
+                                                <span
+                                                    aria-label={t('packages.weather.rainChanceAria')}
+                                                    className="inline-flex items-center gap-0.5 text-[11px] text-sky-600 dark:text-sky-400 tabular-nums"
+                                                >
+                                                    <i className="ph ph-drop text-[10px]"></i>
+                                                    {`${item.rainPct}%`}
+                                                </span>
+                                            )}
                                             <i
                                                 className={`ph ${item.icon} text-sm ${item.iconColorClass}`}
                                             ></i>

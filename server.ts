@@ -10,6 +10,7 @@ import { createFinanceRouter } from './server/routes/finance.ts';
 import { createHomelabRouter } from './server/routes/homelab.ts';
 import { createHueRouter } from './server/routes/hue.ts';
 import { createBibleRouter, createNewsRouter } from './server/routes/news.ts';
+import { createShopRouter } from './server/routes/shopify.ts';
 import { createSportsRouter } from './server/routes/sports.ts';
 import { createStateRouter } from './server/routes/state.ts';
 import { createWeatherRouter } from './server/routes/weather.ts';
@@ -42,6 +43,7 @@ async function startServer() {
     app.use('/api/sports', createSportsRouter());
     app.use('/api/hue', createHueRouter());
     app.use('/api/calendar', createCalendarRouter());
+    app.use('/api/shop', createShopRouter());
 
     await mountExternalServerPlugins(app, __dirname);
 

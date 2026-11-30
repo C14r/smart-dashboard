@@ -36,10 +36,10 @@ Aktuell besitzen die folgenden 6 Widget-Typen noch keine aktive Backend-Route (u
   - IMAP-Host, Port und Zugangsdaten über `process.env` definieren und in `.env.example` ergänzen.
   - In `src/packages/mail/api.ts` `preferBackend: true` aktivieren.
 
-- [ ] **Shop – Shopify Store (`shop:shopify`)**
-  - Backend-Route `/api/shop/shopify` an die Shopify Admin REST/GraphQL API anbinden (Umsatz, Bestellungen, offene Orders, Kennzahlen).
-  - Shop-Domain und Admin-API-Access-Token über `process.env` hinterlegen und in `.env.example` aufnehmen.
-  - In `src/packages/shop/api.ts` `preferBackend: true` setzen.
+- [x] **Shop – Shopify Store (`shop:shopify`)**
+  - Backend-Route `/api/shop/shopify` an die Shopify Admin REST API angebunden (Tages-/7-Tage-Umsatz, Bestellungen, offene unversendete Orders, Store-Zeitzone & Währung).
+  - Shop-Domain (`SHOPIFY_STORE_DOMAIN`) und Admin-API-Access-Token (`SHOPIFY_ADMIN_TOKEN`) serverseitig über `process.env` konfiguriert und in `.env.example` dokumentiert.
+  - In `src/packages/shop/api.ts` `preferBackend: true` aktiviert.
 
 ---
 

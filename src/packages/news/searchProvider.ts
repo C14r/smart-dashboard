@@ -1,17 +1,42 @@
 import { resolveScreenTitle, resolveWidgetText, translate } from '@/i18n';
 import type { PackageSearchContext, PackageSearchEntry } from '@/types/dashboard';
 
+const NEWS_WIDGET_TYPES = new Set([
+    'news:rss',
+    'news:wiki',
+    'news:wiki-potd',
+    'news:wiki-onthisday',
+    'news:wiki-mostread',
+    'news:wiki-news',
+    'daily-verse',
+]);
+
 export function newsSearchProvider(ctx: PackageSearchContext): PackageSearchEntry[] {
     const entries: PackageSearchEntry[] = [];
     const { lang, widgets, screensConfig } = ctx;
 
     for (const w of widgets) {
         if (!w.visible) continue;
-        if (w.type !== 'news:rss' && w.type !== 'news:wiki' && w.type !== 'daily-verse') continue;
+        if (!NEWS_WIDGET_TYPES.has(w.type)) continue;
 
         const screenCfg = screensConfig[w.screen];
         const screenTitle = screenCfg ? resolveScreenTitle(screenCfg, lang) : w.screen;
         const resolved = resolveWidgetText(w, lang);
+
+        let subtitle = w.detailValue || 'LUT';
+        if (w.type === 'news:rss') {
+            subtitle = w.detailValue || 'RSS-Feed';
+        } else if (w.type === 'news:wiki') {
+            subtitle = w.detailValue || translate(lang, 'packages.news.wikiArticleOfDay');
+        } else if (w.type === 'news:wiki-potd') {
+            subtitle = translate(lang, 'packages.news.wikiPotdSubtitle');
+        } else if (w.type === 'news:wiki-onthisday') {
+            subtitle = translate(lang, 'packages.news.wikiOnThisDaySubtitle');
+        } else if (w.type === 'news:wiki-mostread') {
+            subtitle = translate(lang, 'packages.news.wikiMostReadSubtitle');
+        } else if (w.type === 'news:wiki-news') {
+            subtitle = translate(lang, 'packages.news.wikiNewsSubtitle');
+        }
 
         entries.push({
             id: `widget:${w.id}`,
@@ -19,13 +44,8 @@ export function newsSearchProvider(ctx: PackageSearchContext): PackageSearchEntr
             widgetType: w.type,
             kind: 'widget',
             title: resolved.title,
-            subtitle:
-                w.type === 'news:rss'
-                    ? w.detailValue || 'RSS-Feed'
-                    : w.type === 'news:wiki'
-                      ? w.detailValue || translate(lang, 'packages.news.wikiArticleOfDay')
-                      : w.detailValue || 'LUT',
-            searchText: `${resolved.title} ${w.title} ${w.detailValue || ''} ${screenTitle}`.toLowerCase(),
+            subtitle,
+            searchText: `${resolved.title} ${w.title} ${w.detailValue || ''} ${subtitle} ${screenTitle}`.toLowerCase(),
             screenKey: w.screen,
             screenTitle,
             originLabel: screenTitle,

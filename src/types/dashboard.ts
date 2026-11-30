@@ -384,6 +384,7 @@ export interface DashboardSettings {
     accentColor: AccentPreset;
     glassMode: boolean;
     openLinksNewTab: boolean;
+    mockMode: boolean;
     disabledPackages: string[];
     search: SearchSettings;
     clock: ClockSettings;

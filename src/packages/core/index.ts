@@ -1,5 +1,6 @@
 import {
     DEFAULT_CUSTOM_API_CONFIG,
+    DEFAULT_HOST_INFO_CONFIG,
     DEFAULT_WEBHOOK_CONFIG,
 } from '@/packages/core/api';
 import { coreCommands } from '@/packages/core/commands';
@@ -23,6 +24,8 @@ import { DocsTile } from '@/packages/core/widgets/DocsTile/DocsTile';
 import { Empty } from '@/packages/core/widgets/Empty/Empty';
 import { FullscreenTile } from '@/packages/core/widgets/FullscreenTile/FullscreenTile';
 import { GlassTile } from '@/packages/core/widgets/GlassTile/GlassTile';
+import { HostInfo } from '@/packages/core/widgets/HostInfo/HostInfo';
+import { HostInfoSettings } from '@/packages/core/widgets/HostInfo/HostInfoSettings';
 import { LanguageTile } from '@/packages/core/widgets/LanguageTile/LanguageTile';
 import { Notes } from '@/packages/core/widgets/Notes/Notes';
 import { NotesSettings } from '@/packages/core/widgets/Notes/NotesSettings';
@@ -67,7 +70,7 @@ export const corePackageManifest: DashboardPackageManifest = {
             locale: 'de-DE',
         },
     },
-    customDetailUiTypes: ['clock', 'dashboard', 'bookmark', 'custom-api', 'webhook'],
+    customDetailUiTypes: ['clock', 'dashboard', 'bookmark', 'custom-api', 'webhook', 'host-info'],
     commands: coreCommands,
     searchProvider: coreSearchProvider,
     widgets: [
@@ -250,6 +253,21 @@ export const corePackageManifest: DashboardPackageManifest = {
             defaultSize: '2x1',
             availableSizes: CUSTOM_API_SIZES,
             config: { ...DEFAULT_WEBHOOK_CONFIG },
+            prodReady: true,
+        },
+        {
+            key: 'cat-host-info',
+            type: 'host-info',
+            pkg: 'core',
+            category: 'System & Layout',
+            title: 'Host-System & Uptime',
+            description: 'CPU-Auslastung, RAM, Speicherplatz und Laufzeit des Dashboard-Hosts',
+            keywords: 'kern host system cpu ram speicher disk uptime server ressourcen monitor',
+            icon: 'ph-duotone ph-cpu',
+            iconColor: 'text-emerald-500',
+            defaultSize: '2x2',
+            availableSizes: ['1x1', '2x1', '3x1', '2x2', '3x2'],
+            config: { ...DEFAULT_HOST_INFO_CONFIG },
             prodReady: true,
         },
         {
@@ -495,6 +513,7 @@ export const corePackageManifest: DashboardPackageManifest = {
         divider: DividerTile,
         'custom-api': CustomApi,
         webhook: Webhook,
+        'host-info': HostInfo,
     },
     widgetSettingsComponents: {
         clock: ClockSettings,
@@ -508,5 +527,6 @@ export const corePackageManifest: DashboardPackageManifest = {
         slideshow: SlideshowTileSettings,
         'custom-api': CustomApiSettings,
         webhook: WebhookSettings,
+        'host-info': HostInfoSettings,
     },
 };

@@ -1,6 +1,11 @@
 import React from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
-import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/WidgetState';
+import {
+    WidgetDemoBadge,
+    WidgetError,
+    WidgetSkeleton,
+    WidgetStatusDot,
+} from '@/components/WidgetState';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import { fetchProxmoxTelemetry } from '@/packages/homelab/api';
@@ -25,7 +30,7 @@ export const HomelabProxmox: React.FC<WidgetProps> = ({
     const { title: widgetTitle } = resolveWidgetText(widget, lang);
     const hostIp = widget.detailValue || '192.168.178.105';
 
-    const { data, isLoading, isFetching, error, refetch } = useWidgetQuery({
+    const { data, isDemo, isLoading, isFetching, error, refetch } = useWidgetQuery({
         queryKey: `homelab-proxmox:${hostIp}`,
         cacheKey: `homelab-proxmox:${hostIp}`,
         enabled: widget.visible,
@@ -35,6 +40,8 @@ export const HomelabProxmox: React.FC<WidgetProps> = ({
 
     if (!widget.visible) return null;
 
+    const showDemoBadge = Boolean(data && isDemo);
+
     return (
         <div
             data-screen={screen}
@@ -42,7 +49,7 @@ export const HomelabProxmox: React.FC<WidgetProps> = ({
             data-tile-surface="dark"
             onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
             style={{ order }}
-            className={`${spanClass} ${dragClass} bg-slate-900 text-white border border-slate-800 rounded-2xl p-4 flex flex-col justify-between`.trim()}
+            className={`${spanClass} ${dragClass} relative bg-slate-900 text-white border border-slate-800 rounded-2xl p-4 flex flex-col justify-between`.trim()}
         >
             {isLoading && !data ? (
                 <WidgetSkeleton
@@ -68,7 +75,11 @@ export const HomelabProxmox: React.FC<WidgetProps> = ({
             ) : (
                 data && (
                     <>
-                        <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                        <div
+                            className={`flex items-center justify-between border-b border-slate-800 pb-2.5 ${
+                                showDemoBadge && !arrangeMode ? 'pr-12' : ''
+                            }`}
+                        >
                             <div className="flex items-center gap-2 min-w-0">
                                 <i className="ph-duotone ph-cpu text-lg text-emerald-400 shrink-0"></i>
                                 <span className="text-sm font-semibold truncate">{widgetTitle}</span>
@@ -118,6 +129,12 @@ export const HomelabProxmox: React.FC<WidgetProps> = ({
                     </>
                 )
             )}
+
+            <WidgetDemoBadge
+                visible={showDemoBadge}
+                arrangeMode={arrangeMode}
+                surface="dark"
+            />
 
             <ArrangeTileOverlay
                 widget={widget}

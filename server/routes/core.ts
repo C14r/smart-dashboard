@@ -5,6 +5,7 @@ import { HttpApiError } from '../providers/http.ts';
 import {
     checkBookmarkStatus,
     fetchCustomApiData,
+    getHostSystemStats,
     triggerWebhook,
     type ThresholdMode,
 } from '../services/coreService.ts';
@@ -151,6 +152,29 @@ export function createCoreRouter(): Router {
                 return;
             }
             res.status(502).json({ error: 'Statusprüfung fehlgeschlagen' });
+        }
+    });
+
+    router.get('/host-info', async (req, res) => {
+        const diskPath =
+            typeof req.query.diskPath === 'string' ? req.query.diskPath.slice(0, 240) : '/';
+        const pollSec = asFiniteNumber(req.query.pollSec);
+        const forceRefresh = parseForceRefresh(req.query.refresh);
+
+        try {
+            const { data, hit } = await getHostSystemStats({
+                diskPath,
+                pollSec,
+                forceRefresh,
+            });
+            res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
+            res.json(data);
+        } catch (err) {
+            if (err instanceof HttpApiError) {
+                res.status(err.statusCode).json({ error: err.message });
+                return;
+            }
+            res.status(500).json({ error: 'Host-Systemdaten konnten nicht gelesen werden' });
         }
     });
 

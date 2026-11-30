@@ -65,6 +65,7 @@ import {
     removeSearchHistoryItem,
 } from '@/services/search/historyClient';
 import { sanitizeExternalHttpUrl } from '@/services/search/suggestionEngine';
+import { setRuntimeMockMode } from '@/services/widgetClient';
 import type {
     AccentPreset,
     AppLanguage,
@@ -138,6 +139,7 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
     const { lang, intlLocale, t } = useI18n();
     const langRef = useRef<AppLanguage>(lang);
     langRef.current = lang;
+    setRuntimeMockMode(settings.mockMode);
 
     const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() =>
         typeof window !== 'undefined' && window.matchMedia
@@ -371,6 +373,7 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
                 setActiveProfile(resolvedProfile);
                 setScreenOrder(state.screenOrder);
                 setScreensConfig(state.screensConfig);
+                setRuntimeMockMode(state.settings.mockMode);
                 setSettings(state.settings);
                 setTileOrders(state.tileOrders);
                 setTileSizes(state.tileSizes);
@@ -1100,6 +1103,7 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
             setActiveProfile(nextProfile);
             setScreenOrder(snapshot.screenOrder);
             setScreensConfig(snapshot.screensConfig);
+            setRuntimeMockMode(snapshot.settings.mockMode);
             setSettings(snapshot.settings);
             setTileOrders(snapshot.tileOrders);
             setTileSizes(snapshot.tileSizes);
@@ -1112,6 +1116,7 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
             setQuickEditWidgetId('');
             setWidgetPackageFilter('all');
             setConfirmDeleteScreenKey(null);
+            refreshAllWidgetQueries({ resetState: true });
         },
         [finishInteractions, setDirectJumps, setSearchBangs, setSettings],
     );
@@ -1168,6 +1173,7 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
             setActiveProfile(resolvedProfile);
             setScreenOrder(snapshot.screenOrder);
             setScreensConfig(snapshot.screensConfig);
+            setRuntimeMockMode(snapshot.settings.mockMode);
             setSettings(snapshot.settings);
             setTileOrders(snapshot.tileOrders);
             setTileSizes(snapshot.tileSizes);
@@ -1184,6 +1190,7 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
             setConfirmDeleteScreenKey(null);
             setBgUploadError('');
             setBgImageLoadError(false);
+            refreshAllWidgetQueries({ resetState: true });
 
             return { restoredWallpapers };
         },

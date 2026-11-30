@@ -42,6 +42,7 @@ import {
     getWidgetPackage,
     getWidgetPackageLabel,
 } from '@/services/packageRegistry';
+import { getEnvDefaultMockMode } from '@/services/widgetClient';
 import type {
     DirectJump,
     DashboardSettings,
@@ -152,6 +153,7 @@ export const DEFAULT_SETTINGS: DashboardSettings = {
     accentColor: 'blue',
     glassMode: true,
     openLinksNewTab: true,
+    mockMode: getEnvDefaultMockMode(),
     disabledPackages: [],
     search: {
         engine: 'google',

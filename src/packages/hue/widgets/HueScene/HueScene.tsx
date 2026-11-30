@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
-import { WidgetError, WidgetSkeleton } from '@/components/WidgetState';
+import { WidgetDemoBadge, WidgetError, WidgetSkeleton } from '@/components/WidgetState';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import { activateHueScene, fetchHueSceneState } from '@/packages/hue/api';
@@ -28,7 +28,7 @@ export const HueScene: React.FC<WidgetProps> = ({
     const translateScene = (sceneName: string): string =>
         (messages.packages.hue.scenes as Record<string, string>)[sceneName] ?? sceneName;
 
-    const { data, isLoading, error, refetch, setData } = useWidgetQuery({
+    const { data, isDemo, isLoading, error, refetch, setData } = useWidgetQuery({
         queryKey: `hue-scene:${settings.hue.bridgeIp}:${settings.hue.apiUser}:${groupId || 'all'}:${defaultScene}`,
         cacheKey: `hue-scene:${widget.id}:${groupId || 'all'}`,
         enabled: widget.visible,
@@ -50,6 +50,7 @@ export const HueScene: React.FC<WidgetProps> = ({
     const activeScene = data?.activeScene || defaultScene;
     const scenes = data?.scenes && data.scenes.length > 0 ? data.scenes : [...MOCK_HUE_SCENES];
     const isMultiCellCard = tileSize === '2x2' || tileSize === '3x2' || tileSize === '2x3';
+    const showDemoBadge = Boolean(data && (isDemo || data.demo === true));
 
     const selectScene = (targetScene: string) => {
         if (!data) return;
@@ -108,7 +109,7 @@ export const HueScene: React.FC<WidgetProps> = ({
                 activeScene !== 'Aus'
                     ? 'bg-white dark:bg-slate-900 border-amber-300 dark:border-amber-700/60 text-slate-900 dark:text-slate-100'
                     : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
-            } tile-interactive border rounded-2xl p-3 flex flex-col items-center justify-center text-center cursor-pointer hover:border-amber-400`.trim()}
+            } relative tile-interactive border rounded-2xl p-3 flex flex-col items-center justify-center text-center cursor-pointer hover:border-amber-400`.trim()}
         >
             {isLoading && !data ? (
                 <WidgetSkeleton
@@ -125,7 +126,11 @@ export const HueScene: React.FC<WidgetProps> = ({
                 />
             ) : isMultiCellCard ? (
                 <div className="w-full h-full flex flex-col justify-between text-left">
-                    <div className="flex items-center justify-between gap-2">
+                    <div
+                        className={`flex items-center justify-between gap-2 ${
+                            showDemoBadge && !arrangeMode ? 'pr-12' : ''
+                        }`}
+                    >
                         <span className="flex items-center gap-1.5 text-xs font-semibold truncate">
                             <i className="ph-duotone ph-palette text-lg text-amber-500 shrink-0"></i>
                             <span className="truncate">{resolved.title}</span>
@@ -168,6 +173,8 @@ export const HueScene: React.FC<WidgetProps> = ({
                     </span>
                 </>
             )}
+
+            <WidgetDemoBadge visible={showDemoBadge} arrangeMode={arrangeMode} />
 
             <ArrangeTileOverlay
                 widget={widget}

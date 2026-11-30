@@ -33,7 +33,7 @@ export const shopPackageManifest: DashboardPackageManifest = {
             availableSizes: BAR_SIZES,
             detailLabel: 'Store-Name',
             detailValue: 'mein-shop.myshopify.com',
-            prodReady: false,
+            prodReady: true,
         },
     ],
     PackageSettings: ShopPackageSettings,

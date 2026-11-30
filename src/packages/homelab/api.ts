@@ -32,6 +32,7 @@ export function fetchProxmoxTelemetry(
         endpoint: '/api/homelab/proxmox',
         query: { hostIp: params.hostIp },
         signal,
+        requiresCredentials: true,
         mockDelayMs: 680,
         mockResolver: () => ({
             hostIp: params.hostIp,
@@ -51,6 +52,7 @@ export function fetchPortainerContainers(
             portainerUrl: params.portainerUrl,
         },
         signal,
+        requiresCredentials: true,
         mockDelayMs: 850,
         mockResolver: () => MOCK_CONTAINERS.map((c) => ({ ...c })),
     });
@@ -65,6 +67,7 @@ export function togglePortainerContainer(
         method: 'POST',
         body: params,
         signal,
+        requiresCredentials: true,
         mockDelayMs: 180,
         mockResolver: () => ({
             id: params.containerId,

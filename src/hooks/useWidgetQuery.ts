@@ -1,17 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { isMockResultData } from '@/services/widgetClient';
 
 interface CachedEntry<T> {
     data: T;
+    isDemo: boolean;
     timestamp: number;
 }
 
 const memoryCache = new Map<string, CachedEntry<unknown>>();
 const WIDGET_REFRESH_EVENT = 'smartdash:refresh-widgets';
 
-export function refreshAllWidgetQueries(): void {
+export function refreshAllWidgetQueries(options?: { resetState?: boolean }): void {
     memoryCache.clear();
     if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent(WIDGET_REFRESH_EVENT));
+        window.dispatchEvent(
+            new CustomEvent(WIDGET_REFRESH_EVENT, {
+                detail: options?.resetState ? { resetState: true } : undefined,
+            }),
+        );
     }
 }
 
@@ -26,6 +32,7 @@ export interface UseWidgetQueryOptions<T> {
 
 export interface UseWidgetQueryResult<T> {
     data: T | null;
+    isDemo: boolean;
     isLoading: boolean;
     isFetching: boolean;
     error: string | null;
@@ -45,9 +52,14 @@ function readCache<T>(cacheKey: string | undefined, maxAgeMs: number): CachedEnt
     return entry;
 }
 
-function writeCache<T>(cacheKey: string | undefined, data: T, timestamp: number): void {
+function writeCache<T>(
+    cacheKey: string | undefined,
+    data: T,
+    isDemo: boolean,
+    timestamp: number,
+): void {
     if (!cacheKey) return;
-    memoryCache.set(cacheKey, { data, timestamp });
+    memoryCache.set(cacheKey, { data, isDemo, timestamp });
 }
 
 export function useWidgetQuery<T>(options: UseWidgetQueryOptions<T>): UseWidgetQueryResult<T> {
@@ -63,6 +75,7 @@ export function useWidgetQuery<T>(options: UseWidgetQueryOptions<T>): UseWidgetQ
     const initialCache = readCache<T>(cacheKey, cacheTtlMs);
 
     const [data, setData] = useState<T | null>(() => initialCache?.data ?? null);
+    const [isDemo, setIsDemo] = useState<boolean>(() => initialCache?.isDemo ?? false);
     const [lastUpdated, setLastUpdated] = useState<number | null>(
         () => initialCache?.timestamp ?? null,
     );
@@ -108,10 +121,12 @@ export function useWidgetQuery<T>(options: UseWidgetQueryOptions<T>): UseWidgetQ
             if (!mountedRef.current || controller.signal.aborted) return;
 
             const now = Date.now();
+            const demoFlag = isMockResultData(result);
             setData(result);
+            setIsDemo(demoFlag);
             setLastUpdated(now);
             setError(null);
-            writeCache(cacheKey, result, now);
+            writeCache(cacheKey, result, demoFlag, now);
         } catch (err) {
             if (!mountedRef.current || controller.signal.aborted) return;
             if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -141,6 +156,7 @@ export function useWidgetQuery<T>(options: UseWidgetQueryOptions<T>): UseWidgetQ
         const cached = readCache<T>(cacheKey, cacheTtlMs);
         if (cached && dataRef.current === null) {
             setData(cached.data);
+            setIsDemo(cached.isDemo);
             setLastUpdated(cached.timestamp);
             setIsLoading(false);
         }
@@ -179,8 +195,16 @@ export function useWidgetQuery<T>(options: UseWidgetQueryOptions<T>): UseWidgetQ
     }, [enabled, pollIntervalMs, executeFetch]);
 
     useEffect(() => {
-        const onManualRefresh = () => {
-            if (enabled && document.visibilityState === 'visible') {
+        const onManualRefresh = (event: Event) => {
+            if (!enabled) return;
+            const customEvent = event as CustomEvent<{ resetState?: boolean } | undefined>;
+            if (customEvent.detail?.resetState) {
+                dataRef.current = null;
+                setData(null);
+                setIsDemo(false);
+                setError(null);
+            }
+            if (document.visibilityState === 'visible') {
                 void executeFetch();
             }
         };
@@ -190,6 +214,7 @@ export function useWidgetQuery<T>(options: UseWidgetQueryOptions<T>): UseWidgetQ
 
     return {
         data,
+        isDemo,
         isLoading,
         isFetching,
         error,

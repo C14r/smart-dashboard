@@ -8,9 +8,19 @@ export interface WikiSummaryResponse {
         canonical?: string;
         normalized?: string;
     };
+    description?: string;
     extract?: string;
+    views?: number;
+    rank?: number;
     thumbnail?: {
         source?: string;
+        width?: number;
+        height?: number;
+    };
+    originalimage?: {
+        source?: string;
+        width?: number;
+        height?: number;
     };
     content_urls?: {
         desktop?: {
@@ -19,11 +29,55 @@ export interface WikiSummaryResponse {
     };
 }
 
+export interface WikiFeaturedImageResponse {
+    title?: string;
+    thumbnail?: {
+        source?: string;
+        width?: number;
+        height?: number;
+    };
+    image?: {
+        source?: string;
+        width?: number;
+        height?: number;
+    };
+    file_page?: string;
+    description?: {
+        html?: string;
+        text?: string;
+        lang?: string;
+    };
+    credit?: {
+        html?: string;
+        text?: string;
+    };
+    license?: {
+        type?: string;
+        code?: string;
+        url?: string;
+    };
+}
+
+export interface WikiFeaturedNewsItemResponse {
+    story?: string;
+    links?: WikiSummaryResponse[];
+}
+
+export interface WikiFeaturedOnThisDayItemResponse {
+    year?: number;
+    text?: string;
+    pages?: WikiSummaryResponse[];
+}
+
 export interface WikiFeaturedFeedResponse {
     tfa?: WikiSummaryResponse;
     mostread?: {
+        date?: string;
         articles?: WikiSummaryResponse[];
     };
+    image?: WikiFeaturedImageResponse;
+    news?: WikiFeaturedNewsItemResponse[];
+    onthisday?: WikiFeaturedOnThisDayItemResponse[];
 }
 
 export async function fetchPublicFeedXml(
@@ -120,6 +174,23 @@ export async function fetchWikipediaFeaturedArticle(
             'User-Agent': 'SmartDashboard/1.0 (widget-wiki)',
         },
         errorPrefix: 'Wikipedia-API Fehler',
+    });
+}
+
+export async function fetchWikipediaOnThisDay(
+    lang: 'de' | 'en',
+    month: number,
+    day: number,
+): Promise<{ events?: WikiFeaturedOnThisDayItemResponse[] }> {
+    const mm = String(month).padStart(2, '0');
+    const dd = String(day).padStart(2, '0');
+    const apiUrl = `https://${lang}.wikipedia.org/api/rest_v1/feed/onthisday/events/${mm}/${dd}`;
+    return fetchJson<{ events?: WikiFeaturedOnThisDayItemResponse[] }>(apiUrl, {
+        timeoutMs: 7000,
+        headers: {
+            'User-Agent': 'SmartDashboard/1.0 (widget-wiki)',
+        },
+        errorPrefix: 'Wikipedia OnThisDay-API Fehler',
     });
 }
 

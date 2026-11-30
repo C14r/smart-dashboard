@@ -7,12 +7,15 @@ import {
     fetchOurMannaVerse,
     fetchPublicFeedXml,
     fetchWikipediaFeaturedArticle,
+    fetchWikipediaOnThisDay,
     fetchWikipediaRandomSummary,
     fetchWikipediaSummary,
     type BollsBookEntry,
+    type WikiFeaturedFeedResponse,
+    type WikiFeaturedOnThisDayItemResponse,
     type WikiSummaryResponse,
 } from '../providers/news.ts';
-import { sanitizeHttpUrl, stripHtmlToText } from '../security.ts';
+import { decodeHtmlEntities, sanitizeHttpUrl, stripHtmlToText } from '../security.ts';
 
 const RSS_TTL_MS = 5 * 60 * 1000;
 const WIKI_TTL_MS = 30 * 60 * 1000;
@@ -40,6 +43,62 @@ export interface WikiArticlePayload {
     url: string;
     image?: string;
     imageAlt?: string;
+}
+
+export interface WikiPictureOfDayPayload {
+    lang: 'de' | 'en';
+    dateIso: string;
+    title: string;
+    description: string;
+    imageUrl: string;
+    originalImageUrl?: string;
+    pageUrl: string;
+    credit?: string;
+    license?: string;
+}
+
+export interface WikiOnThisDayItem {
+    year: number;
+    text: string;
+    articleTitle?: string;
+    articleUrl?: string;
+    image?: string;
+}
+
+export interface WikiOnThisDayPayload {
+    lang: 'de' | 'en';
+    dateLabel: string;
+    items: WikiOnThisDayItem[];
+}
+
+export interface WikiMostReadItem {
+    rank: number;
+    title: string;
+    views: number;
+    description?: string;
+    extract?: string;
+    url: string;
+    image?: string;
+}
+
+export interface WikiMostReadPayload {
+    lang: 'de' | 'en';
+    dateIso: string;
+    items: WikiMostReadItem[];
+}
+
+export interface WikiInNewsItem {
+    id: string;
+    story: string;
+    leadTitle: string;
+    leadUrl: string;
+    image?: string;
+}
+
+export interface WikiInNewsPayload {
+    lang: 'de' | 'en';
+    dateIso: string;
+    items: WikiInNewsItem[];
 }
 
 function extractTagValue(block: string, tagName: string): string {
@@ -232,6 +291,120 @@ export async function getRssArticles(params: {
     };
 }
 
+function cleanWikiHtmlText(raw: string): string {
+    if (!raw) return '';
+    const withoutShy = raw
+        .replace(/<span[^>]*typeof=["']mw:Entity["'][^>]*>(?:\u00AD|&shy;|&#173;|&#x0*ad;)<\/span>/gi, '')
+        .replace(/&shy;|&#173;|&#x0*ad;|\u00AD/gi, '')
+        .replace(/<small[^>]*>\s*\((?:Karte|Map|Video|Bild|Image)\)\s*<\/small>/gi, '');
+    const withInlineTagsJoined = withoutShy
+        .replace(/<\/?(?:a|b|strong|i|em|span|sup|sub|small)\b[^>]*>/gi, '')
+        .replace(/<[^>]*>/g, ' ');
+    return decodeHtmlEntities(withInlineTagsJoined)
+        .replace(/\u00AD/g, '')
+        .replace(/\u00A0/g, ' ')
+        .replace(/\s+([,.;:!?])/g, '$1')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function cleanMediaFileTitle(rawTitle: string | undefined): string {
+    if (!rawTitle) return '';
+    return rawTitle
+        .replace(/^(?:File|Datei|Image|Bild):/i, '')
+        .replace(/\.(?:jpe?g|png|webp|gif|svg|tiff?)$/i, '')
+        .replace(/[_]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function buildWikiArticleDesktopUrl(data: WikiSummaryResponse, lang: 'de' | 'en'): string {
+    const resolvedSlug =
+        data.titles?.canonical || data.title?.replace(/\s+/g, '_') || 'Wikipedia';
+    const fallbackUrl = `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(resolvedSlug)}`;
+    return sanitizeHttpUrl(data.content_urls?.desktop?.page, fallbackUrl);
+}
+
+function resolveWikiDisplayTitle(data: WikiSummaryResponse, fallback = 'Wikipedia'): string {
+    return (
+        data.titles?.normalized ||
+        data.normalizedtitle ||
+        data.title?.replace(/_/g, ' ') ||
+        fallback
+    );
+}
+
+function isNonArticleNoise(data: WikiSummaryResponse): boolean {
+    const canonical = (data.titles?.canonical || data.title || '').toLowerCase();
+    return (
+        !canonical ||
+        canonical === 'main_page' ||
+        canonical === 'wikipedia:hauptseite' ||
+        canonical.startsWith('special:') ||
+        canonical.startsWith('spezial:') ||
+        canonical.startsWith('portal:')
+    );
+}
+
+async function getWikiFeaturedBundle(
+    lang: 'de' | 'en',
+    forceRefresh?: boolean,
+): Promise<CacheLoadResult<{ dateIso: string; feed: WikiFeaturedFeedResponse }>> {
+    const now = new Date();
+    const todayIso = now.toISOString().slice(0, 10);
+    const cacheKey = `news:wiki:bundle:${lang}:${todayIso}`;
+
+    return serverCache.getOrLoad<{ dateIso: string; feed: WikiFeaturedFeedResponse }>(
+        cacheKey,
+        {
+            ttlMs: WIKI_TTL_MS,
+            forceRefresh,
+        },
+        async () => {
+            const feed = await fetchWikipediaFeaturedArticle(lang, now);
+            const missingMostRead = !Array.isArray(feed.mostread?.articles) || feed.mostread.articles.length === 0;
+            const missingNews = !Array.isArray(feed.news) || feed.news.length === 0;
+            const missingImage = !feed.image?.thumbnail?.source && !feed.image?.image?.source;
+            const missingOtd = !Array.isArray(feed.onthisday) || feed.onthisday.length === 0;
+
+            if (missingMostRead || missingNews || missingImage) {
+                const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+                try {
+                    const yFeed = await fetchWikipediaFeaturedArticle(lang, yesterday);
+                    if (missingMostRead && Array.isArray(yFeed.mostread?.articles)) {
+                        feed.mostread = yFeed.mostread;
+                    }
+                    if (missingNews && Array.isArray(yFeed.news)) {
+                        feed.news = yFeed.news;
+                    }
+                    if (missingImage && yFeed.image) {
+                        feed.image = yFeed.image;
+                    }
+                } catch {
+                    // Best-effort yesterday fallback
+                }
+            }
+
+            if (missingOtd || !Array.isArray(feed.onthisday) || feed.onthisday.length === 0) {
+                try {
+                    const otd = await fetchWikipediaOnThisDay(
+                        lang,
+                        now.getUTCMonth() + 1,
+                        now.getUTCDate(),
+                    );
+                    if (Array.isArray(otd.events) && otd.events.length > 0) {
+                        feed.onthisday = otd.events;
+                    }
+                } catch {
+                    // Best-effort OnThisDay fallback
+                }
+            }
+
+            return { dateIso: todayIso, feed };
+        },
+    );
+}
+
 function mapWikiSummaryToPayload(
     data: WikiSummaryResponse,
     lang: 'de' | 'en',
@@ -239,20 +412,15 @@ function mapWikiSummaryToPayload(
 ): WikiArticlePayload {
     const resolvedSlug =
         data.titles?.canonical || data.title?.replace(/\s+/g, '_') || fallbackSlug;
-    const displayTitle =
-        data.titles?.normalized ||
-        data.normalizedtitle ||
-        data.title?.replace(/_/g, ' ') ||
-        fallbackSlug;
-    const fallbackUrl = `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(resolvedSlug)}`;
-    const safeUrl = sanitizeHttpUrl(data.content_urls?.desktop?.page, fallbackUrl);
+    const displayTitle = resolveWikiDisplayTitle(data, fallbackSlug);
+    const safeUrl = buildWikiArticleDesktopUrl(data, lang);
     const safeImage = sanitizeHttpUrl(data.thumbnail?.source);
 
     return {
         slug: resolvedSlug,
         lang,
         title: displayTitle,
-        summary: data.extract || 'Keine Zusammenfassung verfügbar.',
+        summary: cleanWikiHtmlText(data.extract || '') || 'Keine Zusammenfassung verfügbar.',
         url: safeUrl,
         ...(safeImage ? { image: safeImage, imageAlt: displayTitle } : {}),
     };
@@ -278,7 +446,11 @@ export async function getWikiSummary(params: {
             },
             async () => {
                 try {
-                    const featured = await fetchWikipediaFeaturedArticle(params.lang, now);
+                    const { data: bundle } = await getWikiFeaturedBundle(
+                        params.lang,
+                        params.forceRefresh,
+                    );
+                    const featured = bundle.feed;
                     const candidate =
                         featured.tfa ||
                         featured.mostread?.articles?.find((item) => Boolean(item.extract)) ||
@@ -317,6 +489,176 @@ export async function getWikiSummary(params: {
             return mapWikiSummaryToPayload(data, params.lang, cleanSlug);
         },
     );
+}
+
+export async function getWikiPictureOfDay(params: {
+    lang: 'de' | 'en';
+    forceRefresh?: boolean;
+}): Promise<CacheLoadResult<WikiPictureOfDayPayload>> {
+    const { data: bundle, hit } = await getWikiFeaturedBundle(params.lang, params.forceRefresh);
+    const img = bundle.feed.image;
+    const imageUrl = sanitizeHttpUrl(img?.thumbnail?.source) || sanitizeHttpUrl(img?.image?.source);
+    if (!img || !imageUrl) {
+        throw new HttpApiError(404, 'Kein Wikipedia Bild des Tages verfügbar');
+    }
+
+    const originalImageUrl = sanitizeHttpUrl(img.image?.source);
+    const pageUrl = sanitizeHttpUrl(
+        img.file_page,
+        `https://commons.wikimedia.org/wiki/${encodeURIComponent(img.title || '')}`,
+    );
+    const title = cleanMediaFileTitle(img.title) || 'Bild des Tages';
+    const description =
+        cleanWikiHtmlText(img.description?.text || img.description?.html || '') || title;
+    const credit = cleanWikiHtmlText(img.credit?.text || '');
+    const license = (img.license?.type || '').trim();
+
+    return {
+        hit,
+        data: {
+            lang: params.lang,
+            dateIso: bundle.dateIso,
+            title,
+            description,
+            imageUrl,
+            ...(originalImageUrl ? { originalImageUrl } : {}),
+            pageUrl,
+            ...(credit ? { credit } : {}),
+            ...(license ? { license } : {}),
+        },
+    };
+}
+
+export async function getWikiOnThisDay(params: {
+    lang: 'de' | 'en';
+    limit?: number;
+    forceRefresh?: boolean;
+}): Promise<CacheLoadResult<WikiOnThisDayPayload>> {
+    const { data: bundle, hit } = await getWikiFeaturedBundle(params.lang, params.forceRefresh);
+    const limit = Math.max(1, Math.min(20, Math.round(params.limit ?? 10)));
+    const rawEvents: WikiFeaturedOnThisDayItemResponse[] = Array.isArray(bundle.feed.onthisday)
+        ? bundle.feed.onthisday
+        : [];
+
+    const items: WikiOnThisDayItem[] = [];
+    for (const ev of rawEvents) {
+        if (typeof ev.year !== 'number' || !ev.text) continue;
+        const text = cleanWikiHtmlText(ev.text);
+        if (!text) continue;
+        const leadPage = ev.pages?.[0];
+        const articleTitle = leadPage ? resolveWikiDisplayTitle(leadPage, '') : '';
+        const articleUrl = leadPage ? buildWikiArticleDesktopUrl(leadPage, params.lang) : '';
+        const image = sanitizeHttpUrl(leadPage?.thumbnail?.source);
+        items.push({
+            year: ev.year,
+            text,
+            ...(articleTitle ? { articleTitle } : {}),
+            ...(articleUrl ? { articleUrl } : {}),
+            ...(image ? { image } : {}),
+        });
+        if (items.length >= limit) break;
+    }
+
+    const parsedDate = new Date(`${bundle.dateIso}T12:00:00Z`);
+    const dateLabel = Number.isNaN(parsedDate.getTime())
+        ? bundle.dateIso
+        : parsedDate.toLocaleDateString(params.lang === 'en' ? 'en-US' : 'de-DE', {
+              day: 'numeric',
+              month: 'long',
+          });
+
+    return {
+        hit,
+        data: {
+            lang: params.lang,
+            dateLabel,
+            items,
+        },
+    };
+}
+
+export async function getWikiMostRead(params: {
+    lang: 'de' | 'en';
+    limit?: number;
+    forceRefresh?: boolean;
+}): Promise<CacheLoadResult<WikiMostReadPayload>> {
+    const { data: bundle, hit } = await getWikiFeaturedBundle(params.lang, params.forceRefresh);
+    const limit = Math.max(1, Math.min(12, Math.round(params.limit ?? 6)));
+    const articles = Array.isArray(bundle.feed.mostread?.articles)
+        ? bundle.feed.mostread.articles
+        : [];
+
+    const items: WikiMostReadItem[] = [];
+    for (const art of articles) {
+        if (isNonArticleNoise(art)) continue;
+        const title = resolveWikiDisplayTitle(art, '');
+        if (!title) continue;
+        const url = buildWikiArticleDesktopUrl(art, params.lang);
+        const image = sanitizeHttpUrl(art.thumbnail?.source);
+        const extract = cleanWikiHtmlText(art.extract || '');
+        const description = cleanWikiHtmlText(art.description || '');
+        items.push({
+            rank: items.length + 1,
+            title,
+            views: typeof art.views === 'number' && Number.isFinite(art.views) ? art.views : 0,
+            ...(description ? { description } : {}),
+            ...(extract ? { extract } : {}),
+            url,
+            ...(image ? { image } : {}),
+        });
+        if (items.length >= limit) break;
+    }
+
+    return {
+        hit,
+        data: {
+            lang: params.lang,
+            dateIso: bundle.feed.mostread?.date?.slice(0, 10) || bundle.dateIso,
+            items,
+        },
+    };
+}
+
+export async function getWikiInNews(params: {
+    lang: 'de' | 'en';
+    limit?: number;
+    forceRefresh?: boolean;
+}): Promise<CacheLoadResult<WikiInNewsPayload>> {
+    const { data: bundle, hit } = await getWikiFeaturedBundle(params.lang, params.forceRefresh);
+    const limit = Math.max(1, Math.min(10, Math.round(params.limit ?? 5)));
+    const rawNews = Array.isArray(bundle.feed.news) ? bundle.feed.news : [];
+
+    const items: WikiInNewsItem[] = [];
+    for (let i = 0; i < rawNews.length; i += 1) {
+        const entry = rawNews[i];
+        const story = cleanWikiHtmlText(entry.story || '');
+        if (!story) continue;
+        const leadLink = entry.links?.[0];
+        const leadTitle = leadLink ? resolveWikiDisplayTitle(leadLink, 'Wikipedia') : 'Wikipedia';
+        const leadUrl = leadLink
+            ? buildWikiArticleDesktopUrl(leadLink, params.lang)
+            : `https://${params.lang}.wikipedia.org/`;
+        const image = sanitizeHttpUrl(
+            entry.links?.find((link) => Boolean(link.thumbnail?.source))?.thumbnail?.source,
+        );
+        items.push({
+            id: `wiki-news-${i}-${leadTitle.slice(0, 24)}`,
+            story,
+            leadTitle,
+            leadUrl,
+            ...(image ? { image } : {}),
+        });
+        if (items.length >= limit) break;
+    }
+
+    return {
+        hit,
+        data: {
+            lang: params.lang,
+            dateIso: bundle.dateIso,
+            items,
+        },
+    };
 }
 
 export interface DailyBibleVersePayload {

@@ -1,6 +1,11 @@
 import React from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
-import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/WidgetState';
+import {
+    WidgetDemoBadge,
+    WidgetError,
+    WidgetSkeleton,
+    WidgetStatusDot,
+} from '@/components/WidgetState';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import { fetchImapInbox, toggleMailReadStatus } from '@/packages/mail/api';
@@ -24,7 +29,7 @@ export const MailImap: React.FC<WidgetProps> = ({
     const { title: widgetTitle } = resolveWidgetText(widget, lang);
     const folder = widget.detailValue || 'INBOX';
 
-    const { data, isLoading, isFetching, error, refetch, setData } = useWidgetQuery({
+    const { data, isDemo, isLoading, isFetching, error, refetch, setData } = useWidgetQuery({
         queryKey: `mail:${settings.mailShop.imapHost}:${settings.mailShop.imapPort}:${folder}`,
         cacheKey: `mail:${folder}`,
         enabled: widget.visible,
@@ -44,6 +49,7 @@ export const MailImap: React.FC<WidgetProps> = ({
 
     const mails = data ?? [];
     const unreadCount = mails.filter((m) => m.unread).length;
+    const showDemoBadge = Boolean(data && isDemo);
 
     const handleToggleMailRead = (mailId: number) => {
         const target = mails.find((m) => m.id === mailId);
@@ -69,11 +75,13 @@ export const MailImap: React.FC<WidgetProps> = ({
             data-tile-surface="default"
             onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
             style={{ order }}
-            className={`${spanClass} ${dragClass} bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col justify-between`.trim()}
+            className={`${spanClass} ${dragClass} relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col justify-between`.trim()}
         >
             <div
                 data-drag-handle
-                className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800"
+                className={`flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800 ${
+                    showDemoBadge && !arrangeMode ? 'pr-12' : ''
+                }`}
             >
                 <div className="flex items-center gap-2 min-w-0">
                     <i className="ph-duotone ph-envelope text-lg text-blue-600 dark:text-blue-400 shrink-0"></i>
@@ -143,6 +151,8 @@ export const MailImap: React.FC<WidgetProps> = ({
                     ))}
                 </div>
             )}
+
+            <WidgetDemoBadge visible={showDemoBadge} arrangeMode={arrangeMode} />
 
             <ArrangeTileOverlay
                 widget={widget}

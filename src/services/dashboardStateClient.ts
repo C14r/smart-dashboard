@@ -32,7 +32,7 @@ import type {
 } from '@/types/dashboard';
 
 export interface PersistedDashboardState {
-    version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+    version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
     updatedAt?: number;
     activeProfile?: AppProfile;
     screenOrder: ScreenKey[];
@@ -144,6 +144,10 @@ export function mergeSettingsWithDefaults(
             typeof partial.openLinksNewTab === 'boolean'
                 ? partial.openLinksNewTab
                 : DEFAULT_SETTINGS.openLinksNewTab,
+        mockMode:
+            typeof partial.mockMode === 'boolean'
+                ? partial.mockMode
+                : DEFAULT_SETTINGS.mockMode,
         disabledPackages,
         search: { ...DEFAULT_SETTINGS.search, ...(partial.search || {}) },
         clock: { ...DEFAULT_SETTINGS.clock, ...(partial.clock || {}) },
@@ -179,7 +183,7 @@ export function buildPresetDashboardState(profile: AppProfile): PersistedDashboa
         }
 
         return {
-            version: 9,
+            version: 11,
             activeProfile: 'prod',
             screenOrder: ['main'],
             screensConfig: {
@@ -204,7 +208,7 @@ export function buildPresetDashboardState(profile: AppProfile): PersistedDashboa
     }
 
     return {
-        version: 9,
+        version: 11,
         activeProfile: 'demo',
         screenOrder: [...DEFAULT_SCREEN_ORDER],
         screensConfig: createInitialScreensConfig(),
@@ -273,23 +277,27 @@ export function normalizeHydratedStateWithMeta(
             : fallbackProfile;
 
     const remoteVersion =
-        remote.version === 9
-            ? 9
-            : remote.version === 8
-              ? 8
-              : remote.version === 7
-                ? 7
-                : remote.version === 6
-                  ? 6
-                  : remote.version === 5
-                    ? 5
-                    : remote.version === 4
-                      ? 4
-                      : remote.version === 3
-                        ? 3
-                        : remote.version === 2
-                          ? 2
-                          : 1;
+        remote.version === 11
+            ? 11
+            : remote.version === 10
+              ? 10
+              : remote.version === 9
+                ? 9
+                : remote.version === 8
+                  ? 8
+                  : remote.version === 7
+                    ? 7
+                    : remote.version === 6
+                      ? 6
+                      : remote.version === 5
+                        ? 5
+                        : remote.version === 4
+                          ? 4
+                          : remote.version === 3
+                            ? 3
+                            : remote.version === 2
+                              ? 2
+                              : 1;
     const shouldMigrateDemoV1ToV2 = remoteVersion < 2 && activeProfile === 'demo';
     const shouldMigrateToV3 = remoteVersion < 3;
     const shouldMigrateToV4 = remoteVersion < 4;
@@ -298,7 +306,9 @@ export function normalizeHydratedStateWithMeta(
     const shouldMigrateToV7 = remoteVersion < 7;
     const shouldMigrateToV8 = remoteVersion < 8;
     const shouldMigrateToV9 = remoteVersion < 9;
-    const shouldBumpVersion = remoteVersion < 9;
+    const shouldMigrateToV10 = remoteVersion < 10;
+    const shouldMigrateToV11 = remoteVersion < 11;
+    const shouldBumpVersion = remoteVersion < 11;
 
     const removedScreens = shouldMigrateDemoV1ToV2
         ? LEGACY_REMOVED_SCREENS_V2
@@ -578,6 +588,76 @@ export function normalizeHydratedStateWithMeta(
         }
     }
 
+    if (shouldMigrateToV10 && activeProfile === 'demo' && screensConfig.core) {
+        const hostInfoId = 'pkg-core-host-info';
+        const hostInfoDef = WIDGET_DEFAULTS_MAP.get(hostInfoId);
+        if (hostInfoDef) {
+            const nextCoreOrder = [...(tileOrders.core || [])];
+            const nextCoreSizes: Record<string, TileSize> = { ...(tileSizes.core || {}) };
+            if (!existingWidgetIds.has(hostInfoId)) {
+                existingWidgetIds.add(hostInfoId);
+                addedWidgets.push({
+                    ...hostInfoDef,
+                    availableSizes: [...hostInfoDef.availableSizes],
+                    ...(hostInfoDef.config
+                        ? { config: JSON.parse(JSON.stringify(hostInfoDef.config)) }
+                        : {}),
+                });
+            }
+            if (!nextCoreOrder.includes(hostInfoId)) {
+                const divIdx = nextCoreOrder.indexOf('pkg-core-div-layout');
+                if (divIdx !== -1) {
+                    nextCoreOrder.splice(divIdx, 0, hostInfoId);
+                } else {
+                    nextCoreOrder.push(hostInfoId);
+                }
+            }
+            if (!nextCoreSizes[hostInfoId]) {
+                nextCoreSizes[hostInfoId] = hostInfoDef.size;
+            }
+            tileOrders.core = nextCoreOrder;
+            tileSizes.core = nextCoreSizes;
+        }
+    }
+
+    if (shouldMigrateToV11 && activeProfile === 'demo' && screensConfig.news) {
+        const newsWikiFeedIds = [
+            'pkg-news-news-wiki-potd',
+            'pkg-news-news-wiki-onthisday',
+            'pkg-news-news-wiki-mostread',
+            'pkg-news-news-wiki-news',
+        ] as const;
+        const nextNewsOrder = [...(tileOrders.news || [])];
+        const nextNewsSizes: Record<string, TileSize> = { ...(tileSizes.news || {}) };
+
+        for (const id of newsWikiFeedIds) {
+            const def = WIDGET_DEFAULTS_MAP.get(id);
+            if (!def) continue;
+            if (!existingWidgetIds.has(id)) {
+                existingWidgetIds.add(id);
+                addedWidgets.push({
+                    ...def,
+                    availableSizes: [...def.availableSizes],
+                    ...(def.config ? { config: JSON.parse(JSON.stringify(def.config)) } : {}),
+                });
+            }
+            if (!nextNewsOrder.includes(id)) {
+                const verseIdx = nextNewsOrder.indexOf('pkg-news-daily-verse');
+                if (verseIdx !== -1) {
+                    nextNewsOrder.splice(verseIdx, 0, id);
+                } else {
+                    nextNewsOrder.push(id);
+                }
+            }
+            if (!nextNewsSizes[id]) {
+                nextNewsSizes[id] = def.size;
+            }
+        }
+
+        tileOrders.news = nextNewsOrder;
+        tileSizes.news = nextNewsSizes;
+    }
+
     const widgetInstances = [...existingWidgets, ...addedWidgets];
 
     const mergedSettings = mergeSettingsWithDefaults(remote.settings);
@@ -630,7 +710,7 @@ export function normalizeHydratedStateWithMeta(
     return {
         migrated: shouldBumpVersion || addedScreenKeys.length > 0,
         state: {
-            version: 9,
+            version: 11,
             updatedAt: remote.updatedAt,
             activeProfile,
             screenOrder: effectiveScreenOrder,

@@ -1,6 +1,11 @@
 import React from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
-import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/WidgetState';
+import {
+    WidgetDemoBadge,
+    WidgetError,
+    WidgetSkeleton,
+    WidgetStatusDot,
+} from '@/components/WidgetState';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import {
@@ -27,7 +32,7 @@ export const HomelabPortainer: React.FC<WidgetProps> = ({
     const { title: widgetTitle } = resolveWidgetText(widget, lang);
     const endpointId = widget.detailValue || 'local-docker';
 
-    const { data, isLoading, isFetching, error, refetch, setData } = useWidgetQuery({
+    const { data, isDemo, isLoading, isFetching, error, refetch, setData } = useWidgetQuery({
         queryKey: `homelab-portainer:${settings.network.portainerUrl}:${endpointId}`,
         cacheKey: `homelab-portainer:${endpointId}`,
         enabled: widget.visible,
@@ -44,6 +49,7 @@ export const HomelabPortainer: React.FC<WidgetProps> = ({
     const containers = data ?? [];
     const runningCount = containers.filter((c) => c.running).length;
     const isNetworkDetail = screen === 'homelab' || screen === 'network' || widget.id === 'w-net-portainer';
+    const showDemoBadge = Boolean(data && isDemo);
 
     const handleToggleContainer = (containerId: string) => {
         const target = containers.find((c) => c.id === containerId);
@@ -73,9 +79,13 @@ export const HomelabPortainer: React.FC<WidgetProps> = ({
             data-tile-surface="default"
             onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
             style={{ order }}
-            className={`${spanClass} ${dragClass} bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col justify-between`.trim()}
+            className={`${spanClass} ${dragClass} relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col justify-between`.trim()}
         >
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+            <div
+                className={`flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800 ${
+                    showDemoBadge && !arrangeMode ? 'pr-12' : ''
+                }`}
+            >
                 <div className="flex items-center gap-2 min-w-0">
                     <i className="ph-duotone ph-cube text-lg text-sky-600 dark:text-sky-400 shrink-0"></i>
                     <h2 className="text-sm font-semibold truncate">{widgetTitle}</h2>
@@ -148,6 +158,8 @@ export const HomelabPortainer: React.FC<WidgetProps> = ({
                     ))}
                 </div>
             )}
+
+            <WidgetDemoBadge visible={showDemoBadge} arrangeMode={arrangeMode} />
 
             <ArrangeTileOverlay
                 widget={widget}

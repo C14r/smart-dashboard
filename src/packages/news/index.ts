@@ -6,6 +6,11 @@ import { NewsRss } from '@/packages/news/widgets/NewsRss/NewsRss';
 import { NewsRssSettings } from '@/packages/news/widgets/NewsRss/NewsRssSettings';
 import { NewsWiki } from '@/packages/news/widgets/NewsWiki/NewsWiki';
 import { NewsWikiSettings } from '@/packages/news/widgets/NewsWiki/NewsWikiSettings';
+import { NewsWikiPotd } from '@/packages/news/widgets/NewsWikiPotd/NewsWikiPotd';
+import { NewsWikiOnThisDay } from '@/packages/news/widgets/NewsWikiOnThisDay/NewsWikiOnThisDay';
+import { NewsWikiMostRead } from '@/packages/news/widgets/NewsWikiMostRead/NewsWikiMostRead';
+import { NewsWikiNews } from '@/packages/news/widgets/NewsWikiNews/NewsWikiNews';
+import { NewsWikiFeedSettings } from '@/packages/news/widgets/NewsWikiFeedSettings';
 import { CARD_SIZES, RSS_SIZES, WIDE_BAR_SIZES } from '@/services/constants';
 import type { DashboardPackageManifest } from '@/types/dashboard';
 
@@ -13,7 +18,7 @@ export const newsPackageManifest: DashboardPackageManifest = {
     slug: 'news',
     name: 'Nachrichten & Wissen',
     icon: 'ph ph-rss',
-    description: 'RSS-Nachrichtenfeeds, Wikipedia Artikel des Tages und Bibelvers des Tages.',
+    description: 'RSS-Nachrichtenfeeds, Wikipedia-Wissenskacheln und Bibelvers des Tages.',
     origin: 'builtin',
     defaultSettings: {
         news: {
@@ -23,7 +28,15 @@ export const newsPackageManifest: DashboardPackageManifest = {
             wikiLang: 'de',
         },
     },
-    customDetailUiTypes: ['news:rss', 'news:wiki', 'daily-verse'],
+    customDetailUiTypes: [
+        'news:rss',
+        'news:wiki',
+        'news:wiki-potd',
+        'news:wiki-onthisday',
+        'news:wiki-mostread',
+        'news:wiki-news',
+        'daily-verse',
+    ],
     searchProvider: newsSearchProvider,
     widgets: [
         {
@@ -58,6 +71,60 @@ export const newsPackageManifest: DashboardPackageManifest = {
             prodReady: true,
         },
         {
+            key: 'cat-wiki-potd',
+            type: 'news:wiki-potd',
+            pkg: 'news',
+            title: 'Bild des Tages',
+            description: 'Tagesaktuelles Foto von Wikimedia Commons mit Bildbeschreibung',
+            keywords: 'news wikipedia bild des tages potd commons foto bild',
+            icon: 'ph-duotone ph-image',
+            iconColor: 'text-amber-500',
+            defaultSize: '2x2',
+            availableSizes: CARD_SIZES,
+            prodReady: true,
+        },
+        {
+            key: 'cat-wiki-onthisday',
+            type: 'news:wiki-onthisday',
+            pkg: 'news',
+            title: 'Was geschah heute',
+            description: 'Historische Jahrestage und Ereignisse mit Blättern',
+            keywords: 'news wikipedia was geschah heute jahrestag geschichte ereignisse onthisday',
+            icon: 'ph-duotone ph-clock-counter-clockwise',
+            iconColor: 'text-amber-600 dark:text-amber-400',
+            defaultSize: '2x2',
+            availableSizes: ['2x1', '3x1', '2x2', '3x2', '2x3', '3x3'],
+            prodReady: true,
+        },
+        {
+            key: 'cat-wiki-mostread',
+            type: 'news:wiki-mostread',
+            pkg: 'news',
+            title: 'Meistgelesene Artikel',
+            description: 'Die aktuell gefragtesten Wikipedia-Einträge mit Aufrufzahlen',
+            keywords: 'news wikipedia meistgelesen trends artikel charts aufrufe',
+            icon: 'ph-duotone ph-trend-up',
+            iconColor: 'text-indigo-500',
+            defaultSize: '2x2',
+            availableSizes: RSS_SIZES,
+            articleLimit: 4,
+            prodReady: true,
+        },
+        {
+            key: 'cat-wiki-news',
+            type: 'news:wiki-news',
+            pkg: 'news',
+            title: 'Aktuelle Ereignisse',
+            description: 'Kuratierte Wikipedia-Meldungen und Tagesgeschehen',
+            keywords: 'news wikipedia aktuelle ereignisse meldungen weltgeschehen',
+            icon: 'ph-duotone ph-newspaper',
+            iconColor: 'text-sky-600 dark:text-sky-400',
+            defaultSize: '2x2',
+            availableSizes: RSS_SIZES,
+            articleLimit: 3,
+            prodReady: true,
+        },
+        {
             key: 'cat-daily-verse',
             type: 'daily-verse',
             pkg: 'news',
@@ -77,11 +144,19 @@ export const newsPackageManifest: DashboardPackageManifest = {
     widgetComponents: {
         'news:rss': NewsRss,
         'news:wiki': NewsWiki,
+        'news:wiki-potd': NewsWikiPotd,
+        'news:wiki-onthisday': NewsWikiOnThisDay,
+        'news:wiki-mostread': NewsWikiMostRead,
+        'news:wiki-news': NewsWikiNews,
         'daily-verse': DailyVerse,
     },
     widgetSettingsComponents: {
         'news:rss': NewsRssSettings,
         'news:wiki': NewsWikiSettings,
+        'news:wiki-potd': NewsWikiFeedSettings,
+        'news:wiki-onthisday': NewsWikiFeedSettings,
+        'news:wiki-mostread': NewsWikiFeedSettings,
+        'news:wiki-news': NewsWikiFeedSettings,
         'daily-verse': DailyVerseSettings,
     },
 };

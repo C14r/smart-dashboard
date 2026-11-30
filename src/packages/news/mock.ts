@@ -94,6 +94,182 @@ export const MOCK_WIKI_ARTICLE = {
     imageAlt: 'Historisches Astrolabium',
 };
 
+export const MOCK_WIKI_POTD = {
+    de: {
+        title: 'Astrolabium und Sternenkarte',
+        description:
+            'Historisches astronomisches Messinstrument zur Bestimmung von Gestirnskoordinaten im Sonnenuntergang.',
+        imageUrl: wikiArticleImg,
+        pageUrl: 'https://commons.wikimedia.org/wiki/Commons:Picture_of_the_day',
+        credit: 'Wikimedia Commons',
+        license: 'CC BY-SA 4.0',
+    },
+    en: {
+        title: 'Astrolabe & Celestial Sphere',
+        description:
+            'Historical astronomical inclinometer used to measure celestial altitudes and local time.',
+        imageUrl: wikiArticleImg,
+        pageUrl: 'https://commons.wikimedia.org/wiki/Commons:Picture_of_the_day',
+        credit: 'Wikimedia Commons',
+        license: 'CC BY-SA 4.0',
+    },
+};
+
+export const MOCK_WIKI_ONTHISDAY = {
+    de: {
+        dateLabel: '29. November',
+        items: [
+            {
+                year: 1947,
+                text: 'Die Generalversammlung der Vereinten Nationen beschließt den Teilungsplan für Palästina.',
+                articleTitle: 'UN-Teilungsplan für Palästina',
+                articleUrl: 'https://de.wikipedia.org/wiki/UN-Teilungsplan_f%C3%BCr_Pal%C3%A4stina',
+            },
+            {
+                year: 1929,
+                text: 'Richard E. Byrd gelingt als erstem Menschen ein Überflug des Südpols im Flugzeug.',
+                articleTitle: 'Richard Evelyn Byrd',
+                articleUrl: 'https://de.wikipedia.org/wiki/Richard_Evelyn_Byrd',
+            },
+            {
+                year: 1972,
+                text: 'Atari veröffentlicht Pong, eines der ersten kommerziell erfolgreichen Videospiele.',
+                articleTitle: 'Pong',
+                articleUrl: 'https://de.wikipedia.org/wiki/Pong',
+            },
+        ],
+    },
+    en: {
+        dateLabel: 'November 29',
+        items: [
+            {
+                year: 1972,
+                text: 'Atari releases Pong, the first commercially successful video game.',
+                articleTitle: 'Pong',
+                articleUrl: 'https://en.wikipedia.org/wiki/Pong',
+            },
+            {
+                year: 1929,
+                text: 'Admiral Richard E. Byrd becomes the first person to fly over the South Pole.',
+                articleTitle: 'Richard E. Byrd',
+                articleUrl: 'https://en.wikipedia.org/wiki/Richard_E._Byrd',
+            },
+            {
+                year: 1947,
+                text: 'The United Nations General Assembly adopts Resolution 181 recommending a partition plan.',
+                articleTitle: 'United Nations Partition Plan',
+                articleUrl: 'https://en.wikipedia.org/wiki/United_Nations_Partition_Plan_for_Palestine',
+            },
+        ],
+    },
+};
+
+export const MOCK_WIKI_MOSTREAD = {
+    de: [
+        {
+            rank: 1,
+            title: 'James-Webb-Weltraumteleskop',
+            views: 142800,
+            description: 'Infrarot-Weltraumteleskop',
+            url: 'https://de.wikipedia.org/wiki/James-Webb-Weltraumteleskop',
+        },
+        {
+            rank: 2,
+            title: 'Münster',
+            views: 98420,
+            description: 'Kreisfreie Stadt in Nordrhein-Westfalen',
+            url: 'https://de.wikipedia.org/wiki/M%C3%BCnster',
+        },
+        {
+            rank: 3,
+            title: 'Quantentechnologie',
+            views: 64150,
+            description: 'Nutzung quantenmechanischer Effekte',
+            url: 'https://de.wikipedia.org/wiki/Quantentechnologie',
+        },
+        {
+            rank: 4,
+            title: 'Borussia Dortmund',
+            views: 51900,
+            description: 'Sportverein aus Dortmund',
+            url: 'https://de.wikipedia.org/wiki/Borussia_Dortmund',
+        },
+    ],
+    en: [
+        {
+            rank: 1,
+            title: 'James Webb Space Telescope',
+            views: 412600,
+            description: 'Space telescope launched in 2021',
+            url: 'https://en.wikipedia.org/wiki/James_Webb_Space_Telescope',
+        },
+        {
+            rank: 2,
+            title: 'Astrolabe',
+            views: 195300,
+            description: 'Historical astronomical instrument',
+            url: 'https://en.wikipedia.org/wiki/Astrolabe',
+        },
+        {
+            rank: 3,
+            title: 'Linux kernel',
+            views: 128400,
+            description: 'Unix-like operating system kernel',
+            url: 'https://en.wikipedia.org/wiki/Linux_kernel',
+        },
+        {
+            rank: 4,
+            title: 'Solar eclipse',
+            views: 87450,
+            description: 'Astronomical phenomenon',
+            url: 'https://en.wikipedia.org/wiki/Solar_eclipse',
+        },
+    ],
+};
+
+export const MOCK_WIKI_NEWS = {
+    de: [
+        {
+            id: 'mock-news-1',
+            story: 'Internationale Forschungsgruppen veröffentlichen neue Aufnahmen tiefer Galaxienhaufen mit dem Weltraumteleskop.',
+            leadTitle: 'James-Webb-Weltraumteleskop',
+            leadUrl: 'https://de.wikipedia.org/wiki/James-Webb-Weltraumteleskop',
+        },
+        {
+            id: 'mock-news-2',
+            story: 'In mehreren europäischen Städten starten neue Ausbauprojekte für den regionalen Schienen- und Nahverkehr.',
+            leadTitle: 'Schienenverkehr in Deutschland',
+            leadUrl: 'https://de.wikipedia.org/wiki/Schienenverkehr_in_Deutschland',
+        },
+        {
+            id: 'mock-news-3',
+            story: 'Die Bundesliga geht mit richtungsweisenden Partien an der Tabellenspitze in den nächsten Spieltag.',
+            leadTitle: 'Fußball-Bundesliga',
+            leadUrl: 'https://de.wikipedia.org/wiki/Fu%C3%9Fball-Bundesliga',
+        },
+    ],
+    en: [
+        {
+            id: 'mock-news-en-1',
+            story: 'Astronomers release high-resolution infrared observations of distant galaxy clusters.',
+            leadTitle: 'James Webb Space Telescope',
+            leadUrl: 'https://en.wikipedia.org/wiki/James_Webb_Space_Telescope',
+        },
+        {
+            id: 'mock-news-en-2',
+            story: 'European transit agencies announce expanded cross-border rail timetables for the winter season.',
+            leadTitle: 'Rail transport in Europe',
+            leadUrl: 'https://en.wikipedia.org/wiki/Rail_transport_in_Europe',
+        },
+        {
+            id: 'mock-news-en-3',
+            story: 'Major domestic football leagues enter a decisive stretch ahead of the winter break.',
+            leadTitle: 'Bundesliga',
+            leadUrl: 'https://en.wikipedia.org/wiki/Bundesliga',
+        },
+    ],
+};
+
 export const MOCK_BIBLE_VERSES: BibleVerse[] = [
     { text: 'Der Herr ist mein Hirte, mir wird nichts mangeln.', ref: 'Psalm 23,1' },
     { text: 'Alle Dinge sind möglich dem, der da glaubt.', ref: 'Markus 9,23' },

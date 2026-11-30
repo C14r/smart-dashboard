@@ -208,3 +208,38 @@ export const WidgetStatusDot: React.FC<WidgetStatusDotProps> = ({ isFetching, er
     }
     return null;
 };
+
+interface WidgetDemoBadgeProps {
+    visible?: boolean;
+    arrangeMode?: boolean;
+    surface?: 'default' | 'dark' | 'amber-active';
+    title?: string;
+}
+
+export const WidgetDemoBadge: React.FC<WidgetDemoBadgeProps> = ({
+    visible = false,
+    arrangeMode = false,
+    surface = 'default',
+    title,
+}) => {
+    const { t } = useI18n();
+
+    if (!visible || arrangeMode) return null;
+
+    const surfaceClasses =
+        surface === 'amber-active'
+            ? 'bg-slate-900/85 text-amber-300 border-slate-900/20'
+            : surface === 'dark'
+              ? 'bg-amber-950/90 text-amber-300 border-amber-700/70'
+              : 'bg-amber-100/95 text-amber-800 border-amber-300/80 dark:bg-amber-950/85 dark:text-amber-300 dark:border-amber-700/70';
+
+    return (
+        <span
+            title={title || t('common.demoBadgeTooltip')}
+            className={`pointer-events-none select-none absolute top-1.5 right-1.5 z-[5] px-1.5 py-0.5 rounded-md border text-[10px] leading-tight font-semibold whitespace-nowrap ${surfaceClasses}`}
+        >
+            {t('common.demoBadge')}
+        </span>
+    );
+};
+

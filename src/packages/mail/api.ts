@@ -14,6 +14,7 @@ export function fetchImapInbox(
             folder: params.folder,
         },
         signal,
+        requiresCredentials: true,
         mockDelayMs: 920,
         mockResolver: () => MOCK_MAILS.map((m) => ({ ...m })),
     });
@@ -28,6 +29,7 @@ export function toggleMailReadStatus(
         method: 'PATCH',
         body: params,
         signal,
+        requiresCredentials: true,
         mockDelayMs: 140,
         mockResolver: () => ({
             id: params.mailId,
