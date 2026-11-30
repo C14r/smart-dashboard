@@ -5,6 +5,7 @@ import { useWidgetQuery } from '@/hooks/useWidgetQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import { activateHueScene, fetchHueSceneState } from '@/packages/hue/api';
 import { MOCK_HUE_SCENES } from '@/packages/hue/mock';
+import { useSecretsVersion } from '@/services/secretsClient';
 import type { WidgetProps } from '@/types/dashboard';
 
 export const HueScene: React.FC<WidgetProps> = ({
@@ -25,11 +26,12 @@ export const HueScene: React.FC<WidgetProps> = ({
     const resolved = resolveWidgetText(widget, lang);
     const defaultScene = widget.detailValue || MOCK_HUE_SCENES[0];
     const groupId = widget.hueGroupId || undefined;
+    const secretsVersion = useSecretsVersion();
     const translateScene = (sceneName: string): string =>
         (messages.packages.hue.scenes as Record<string, string>)[sceneName] ?? sceneName;
 
     const { data, isDemo, isLoading, error, refetch, setData } = useWidgetQuery({
-        queryKey: `hue-scene:${settings.hue.bridgeIp}:${settings.hue.apiUser}:${groupId || 'all'}:${defaultScene}`,
+        queryKey: `hue-scene:${settings.hue.bridgeIp}:${settings.hue.apiUser}:${secretsVersion}:${groupId || 'all'}:${defaultScene}`,
         cacheKey: `hue-scene:${widget.id}:${groupId || 'all'}`,
         enabled: widget.visible,
         pollIntervalMs: settings.hue.pollSec * 1000,

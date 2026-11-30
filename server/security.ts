@@ -1,41 +1,79 @@
+import dnsCallback from 'node:dns';
 import dns from 'node:dns/promises';
 import net from 'node:net';
+import {
+    Agent,
+    fetch as undiciFetch,
+    type RequestInit as UndiciRequestInit,
+    type Response as UndiciResponse,
+} from 'undici';
 
-function isPrivateOrReservedIpv4(ip: string): boolean {
-    const parts = ip.split('.').map((n) => Number(n));
-    if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+function isPrivateOrReservedIpv4(ipAddress: string): boolean {
+    const parts = ipAddress.split('.').map((part) => Number(part));
+    if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) {
         return true;
     }
-    const [a, b] = parts;
-    if (a === 0) return true; // 0.0.0.0/8
-    if (a === 10) return true; // 10.0.0.0/8
-    if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT 100.64.0.0/10
-    if (a === 127) return true; // Loopback 127.0.0.0/8
-    if (a === 169 && b === 254) return true; // Link-local / Metadata 169.254.0.0/16
-    if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12
-    if (a === 192 && b === 168) return true; // 192.168.0.0/16
-    if (a >= 224) return true; // Multicast / Reserved
+    const [firstOctet, secondOctet] = parts;
+    if (firstOctet === 0) {
+        return true; // 0.0.0.0/8
+    }
+    if (firstOctet === 10) {
+        return true; // 10.0.0.0/8
+    }
+    if (firstOctet === 100 && secondOctet >= 64 && secondOctet <= 127) {
+        return true; // CGNAT 100.64.0.0/10
+    }
+    if (firstOctet === 127) {
+        return true; // Loopback 127.0.0.0/8
+    }
+    if (firstOctet === 169 && secondOctet === 254) {
+        return true; // Link-local / Metadata 169.254.0.0/16
+    }
+    if (firstOctet === 172 && secondOctet >= 16 && secondOctet <= 31) {
+        return true; // 172.16.0.0/12
+    }
+    if (firstOctet === 192 && secondOctet === 168) {
+        return true; // 192.168.0.0/16
+    }
+    if (firstOctet >= 224) {
+        return true; // Multicast / Reserved
+    }
     return false;
 }
 
-export function isPrivateOrReservedIp(ip: string): boolean {
-    const version = net.isIP(ip);
+export function isPrivateOrReservedIp(ipAddress: string): boolean {
+    const version = net.isIP(ipAddress);
     if (version === 4) {
-        return isPrivateOrReservedIpv4(ip);
+        return isPrivateOrReservedIpv4(ipAddress);
     }
     if (version === 6) {
-        const lower = ip.toLowerCase();
-        if (lower === '::' || lower === '::1') return true;
+        const lower = ipAddress.toLowerCase();
+        if (lower === '::' || lower === '::1') {
+            return true;
+        }
         if (lower.startsWith('::ffff:')) {
             return isPrivateOrReservedIpv4(lower.slice(7));
         }
-        if (lower.startsWith('fc') || lower.startsWith('fd')) return true; // Unique local fc00::/7
-        if (lower.startsWith('fe8') || lower.startsWith('fe9') || lower.startsWith('fea') || lower.startsWith('feb')) {
+        if (lower.startsWith('fc') || lower.startsWith('fd')) {
+            return true; // Unique local fc00::/7
+        }
+        if (
+            lower.startsWith('fe8') ||
+            lower.startsWith('fe9') ||
+            lower.startsWith('fea') ||
+            lower.startsWith('feb')
+        ) {
             return true; // Link-local fe80::/10
         }
         return false;
     }
     return true;
+}
+
+export function assertSafePublicIp(ipAddress: string): void {
+    if (isPrivateOrReservedIp(ipAddress)) {
+        throw new Error('Private oder lokale IP-Adressen sind nicht zulässig');
+    }
 }
 
 export async function assertSafePublicUrl(rawUrl: string): Promise<URL> {
@@ -89,22 +127,30 @@ const BLOCKED_METADATA_HOSTS = new Set([
     'fd00:ec2::254',
 ]);
 
-function isMetadataOrUnspecifiedIp(ip: string): boolean {
-    const version = net.isIP(ip);
+function isMetadataOrUnspecifiedIp(ipAddress: string): boolean {
+    const version = net.isIP(ipAddress);
     if (version === 4) {
-        const parts = ip.split('.').map((n) => Number(n));
-        if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+        const parts = ipAddress.split('.').map((part) => Number(part));
+        if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) {
             return true;
         }
-        const [a, b] = parts;
-        if (a === 0) return true; // 0.0.0.0/8
-        if (a === 169 && b === 254) return true; // Link-local & cloud metadata 169.254.0.0/16
-        if (a >= 224) return true; // Multicast / reserved
+        const [firstOctet, secondOctet] = parts;
+        if (firstOctet === 0) {
+            return true; // 0.0.0.0/8
+        }
+        if (firstOctet === 169 && secondOctet === 254) {
+            return true; // Link-local & cloud metadata 169.254.0.0/16
+        }
+        if (firstOctet >= 224) {
+            return true; // Multicast / reserved
+        }
         return false;
     }
     if (version === 6) {
-        const lower = ip.toLowerCase();
-        if (lower === '::') return true;
+        const lower = ipAddress.toLowerCase();
+        if (lower === '::') {
+            return true;
+        }
         if (lower.startsWith('::ffff:')) {
             return isMetadataOrUnspecifiedIp(lower.slice(7));
         }
@@ -116,21 +162,23 @@ function isMetadataOrUnspecifiedIp(ip: string): boolean {
         ) {
             return true; // Link-local fe80::/10
         }
-        if (lower === 'fd00:ec2::254') return true;
+        if (lower === 'fd00:ec2::254') {
+            return true;
+        }
         return false;
     }
     return true;
 }
 
-export function assertSafeTargetIp(ip: string): void {
+export function assertSafeTargetIp(ipAddress: string): void {
     const allowPrivate = process.env.ALLOW_PRIVATE_API_TARGETS?.trim().toLowerCase() === 'true';
     if (!allowPrivate) {
-        if (isPrivateOrReservedIp(ip)) {
+        if (isPrivateOrReservedIp(ipAddress)) {
             throw new Error('Private oder lokale IP-Adressen sind nicht zulässig');
         }
         return;
     }
-    if (isMetadataOrUnspecifiedIp(ip)) {
+    if (isMetadataOrUnspecifiedIp(ipAddress)) {
         throw new Error('Link-Local- oder Metadaten-Adressen sind blockiert');
     }
 }
@@ -171,6 +219,128 @@ export async function assertSafeTargetUrl(rawUrl: string): Promise<URL> {
     }
 
     return parsed;
+}
+
+function createConnectCheckedLookup(
+    assertIpAddress: (ipAddress: string) => void,
+): net.LookupFunction {
+    return (hostname, options, callback) => {
+        dnsCallback.lookup(
+            hostname,
+            options,
+            (
+                lookupError: NodeJS.ErrnoException | null,
+                addressOrList: string | dnsCallback.LookupAddress[],
+                family?: number,
+            ) => {
+                if (lookupError) {
+                    if (options.all) {
+                        (
+                            callback as (
+                                error: NodeJS.ErrnoException | null,
+                                addresses: dnsCallback.LookupAddress[],
+                            ) => void
+                        )(lookupError, []);
+                    } else {
+                        (
+                            callback as (
+                                error: NodeJS.ErrnoException | null,
+                                address: string,
+                                family: number,
+                            ) => void
+                        )(lookupError, '', family ?? 4);
+                    }
+                    return;
+                }
+
+                try {
+                    if (Array.isArray(addressOrList)) {
+                        for (const entry of addressOrList) {
+                            assertIpAddress(entry.address);
+                        }
+                        (
+                            callback as (
+                                error: NodeJS.ErrnoException | null,
+                                addresses: dnsCallback.LookupAddress[],
+                            ) => void
+                        )(null, addressOrList);
+                    } else {
+                        assertIpAddress(addressOrList);
+                        (
+                            callback as (
+                                error: NodeJS.ErrnoException | null,
+                                address: string,
+                                family: number,
+                            ) => void
+                        )(null, addressOrList, family ?? net.isIP(addressOrList));
+                    }
+                } catch (securityError) {
+                    const wrappedError =
+                        securityError instanceof Error
+                            ? (securityError as NodeJS.ErrnoException)
+                            : new Error('Zieladresse blockiert');
+                    if (options.all) {
+                        (
+                            callback as (
+                                error: NodeJS.ErrnoException | null,
+                                addresses: dnsCallback.LookupAddress[],
+                            ) => void
+                        )(wrappedError, []);
+                    } else {
+                        (
+                            callback as (
+                                error: NodeJS.ErrnoException | null,
+                                address: string,
+                                family: number,
+                            ) => void
+                        )(wrappedError, '', family ?? 4);
+                    }
+                }
+            },
+        );
+    };
+}
+
+const publicOnlySafeAgent = new Agent({
+    connect: {
+        lookup: createConnectCheckedLookup(assertSafePublicIp),
+    },
+});
+
+const targetPolicySafeAgent = new Agent({
+    connect: {
+        lookup: createConnectCheckedLookup(assertSafeTargetIp),
+    },
+});
+
+export function getConnectCheckedAgent(options?: { publicOnly?: boolean }): Agent {
+    if (options?.publicOnly) {
+        return publicOnlySafeAgent;
+    }
+    return targetPolicySafeAgent;
+}
+
+export async function safeOutboundFetch(
+    targetUrl: string,
+    init: Omit<UndiciRequestInit, 'dispatcher' | 'redirect'> = {},
+    options?: { publicOnly?: boolean },
+): Promise<UndiciResponse> {
+    const parsed = new URL(targetUrl);
+    const normalizedHostname = parsed.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+    if (net.isIP(normalizedHostname)) {
+        if (options?.publicOnly) {
+            assertSafePublicIp(normalizedHostname);
+        } else {
+            assertSafeTargetIp(normalizedHostname);
+        }
+    }
+
+    const dispatcher = getConnectCheckedAgent(options);
+    return undiciFetch(targetUrl, {
+        ...init,
+        redirect: 'manual',
+        dispatcher,
+    });
 }
 
 const BLOCKED_CUSTOM_HEADERS = new Set([

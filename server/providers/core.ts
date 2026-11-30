@@ -1,7 +1,8 @@
 import dns from 'node:dns';
 import http from 'node:http';
 import https from 'node:https';
-import { assertSafeTargetIp, assertSafeTargetUrl } from '../security.ts';
+import type { Response as UndiciResponse } from 'undici';
+import { assertSafeTargetIp, assertSafeTargetUrl, safeOutboundFetch } from '../security.ts';
 import { HttpApiError, isTimeoutError } from './http.ts';
 
 export type AllowedHttpMethod = 'GET' | 'HEAD' | 'POST' | 'PUT' | 'PATCH';
@@ -123,9 +124,11 @@ function describeFetchError(err: unknown, targetUrl: string): string {
         : 'Anfrage fehlgeschlagen';
 }
 
-async function readLimitedText(resp: Response, maxBytes: number): Promise<string> {
-    if (!resp.body) return '';
-    const reader = resp.body.getReader();
+async function readLimitedText(response: UndiciResponse, maxBytes: number): Promise<string> {
+    if (!response.body) {
+        return '';
+    }
+    const reader = response.body.getReader();
     const chunks: Uint8Array[] = [];
     let total = 0;
 
@@ -314,28 +317,31 @@ async function performSingleHop(params: {
     signal: AbortSignal;
 }): Promise<RawHopResponse> {
     try {
-        const resp = await fetch(params.url, {
-            method: params.method,
-            headers: params.headers,
-            body: params.body,
-            redirect: 'manual',
-            signal: params.signal,
-        });
+        const response = await safeOutboundFetch(
+            params.url,
+            {
+                method: params.method,
+                headers: params.headers,
+                body: params.body,
+                signal: params.signal,
+            },
+            { publicOnly: false },
+        );
 
-        const isRedirect = resp.status >= 300 && resp.status < 400;
-        const bodyText = isRedirect ? '' : await readLimitedText(resp, MAX_RESPONSE_BYTES);
+        const isRedirect = response.status >= 300 && response.status < 400;
+        const bodyText = isRedirect ? '' : await readLimitedText(response, MAX_RESPONSE_BYTES);
 
         return {
-            ok: resp.ok,
-            status: resp.status,
-            statusText: resp.statusText || '',
-            locationHeader: resp.headers.get('location'),
-            contentType: resp.headers.get('content-type') || '',
+            ok: response.ok,
+            status: response.status,
+            statusText: response.statusText || '',
+            locationHeader: response.headers.get('location'),
+            contentType: response.headers.get('content-type') || '',
             bodyText,
         };
-    } catch (err) {
-        if (!shouldRetryWithNodeHttp(err)) {
-            throw err;
+    } catch (error) {
+        if (!shouldRetryWithNodeHttp(error)) {
+            throw error;
         }
         return sendViaNodeHttp(params);
     }

@@ -4,12 +4,23 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
+import {
+    createAuthMiddleware,
+    createAuthRouter,
+    initializeAuthRuntime,
+} from './server/auth.ts';
+import {
+    csrfOriginGuardMiddleware,
+    productionSecurityHeadersMiddleware,
+    resolveTrustProxySetting,
+} from './server/httpSecurity.ts';
 import { createCalendarRouter } from './server/routes/calendar.ts';
 import { createCoreRouter } from './server/routes/core.ts';
 import { createFinanceRouter } from './server/routes/finance.ts';
 import { createHomelabRouter } from './server/routes/homelab.ts';
 import { createHueRouter } from './server/routes/hue.ts';
 import { createBibleRouter, createNewsRouter } from './server/routes/news.ts';
+import { createSecretsRouter } from './server/routes/secrets.ts';
 import { createShopRouter } from './server/routes/shopify.ts';
 import { createSportsRouter } from './server/routes/sports.ts';
 import { createStateRouter } from './server/routes/state.ts';
@@ -20,19 +31,30 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
 
 async function startServer() {
+    const authRuntime = await initializeAuthRuntime();
     const app = express();
     const httpServer = http.createServer(app);
-    app.set('trust proxy', true);
+    app.set('trust proxy', resolveTrustProxySetting());
+    app.use(productionSecurityHeadersMiddleware());
+
+    // CSRF Origin guard applies to all state-changing API requests regardless of auth mode
+    app.use('/api', csrfOriginGuardMiddleware());
+
+    if (authRuntime.required) {
+        app.use('/api', createAuthMiddleware(authRuntime));
+    }
 
     // State & wallpaper upload router handles its own body parsers (2mb JSON / 6mb raw image)
     app.use('/api/state', createStateRouter());
 
     app.use(express.json({ limit: '256kb' }));
 
-    // Health check & Step-2 public API routes
+    // Health check & Auth endpoints
     app.get('/api/health', (_req, res) => {
         res.json({ status: 'ok', timestamp: Date.now() });
     });
+    app.use('/api/auth', createAuthRouter(authRuntime));
+    app.use('/api/secrets', createSecretsRouter());
 
     app.use('/api/core', createCoreRouter());
     app.use('/api/weather', createWeatherRouter());
@@ -131,4 +153,8 @@ async function startServer() {
     process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
-void startServer();
+startServer().catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`[server] Startup aborted: ${message}`);
+    process.exit(1);
+});

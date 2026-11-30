@@ -58,7 +58,10 @@ export interface HueDiscoveredBridge {
 
 function buildHueHeaders(apiUser?: string): Record<string, string> | undefined {
     const clean = apiUser?.trim();
-    return clean ? { 'X-Hue-User': clean } : undefined;
+    if (!clean || clean === 'hue-demo-token' || /^\{\{\s*secret:/.test(clean)) {
+        return undefined;
+    }
+    return { 'X-Hue-User': clean };
 }
 
 export function discoverHueBridges(
@@ -74,11 +77,17 @@ export function discoverHueBridges(
     });
 }
 
+export interface HuePairResult {
+    bridgeIp: string;
+    secretStored?: boolean;
+    username?: string;
+}
+
 export function pairHueBridge(
     params: { bridgeIp: string },
     signal?: AbortSignal,
-): Promise<{ bridgeIp: string; username: string }> {
-    return mutateWidgetEndpoint<{ bridgeIp: string; username: string }, typeof params>({
+): Promise<HuePairResult> {
+    return mutateWidgetEndpoint<HuePairResult, typeof params>({
         endpoint: '/api/hue/pair',
         method: 'POST',
         body: params,

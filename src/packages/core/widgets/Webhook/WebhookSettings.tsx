@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { SecretReferencesPanel } from '@/components/SecretReferencesPanel';
 import { useI18n } from '@/i18n';
 import {
     DEFAULT_WEBHOOK_CONFIG,
@@ -40,7 +41,7 @@ const WEBHOOK_PRESETS: Array<{
         patch: {
             url: 'https://n8n.example.com/webhook/dashboard-action',
             method: 'POST',
-            headersText: 'Authorization: Bearer YOUR_TOKEN',
+            headersText: 'Authorization: Bearer {{secret:n8n_token}}',
             payloadText: '{\n  "trigger": "manual"\n}',
             confirmBeforeTrigger: true,
             actionLabel: 'Workflow starten',
@@ -259,6 +260,25 @@ export const WebhookSettings: React.FC<WidgetSettingsProps> = ({
                     )}
                 </div>
             )}
+
+            <SecretReferencesPanel
+                headersText={cfg.headersText}
+                bodyOrPayloadText={cfg.payloadText}
+                bodyFieldKind="payload"
+                onInsertHeaderLine={(headerLine) => {
+                    const nextHeaders = cfg.headersText.trim()
+                        ? `${cfg.headersText.trimEnd()}\n${headerLine}`
+                        : headerLine;
+                    setShowSecrets(true);
+                    updateConfig({ headersText: nextHeaders });
+                }}
+                onInsertBodyPlaceholder={(placeholder) => {
+                    const nextPayload = cfg.payloadText.trim()
+                        ? `${cfg.payloadText}${placeholder}`
+                        : `{"secret": "${placeholder}"}`;
+                    updateConfig({ payloadText: nextPayload });
+                }}
+            />
 
             <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
                 <div className="flex items-center justify-between gap-2">

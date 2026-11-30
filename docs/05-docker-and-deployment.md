@@ -25,11 +25,29 @@ The container exposes port `3000` (configurable via `HOST_PORT` in `.env`), moun
 | `HOST_PORT` | `3000` | Host port mapped by Docker Compose |
 | `NODE_ENV` | `production` (Docker) | Serves compiled `dist/` assets in production or Vite middleware in development |
 | `APP_PROFILE` | `prod` (prod) / `demo` (dev) | Default workspace preset when `dashboard-state.json` does not exist yet |
-| `DATA_DIR` | `/app/data` (Docker) / `./data` | Storage folder for `dashboard-state.json` and uploaded wallpapers |
+| `DATA_DIR` | `/app/data` (Docker) / `./data` | Storage folder for `dashboard-state.json`, `secrets.json`, `session-secret`, and uploaded wallpapers |
 | `TZ` | `Europe/Berlin` | Container timezone for server logs and timestamps |
+| `DASHBOARD_ACCESS_PASSWORD` | *(unset)* | Enables login protection for `/api/*` when set (overrides `DASHBOARD_AUTH`) |
+| `DASHBOARD_AUTH` | *(unset)* | `"password"` enforces a password at startup; `"off"` disables auth cleanly without a warning when no password is set |
+| `DASHBOARD_SESSION_SECRET` | *(auto-generated)* | Secret used to sign `dashboard_session` cookies; generated into `DATA_DIR/session-secret` (`0o600`) when auth is enabled |
+| `TRUST_PROXY` | `loopback, linklocal, uniquelocal` | Express `trust proxy` configuration so proxy headers are only trusted from local/private proxies |
+| `CUSTOM_API_RATE_LIMIT_MAX` | `60` | Max requests per IP per window for `POST /api/core/custom-api` |
+| `WEBHOOK_RATE_LIMIT_MAX` | `30` | Max requests per IP per window for `POST /api/core/webhook/trigger` |
+| `API_RATE_LIMIT_WINDOW_MS` | `60000` | Window size (ms) for Custom API and Webhook rate limiters |
 | `ALLOW_PRIVATE_API_TARGETS` | `false` | Set to `true` when self-hosting on a private LAN (e.g., Raspberry Pi) so Bookmark status checks, Custom API tiles, and Webhooks can reach local hosts (`192.168.x.x`, `localhost`, `.local`, `.home.arpa`) |
 | `VITE_USE_BACKEND` | *(unset)* | Build-time flag (`true`, `false`, or unset for automatic integrated backend routing) |
 | `VITE_API_BASE_URL` | *(empty)* | Optional API origin override if hosted separately from the frontend |
+
+## Authentication & Secrets
+
+SmartDashboard supports optional password authentication without forcing it on private LAN setups or reverse-proxy SSO environments:
+
+1. **Password enabled (`DASHBOARD_ACCESS_PASSWORD` set)**: All `/api/*` routes except `GET /api/health`, `GET /api/auth/status`, and `POST /api/auth/login` require an `HttpOnly` `dashboard_session` cookie (valid 30 days, brute-force protected after 5 failed attempts per IP).
+2. **Intentionally disabled (`DASHBOARD_AUTH=off`, no password)**: Disables the login screen and suppresses the production security warning—useful behind Authentik/Authelia/Caddy forward-auth or on an isolated LAN.
+3. **Unconfigured in production (neither password nor `DASHBOARD_AUTH`)**: Logs a prominent startup warning pointing to `DASHBOARD_ACCESS_PASSWORD` and `DASHBOARD_AUTH=off`.
+4. **`DASHBOARD_AUTH=password` without `DASHBOARD_ACCESS_PASSWORD`**: Aborts startup so misconfigured deployments never start unprotected.
+
+Secrets (`hue.apiUser` and `{{secret:NAME}}` placeholders used in Custom API / Webhook widgets) are stored server-side in `DATA_DIR/secrets.json` (`0o600`) and are never returned via `/api/state` or JSON backups. When restoring a backup on a new host, the restore confirmation lists any required secret keys to re-enter.
 
 ## Local Network Targets (Raspberry Pi / Homelab)
 
@@ -41,13 +59,14 @@ When running on your own Raspberry Pi or home server inside a trusted LAN, enabl
 ALLOW_PRIVATE_API_TARGETS="true"
 ```
 
-- Link-local and cloud metadata addresses (such as `169.254.169.254`) remain blocked even when `ALLOW_PRIVATE_API_TARGETS="true"` is set.
+- Link-local and cloud metadata addresses (such as `169.254.169.254`) remain blocked even when `ALLOW_PRIVATE_API_TARGETS="true"` is set, and outbound DNS resolutions are validated at TCP connect time to mitigate DNS-rebinding attacks.
 - If you reference mDNS hostnames such as `nas.local` inside Docker on Linux, you may also need `network_mode: host` (or a reachable LAN DNS resolver) so the container can resolve `.local` names.
 
 ## Reverse Proxy Recommendations
 
 When running behind **Caddy**, **Nginx**, or **Traefik**:
 
-- Terminate **TLS/HTTPS** at the proxy so PWA installation works on desktop and mobile clients.
-- Forward `X-Forwarded-For`, `X-Real-IP`, and `Host` headers. Express runs with `trust proxy` enabled so Weather GeoIP and the IP widget detect your client's public IP cleanly.
+- Terminate **TLS/HTTPS** at the proxy so PWA installation works on desktop and mobile clients and the `dashboard_session` cookie automatically receives the `Secure` attribute.
+- Forward `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Real-IP`, `Origin`, and `Host` headers. Express uses `TRUST_PROXY=loopback, linklocal, uniquelocal` by default; adjust `TRUST_PROXY` if your proxy runs on another hop or subnet.
 - On Linux hosts, uncomment `network_mode: host` in `docker-compose.yml` if you want the IP widget to inspect the host's local LAN interface directly.
+

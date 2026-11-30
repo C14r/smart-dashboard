@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { SecretReferencesPanel } from '@/components/SecretReferencesPanel';
 import { useI18n } from '@/i18n';
 import {
     DEFAULT_CUSTOM_API_CONFIG,
@@ -323,6 +324,28 @@ export const CustomApiSettings: React.FC<WidgetSettingsProps> = ({
                     />
                 </div>
             )}
+
+            <SecretReferencesPanel
+                headersText={cfg.headersText}
+                bodyOrPayloadText={cfg.bodyText}
+                bodyFieldKind="body"
+                onInsertHeaderLine={(headerLine) => {
+                    const nextHeaders = cfg.headersText.trim()
+                        ? `${cfg.headersText.trimEnd()}\n${headerLine}`
+                        : headerLine;
+                    setShowSecrets(true);
+                    updateConfig({ headersText: nextHeaders });
+                }}
+                onInsertBodyPlaceholder={(placeholder) => {
+                    const nextBody = cfg.bodyText.trim()
+                        ? `${cfg.bodyText}${placeholder}`
+                        : `{"token": "${placeholder}"}`;
+                    updateConfig({
+                        method: 'POST',
+                        bodyText: nextBody,
+                    });
+                }}
+            />
 
             <div>
                 <label className="block text-xs font-medium text-slate-500 mb-1.5">

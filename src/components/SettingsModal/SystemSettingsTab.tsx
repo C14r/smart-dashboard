@@ -17,6 +17,8 @@ interface SystemSettingsTabProps {
     settings: DashboardSettings;
     serverProfile: AppProfile;
     activeProfile: AppProfile;
+    authRequired?: boolean;
+    onLogout?: () => Promise<void>;
     onSetLanguage: (lang: AppLanguage) => void;
     onUpdateSettings: React.Dispatch<React.SetStateAction<DashboardSettings>>;
     onApplyProfilePreset: (profile: AppProfile) => Promise<void>;
@@ -28,6 +30,8 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
     settings,
     serverProfile,
     activeProfile,
+    authRequired = false,
+    onLogout,
     onSetLanguage,
     onUpdateSettings,
     onApplyProfilePreset,
@@ -35,6 +39,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
     onImportBackup,
 }) => {
     const { t, lang, formatDate } = useI18n();
+    const [loggingOut, setLoggingOut] = useState<boolean>(false);
     const [confirmPreset, setConfirmPreset] = useState<AppProfile | null>(null);
     const [isApplyingPreset, setIsApplyingPreset] = useState<boolean>(false);
     const [presetError, setPresetError] = useState<string>('');
@@ -301,74 +306,98 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                     </div>
 
                     {pendingBackup && (
-                        <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                            <div className="text-xs text-slate-600 dark:text-slate-300 space-y-0.5 min-w-0">
-                                <div className="font-medium text-slate-800 dark:text-slate-100 truncate">
-                                    {t('system.backupSelectedFile', {
-                                        filename: pendingBackupFileName,
-                                    })}
+                        <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                <div className="text-xs text-slate-600 dark:text-slate-300 space-y-0.5 min-w-0">
+                                    <div className="font-medium text-slate-800 dark:text-slate-100 truncate">
+                                        {t('system.backupSelectedFile', {
+                                            filename: pendingBackupFileName,
+                                        })}
+                                    </div>
+                                    <div className="text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1.5">
+                                        <span>
+                                            {t('system.backupSummaryScreens', {
+                                                count: pendingBackup.screenCount,
+                                            })}
+                                        </span>
+                                        <span aria-hidden="true">·</span>
+                                        <span>
+                                            {t('system.backupSummaryWidgets', {
+                                                count: pendingBackup.widgetCount,
+                                            })}
+                                        </span>
+                                        {pendingBackup.embeddedWallpaperCount > 0 && (
+                                            <>
+                                                <span aria-hidden="true">·</span>
+                                                <span>
+                                                    {pendingBackup.embeddedWallpaperCount === 1
+                                                        ? t('system.backupSummaryWallpapersSingular')
+                                                        : t('system.backupSummaryWallpapersPlural', {
+                                                              count: pendingBackup.embeddedWallpaperCount,
+                                                          })}
+                                                </span>
+                                            </>
+                                        )}
+                                        {pendingBackup.exportedAt && (
+                                            <>
+                                                <span aria-hidden="true">·</span>
+                                                <span>
+                                                    {t('system.backupSummaryDate', {
+                                                        date: formatDate(pendingBackup.exportedAt),
+                                                    })}
+                                                </span>
+                                            </>
+                                        )}
+                                    </div>
                                 </div>
-                                <div className="text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1.5">
-                                    <span>
-                                        {t('system.backupSummaryScreens', {
-                                            count: pendingBackup.screenCount,
-                                        })}
-                                    </span>
-                                    <span aria-hidden="true">·</span>
-                                    <span>
-                                        {t('system.backupSummaryWidgets', {
-                                            count: pendingBackup.widgetCount,
-                                        })}
-                                    </span>
-                                    {pendingBackup.embeddedWallpaperCount > 0 && (
-                                        <>
-                                            <span aria-hidden="true">·</span>
-                                            <span>
-                                                {pendingBackup.embeddedWallpaperCount === 1
-                                                    ? t('system.backupSummaryWallpapersSingular')
-                                                    : t('system.backupSummaryWallpapersPlural', {
-                                                          count: pendingBackup.embeddedWallpaperCount,
-                                                      })}
-                                            </span>
-                                        </>
-                                    )}
-                                    {pendingBackup.exportedAt && (
-                                        <>
-                                            <span aria-hidden="true">·</span>
-                                            <span>
-                                                {t('system.backupSummaryDate', {
-                                                    date: formatDate(pendingBackup.exportedAt),
-                                                })}
-                                            </span>
-                                        </>
-                                    )}
+
+                                <div className="flex items-center gap-2 shrink-0">
+                                    <button
+                                        type="button"
+                                        disabled={isImportingBackup}
+                                        onClick={() => {
+                                            setPendingBackup(null);
+                                            setPendingBackupFileName('');
+                                        }}
+                                        className="px-3 py-1.5 rounded-md border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-xs font-medium text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
+                                    >
+                                        {t('common.cancel')}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        disabled={isImportingBackup}
+                                        onClick={() => void handleConfirmImportBackup()}
+                                        className="px-3.5 py-1.5 rounded-md bg-neutral-950 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-200 text-xs font-medium text-white dark:text-neutral-950 whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5 disabled:opacity-60"
+                                    >
+                                        {isImportingBackup && (
+                                            <i className="ph ph-spinner-gap animate-spin text-xs"></i>
+                                        )}
+                                        <span>{t('system.backupRestoreConfirm')}</span>
+                                    </button>
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-2 shrink-0">
-                                <button
-                                    type="button"
-                                    disabled={isImportingBackup}
-                                    onClick={() => {
-                                        setPendingBackup(null);
-                                        setPendingBackupFileName('');
-                                    }}
-                                    className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
-                                >
-                                    {t('common.cancel')}
-                                </button>
-                                <button
-                                    type="button"
-                                    disabled={isImportingBackup}
-                                    onClick={() => void handleConfirmImportBackup()}
-                                    className="px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-xs font-medium text-white whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5 disabled:opacity-60"
-                                >
-                                    {isImportingBackup && (
-                                        <i className="ph ph-spinner-gap animate-spin text-xs"></i>
-                                    )}
-                                    <span>{t('system.backupRestoreConfirm')}</span>
-                                </button>
-                            </div>
+                            {pendingBackup.requiredSecrets.length > 0 && (
+                                <div className="rounded-md border border-yellow-300 dark:border-yellow-900/70 bg-yellow-50 dark:bg-yellow-950/30 px-3 py-2 text-xs text-yellow-800 dark:text-yellow-300 space-y-1">
+                                    <div className="font-medium flex items-center gap-1.5">
+                                        <i className="ph ph-key text-sm shrink-0"></i>
+                                        <span>{t('system.backupRequiredSecretsTitle')}</span>
+                                    </div>
+                                    <p className="text-[11px] opacity-90">
+                                        {t('system.backupRequiredSecretsDesc')}
+                                    </p>
+                                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                                        {pendingBackup.requiredSecrets.map((secretKey) => (
+                                            <code
+                                                key={secretKey}
+                                                className="px-1.5 py-0.5 rounded-md bg-white/80 dark:bg-neutral-900/80 border border-yellow-300/70 dark:border-yellow-800 text-[11px] font-mono"
+                                            >
+                                                {secretKey}
+                                            </code>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     )}
 
@@ -493,6 +522,38 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                         </div>
                     )}
                 </div>
+
+                {authRequired && onLogout && (
+                    <div className="py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div>
+                            <div className="font-medium">{t('system.sessionTitle')}</div>
+                            <div className="text-xs text-slate-500 dark:text-slate-400">
+                                {t('system.sessionSubtitle')}
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            disabled={loggingOut}
+                            onClick={() => {
+                                if (loggingOut) {
+                                    return;
+                                }
+                                setLoggingOut(true);
+                                void onLogout().finally(() => {
+                                    setLoggingOut(false);
+                                });
+                            }}
+                            className="px-3.5 py-1.5 rounded-md border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-xs font-medium text-neutral-800 dark:text-neutral-200 whitespace-nowrap shrink-0 self-start sm:self-auto cursor-pointer flex items-center gap-1.5 transition-colors disabled:opacity-60"
+                        >
+                            {loggingOut ? (
+                                <i className="ph ph-spinner animate-spin text-xs"></i>
+                            ) : (
+                                <i className="ph ph-sign-out text-sm"></i>
+                            )}
+                            <span>{t('system.logoutButton')}</span>
+                        </button>
+                    </div>
+                )}
             </div>
         </div>
     );

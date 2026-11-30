@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { parseForceRefresh } from '../cache.ts';
+import { createEndpointRateLimiter } from '../httpSecurity.ts';
 import type { AllowedHttpMethod } from '../providers/core.ts';
 import { HttpApiError } from '../providers/http.ts';
 import {
@@ -21,8 +22,20 @@ function asFiniteNumber(val: unknown): number | undefined {
 
 export function createCoreRouter(): Router {
     const router = Router();
+    const customApiRateLimiter = createEndpointRateLimiter({
+        maxRequestsEnvName: 'CUSTOM_API_RATE_LIMIT_MAX',
+        defaultMaxRequests: 60,
+        windowMsEnvName: 'API_RATE_LIMIT_WINDOW_MS',
+        defaultWindowMs: 60 * 1000,
+    });
+    const webhookRateLimiter = createEndpointRateLimiter({
+        maxRequestsEnvName: 'WEBHOOK_RATE_LIMIT_MAX',
+        defaultMaxRequests: 30,
+        windowMsEnvName: 'API_RATE_LIMIT_WINDOW_MS',
+        defaultWindowMs: 60 * 1000,
+    });
 
-    router.post('/custom-api', async (req, res) => {
+    router.post('/custom-api', customApiRateLimiter, async (req, res) => {
         const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
             string,
             unknown
@@ -79,7 +92,7 @@ export function createCoreRouter(): Router {
         }
     });
 
-    router.post('/webhook/trigger', async (req, res) => {
+    router.post('/webhook/trigger', webhookRateLimiter, async (req, res) => {
         const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
             string,
             unknown

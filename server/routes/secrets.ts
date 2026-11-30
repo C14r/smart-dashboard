@@ -1,0 +1,72 @@
+import { Router } from 'express';
+import { serverCache } from '../cache.ts';
+import { HttpApiError } from '../providers/http.ts';
+import {
+    deleteSecret,
+    listSecretStatuses,
+    setSecret,
+    validateSecretKey,
+} from '../secretStore.ts';
+
+function invalidateDependentCaches(secretKey: string): void {
+    if (secretKey === 'hue.apiUser') {
+        serverCache.deleteByPrefix('hue:');
+    } else {
+        serverCache.deleteByPrefix('core:custom-api:');
+    }
+}
+
+export function createSecretsRouter(): Router {
+    const router = Router();
+
+    router.get('/', async (_req, res) => {
+        try {
+            const secrets = await listSecretStatuses();
+            res.json({ secrets });
+        } catch (error) {
+            const message =
+                error instanceof Error ? error.message : 'Secrets konnten nicht geladen werden';
+            res.status(500).json({ error: message });
+        }
+    });
+
+    router.put('/:key', async (req, res) => {
+        try {
+            const cleanKey = validateSecretKey(req.params.key);
+            const body =
+                req.body && typeof req.body === 'object' && !Array.isArray(req.body)
+                    ? (req.body as { value?: unknown })
+                    : {};
+            await setSecret(cleanKey, body.value);
+            invalidateDependentCaches(cleanKey);
+            res.json({ ok: true, key: cleanKey, isSet: true });
+        } catch (error) {
+            if (error instanceof HttpApiError) {
+                res.status(error.statusCode).json({ error: error.message });
+                return;
+            }
+            const message =
+                error instanceof Error ? error.message : 'Secret konnte nicht gespeichert werden';
+            res.status(400).json({ error: message });
+        }
+    });
+
+    router.delete('/:key', async (req, res) => {
+        try {
+            const cleanKey = validateSecretKey(req.params.key);
+            const removed = await deleteSecret(cleanKey);
+            invalidateDependentCaches(cleanKey);
+            res.json({ ok: true, key: cleanKey, isSet: false, removed });
+        } catch (error) {
+            if (error instanceof HttpApiError) {
+                res.status(error.statusCode).json({ error: error.message });
+                return;
+            }
+            const message =
+                error instanceof Error ? error.message : 'Secret konnte nicht gelöscht werden';
+            res.status(400).json({ error: message });
+        }
+    });
+
+    return router;
+}

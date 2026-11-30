@@ -45,6 +45,8 @@ interface SettingsModalProps {
     packagePlacedCount: (slug: string) => number;
     serverProfile: AppProfile;
     activeProfile: AppProfile;
+    authRequired?: boolean;
+    onLogout?: () => Promise<void>;
     onApplyProfilePreset: (profile: AppProfile) => Promise<void>;
     onExportBackup: () => Promise<{ filename: string }>;
     onImportBackup: (rawPayload: unknown) => Promise<{ restoredWallpapers: number }>;
@@ -176,6 +178,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     packagePlacedCount,
     serverProfile,
     activeProfile,
+    authRequired,
+    onLogout,
     onApplyProfilePreset,
     onExportBackup,
     onImportBackup,
@@ -546,6 +550,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 settings={settings}
                                 serverProfile={serverProfile}
                                 activeProfile={activeProfile}
+                                authRequired={authRequired}
+                                onLogout={onLogout}
                                 onSetLanguage={onSetLanguage}
                                 onUpdateSettings={onUpdateSettings}
                                 onApplyProfilePreset={onApplyProfilePreset}

@@ -17,6 +17,8 @@ import {
     createInitialWidgetInstances,
 } from '@/services/api';
 import { translate } from '@/i18n';
+import { handleUnauthorizedResponse } from '@/services/authClient';
+import { extractSecretPlaceholders } from '@/services/secretsClient';
 import type {
     AccentPreset,
     AppLanguage,
@@ -779,15 +781,17 @@ export async function fetchDashboardState(
     migrated: boolean;
     state: PersistedDashboardState;
 }> {
-    const res = await fetch(stateUrl(), {
+    const response = await fetch(stateUrl(), {
         method: 'GET',
+        credentials: 'same-origin',
         headers: { Accept: 'application/json' },
         signal,
     });
-    if (!res.ok) {
-        throw new Error(translate(lang, 'errors.loadStateHttp', { status: res.status }));
+    handleUnauthorizedResponse(response);
+    if (!response.ok) {
+        throw new Error(translate(lang, 'errors.loadStateHttp', { status: response.status }));
     }
-    const payload = (await res.json()) as {
+    const payload = (await response.json()) as {
         serverProfile?: string;
         initialized?: boolean;
         state?: Partial<PersistedDashboardState> | null;
@@ -824,6 +828,7 @@ export async function saveDashboardState(
 
     const response = await fetch(stateUrl(), {
         method: 'PUT',
+        credentials: 'same-origin',
         headers: {
             Accept: 'application/json',
             'Content-Type': 'application/json',
@@ -832,6 +837,7 @@ export async function saveDashboardState(
         keepalive: options?.keepalive,
         signal: options?.signal,
     });
+    handleUnauthorizedResponse(response);
 
     if (response.status === 409) {
         let conflictMessage = translate(language, 'errors.stateConflict');
@@ -915,27 +921,31 @@ export async function uploadDashboardWallpaper(
     file: File,
     lang: AppLanguage = 'de',
 ): Promise<string> {
-    const res = await fetch(stateUrl('/wallpaper'), {
+    const response = await fetch(stateUrl('/wallpaper'), {
         method: 'POST',
+        credentials: 'same-origin',
         headers: {
             Accept: 'application/json',
             'Content-Type': file.type,
         },
         body: file,
     });
+    handleUnauthorizedResponse(response);
 
-    if (!res.ok) {
+    if (!response.ok) {
         let message = translate(lang, 'errors.wallpaperUploadFailed');
         try {
-            const errBody = (await res.json()) as { error?: string };
-            if (errBody?.error) message = errBody.error;
+            const errorBody = (await response.json()) as { error?: string };
+            if (errorBody?.error) {
+                message = errorBody.error;
+            }
         } catch {
             // Ignore non-JSON error
         }
         throw new Error(message);
     }
 
-    const data = (await res.json()) as { url?: string };
+    const data = (await response.json()) as { url?: string };
     if (!data?.url) {
         throw new Error(translate(lang, 'errors.wallpaperNoUrl'));
     }
@@ -947,8 +957,54 @@ export interface BackupPreviewSummary {
     screenCount: number;
     widgetCount: number;
     embeddedWallpaperCount: number;
+    requiredSecrets: string[];
     activeProfile?: AppProfile;
     exportedAt?: string;
+}
+
+function collectFallbackRequiredSecrets(candidateState: Record<string, unknown>): string[] {
+    const keys = new Set<string>();
+    const settingsRecord =
+        candidateState.settings &&
+        typeof candidateState.settings === 'object' &&
+        !Array.isArray(candidateState.settings)
+            ? (candidateState.settings as Record<string, unknown>)
+            : null;
+    if (
+        settingsRecord?.hue &&
+        typeof settingsRecord.hue === 'object' &&
+        !Array.isArray(settingsRecord.hue)
+    ) {
+        const hueApiUser = (settingsRecord.hue as Record<string, unknown>).apiUser;
+        if (typeof hueApiUser === 'string') {
+            for (const key of extractSecretPlaceholders(hueApiUser)) {
+                keys.add(key);
+            }
+        }
+    }
+
+    if (Array.isArray(candidateState.widgetInstances)) {
+        for (const widgetItem of candidateState.widgetInstances) {
+            if (!widgetItem || typeof widgetItem !== 'object' || Array.isArray(widgetItem)) {
+                continue;
+            }
+            const configRecord = (widgetItem as Record<string, unknown>).config;
+            if (!configRecord || typeof configRecord !== 'object' || Array.isArray(configRecord)) {
+                continue;
+            }
+            const widgetConfig = configRecord as Record<string, unknown>;
+            for (const fieldName of ['headersText', 'bodyText', 'payloadText']) {
+                const rawField = widgetConfig[fieldName];
+                if (typeof rawField === 'string') {
+                    for (const key of extractSecretPlaceholders(rawField)) {
+                        keys.add(key);
+                    }
+                }
+            }
+        }
+    }
+
+    return Array.from(keys).sort((left, right) => left.localeCompare(right, 'en'));
 }
 
 export function parseBackupFileText(
@@ -1012,11 +1068,20 @@ export function parseBackupFileText(
             ? candidateState.activeProfile
             : undefined;
 
+    const declaredSecrets = Array.isArray(record.requiredSecrets)
+        ? record.requiredSecrets.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+        : [];
+    const requiredSecrets =
+        declaredSecrets.length > 0
+            ? declaredSecrets
+            : collectFallbackRequiredSecrets(candidateState);
+
     return {
         rawPayload: parsed,
         screenCount: candidateState.screenOrder.length,
         widgetCount: candidateState.widgetInstances.length,
         embeddedWallpaperCount,
+        requiredSecrets,
         activeProfile,
         exportedAt,
     };
@@ -1029,16 +1094,18 @@ export async function exportDashboardBackup(
     // Persist latest in-memory snapshot so export always includes current dashboards & edits
     const saveResult = await saveDashboardState(currentSnapshot, { lang });
 
-    const res = await fetch(stateUrl('/backup'), {
+    const response = await fetch(stateUrl('/backup'), {
         method: 'GET',
+        credentials: 'same-origin',
         headers: { Accept: 'application/json' },
     });
-    if (!res.ok) {
+    handleUnauthorizedResponse(response);
+    if (!response.ok) {
         let message = translate(lang, 'errors.backupExportFailed');
         try {
-            const errBody = (await res.json()) as { error?: string };
-            if (errBody?.error) {
-                message = errBody.error;
+            const errorBody = (await response.json()) as { error?: string };
+            if (errorBody?.error) {
+                message = errorBody.error;
             }
         } catch {
             // Ignore non-JSON error
@@ -1046,8 +1113,8 @@ export async function exportDashboardBackup(
         throw new Error(message);
     }
 
-    const blob = await res.blob();
-    const disposition = res.headers.get('content-disposition') || '';
+    const blob = await response.blob();
+    const disposition = response.headers.get('content-disposition') || '';
     const match = /filename="([^"]+)"/.exec(disposition);
     const filename =
         match?.[1] || `smart-dashboard-backup-${new Date().toISOString().slice(0, 10)}.json`;
@@ -1069,21 +1136,23 @@ export async function importDashboardBackup(
     fallbackProfile: AppProfile,
     lang: AppLanguage = 'de',
 ): Promise<{ state: PersistedDashboardState; restoredWallpapers: number }> {
-    const res = await fetch(stateUrl('/backup'), {
+    const response = await fetch(stateUrl('/backup'), {
         method: 'POST',
+        credentials: 'same-origin',
         headers: {
             Accept: 'application/json',
             'Content-Type': 'application/json',
         },
         body: JSON.stringify(rawPayload),
     });
+    handleUnauthorizedResponse(response);
 
-    if (!res.ok) {
+    if (!response.ok) {
         let message = translate(lang, 'errors.backupImportFailed');
         try {
-            const errBody = (await res.json()) as { error?: string };
-            if (errBody?.error) {
-                message = errBody.error;
+            const errorBody = (await response.json()) as { error?: string };
+            if (errorBody?.error) {
+                message = errorBody.error;
             }
         } catch {
             // Ignore non-JSON error
@@ -1091,7 +1160,7 @@ export async function importDashboardBackup(
         throw new Error(message);
     }
 
-    const data = (await res.json()) as {
+    const data = (await response.json()) as {
         state?: Partial<PersistedDashboardState>;
         restoredWallpapers?: number;
     };

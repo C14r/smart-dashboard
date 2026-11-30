@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import fsPromises from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { collectRequiredSecretKeys, migrateSecretsInState } from './secretStore.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
@@ -694,7 +695,7 @@ export function validateAndNormalizeState(raw: unknown): PersistedDashboardState
 
 let writeChain: Promise<void> = Promise.resolve();
 
-export async function readPersistedState(): Promise<PersistedDashboardState | null> {
+async function readValidatedStateFromDisk(): Promise<PersistedDashboardState | null> {
     const filePath = getStateFilePath();
     if (!fs.existsSync(filePath)) {
         return null;
@@ -708,13 +709,46 @@ export async function readPersistedState(): Promise<PersistedDashboardState | nu
     return validateAndNormalizeState(parsed);
 }
 
+async function writeStateFileAtomically(nextState: PersistedDashboardState): Promise<void> {
+    await ensureStorageDirs();
+    const filePath = getStateFilePath();
+    const temporaryPath = `${filePath}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+    await fsPromises.writeFile(temporaryPath, JSON.stringify(nextState, null, 2), 'utf8');
+    await fsPromises.rename(temporaryPath, filePath);
+}
+
+export async function readPersistedState(): Promise<PersistedDashboardState | null> {
+    await writeChain;
+    const validated = await readValidatedStateFromDisk();
+    if (!validated) {
+        return null;
+    }
+
+    const migrationResult = await migrateSecretsInState(validated);
+    if (migrationResult.changed) {
+        const persistTask = writeChain.then(async () => {
+            await writeStateFileAtomically(validated);
+        });
+        writeChain = persistTask.then(
+            () => undefined,
+            () => undefined,
+        );
+        await persistTask;
+        console.log(
+            `[secrets] Migrated ${migrationResult.migratedKeys.length} secret(s) from dashboard-state.json into secrets.json (${migrationResult.migratedKeys.join(', ')}).`,
+        );
+    }
+
+    return validated;
+}
+
 export function writePersistedState(
     raw: unknown,
     options?: WritePersistedStateOptions,
 ): Promise<PersistedDashboardState> {
     const normalized = validateAndNormalizeState(raw);
     const task = writeChain.then(async () => {
-        const existingState = await readPersistedState();
+        const existingState = await readValidatedStateFromDisk();
         const currentRevision = existingState ? existingState.revision : 0;
 
         if (
@@ -725,16 +759,14 @@ export function writePersistedState(
             throw new StateConflictError(existingState);
         }
 
+        await migrateSecretsInState(normalized);
+
         const nextState: PersistedDashboardState = {
             ...normalized,
             revision: currentRevision + 1,
         };
 
-        await ensureStorageDirs();
-        const filePath = getStateFilePath();
-        const tmpPath = `${filePath}.${crypto.randomBytes(6).toString('hex')}.tmp`;
-        await fsPromises.writeFile(tmpPath, JSON.stringify(nextState, null, 2), 'utf8');
-        await fsPromises.rename(tmpPath, filePath);
+        await writeStateFileAtomically(nextState);
         return nextState;
     });
     writeChain = task.then(
@@ -837,31 +869,46 @@ export interface DashboardBackupBundle {
     backupVersion: 1;
     exportedAt: string;
     state: PersistedDashboardState;
+    requiredSecrets?: string[];
     embeddedWallpapers?: Record<string, EmbeddedBackupWallpaper>;
 }
 
 export async function buildBackupBundle(
     state: PersistedDashboardState,
 ): Promise<DashboardBackupBundle> {
+    const sanitizedState = structuredClone(state);
+    await migrateSecretsInState(sanitizedState);
+    const requiredSecrets = collectRequiredSecretKeys(sanitizedState);
+
     const embeddedWallpapers: Record<string, EmbeddedBackupWallpaper> = {};
     let totalBytes = 0;
     const MAX_TOTAL_WALLPAPER_BYTES = 18 * 1024 * 1024;
 
-    for (const cfg of Object.values(state.screensConfig)) {
+    for (const cfg of Object.values(sanitizedState.screensConfig)) {
         const bg = cfg.backgroundImage || '';
         const match = /^\/api\/state\/uploads\/(wallpaper-\d+-[a-f0-9]+\.(png|jpg|webp|gif))$/.exec(bg);
-        if (!match || embeddedWallpapers[bg]) continue;
+        if (!match || embeddedWallpapers[bg]) {
+            continue;
+        }
 
         const filePath = resolveUploadedWallpaperPath(match[1]);
-        if (!filePath) continue;
+        if (!filePath) {
+            continue;
+        }
 
         const stat = await fsPromises.stat(filePath);
-        if (stat.size <= 0 || stat.size > 6 * 1024 * 1024) continue;
-        if (totalBytes + stat.size > MAX_TOTAL_WALLPAPER_BYTES) continue;
+        if (stat.size <= 0 || stat.size > 6 * 1024 * 1024) {
+            continue;
+        }
+        if (totalBytes + stat.size > MAX_TOTAL_WALLPAPER_BYTES) {
+            continue;
+        }
 
         const ext = match[2].toLowerCase();
         const contentType = EXT_TO_MIME[ext];
-        if (!contentType) continue;
+        if (!contentType) {
+            continue;
+        }
 
         const buffer = await fsPromises.readFile(filePath);
         totalBytes += buffer.length;
@@ -875,7 +922,8 @@ export async function buildBackupBundle(
         format: 'smart-local-dashboard-backup',
         backupVersion: 1,
         exportedAt: new Date().toISOString(),
-        state,
+        state: sanitizedState,
+        ...(requiredSecrets.length > 0 ? { requiredSecrets } : {}),
         ...(Object.keys(embeddedWallpapers).length > 0 ? { embeddedWallpapers } : {}),
     };
 }

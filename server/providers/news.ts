@@ -1,4 +1,4 @@
-import { assertSafePublicUrl } from '../security.ts';
+import { assertSafePublicUrl, safeOutboundFetch } from '../security.ts';
 import { fetchJson, HttpApiError, isTimeoutError } from './http.ts';
 
 export interface WikiSummaryResponse {
@@ -99,18 +99,21 @@ export async function fetchPublicFeedXml(
                 );
             }
 
-            const resp = await fetch(safeUrl.toString(), {
-                method: 'GET',
-                headers: {
-                    Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9',
-                    'User-Agent': 'SmartDashboard/1.0 (+https://localhost)',
+            const response = await safeOutboundFetch(
+                safeUrl.toString(),
+                {
+                    method: 'GET',
+                    headers: {
+                        Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9',
+                        'User-Agent': 'SmartDashboard/1.0 (+https://localhost)',
+                    },
+                    signal: controller.signal,
                 },
-                redirect: 'manual',
-                signal: controller.signal,
-            });
+                { publicOnly: true },
+            );
 
-            if (resp.status >= 300 && resp.status < 400) {
-                const location = resp.headers.get('location');
+            if (response.status >= 300 && response.status < 400) {
+                const location = response.headers.get('location');
                 if (!location) {
                     throw new HttpApiError(400, 'Ungültige Weiterleitung');
                 }
@@ -118,11 +121,11 @@ export async function fetchPublicFeedXml(
                 continue;
             }
 
-            if (!resp.ok) {
-                throw new HttpApiError(502, `Feed-Server antwortete mit HTTP ${resp.status}`);
+            if (!response.ok) {
+                throw new HttpApiError(502, `Feed-Server antwortete mit HTTP ${response.status}`);
             }
 
-            const xml = await resp.text();
+            const xml = await response.text();
             return { xml, finalHost: safeUrl.hostname.replace(/^www\./, '') };
         }
 

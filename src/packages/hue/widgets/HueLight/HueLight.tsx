@@ -4,6 +4,7 @@ import { WidgetDemoBadge, WidgetError, WidgetSkeleton } from '@/components/Widge
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import { fetchHueSwitchState, toggleHueSwitch } from '@/packages/hue/api';
+import { useSecretsVersion } from '@/services/secretsClient';
 import type { WidgetProps } from '@/types/dashboard';
 
 export const HueLight: React.FC<WidgetProps> = ({
@@ -25,6 +26,7 @@ export const HueLight: React.FC<WidgetProps> = ({
     const targetId = widget.detailValue || 'light-4';
     const dimTimerRef = useRef<number | null>(null);
     const hasDimmer = !tileSize.startsWith('1x1');
+    const secretsVersion = useSecretsVersion();
 
     useEffect(() => {
         return () => {
@@ -35,7 +37,7 @@ export const HueLight: React.FC<WidgetProps> = ({
     }, []);
 
     const { data, isDemo, isLoading, error, refetch, setData } = useWidgetQuery({
-        queryKey: `hue-light:${settings.hue.bridgeIp}:${settings.hue.apiUser}:${targetId}`,
+        queryKey: `hue-light:${settings.hue.bridgeIp}:${settings.hue.apiUser}:${secretsVersion}:${targetId}`,
         cacheKey: `hue-light:${widget.id}:${targetId}`,
         enabled: widget.visible,
         pollIntervalMs: settings.hue.pollSec * 1000,

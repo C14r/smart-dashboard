@@ -5,7 +5,8 @@ A modular, self-hosted startpage and homelab dashboard built with React, TypeScr
 ## Features
 
 - **Multi-Dashboard Grid & Customization**: Create and organize multiple dashboards with drag-and-drop tile reordering, flexible tile spans (`1x1` up to `3x4`), configurable tile sizes/gaps, light/dark/system themes, frosted glass mode, and per-dashboard background wallpapers.
-- **Server-Side Persistence (No `localStorage`)**: All dashboards, widget configurations, shortcuts, to-dos, search history, settings, and uploaded wallpapers are persisted on the server inside `DATA_DIR` (`dashboard-state.json`, `search-history.json`, and `uploads/`).
+- **Server-Side Persistence & Secret Store**: All dashboards, widget configurations, shortcuts, to-dos, search history, settings, and uploaded wallpapers live inside `DATA_DIR` (`dashboard-state.json`, `search-history.json`, `uploads/`). Sensitive tokens (`hue.apiUser`, `{{secret:NAME}}` placeholders) are stored separately in `DATA_DIR/secrets.json` (`0o600`) and are never returned to the browser.
+- **Optional Password Protection**: Protect `/api/*` with `DASHBOARD_ACCESS_PASSWORD` (signed `HttpOnly` cookie, 30-day session, brute-force protection) or explicitly opt out with `DASHBOARD_AUTH=off` when running behind an authenticating reverse proxy or on an isolated LAN.
 - **Production & Demo Profiles (`APP_PROFILE`)**:
   - `prod` (default in Docker / production): Launches with a clean starter dashboard (Clock, Header Search, Weather, Settings) and filters the widget catalog to production-ready integrations.
   - `demo`: Loads the full showcase (`Smart Home` plus dedicated package dashboards) and exposes all prototype packs for development and testing.
@@ -97,7 +98,14 @@ Open `http://localhost:3000`. In development mode (`NODE_ENV=development`), `APP
 | `HOST_PORT` | `3000` | Host port mapping in `docker-compose.yml` |
 | `NODE_ENV` | `development` / `production` | Enables Vite dev middleware in `development` or static serving from `dist/` in `production` |
 | `APP_PROFILE` | `demo` (dev) / `prod` (prod) | Initial workspace preset when no saved state exists (`demo` or `prod`) |
-| `DATA_DIR` | `./data` (`/app/data` in Docker) | Directory for `dashboard-state.json` and `uploads/` |
+| `DATA_DIR` | `./data` (`/app/data` in Docker) | Directory for `dashboard-state.json`, `secrets.json`, `session-secret`, and `uploads/` |
+| `DASHBOARD_ACCESS_PASSWORD` | *(unset)* | Enables login protection for `/api/*` when set |
+| `DASHBOARD_AUTH` | *(unset)* | Optional `"password"` (require password on startup) or `"off"` (disable auth without production warning when no password is set) |
+| `DASHBOARD_SESSION_SECRET` | *(auto-generated)* | HMAC key for `dashboard_session` cookies; generated into `DATA_DIR/session-secret` (`0o600`) when auth is active |
+| `TRUST_PROXY` | `loopback, linklocal, uniquelocal` | Express `trust proxy` configuration for reverse proxies |
+| `CUSTOM_API_RATE_LIMIT_MAX` | `60` | Max requests per window per IP for `POST /api/core/custom-api` |
+| `WEBHOOK_RATE_LIMIT_MAX` | `30` | Max requests per window per IP for `POST /api/core/webhook/trigger` |
+| `API_RATE_LIMIT_WINDOW_MS` | `60000` | Sliding/fixed window size in ms for the endpoint rate limiters |
 | `TZ` | `Europe/Berlin` | Container timezone in `docker-compose.yml` |
 | `VITE_USE_BACKEND` | *(unset)* | Build-time flag: unset uses live backend for integrated widgets; `false` forces mock data; `true` forces backend for all requests |
 | `VITE_API_BASE_URL` | *(empty)* | Optional base URL if frontend and API are hosted on different origins |
@@ -116,8 +124,12 @@ Open `http://localhost:3000`. In development mode (`NODE_ENV=development`), `APP
 
 | Endpoint | Purpose |
 | --- | --- |
-| `GET /api/health` | Container & server health check |
-| `GET / PUT / DELETE /api/state` | Load, save, or reset persisted dashboard state |
+| `GET /api/health` | Container & server health check (always public) |
+| `GET /api/auth/status` | Check whether login is required and session is authenticated (always public) |
+| `POST /api/auth/login` | Authenticate with `DASHBOARD_ACCESS_PASSWORD` (sets `dashboard_session` cookie) |
+| `POST /api/auth/logout` | Clear active session cookie |
+| `GET / PUT / DELETE /api/secrets` | List secret presence (`{ key, isSet }[]`), store, or delete server-side secrets (write-only) |
+| `GET / PUT / DELETE /api/state` | Load, save, or reset persisted dashboard state (secrets excluded) |
 | `GET / POST / DELETE /api/state/search-history` | Read, record, or clear Frecency search history (`search-history.json`) |
 | `DELETE /api/state/search-history/:id` | Delete a single entry from Frecency search history |
 | `GET / POST /api/state/backup` | Export or restore full JSON backup bundle (incl. wallpapers) |

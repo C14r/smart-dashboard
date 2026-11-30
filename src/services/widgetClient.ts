@@ -1,3 +1,5 @@
+import { handleUnauthorizedResponse } from '@/services/authClient';
+
 export interface WidgetApiRequestOptions<T> {
     endpoint: string;
     query?: Record<string, string | number | boolean | undefined>;
@@ -279,12 +281,14 @@ export async function requestWidgetEndpoint<T>(
     try {
         const res = await fetch(url, {
             method: 'GET',
+            credentials: 'same-origin',
             headers: {
                 Accept: 'application/json',
                 ...(headers || {}),
             },
             signal: timeout.signal,
         });
+        handleUnauthorizedResponse(res);
 
         if (!res.ok) {
             throw new Error(await extractErrorMessage(res, endpoint));
@@ -332,6 +336,7 @@ export async function mutateWidgetEndpoint<TResponse, TBody = unknown>(
     try {
         const res = await fetch(url, {
             method,
+            credentials: 'same-origin',
             headers: {
                 Accept: 'application/json',
                 'Content-Type': 'application/json',
@@ -340,6 +345,7 @@ export async function mutateWidgetEndpoint<TResponse, TBody = unknown>(
             body: body !== undefined ? JSON.stringify(body) : undefined,
             signal: timeout.signal,
         });
+        handleUnauthorizedResponse(res);
 
         if (!res.ok) {
             throw new Error(await extractErrorMessage(res, endpoint));

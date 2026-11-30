@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AddWidgetModal } from '@/components/AddWidgetModal';
 import { ArrangeToolbar } from '@/components/ArrangeToolbar';
+import { AuthGate } from '@/components/AuthGate';
 import { DashboardFooter } from '@/components/DashboardFooter';
 import { DashboardHeader } from '@/components/DashboardHeader';
 import { FallbackTile } from '@/components/FallbackTile';
@@ -122,6 +123,8 @@ function getNextCustomWidgetSeq(widgets: WidgetInstanceConfig[], screenKey: stri
 interface DashboardWorkspaceProps {
     settings: DashboardSettings;
     setSettings: React.Dispatch<React.SetStateAction<DashboardSettings>>;
+    authRequired: boolean;
+    onLogout: () => Promise<void>;
 }
 
 export default function App() {
@@ -131,12 +134,26 @@ export default function App() {
 
     return (
         <I18nProvider language={settings.language}>
-            <DashboardWorkspace settings={settings} setSettings={setSettings} />
+            <AuthGate>
+                {({ authRequired, onLogout }) => (
+                    <DashboardWorkspace
+                        settings={settings}
+                        setSettings={setSettings}
+                        authRequired={authRequired}
+                        onLogout={onLogout}
+                    />
+                )}
+            </AuthGate>
         </I18nProvider>
     );
 }
 
-function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) {
+function DashboardWorkspace({
+    settings,
+    setSettings,
+    authRequired,
+    onLogout,
+}: DashboardWorkspaceProps) {
     const { lang, intlLocale, t } = useI18n();
     const langRef = useRef<AppLanguage>(lang);
     langRef.current = lang;
@@ -2235,6 +2252,8 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
                     packagePlacedCount={packagePlacedCount}
                     serverProfile={serverProfile}
                     activeProfile={activeProfile}
+                    authRequired={authRequired}
+                    onLogout={onLogout}
                     onApplyProfilePreset={applyProfilePreset}
                     onExportBackup={exportBackup}
                     onImportBackup={importBackup}

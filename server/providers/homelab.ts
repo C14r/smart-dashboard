@@ -1,4 +1,5 @@
 import os from 'node:os';
+import { assertSafeTargetUrl, safeOutboundFetch } from '../security.ts';
 
 export interface UptimeTarget {
     name: string;
@@ -22,16 +23,20 @@ export async function probeHttpTarget(
     const timer = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
-        const resp = await fetch(target.probeUrl, {
-            method: 'HEAD',
-            redirect: 'manual',
-            signal: controller.signal,
-        });
+        const safeUrl = await assertSafeTargetUrl(target.probeUrl);
+        const response = await safeOutboundFetch(
+            safeUrl.toString(),
+            {
+                method: 'HEAD',
+                signal: controller.signal,
+            },
+            { publicOnly: false },
+        );
         const latencyMs = Math.max(1, Math.round(performance.now() - start));
         return {
             name: target.name,
             url: target.url,
-            online: resp.status < 500,
+            online: response.status < 500,
             latencyMs,
         };
     } catch {

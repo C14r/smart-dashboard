@@ -1,3 +1,4 @@
+import { handleUnauthorizedResponse } from '@/services/authClient';
 import type { SearchHistoryEntry } from '@/types/dashboard';
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
@@ -8,13 +9,17 @@ function historyUrl(suffix = ''): string {
 
 export async function fetchSearchHistory(signal?: AbortSignal): Promise<SearchHistoryEntry[]> {
     try {
-        const res = await fetch(historyUrl(), {
+        const response = await fetch(historyUrl(), {
             method: 'GET',
+            credentials: 'same-origin',
             headers: { Accept: 'application/json' },
             signal,
         });
-        if (!res.ok) return [];
-        const data = (await res.json()) as { entries?: SearchHistoryEntry[] };
+        handleUnauthorizedResponse(response);
+        if (!response.ok) {
+            return [];
+        }
+        const data = (await response.json()) as { entries?: SearchHistoryEntry[] };
         return Array.isArray(data.entries) ? data.entries : [];
     } catch {
         return [];
@@ -25,8 +30,9 @@ export async function recordSearchHistory(
     entry: Omit<SearchHistoryEntry, 'count' | 'lastUsed'>,
 ): Promise<SearchHistoryEntry[] | null> {
     try {
-        const res = await fetch(historyUrl(), {
+        const response = await fetch(historyUrl(), {
             method: 'POST',
+            credentials: 'same-origin',
             headers: {
                 Accept: 'application/json',
                 'Content-Type': 'application/json',
@@ -34,8 +40,11 @@ export async function recordSearchHistory(
             body: JSON.stringify(entry),
             keepalive: true,
         });
-        if (!res.ok) return null;
-        const data = (await res.json()) as { entries?: SearchHistoryEntry[] };
+        handleUnauthorizedResponse(response);
+        if (!response.ok) {
+            return null;
+        }
+        const data = (await response.json()) as { entries?: SearchHistoryEntry[] };
         return Array.isArray(data.entries) ? data.entries : null;
     } catch {
         return null;
@@ -44,12 +53,16 @@ export async function recordSearchHistory(
 
 export async function removeSearchHistoryItem(id: string): Promise<SearchHistoryEntry[] | null> {
     try {
-        const res = await fetch(historyUrl(`/${encodeURIComponent(id)}`), {
+        const response = await fetch(historyUrl(`/${encodeURIComponent(id)}`), {
             method: 'DELETE',
+            credentials: 'same-origin',
             headers: { Accept: 'application/json' },
         });
-        if (!res.ok) return null;
-        const data = (await res.json()) as { entries?: SearchHistoryEntry[] };
+        handleUnauthorizedResponse(response);
+        if (!response.ok) {
+            return null;
+        }
+        const data = (await response.json()) as { entries?: SearchHistoryEntry[] };
         return Array.isArray(data.entries) ? data.entries : null;
     } catch {
         return null;
@@ -58,12 +71,16 @@ export async function removeSearchHistoryItem(id: string): Promise<SearchHistory
 
 export async function clearAllSearchHistory(): Promise<SearchHistoryEntry[]> {
     try {
-        const res = await fetch(historyUrl(), {
+        const response = await fetch(historyUrl(), {
             method: 'DELETE',
+            credentials: 'same-origin',
             headers: { Accept: 'application/json' },
         });
-        if (!res.ok) return [];
-        const data = (await res.json()) as { entries?: SearchHistoryEntry[] };
+        handleUnauthorizedResponse(response);
+        if (!response.ok) {
+            return [];
+        }
+        const data = (await response.json()) as { entries?: SearchHistoryEntry[] };
         return Array.isArray(data.entries) ? data.entries : [];
     } catch {
         return [];

@@ -14,6 +14,7 @@ import {
     type HueDiscoveredBridge,
 } from '../providers/hue.ts';
 import { HttpApiError } from '../providers/http.ts';
+import { isSecretPlaceholderReference, readSecret, setSecret } from '../secretStore.ts';
 import { readPersistedState } from '../stateStore.ts';
 
 const HUE_STATE_TTL_MS = 3 * 1000;
@@ -162,11 +163,27 @@ async function resolveHueConfig(overrides?: {
 
     const envBridge = process.env.HUE_BRIDGE_IP?.trim() || '';
     const envUser = process.env.HUE_API_USER?.trim() || '';
+    const storedSecretUser = await readSecret('hue.apiUser');
+    const rawHeaderUser = overrides?.headerApiUser?.trim() || '';
+    const explicitHeaderUser =
+        rawHeaderUser && !isSecretPlaceholderReference(rawHeaderUser)
+            ? rawHeaderUser
+            : '';
+    const legacyPersistedUser =
+        persistedUser &&
+        persistedUser !== DEMO_TOKEN &&
+        !isSecretPlaceholderReference(persistedUser)
+            ? persistedUser
+            : '';
 
     const bridgeIp =
         overrides?.bridgeIp?.trim() || persistedBridge || envBridge || '192.168.178.20';
     const apiUser =
-        overrides?.headerApiUser?.trim() || persistedUser || envUser || DEMO_TOKEN;
+        explicitHeaderUser ||
+        storedSecretUser ||
+        legacyPersistedUser ||
+        envUser ||
+        DEMO_TOKEN;
     const transitionMs =
         typeof overrides?.transitionMs === 'number' && Number.isFinite(overrides.transitionMs)
             ? Math.max(0, Math.min(5000, Math.round(overrides.transitionMs)))
@@ -195,9 +212,15 @@ export async function discoverBridges(): Promise<HueDiscoveredBridge[]> {
 
 export async function linkHueBridge(bridgeIp: string): Promise<{
     bridgeIp: string;
-    username: string;
+    secretStored: boolean;
 }> {
-    return pairHueBridge(bridgeIp);
+    const pairingResult = await pairHueBridge(bridgeIp);
+    await setSecret('hue.apiUser', pairingResult.username);
+    serverCache.deleteByPrefix('hue:');
+    return {
+        bridgeIp: pairingResult.bridgeIp,
+        secretStored: true,
+    };
 }
 
 export async function getHueCatalog(params: {

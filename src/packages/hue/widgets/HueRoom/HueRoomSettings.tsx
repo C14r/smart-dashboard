@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useI18n } from '@/i18n';
 import { fetchHueCatalog, type HueRoomCatalogItem } from '@/packages/hue/api';
+import { useSecretsVersion } from '@/services/secretsClient';
 import type { WidgetSettingsProps } from '@/types/dashboard';
 
 export const HueRoomSettings: React.FC<WidgetSettingsProps> = ({
@@ -11,6 +12,7 @@ export const HueRoomSettings: React.FC<WidgetSettingsProps> = ({
     const { t } = useI18n();
     const [rooms, setRooms] = useState<HueRoomCatalogItem[]>([]);
     const [loading, setLoading] = useState(false);
+    const secretsVersion = useSecretsVersion();
 
     useEffect(() => {
         const controller = new AbortController();
@@ -20,16 +22,22 @@ export const HueRoomSettings: React.FC<WidgetSettingsProps> = ({
             controller.signal,
         )
             .then((res) => {
-                if (!controller.signal.aborted) setRooms(res.rooms);
+                if (!controller.signal.aborted) {
+                    setRooms(res.rooms);
+                }
             })
             .catch(() => {
-                if (!controller.signal.aborted) setRooms([]);
+                if (!controller.signal.aborted) {
+                    setRooms([]);
+                }
             })
             .finally(() => {
-                if (!controller.signal.aborted) setLoading(false);
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
             });
         return () => controller.abort();
-    }, [settings.hue.bridgeIp, settings.hue.apiUser]);
+    }, [settings.hue.bridgeIp, settings.hue.apiUser, secretsVersion]);
 
     const currentId = widget.detailValue || 'room-1';
     const hasMatchInCatalog = rooms.some((r) => r.id === currentId);

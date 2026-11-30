@@ -5,6 +5,7 @@ import {
     type HueRoomCatalogItem,
     type HueSceneCatalogItem,
 } from '@/packages/hue/api';
+import { useSecretsVersion } from '@/services/secretsClient';
 import type { WidgetSettingsProps } from '@/types/dashboard';
 
 export const HueSceneSettings: React.FC<WidgetSettingsProps> = ({
@@ -16,6 +17,7 @@ export const HueSceneSettings: React.FC<WidgetSettingsProps> = ({
     const [rooms, setRooms] = useState<HueRoomCatalogItem[]>([]);
     const [scenes, setScenes] = useState<HueSceneCatalogItem[]>([]);
     const [loading, setLoading] = useState(false);
+    const secretsVersion = useSecretsVersion();
 
     useEffect(() => {
         const controller = new AbortController();
@@ -37,10 +39,12 @@ export const HueSceneSettings: React.FC<WidgetSettingsProps> = ({
                 }
             })
             .finally(() => {
-                if (!controller.signal.aborted) setLoading(false);
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
             });
         return () => controller.abort();
-    }, [settings.hue.bridgeIp, settings.hue.apiUser]);
+    }, [settings.hue.bridgeIp, settings.hue.apiUser, secretsVersion]);
 
     const selectedGroup = widget.hueGroupId || '';
     const filteredScenes = useMemo(() => {

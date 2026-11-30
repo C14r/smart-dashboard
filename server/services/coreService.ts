@@ -8,6 +8,7 @@ import {
     type AllowedHttpMethod,
 } from '../providers/core.ts';
 import { HttpApiError } from '../providers/http.ts';
+import { resolveSecretsInText } from '../secretStore.ts';
 import { sanitizeCustomHeaders } from '../security.ts';
 
 export type ThresholdMode = 'none' | 'above' | 'below';
@@ -232,7 +233,12 @@ export async function fetchCustomApiData(params: {
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<CustomApiResultPayload>> {
     const method: 'GET' | 'POST' = params.method === 'POST' ? 'POST' : 'GET';
-    const cleanHeaders = sanitizeCustomHeaders(params.headersText || '');
+    const resolvedHeadersText = await resolveSecretsInText(params.headersText || '');
+    const resolvedBodyText =
+        method === 'POST' && params.bodyText
+            ? await resolveSecretsInText(params.bodyText)
+            : undefined;
+    const cleanHeaders = sanitizeCustomHeaders(resolvedHeadersText);
     const template = (params.template || '').trim().slice(0, 240);
     const secondaryTemplate = (params.secondaryTemplate || '').trim().slice(0, 240);
     const pollSec = Math.max(15, Math.min(3600, Math.round(params.pollSec ?? 60)));
@@ -242,17 +248,18 @@ export async function fetchCustomApiData(params: {
             : 'none';
 
     const executeAndMap = async (): Promise<CustomApiResultPayload> => {
-        const resp = await executeTargetHttpRequest({
+        const response = await executeTargetHttpRequest({
             url: params.url,
             method,
             headers: cleanHeaders,
-            bodyText: method === 'POST' ? params.bodyText : undefined,
+            bodyText: method === 'POST' ? resolvedBodyText : undefined,
             timeoutMs: 7000,
         });
 
-        if (!resp.ok) {
-            throw new HttpApiError(502, `API antwortete mit HTTP ${resp.status}`);
+        if (!response.ok) {
+            throw new HttpApiError(502, `API antwortete mit HTTP ${response.status}`);
         }
+        const resp = response;
 
         let parsedJson: unknown;
         try {
@@ -325,13 +332,18 @@ export async function triggerWebhook(params: {
     const allowedMethods = new Set<AllowedHttpMethod>(['POST', 'PUT', 'PATCH', 'GET']);
     const method: AllowedHttpMethod =
         params.method && allowedMethods.has(params.method) ? params.method : 'POST';
-    const cleanHeaders = sanitizeCustomHeaders(params.headersText || '');
+    const resolvedHeadersText = await resolveSecretsInText(params.headersText || '');
+    const resolvedPayloadText =
+        method !== 'GET' && params.payloadText
+            ? await resolveSecretsInText(params.payloadText)
+            : undefined;
+    const cleanHeaders = sanitizeCustomHeaders(resolvedHeadersText);
 
     const resp = await executeTargetHttpRequest({
         url: params.url,
         method,
         headers: cleanHeaders,
-        bodyText: method !== 'GET' ? params.payloadText : undefined,
+        bodyText: method !== 'GET' ? resolvedPayloadText : undefined,
         timeoutMs: 7000,
     });
 

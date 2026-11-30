@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useI18n } from '@/i18n';
 import { fetchHueCatalog, type HueLightCatalogItem } from '@/packages/hue/api';
+import { useSecretsVersion } from '@/services/secretsClient';
 import type { WidgetSettingsProps } from '@/types/dashboard';
 
 export const HueLightSettings: React.FC<WidgetSettingsProps> = ({
@@ -11,6 +12,7 @@ export const HueLightSettings: React.FC<WidgetSettingsProps> = ({
     const { t } = useI18n();
     const [lights, setLights] = useState<HueLightCatalogItem[]>([]);
     const [loading, setLoading] = useState(false);
+    const secretsVersion = useSecretsVersion();
 
     useEffect(() => {
         const controller = new AbortController();
@@ -20,16 +22,22 @@ export const HueLightSettings: React.FC<WidgetSettingsProps> = ({
             controller.signal,
         )
             .then((res) => {
-                if (!controller.signal.aborted) setLights(res.lights);
+                if (!controller.signal.aborted) {
+                    setLights(res.lights);
+                }
             })
             .catch(() => {
-                if (!controller.signal.aborted) setLights([]);
+                if (!controller.signal.aborted) {
+                    setLights([]);
+                }
             })
             .finally(() => {
-                if (!controller.signal.aborted) setLoading(false);
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
             });
         return () => controller.abort();
-    }, [settings.hue.bridgeIp, settings.hue.apiUser]);
+    }, [settings.hue.bridgeIp, settings.hue.apiUser, secretsVersion]);
 
     const currentId = widget.detailValue || 'light-4';
     const hasMatchInCatalog = lights.some((l) => l.id === currentId);

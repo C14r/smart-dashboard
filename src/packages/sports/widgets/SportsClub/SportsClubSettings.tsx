@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useI18n } from '@/i18n';
 import { QUICK_CLUB_PRESETS, SPORTS_LEAGUE_OPTIONS } from '@/packages/sports/mock';
+import { handleUnauthorizedResponse } from '@/services/authClient';
 import type { SportsLeagueMode, WidgetSettingsProps } from '@/types/dashboard';
 
 interface LeagueTeamItem {
@@ -34,12 +35,16 @@ export const SportsClubSettings: React.FC<WidgetSettingsProps> = ({
         setLoadingTeams(true);
 
         fetch(`/api/sports/teams?league=${encodeURIComponent(activeLeague)}`, {
+            credentials: 'same-origin',
             headers: { Accept: 'application/json' },
             signal: controller.signal,
         })
-            .then(async (res) => {
-                if (!res.ok) return { teams: [] as LeagueTeamItem[] };
-                return (await res.json()) as { teams?: LeagueTeamItem[] };
+            .then(async (response) => {
+                handleUnauthorizedResponse(response);
+                if (!response.ok) {
+                    return { teams: [] as LeagueTeamItem[] };
+                }
+                return (await response.json()) as { teams?: LeagueTeamItem[] };
             })
             .then((payload) => {
                 if (!controller.signal.aborted) {
