@@ -1,5 +1,7 @@
 node_modules
 dist
+dev-dist
+src/generated-plugins.css
 build
 data
 coverage
@@ -14,4 +16,3 @@ npm-debug.log*
 .DS_Store
 Dockerfile*
 docker-compose*.yml
-bun.lock

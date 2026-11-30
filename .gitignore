@@ -1,6 +1,8 @@
 node_modules/
 build/
 dist/
+dev-dist/
+src/generated-plugins.css
 data/
 coverage/
 .DS_Store

@@ -14,11 +14,12 @@ A modular, self-hosted startpage and homelab dashboard built with React, TypeScr
 - **Live-Integrated Widgets**:
   - **Core**: Clock & Countdown timer, Bookmarks, Dashboard links, To-Do list, Quick Notes, Theme toggle, Settings shortcut, Layout spacers.
   - **Weather**: Live forecast powered by Open-Meteo with automatic client IP/GeoIP detection or manual city override.
-  - **News & Knowledge**: Custom RSS/Atom feed reader and Wikipedia article summaries.
+  - **News & Knowledge**: Custom RSS/Atom feed reader, Wikipedia article summaries, and Daily Bible Verse (`/api/bible/daily`).
   - **Homelab & Network**: Service uptime/latency checks and public/local IP & geolocation overview.
   - **Finance**: Stock/ETF quotes and multi-currency FX converter.
   - **Sports & Clubs**: Favorite club match results, live scores, league standings, form strip, and upcoming fixtures via OpenLigaDB (German leagues) and TheSportsDB (international clubs).
-  - *(Demo-only UI packs included for future integrations: Philips Hue, FRITZ!Box, Proxmox, Portainer, Calendar/Waste, IMAP Mail, Shopify, Bible.)*
+  - **Smart Home, Waste & Shop**: Philips Hue Bridge control (`/api/hue/*`), Waste Collection schedule (`/api/calendar/waste`), and Shopify store metrics (`/api/shop/shopify`).
+  - *(Demo-only UI packs included for future integrations: FRITZ!Box, Proxmox, Portainer, Calendar Events, IMAP Mail.)*
 - **Backup & Restore**: Export your complete setup—including embedded uploaded wallpapers—as a portable JSON bundle and restore it with an inline preview confirmation.
 - **Installable PWA**: Full Web App Manifest, service worker precaching (excluding `/api/*`), in-app install prompt (including iOS Safari instructions), and offline connectivity banner.
 
@@ -60,19 +61,20 @@ TZ=Europe/Berlin
 
 ### Prerequisites
 
-- **Node.js 22+** (uses native Node TypeScript type-stripping for `server.ts` in production)
+- **Node.js 22.18+** (uses native unflagged Node TypeScript type-stripping for `server.ts` in production; see `.nvmrc`)
+- **npm** (uses `package-lock.json` for reproducible installs)
 
 ### Setup & Run
 
 ```bash
-npm install
+npm ci
 cp .env.example .env
 npm run dev
 ```
 
 Open `http://localhost:3000`. In development mode (`NODE_ENV=development`), `APP_PROFILE` defaults to `demo` unless overridden in `.env`.
 
-> Note: `.env.example` sets `VITE_USE_BACKEND="false"` as a template placeholder. To test live backend widget endpoints locally, leave `VITE_USE_BACKEND` unset or set `VITE_USE_BACKEND="true"`.
+> Note: `.env.example` leaves `VITE_USE_BACKEND` commented out by default, so live-integrated widgets automatically use the backend endpoints. Set `VITE_USE_BACKEND="false"` only if you want to force client-side mock data.
 
 ### Available Scripts
 
@@ -80,8 +82,10 @@ Open `http://localhost:3000`. In development mode (`NODE_ENV=development`), `APP
 | --- | --- |
 | `npm run dev` | Starts the Express backend with Vite middleware on port `3000` |
 | `npm run build` | Builds the production React bundle and PWA assets into `dist/` |
+| `npm run preview` | Previews the built `dist/` bundle via Vite |
 | `npm start` | Runs the production server (`node server.ts`) serving `dist/` and `/api/*` |
 | `npm run lint` | Runs TypeScript type-checking (`tsc --noEmit`) |
+| `npm run clean` | Removes build and dev-SW artifacts (`dist/` and `dev-dist/`) |
 
 ---
 
