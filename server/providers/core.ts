@@ -67,13 +67,18 @@ function extractCauseCodesAndMessages(err: unknown): { codes: string[]; details:
     return { codes, details };
 }
 
-function shouldRetryWithNodeHttp(err: unknown): boolean {
-    if (isTimeoutError(err)) return false;
-    const { codes, details } = extractCauseCodesAndMessages(err);
-    if (codes.some((c) => TRANSIENT_OR_IPV6_CODES.has(c))) {
+function shouldRetryWithNodeHttp(error: unknown): boolean {
+    if (isTimeoutError(error)) {
+        return false;
+    }
+    const { codes, details } = extractCauseCodesAndMessages(error);
+    if (details.some((detail) => /nicht zulässig|blockiert/i.test(detail))) {
+        return false;
+    }
+    if (codes.some((code) => TRANSIENT_OR_IPV6_CODES.has(code))) {
         return true;
     }
-    return details.some((d) => /other side closed|socket|timeout|connect/i.test(d));
+    return details.some((detail) => /other side closed|socket|timeout|connect/i.test(detail));
 }
 
 function describeFetchError(err: unknown, targetUrl: string): string {

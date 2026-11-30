@@ -36,6 +36,98 @@ export function productionSecurityHeadersMiddleware(): express.RequestHandler {
     };
 }
 
+function isTrustedProxyRequest(req: express.Request): boolean {
+    const trustProxyFunction = req.app.get('trust proxy fn') as
+        | ((address: string, index: number) => boolean)
+        | undefined;
+    if (typeof trustProxyFunction !== 'function') {
+        return false;
+    }
+    const remoteAddress = req.socket?.remoteAddress;
+    if (!remoteAddress) {
+        return false;
+    }
+    return Boolean(trustProxyFunction(remoteAddress, 0));
+}
+
+function extractFirstForwardedHost(rawHeader: string | undefined): string | null {
+    if (!rawHeader) {
+        return null;
+    }
+    const firstEntry = rawHeader.split(',')[0]?.trim();
+    return firstEntry || null;
+}
+
+function extractRfcForwardedHost(rawHeader: string | undefined): string | null {
+    if (!rawHeader) {
+        return null;
+    }
+    const firstEntry = rawHeader.split(',')[0];
+    if (!firstEntry) {
+        return null;
+    }
+    const hostMatch = /(?:^|;)\s*host=([^;\s]+)/i.exec(firstEntry);
+    if (!hostMatch) {
+        return null;
+    }
+    const cleaned = hostMatch[1].trim().replace(/^"|"$/g, '');
+    return cleaned || null;
+}
+
+function extractTrustedForwardedProto(req: express.Request): 'http:' | 'https:' | null {
+    if (!isTrustedProxyRequest(req)) {
+        return null;
+    }
+    const forwardedProto = req.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+    if (forwardedProto === 'https') {
+        return 'https:';
+    }
+    if (forwardedProto === 'http') {
+        return 'http:';
+    }
+    return null;
+}
+
+function hostMatchesOrigin(
+    candidateHost: string,
+    originUrl: URL,
+    trustedProto: 'http:' | 'https:' | null,
+): boolean {
+    const trimmedHost = candidateHost.trim();
+    if (!trimmedHost || /[\s/\\@?]/.test(trimmedHost)) {
+        return false;
+    }
+
+    if (trustedProto === 'https:' && originUrl.protocol !== 'https:') {
+        return false;
+    }
+
+    let parsedCandidate: URL;
+    try {
+        parsedCandidate = new URL(`${originUrl.protocol}//${trimmedHost}`);
+    } catch {
+        return false;
+    }
+
+    if (
+        parsedCandidate.username ||
+        parsedCandidate.password ||
+        parsedCandidate.pathname !== '/' ||
+        parsedCandidate.search ||
+        parsedCandidate.hash
+    ) {
+        return false;
+    }
+
+    const originHostname = originUrl.hostname.toLowerCase();
+    const candidateHostname = parsedCandidate.hostname.toLowerCase();
+    if (!originHostname || originHostname !== candidateHostname) {
+        return false;
+    }
+
+    return parsedCandidate.port === originUrl.port;
+}
+
 export function csrfOriginGuardMiddleware(): express.RequestHandler {
     return (req, res, next) => {
         if (SAFE_METHODS.has(req.method.toUpperCase())) {
@@ -49,22 +141,48 @@ export function csrfOriginGuardMiddleware(): express.RequestHandler {
             return;
         }
 
-        const hostHeader = req.get('host');
-        if (!hostHeader) {
-            res.status(403).json({ error: 'Ungültiger Origin-Header' });
-            return;
-        }
-
-        let originHost = '';
+        let originUrl: URL;
         try {
-            originHost = new URL(originHeader).host.toLowerCase();
+            originUrl = new URL(originHeader);
         } catch {
             res.status(403).json({ error: 'Ungültiger Origin-Header' });
             return;
         }
 
-        const normalizedRequestHost = hostHeader.trim().toLowerCase();
-        if (!originHost || originHost !== normalizedRequestHost) {
+        if (originUrl.protocol !== 'http:' && originUrl.protocol !== 'https:') {
+            res.status(403).json({ error: 'Ungültiger Origin-Header' });
+            return;
+        }
+
+        const candidateHosts: string[] = [];
+        const directHost = req.get('host');
+        if (directHost) {
+            candidateHosts.push(directHost);
+        }
+
+        const trustedProxy = isTrustedProxyRequest(req);
+        if (trustedProxy) {
+            const forwardedHost = extractFirstForwardedHost(req.get('x-forwarded-host'));
+            if (forwardedHost) {
+                candidateHosts.push(forwardedHost);
+            }
+            const rfcForwardedHost = extractRfcForwardedHost(req.get('forwarded'));
+            if (rfcForwardedHost) {
+                candidateHosts.push(rfcForwardedHost);
+            }
+        }
+
+        if (candidateHosts.length === 0) {
+            res.status(403).json({ error: 'Ungültiger Origin-Header' });
+            return;
+        }
+
+        const trustedProto = extractTrustedForwardedProto(req);
+        const matchesAnyHost = candidateHosts.some((candidateHost) =>
+            hostMatchesOrigin(candidateHost, originUrl, trustedProto),
+        );
+
+        if (!matchesAnyHost) {
             res.status(403).json({ error: 'Anfrage wegen abweichendem Origin blockiert' });
             return;
         }

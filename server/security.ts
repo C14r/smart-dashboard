@@ -225,6 +225,9 @@ function createConnectCheckedLookup(
     assertIpAddress: (ipAddress: string) => void,
 ): net.LookupFunction {
     return (hostname, options, callback) => {
+        const wantsAllAddresses =
+            typeof options === 'object' && options !== null && Boolean(options.all);
+
         dnsCallback.lookup(
             hostname,
             options,
@@ -234,7 +237,7 @@ function createConnectCheckedLookup(
                 family?: number,
             ) => {
                 if (lookupError) {
-                    if (options.all) {
+                    if (wantsAllAddresses) {
                         (
                             callback as (
                                 error: NodeJS.ErrnoException | null,
@@ -279,7 +282,7 @@ function createConnectCheckedLookup(
                         securityError instanceof Error
                             ? (securityError as NodeJS.ErrnoException)
                             : new Error('Zieladresse blockiert');
-                    if (options.all) {
+                    if (wantsAllAddresses) {
                         (
                             callback as (
                                 error: NodeJS.ErrnoException | null,

@@ -4,6 +4,7 @@ import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/Widge
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import { fetchCustomApiTile, resolveCustomApiConfig } from '@/packages/core/api';
+import { useSecretsVersion } from '@/services/secretsClient';
 import type { WidgetProps } from '@/types/dashboard';
 
 function sanitizeOptionalHref(raw?: string): string {
@@ -36,13 +37,14 @@ export const CustomApi: React.FC<WidgetProps> = ({
     settings,
 }) => {
     const { lang, t } = useI18n();
+    const secretsVersion = useSecretsVersion();
     const resolved = resolveWidgetText(widget, lang);
     const cfg = resolveCustomApiConfig(widget.config);
     const hasUrl = Boolean(cfg.url.trim());
     const safeLinkUrl = sanitizeOptionalHref(cfg.linkUrl);
     const isCompact = tileSize.startsWith('1x');
 
-    const querySig = `${cfg.method}:${cfg.url}:${cfg.headersText.length}:${cfg.bodyText.length}:${cfg.template}:${cfg.secondaryTemplate}:${cfg.thresholdMode}:${cfg.warnThreshold ?? ''}:${cfg.critThreshold ?? ''}`;
+    const querySig = `${cfg.method}:${cfg.url}:${cfg.headersText}:${cfg.bodyText}:${cfg.template}:${cfg.secondaryTemplate}:${cfg.thresholdMode}:${cfg.warnThreshold ?? ''}:${cfg.critThreshold ?? ''}:sec${secretsVersion}`;
 
     const { data, isLoading, isFetching, error, refetch } = useWidgetQuery({
         queryKey: `custom-api:${widget.id}:${querySig}`,
