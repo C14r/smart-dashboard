@@ -6,6 +6,7 @@ import {
     recordSearchHistoryEntry,
 } from '../searchHistoryStore.ts';
 import {
+    StateConflictError,
     buildBackupBundle,
     clearPersistedState,
     getServerProfile,
@@ -80,14 +81,46 @@ export function createStateRouter(): Router {
 
     router.put('/', express.json({ limit: '2mb' }), async (req, res) => {
         try {
-            const saved = await writePersistedState(req.body);
+            const body = req.body as unknown;
+            let baseRevision: number | undefined;
+
+            if (
+                body &&
+                typeof body === 'object' &&
+                !Array.isArray(body) &&
+                'baseRevision' in body
+            ) {
+                const rawBaseRevision = (body as { baseRevision?: unknown }).baseRevision;
+                if (rawBaseRevision !== undefined && rawBaseRevision !== null) {
+                    if (
+                        typeof rawBaseRevision !== 'number' ||
+                        !Number.isInteger(rawBaseRevision) ||
+                        rawBaseRevision < 0
+                    ) {
+                        res.status(400).json({ error: 'Ungültige baseRevision' });
+                        return;
+                    }
+                    baseRevision = rawBaseRevision;
+                }
+            }
+
+            const saved = await writePersistedState(body, { baseRevision });
             res.json({
                 ok: true,
                 updatedAt: saved.updatedAt,
+                revision: saved.revision,
             });
-        } catch (err) {
+        } catch (error) {
+            if (error instanceof StateConflictError) {
+                res.status(409).json({
+                    error: error.message,
+                    currentRevision: error.currentState.revision,
+                    state: error.currentState,
+                });
+                return;
+            }
             const message =
-                err instanceof Error ? err.message : 'Dashboard-Zustand ist ungültig';
+                error instanceof Error ? error.message : 'Dashboard-Zustand ist ungültig';
             res.status(400).json({ error: message });
         }
     });

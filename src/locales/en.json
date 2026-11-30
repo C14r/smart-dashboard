@@ -97,7 +97,11 @@
     "offlineBanner": "Offline mode – Showing cached view",
     "uploadInvalidType": "Please choose a valid image file (PNG, JPG, WebP, or GIF).",
     "uploadTooLarge": "File exceeds 6 MB. Please select a smaller image.",
-    "uploadFailed": "Could not save the image file."
+    "uploadFailed": "Could not save the image file.",
+    "stateConflictTitle": "Save conflict detected",
+    "stateConflictDescription": "The dashboard was modified in another tab or on another device. Choose which version to keep.",
+    "stateConflictLoadServer": "Load server version",
+    "stateConflictKeepLocal": "Keep my changes"
   },
   "design": {
     "title": "Design",
@@ -1795,7 +1799,8 @@
     "backupNoDashboardData": "Invalid backup format: no dashboard data found.",
     "backupExportFailed": "Backup could not be created.",
     "backupImportFailed": "Backup could not be imported.",
-    "backupInvalidServerState": "Server did not return a valid backup state."
+    "backupInvalidServerState": "Server did not return a valid backup state.",
+    "stateConflict": "Dashboard state was modified in another tab or device."
   },
   "pluginErrors": {
     "tileRenderFailed": "Widget render error",

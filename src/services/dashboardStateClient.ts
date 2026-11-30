@@ -33,6 +33,7 @@ import type {
 
 export interface PersistedDashboardState {
     version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+    revision?: number;
     updatedAt?: number;
     activeProfile?: AppProfile;
     screenOrder: ScreenKey[];
@@ -44,6 +45,34 @@ export interface PersistedDashboardState {
     todos: TodoItem[];
     searchBangs: SearchBang[];
     directJumps: DirectJump[];
+}
+
+export class StateConflictError extends Error {
+    readonly currentRevision: number;
+    readonly serverState: PersistedDashboardState;
+
+    constructor(
+        message: string,
+        currentRevision: number,
+        serverState: PersistedDashboardState,
+    ) {
+        super(message);
+        this.name = 'StateConflictError';
+        this.currentRevision = currentRevision;
+        this.serverState = serverState;
+    }
+}
+
+export interface SaveDashboardStateOptions {
+    keepalive?: boolean;
+    signal?: AbortSignal;
+    lang?: AppLanguage;
+    forceOverwrite?: boolean;
+}
+
+export interface SaveDashboardStateResult {
+    updatedAt?: number;
+    revision?: number;
 }
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
@@ -707,10 +736,18 @@ export function normalizeHydratedStateWithMeta(
           })
         : fallback.directJumps;
 
+    const revision =
+        typeof remote.revision === 'number' &&
+        Number.isInteger(remote.revision) &&
+        remote.revision >= 1
+            ? remote.revision
+            : undefined;
+
     return {
         migrated: shouldBumpVersion || addedScreenKeys.length > 0,
         state: {
             version: 11,
+            ...(revision !== undefined ? { revision } : {}),
             updatedAt: remote.updatedAt,
             activeProfile,
             screenOrder: effectiveScreenOrder,
@@ -777,28 +814,100 @@ export async function fetchDashboardState(
 
 export async function saveDashboardState(
     state: PersistedDashboardState,
-    options?: { keepalive?: boolean; signal?: AbortSignal; lang?: AppLanguage },
-): Promise<void> {
-    const lang = options?.lang || 'de';
-    const res = await fetch(stateUrl(), {
+    options?: SaveDashboardStateOptions,
+): Promise<SaveDashboardStateResult> {
+    const language = options?.lang || 'de';
+    const requestPayload =
+        !options?.forceOverwrite && typeof state.revision === 'number'
+            ? { ...state, baseRevision: state.revision }
+            : state;
+
+    const response = await fetch(stateUrl(), {
         method: 'PUT',
         headers: {
             Accept: 'application/json',
             'Content-Type': 'application/json',
         },
-        body: JSON.stringify(state),
+        body: JSON.stringify(requestPayload),
         keepalive: options?.keepalive,
         signal: options?.signal,
     });
-    if (!res.ok) {
-        let message = translate(lang, 'errors.saveStateHttp', { status: res.status });
+
+    if (response.status === 409) {
+        let conflictMessage = translate(language, 'errors.stateConflict');
+        let currentRevision = 1;
+        let normalizedServerState: PersistedDashboardState | null = null;
+
         try {
-            const errBody = (await res.json()) as { error?: string };
-            if (errBody?.error) message = errBody.error;
+            const conflictBody = (await response.json()) as {
+                error?: string;
+                currentRevision?: number;
+                state?: Partial<PersistedDashboardState>;
+            };
+            if (conflictBody?.error) {
+                conflictMessage = conflictBody.error;
+            }
+            if (
+                typeof conflictBody?.currentRevision === 'number' &&
+                Number.isInteger(conflictBody.currentRevision)
+            ) {
+                currentRevision = conflictBody.currentRevision;
+            }
+            if (conflictBody?.state) {
+                const fallbackProfile: AppProfile =
+                    conflictBody.state.activeProfile === 'prod' ? 'prod' : 'demo';
+                normalizedServerState = normalizeHydratedState(
+                    conflictBody.state,
+                    fallbackProfile,
+                );
+                if (typeof normalizedServerState.revision === 'number') {
+                    currentRevision = normalizedServerState.revision;
+                }
+            }
+        } catch {
+            // Ignore non-JSON conflict response
+        }
+
+        if (normalizedServerState) {
+            throw new StateConflictError(
+                conflictMessage,
+                currentRevision,
+                normalizedServerState,
+            );
+        }
+        throw new Error(conflictMessage);
+    }
+
+    if (!response.ok) {
+        let message = translate(language, 'errors.saveStateHttp', { status: response.status });
+        try {
+            const errorBody = (await response.json()) as { error?: string };
+            if (errorBody?.error) {
+                message = errorBody.error;
+            }
         } catch {
             // Ignore non-JSON error
         }
         throw new Error(message);
+    }
+
+    try {
+        const responseBody = (await response.json()) as {
+            updatedAt?: unknown;
+            revision?: unknown;
+        };
+        return {
+            updatedAt:
+                typeof responseBody.updatedAt === 'number'
+                    ? responseBody.updatedAt
+                    : undefined,
+            revision:
+                typeof responseBody.revision === 'number'
+                    ? responseBody.revision
+                    : undefined,
+        };
+    } catch {
+        return {};
     }
 }
 
@@ -916,9 +1025,9 @@ export function parseBackupFileText(
 export async function exportDashboardBackup(
     currentSnapshot: PersistedDashboardState,
     lang: AppLanguage = 'de',
-): Promise<{ filename: string }> {
+): Promise<{ filename: string; revision?: number }> {
     // Persist latest in-memory snapshot so export always includes current dashboards & edits
-    await saveDashboardState(currentSnapshot, { lang });
+    const saveResult = await saveDashboardState(currentSnapshot, { lang });
 
     const res = await fetch(stateUrl('/backup'), {
         method: 'GET',
@@ -928,7 +1037,9 @@ export async function exportDashboardBackup(
         let message = translate(lang, 'errors.backupExportFailed');
         try {
             const errBody = (await res.json()) as { error?: string };
-            if (errBody?.error) message = errBody.error;
+            if (errBody?.error) {
+                message = errBody.error;
+            }
         } catch {
             // Ignore non-JSON error
         }
@@ -950,7 +1061,7 @@ export async function exportDashboardBackup(
     anchor.remove();
     window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 
-    return { filename };
+    return { filename, revision: saveResult.revision };
 }
 
 export async function importDashboardBackup(
@@ -971,7 +1082,9 @@ export async function importDashboardBackup(
         let message = translate(lang, 'errors.backupImportFailed');
         try {
             const errBody = (await res.json()) as { error?: string };
-            if (errBody?.error) message = errBody.error;
+            if (errBody?.error) {
+                message = errBody.error;
+            }
         } catch {
             // Ignore non-JSON error
         }
@@ -991,7 +1104,10 @@ export async function importDashboardBackup(
         fallbackProfile,
     );
     if (migrated) {
-        await saveDashboardState(migratedState, { lang });
+        const saveResult = await saveDashboardState(migratedState, { lang });
+        if (typeof saveResult.revision === 'number') {
+            migratedState.revision = saveResult.revision;
+        }
     }
 
     return {

@@ -97,7 +97,11 @@
     "offlineBanner": "Offline-Modus – Zwischengespeicherte Ansicht aktiv",
     "uploadInvalidType": "Bitte wähle eine gültige Bilddatei (PNG, JPG, WebP oder GIF).",
     "uploadTooLarge": "Die Datei ist größer als 6 MB. Bitte wähle ein kleineres Bild.",
-    "uploadFailed": "Die Bilddatei konnte nicht gespeichert werden."
+    "uploadFailed": "Die Bilddatei konnte nicht gespeichert werden.",
+    "stateConflictTitle": "Speicherkonflikt erkannt",
+    "stateConflictDescription": "Das Dashboard wurde zwischenzeitlich in einem anderen Tab oder auf einem anderen Gerät geändert. Wähle, welcher Stand übernommen werden soll.",
+    "stateConflictLoadServer": "Server-Stand laden",
+    "stateConflictKeepLocal": "Meine Änderungen behalten"
   },
   "design": {
     "title": "Design",
@@ -1795,7 +1799,8 @@
     "backupNoDashboardData": "Ungültiges Backup-Format: Es wurden keine Dashboard-Daten gefunden.",
     "backupExportFailed": "Backup konnte nicht erstellt werden.",
     "backupImportFailed": "Backup konnte nicht importiert werden.",
-    "backupInvalidServerState": "Server hat keinen gültigen Backup-Zustand zurückgegeben."
+    "backupInvalidServerState": "Server hat keinen gültigen Backup-Zustand zurückgegeben.",
+    "stateConflict": "Der Dashboard-Stand wurde zwischenzeitlich in einem anderen Tab oder Gerät geändert."
   },
   "pluginErrors": {
     "tileRenderFailed": "Widget-Fehler beim Rendern",

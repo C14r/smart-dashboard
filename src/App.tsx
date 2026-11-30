@@ -48,6 +48,7 @@ import {
     sizeToSpanClass,
 } from '@/services/api';
 import {
+    StateConflictError,
     buildPresetDashboardState,
     exportDashboardBackup,
     fetchDashboardState,
@@ -204,6 +205,14 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
     const isHydratedRef = useRef<boolean>(false);
     const lastSavedJsonRef = useRef<string>('');
     const latestPersistedStateRef = useRef<PersistedDashboardState | null>(null);
+    const serverRevisionRef = useRef<number | undefined>(undefined);
+    const [stateConflict, setStateConflict] = useState<{
+        serverState: PersistedDashboardState;
+        currentRevision: number;
+    } | null>(null);
+    const stateConflictRef = useRef(stateConflict);
+    stateConflictRef.current = stateConflict;
+    const [isResolvingConflict, setIsResolvingConflict] = useState<boolean>(false);
     const [highlightedWidgetId, setHighlightedWidgetId] = useState<string | null>(null);
     const highlightTimerRef = useRef<number | null>(null);
 
@@ -399,19 +408,33 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
                     directJumps: state.directJumps,
                 };
                 const snapshotJson = JSON.stringify(snapshot);
+                serverRevisionRef.current = state.revision;
                 lastSavedJsonRef.current = migrated ? '' : snapshotJson;
                 latestPersistedStateRef.current = snapshot;
                 isHydratedRef.current = true;
                 setIsHydratingState(false);
 
                 if (migrated) {
-                    void saveDashboardState(snapshot, {
-                        lang: normalizeAppLanguage(state.settings.language),
-                    })
-                        .then(() => {
+                    void saveDashboardState(
+                        { ...snapshot, revision: serverRevisionRef.current },
+                        {
+                            lang: normalizeAppLanguage(state.settings.language),
+                        },
+                    )
+                        .then((saveResult) => {
                             lastSavedJsonRef.current = snapshotJson;
+                            if (typeof saveResult.revision === 'number') {
+                                serverRevisionRef.current = saveResult.revision;
+                            }
                         })
-                        .catch(() => undefined);
+                        .catch((error) => {
+                            if (error instanceof StateConflictError) {
+                                setStateConflict({
+                                    serverState: error.serverState,
+                                    currentRevision: error.currentRevision,
+                                });
+                            }
+                        });
                 }
             })
             .catch(() => {
@@ -433,7 +456,12 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
 
     // Debounced auto-save to backend whenever any persisted dashboard state changes
     useEffect(() => {
-        if (!isHydratedRef.current) return;
+        if (!isHydratedRef.current) {
+            return;
+        }
+        if (stateConflict !== null) {
+            return;
+        }
 
         const payload: PersistedDashboardState = {
             version: 9,
@@ -451,14 +479,28 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
         latestPersistedStateRef.current = payload;
 
         const serialized = JSON.stringify(payload);
-        if (serialized === lastSavedJsonRef.current) return;
+        if (serialized === lastSavedJsonRef.current) {
+            return;
+        }
 
         const timer = window.setTimeout(() => {
-            saveDashboardState(payload, { lang: langRef.current })
-                .then(() => {
+            saveDashboardState(
+                { ...payload, revision: serverRevisionRef.current },
+                { lang: langRef.current },
+            )
+                .then((saveResult) => {
                     lastSavedJsonRef.current = serialized;
+                    if (typeof saveResult.revision === 'number') {
+                        serverRevisionRef.current = saveResult.revision;
+                    }
                 })
-                .catch(() => {
+                .catch((error) => {
+                    if (error instanceof StateConflictError) {
+                        setStateConflict({
+                            serverState: error.serverState,
+                            currentRevision: error.currentRevision,
+                        });
+                    }
                     // Keep state in UI and retry on next change
                 });
         }, 350);
@@ -475,19 +517,40 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
         todos,
         search.searchBangs,
         search.directJumps,
+        stateConflict,
     ]);
 
     // Flush unsaved changes when tab closes or becomes hidden
     useEffect(() => {
         const flushUnsaved = () => {
-            if (!isHydratedRef.current || !latestPersistedStateRef.current) return;
+            if (
+                !isHydratedRef.current ||
+                !latestPersistedStateRef.current ||
+                stateConflictRef.current !== null
+            ) {
+                return;
+            }
             const serialized = JSON.stringify(latestPersistedStateRef.current);
-            if (serialized === lastSavedJsonRef.current) return;
-            lastSavedJsonRef.current = serialized;
-            void saveDashboardState(latestPersistedStateRef.current, {
-                keepalive: true,
-                lang: langRef.current,
-            }).catch(() => undefined);
+            if (serialized === lastSavedJsonRef.current) {
+                return;
+            }
+            void saveDashboardState(
+                {
+                    ...latestPersistedStateRef.current,
+                    revision: serverRevisionRef.current,
+                },
+                {
+                    keepalive: true,
+                    lang: langRef.current,
+                },
+            )
+                .then((saveResult) => {
+                    lastSavedJsonRef.current = serialized;
+                    if (typeof saveResult.revision === 'number') {
+                        serverRevisionRef.current = saveResult.revision;
+                    }
+                })
+                .catch(() => undefined);
         };
 
         const onVisibilityChange = () => {
@@ -1096,7 +1159,24 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
                 },
             };
 
-            await saveDashboardState(snapshot, { lang: activeLang });
+            try {
+                const saveResult = await saveDashboardState(
+                    { ...snapshot, revision: serverRevisionRef.current },
+                    { lang: activeLang },
+                );
+                if (typeof saveResult.revision === 'number') {
+                    serverRevisionRef.current = saveResult.revision;
+                }
+                setStateConflict(null);
+            } catch (error) {
+                if (error instanceof StateConflictError) {
+                    setStateConflict({
+                        serverState: error.serverState,
+                        currentRevision: error.currentRevision,
+                    });
+                }
+                throw error;
+            }
 
             lastSavedJsonRef.current = JSON.stringify(snapshot);
             latestPersistedStateRef.current = snapshot;
@@ -1135,10 +1215,16 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
             searchBangs: search.searchBangs,
             directJumps: search.directJumps,
         };
-        const result = await exportDashboardBackup(currentSnapshot, langRef.current);
+        const result = await exportDashboardBackup(
+            { ...currentSnapshot, revision: serverRevisionRef.current },
+            langRef.current,
+        );
+        if (typeof result.revision === 'number') {
+            serverRevisionRef.current = result.revision;
+        }
         lastSavedJsonRef.current = JSON.stringify(currentSnapshot);
         latestPersistedStateRef.current = currentSnapshot;
-        return result;
+        return { filename: result.filename };
     }, [
         activeProfile,
         screenOrder,
@@ -1164,10 +1250,21 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
             const resolvedProfile: AppProfile = restored.activeProfile || fallbackProfile;
 
             const snapshot: PersistedDashboardState = {
-                ...restored,
+                version: restored.version,
                 activeProfile: resolvedProfile,
+                screenOrder: restored.screenOrder,
+                screensConfig: restored.screensConfig,
+                settings: restored.settings,
+                tileOrders: restored.tileOrders,
+                tileSizes: restored.tileSizes,
+                widgetInstances: restored.widgetInstances,
+                todos: restored.todos,
+                searchBangs: restored.searchBangs,
+                directJumps: restored.directJumps,
             };
 
+            serverRevisionRef.current = restored.revision;
+            setStateConflict(null);
             lastSavedJsonRef.current = JSON.stringify(snapshot);
             latestPersistedStateRef.current = snapshot;
             setActiveProfile(resolvedProfile);
@@ -1196,6 +1293,111 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
         },
         [activeProfile, finishInteractions, serverProfile, setDirectJumps, setSearchBangs, setSettings],
     );
+
+    const handleAcceptServerState = useCallback(() => {
+        if (!stateConflict || isResolvingConflict) {
+            return;
+        }
+        finishInteractions();
+        const serverState = stateConflict.serverState;
+        const resolvedProfile: AppProfile = serverState.activeProfile || serverProfile;
+        const snapshot: PersistedDashboardState = {
+            version: serverState.version,
+            activeProfile: resolvedProfile,
+            screenOrder: serverState.screenOrder,
+            screensConfig: serverState.screensConfig,
+            settings: serverState.settings,
+            tileOrders: serverState.tileOrders,
+            tileSizes: serverState.tileSizes,
+            widgetInstances: serverState.widgetInstances,
+            todos: serverState.todos,
+            searchBangs: serverState.searchBangs,
+            directJumps: serverState.directJumps,
+        };
+
+        serverRevisionRef.current = stateConflict.currentRevision;
+        lastSavedJsonRef.current = JSON.stringify(snapshot);
+        latestPersistedStateRef.current = snapshot;
+        setStateConflict(null);
+        setActiveProfile(resolvedProfile);
+        setScreenOrder(snapshot.screenOrder);
+        setScreensConfig(snapshot.screensConfig);
+        setRuntimeMockMode(snapshot.settings.mockMode);
+        setSettings(snapshot.settings);
+        setTileOrders(snapshot.tileOrders);
+        setTileSizes(snapshot.tileSizes);
+        setWidgetInstances(snapshot.widgetInstances);
+        setTodos(snapshot.todos);
+        setSearchBangs(snapshot.searchBangs);
+        setDirectJumps(snapshot.directJumps);
+        setScreenState((previousScreen) =>
+            snapshot.screensConfig[previousScreen]
+                ? previousScreen
+                : snapshot.screenOrder[0] || 'main',
+        );
+        setSelectedWidgetId(snapshot.widgetInstances[0]?.id || '');
+        setQuickEditWidgetId('');
+        setConfirmDeleteScreenKey(null);
+        refreshAllWidgetQueries({ resetState: true });
+    }, [
+        finishInteractions,
+        isResolvingConflict,
+        serverProfile,
+        setDirectJumps,
+        setSearchBangs,
+        setSettings,
+        stateConflict,
+    ]);
+
+    const handleOverwriteServerState = useCallback(async () => {
+        if (!stateConflict || isResolvingConflict) {
+            return;
+        }
+        const localPayload: PersistedDashboardState = latestPersistedStateRef.current || {
+            version: 9,
+            activeProfile,
+            screenOrder,
+            screensConfig,
+            settings,
+            tileOrders,
+            tileSizes,
+            widgetInstances,
+            todos,
+            searchBangs: search.searchBangs,
+            directJumps: search.directJumps,
+        };
+
+        setIsResolvingConflict(true);
+        try {
+            const saveResult = await saveDashboardState(localPayload, {
+                lang: langRef.current,
+                forceOverwrite: true,
+            });
+            if (typeof saveResult.revision === 'number') {
+                serverRevisionRef.current = saveResult.revision;
+            }
+            lastSavedJsonRef.current = JSON.stringify(localPayload);
+            latestPersistedStateRef.current = localPayload;
+            setStateConflict(null);
+        } catch {
+            // Keep conflict banner visible so user can retry or load server state
+        } finally {
+            setIsResolvingConflict(false);
+        }
+    }, [
+        activeProfile,
+        isResolvingConflict,
+        screenOrder,
+        screensConfig,
+        search.directJumps,
+        search.searchBangs,
+        settings,
+        stateConflict,
+        tileOrders,
+        tileSizes,
+        todos,
+        widgetInstances,
+    ]);
 
     const catalogForPackage = useCallback(
         (pkgSlug: string): WidgetCatalogItem[] =>
@@ -1787,6 +1989,46 @@ function DashboardWorkspace({ settings, setSettings }: DashboardWorkspaceProps) 
                         onResetOrder={() => resetTileOrder(screen)}
                         onDone={() => toggleArrangeMode(false)}
                     />
+                )}
+
+                {stateConflict !== null && (
+                    <div
+                        role="alert"
+                        className="mb-4 flex flex-col gap-3 rounded-md border border-yellow-300 bg-yellow-50/95 px-4 py-3 text-sm text-neutral-900 shadow-sm dark:border-yellow-700/60 dark:bg-yellow-950/80 dark:text-neutral-100 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                        <div className="flex items-start gap-2.5">
+                            <i
+                                className="ph-bold ph-warning mt-0.5 shrink-0 text-base text-yellow-600 dark:text-yellow-400"
+                                aria-hidden="true"
+                            ></i>
+                            <div>
+                                <p className="font-semibold leading-snug">
+                                    {t('shell.stateConflictTitle')}
+                                </p>
+                                <p className="mt-0.5 text-xs text-neutral-700 dark:text-neutral-300">
+                                    {t('shell.stateConflictDescription')}
+                                </p>
+                            </div>
+                        </div>
+                        <div className="flex shrink-0 flex-wrap items-center gap-2">
+                            <button
+                                type="button"
+                                disabled={isResolvingConflict}
+                                onClick={() => void handleOverwriteServerState()}
+                                className="rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-900 shadow-xs transition-colors hover:bg-neutral-100 disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
+                            >
+                                {t('shell.stateConflictKeepLocal')}
+                            </button>
+                            <button
+                                type="button"
+                                disabled={isResolvingConflict}
+                                onClick={handleAcceptServerState}
+                                className="rounded-md bg-neutral-950 px-3 py-1.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-neutral-800 disabled:opacity-50 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200 cursor-pointer"
+                            >
+                                {t('shell.stateConflictLoadServer')}
+                            </button>
+                        </div>
+                    </div>
                 )}
 
                 {/* ACTIVE DASHBOARD GRID (segmented cleanly at SectionHeading widgets) */}

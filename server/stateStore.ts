@@ -111,6 +111,7 @@ export interface PersistedDirectJump {
 
 export interface PersistedDashboardState {
     version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+    revision: number;
     updatedAt: number;
     activeProfile?: AppProfile;
     screenOrder: string[];
@@ -122,6 +123,20 @@ export interface PersistedDashboardState {
     todos: PersistedTodoItem[];
     searchBangs: PersistedSearchBang[];
     directJumps: PersistedDirectJump[];
+}
+
+export class StateConflictError extends Error {
+    readonly currentState: PersistedDashboardState;
+
+    constructor(currentState: PersistedDashboardState) {
+        super('Dashboard state was modified by another session.');
+        this.name = 'StateConflictError';
+        this.currentState = currentState;
+    }
+}
+
+export interface WritePersistedStateOptions {
+    baseRevision?: number;
 }
 
 export function getDataDir(): string {
@@ -653,8 +668,16 @@ export function validateAndNormalizeState(raw: unknown): PersistedDashboardState
                               ? 2
                               : 1;
 
+    const revision =
+        typeof raw.revision === 'number' &&
+        Number.isInteger(raw.revision) &&
+        raw.revision >= 1
+            ? raw.revision
+            : 1;
+
     return {
         version,
+        revision,
         updatedAt: Date.now(),
         ...(activeProfile ? { activeProfile } : {}),
         screenOrder: filteredScreenOrder,
@@ -678,22 +701,47 @@ export async function readPersistedState(): Promise<PersistedDashboardState | nu
     }
 
     const rawText = await fsPromises.readFile(filePath, 'utf8');
-    if (!rawText.trim()) return null;
+    if (!rawText.trim()) {
+        return null;
+    }
     const parsed = JSON.parse(rawText) as unknown;
     return validateAndNormalizeState(parsed);
 }
 
-export function writePersistedState(raw: unknown): Promise<PersistedDashboardState> {
+export function writePersistedState(
+    raw: unknown,
+    options?: WritePersistedStateOptions,
+): Promise<PersistedDashboardState> {
     const normalized = validateAndNormalizeState(raw);
     const task = writeChain.then(async () => {
+        const existingState = await readPersistedState();
+        const currentRevision = existingState ? existingState.revision : 0;
+
+        if (
+            existingState !== null &&
+            options?.baseRevision !== undefined &&
+            options.baseRevision !== currentRevision
+        ) {
+            throw new StateConflictError(existingState);
+        }
+
+        const nextState: PersistedDashboardState = {
+            ...normalized,
+            revision: currentRevision + 1,
+        };
+
         await ensureStorageDirs();
         const filePath = getStateFilePath();
         const tmpPath = `${filePath}.${crypto.randomBytes(6).toString('hex')}.tmp`;
-        await fsPromises.writeFile(tmpPath, JSON.stringify(normalized, null, 2), 'utf8');
+        await fsPromises.writeFile(tmpPath, JSON.stringify(nextState, null, 2), 'utf8');
         await fsPromises.rename(tmpPath, filePath);
+        return nextState;
     });
-    writeChain = task.catch(() => undefined);
-    return task.then(() => normalized);
+    writeChain = task.then(
+        () => undefined,
+        () => undefined,
+    );
+    return task;
 }
 
 export async function clearPersistedState(): Promise<void> {

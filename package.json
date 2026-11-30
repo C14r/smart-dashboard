@@ -3,6 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "description": "Modular, self-hosted startpage and homelab dashboard with live widgets, command search, and server-side persistence.",
+  "license": "GPL-3.0-only",
   "type": "module",
   "repository": {
     "type": "git",
