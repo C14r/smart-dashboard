@@ -60,7 +60,7 @@ export function inferWasteBinColor(binType: string): WasteBinColor {
     if (/gelb|wertstoff|plastik|kunststoff|lvp|verpackung|recycl|packaging|yellow/.test(lower)) {
         return 'amber';
     }
-    if (/papier|pappe|karton|blau|altpapier|paper|cardboard|blue/.test(lower)) return 'blue';
+    if (/papier|pappe|karton|blau|altpapier|paper|cardboard|blue/.test(lower)) {return 'blue';}
     if (/schadstoff|problem|sonder|elektro|altglas|glas|hazard|glass|ewaste/.test(lower)) {
         return 'red';
     }
@@ -76,7 +76,7 @@ export function toLocalIsoDate(d: Date): string {
 
 export function parseIsoLocalMidnight(iso: string): Date | null {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
-    if (!m) return null;
+    if (!m) {return null;}
     const y = Number(m[1]);
     const month = Number(m[2]);
     const day = Number(m[3]);
@@ -96,14 +96,14 @@ export function formatWasteDateLabel(
     const wd = calMsgs.wasteWeekdayShort[targetDate.getDay()];
     const dd = String(targetDate.getDate()).padStart(2, '0');
     const mm = String(targetDate.getMonth() + 1).padStart(2, '0');
-    if (daysLeft === 0) return interpolate(calMsgs.wasteTodayLabel, { wd });
-    if (daysLeft === 1) return interpolate(calMsgs.wasteTomorrowLabel, { wd });
+    if (daysLeft === 0) {return interpolate(calMsgs.wasteTodayLabel, { wd });}
+    if (daysLeft === 1) {return interpolate(calMsgs.wasteTomorrowLabel, { wd });}
     return interpolate(calMsgs.wasteDateShortFormat, { wd, dd, mm });
 }
 
 export function formatWasteFullDateDe(iso: string, lang: AppLanguage = 'de'): string {
     const dt = parseIsoLocalMidnight(iso);
-    if (!dt) return iso;
+    if (!dt) {return iso;}
     const calMsgs = getMessages(lang).packages.calendar;
     const wd = calMsgs.wasteWeekdayShort[dt.getDay()];
     const dd = String(dt.getDate()).padStart(2, '0');
@@ -129,9 +129,9 @@ export function buildUpcomingWasteItems(
     return entries
         .map((entry): WasteItem | null => {
             const parsed = parseIsoLocalMidnight(entry.date);
-            if (!parsed) return null;
+            if (!parsed) {return null;}
             const daysLeft = Math.round((parsed.getTime() - todayMidnight.getTime()) / dayMs);
-            if (daysLeft < 0) return null;
+            if (daysLeft < 0) {return null;}
             const color = entry.color || inferWasteBinColor(entry.type);
             return {
                 id: entry.id,
@@ -150,6 +150,7 @@ export function buildUpcomingWasteItems(
 
 function normalizeCellValue(raw: string): string {
     return raw
+        // eslint-disable-next-line no-control-regex
         .replace(/[\u0000-\u001f\u007f]/g, ' ')
         .replace(/^[=+\-@]+/, '')
         .replace(/\s+/g, ' ')
@@ -200,9 +201,9 @@ function detectDelimiter(lines: string[]): string {
         ',': (sample.match(/,/g) || []).length,
         '\t': (sample.match(/\t/g) || []).length,
     };
-    if (counts[';'] >= counts[','] && counts[';'] >= counts['\t'] && counts[';'] > 0) return ';';
-    if (counts['\t'] > counts[','] && counts['\t'] > 0) return '\t';
-    if (counts[','] > 0) return ',';
+    if (counts[';'] >= counts[','] && counts[';'] >= counts['\t'] && counts[';'] > 0) {return ';';}
+    if (counts['\t'] > counts[','] && counts['\t'] > 0) {return '\t';}
+    if (counts[','] > 0) {return ',';}
     return ';';
 }
 
@@ -319,9 +320,9 @@ export function parseWasteCsvText(csvText: string): {
         }
         if (!rawType) {
             for (let col = 0; col < row.length; col += 1) {
-                if (col === usedDateCol || col === colorColIdx) continue;
+                if (col === usedDateCol || col === colorColIdx) {continue;}
                 const cell = normalizeCellValue(row[col]);
-                if (!cell || looksLikeWeekdayOnly(cell) || /^\d{1,2}:\d{2}$/.test(cell)) continue;
+                if (!cell || looksLikeWeekdayOnly(cell) || /^\d{1,2}:\d{2}$/.test(cell)) {continue;}
                 rawType = cell;
                 break;
             }
@@ -334,13 +335,13 @@ export function parseWasteCsvText(csvText: string): {
 
         const cleanType = rawType.slice(0, 80);
         const key = `${parsedDate}::${cleanType.toLowerCase()}`;
-        if (dedup.has(key)) continue;
+        if (dedup.has(key)) {continue;}
         dedup.add(key);
 
         let color: WasteBinColor = inferWasteBinColor(cleanType);
         if (colorColIdx >= 0 && colorColIdx < row.length) {
             const rawColor = row[colorColIdx].trim().toLowerCase() as WasteBinColor;
-            if (validColors.has(rawColor)) color = rawColor;
+            if (validColors.has(rawColor)) {color = rawColor;}
         }
 
         entries.push({
@@ -351,7 +352,7 @@ export function parseWasteCsvText(csvText: string): {
             placedOut: false,
         });
 
-        if (entries.length >= 300) break;
+        if (entries.length >= 300) {break;}
     }
 
     entries.sort((a, b) => a.date.localeCompare(b.date) || a.type.localeCompare(b.type, 'de'));

@@ -38,7 +38,7 @@ function extractCauseCodesAndMessages(err: unknown): { codes: string[]; details:
     const seen = new Set<unknown>();
 
     const visit = (node: unknown, depth: number) => {
-        if (!node || typeof node !== 'object' || seen.has(node) || depth > 4) return;
+        if (!node || typeof node !== 'object' || seen.has(node) || depth > 4) {return;}
         seen.add(node);
 
         const rec = node as {
@@ -82,7 +82,7 @@ function shouldRetryWithNodeHttp(error: unknown): boolean {
 }
 
 function describeFetchError(err: unknown, targetUrl: string): string {
-    let host = '';
+    let host: string;
     try {
         host = new URL(targetUrl).hostname;
     } catch {
@@ -139,7 +139,7 @@ async function readLimitedText(response: UndiciResponse, maxBytes: number): Prom
 
     while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done) {break;}
         if (value) {
             const remaining = maxBytes - total;
             if (remaining <= 0) {
@@ -254,7 +254,7 @@ function sendViaNodeHttp(params: {
                 let truncated = false;
 
                 res.on('data', (chunk: Buffer) => {
-                    if (truncated) return;
+                    if (truncated) {return;}
                     const remaining = MAX_RESPONSE_BYTES - total;
                     if (remaining <= 0) {
                         truncated = true;
@@ -287,7 +287,7 @@ function sendViaNodeHttp(params: {
 
                 res.on('end', finish);
                 res.on('close', () => {
-                    if (truncated) finish();
+                    if (truncated) {finish();}
                 });
                 res.on('error', (err) => {
                     params.signal.removeEventListener('abort', onAbort);
@@ -429,7 +429,7 @@ export async function executeTargetHttpRequest(params: {
 
         throw new HttpApiError(502, 'Weiterleitung fehlgeschlagen');
     } catch (err) {
-        if (err instanceof HttpApiError) throw err;
+        if (err instanceof HttpApiError) {throw err;}
         if (isTimeoutError(err)) {
             throw new HttpApiError(504, 'Zeitüberschreitung bei Ziel-URL');
         }

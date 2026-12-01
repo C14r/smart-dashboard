@@ -54,7 +54,7 @@ function parseJsonPathTokens(rawPath: string): Array<string | number> {
     } else if (clean.startsWith('$')) {
         clean = clean.slice(1);
     }
-    if (!clean) return [];
+    if (!clean) {return [];}
 
     const tokens: Array<string | number> = [];
     const segmentRegex = /([^.[\]]+)|\[(\d+|"[^"]+"|'[^']+')\]/g;
@@ -76,11 +76,11 @@ function parseJsonPathTokens(rawPath: string): Array<string | number> {
 
 export function extractJsonValueByPath(root: unknown, rawPath: string): unknown {
     const tokens = parseJsonPathTokens(rawPath);
-    if (tokens.length === 0) return root;
+    if (tokens.length === 0) {return root;}
 
     let current: unknown = root;
     for (const token of tokens) {
-        if (current === null || current === undefined) return undefined;
+        if (current === null || current === undefined) {return undefined;}
         if (typeof token === 'number') {
             if (!Array.isArray(current) || token < 0 || token >= current.length) {
                 return undefined;
@@ -100,18 +100,18 @@ export function extractJsonValueByPath(root: unknown, rawPath: string): unknown 
 }
 
 function formatExtractedPrimitive(value: unknown): string {
-    if (value === undefined || value === null) return '—';
-    if (typeof value === 'string') return value;
+    if (value === undefined || value === null) {return '—';}
+    if (typeof value === 'string') {return value;}
     if (typeof value === 'number') {
         return Number.isInteger(value) ? String(value) : String(Math.round(value * 1000) / 1000);
     }
-    if (typeof value === 'boolean') return value ? 'true' : 'false';
-    if (Array.isArray(value)) return `${value.length} Elemente`;
+    if (typeof value === 'boolean') {return value ? 'true' : 'false';}
+    if (Array.isArray(value)) {return `${value.length} Elemente`;}
     return JSON.stringify(value).slice(0, 120);
 }
 
 function toFiniteNumber(value: unknown): number | null {
-    if (typeof value === 'number' && Number.isFinite(value)) return value;
+    if (typeof value === 'number' && Number.isFinite(value)) {return value;}
     if (typeof value === 'string') {
         const normalized = value.trim().replace(',', '.');
         if (/^-?\d+(\.\d+)?$/.test(normalized)) {
@@ -181,16 +181,16 @@ function collectSampleJsonPaths(
     if (Array.isArray(value)) {
         for (let i = 0; i < Math.min(value.length, 3); i += 1) {
             collectSampleJsonPaths(value[i], `${prefix}[${i}]`, out, depth + 1);
-            if (out.length >= 16) break;
+            if (out.length >= 16) {break;}
         }
         return out;
     }
 
     for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-        if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
+        if (key === '__proto__' || key === 'constructor' || key === 'prototype') {continue;}
         const nextPath = prefix ? `${prefix}.${key}` : key;
         collectSampleJsonPaths(child, nextPath, out, depth + 1);
-        if (out.length >= 16) break;
+        if (out.length >= 16) {break;}
     }
 
     return out;
@@ -202,19 +202,19 @@ function evaluateThreshold(
     warnThreshold?: number,
     critThreshold?: number,
 ): ThresholdState {
-    if (numericValue === null || mode === 'none') return 'normal';
+    if (numericValue === null || mode === 'none') {return 'normal';}
 
     const hasWarn = typeof warnThreshold === 'number' && Number.isFinite(warnThreshold);
     const hasCrit = typeof critThreshold === 'number' && Number.isFinite(critThreshold);
 
     if (mode === 'above') {
-        if (hasCrit && numericValue >= critThreshold) return 'crit';
-        if (hasWarn && numericValue >= warnThreshold) return 'warn';
+        if (hasCrit && numericValue >= critThreshold) {return 'crit';}
+        if (hasWarn && numericValue >= warnThreshold) {return 'warn';}
         return 'normal';
     }
 
-    if (hasCrit && numericValue <= critThreshold) return 'crit';
-    if (hasWarn && numericValue <= warnThreshold) return 'warn';
+    if (hasCrit && numericValue <= critThreshold) {return 'crit';}
+    if (hasWarn && numericValue <= warnThreshold) {return 'warn';}
     return 'normal';
 }
 
@@ -279,7 +279,7 @@ export async function fetchCustomApiData(params: {
             params.critThreshold,
         );
 
-        let host = '';
+        let host: string;
         try {
             host = new URL(resp.finalUrl).hostname;
         } catch {
@@ -347,7 +347,7 @@ export async function triggerWebhook(params: {
         timeoutMs: 7000,
     });
 
-    let host = '';
+    let host: string;
     try {
         host = new URL(resp.finalUrl).hostname;
     } catch {
@@ -525,18 +525,18 @@ async function measureCpuPercent(): Promise<number> {
 
     const totalDiff = curr.total - prev.total;
     const idleDiff = curr.idle - prev.idle;
-    if (totalDiff <= 0) return 0;
+    if (totalDiff <= 0) {return 0;}
     const busyRatio = (totalDiff - idleDiff) / totalDiff;
     const clamped = Math.max(0, Math.min(1, busyRatio));
     return Math.round(clamped * 1000) / 10;
 }
 
 async function readLinuxMemAvailableBytes(): Promise<number | null> {
-    if (process.platform !== 'linux') return null;
+    if (process.platform !== 'linux') {return null;}
     try {
         const content = await fsPromises.readFile('/proc/meminfo', 'utf8');
         const match = /^MemAvailable:\s+(\d+)\s+kB/m.exec(content);
-        if (!match) return null;
+        if (!match) {return null;}
         const kb = Number(match[1]);
         return Number.isFinite(kb) && kb >= 0 ? kb * 1024 : null;
     } catch {
@@ -545,7 +545,7 @@ async function readLinuxMemAvailableBytes(): Promise<number | null> {
 }
 
 async function readLinuxCpuTemperatureC(): Promise<number | null> {
-    if (process.platform !== 'linux') return null;
+    if (process.platform !== 'linux') {return null;}
     const candidates = [
         '/sys/class/thermal/thermal_zone0/temp',
         '/sys/class/hwmon/hwmon0/temp1_input',
@@ -555,7 +555,7 @@ async function readLinuxCpuTemperatureC(): Promise<number | null> {
         try {
             const raw = (await fsPromises.readFile(filePath, 'utf8')).trim();
             const num = Number(raw);
-            if (!Number.isFinite(num)) continue;
+            if (!Number.isFinite(num)) {continue;}
             const celsius = num > 1000 ? num / 1000 : num;
             if (celsius >= 5 && celsius <= 125) {
                 return Math.round(celsius);

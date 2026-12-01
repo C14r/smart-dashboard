@@ -1,0 +1,9 @@
+dist/
+dev-dist/
+node_modules/
+coverage/
+data/
+public/
+package-lock.json
+bun.lock
+src/generated-plugins.css

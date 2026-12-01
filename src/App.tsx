@@ -58,6 +58,10 @@ import {
     uploadDashboardWallpaper,
     type PersistedDashboardState,
 } from '@/services/dashboardStateClient';
+import {
+    getNextCustomScreenSeq,
+    getNextCustomWidgetSeq,
+} from '@/services/dashboardSequenceHelpers';
 import { REGISTERED_PACKAGES } from '@/services/packageRegistry';
 import { resolveExactCommand } from '@/services/search/commandRegistry';
 import {
@@ -94,31 +98,6 @@ const HIDDEN_WIDGET_FALLBACK: WidgetInstanceConfig = {
     size: '1x1',
     availableSizes: COMPACT_SIZES,
 };
-
-function getNextCustomScreenSeq(existingKeys: string[]): number {
-    let maxSeq = 0;
-    for (const key of existingKeys) {
-        const match = /^custom-(\d+)$/.exec(key);
-        if (match) {
-            maxSeq = Math.max(maxSeq, Number(match[1]) || 0);
-        }
-    }
-    return maxSeq + 1;
-}
-
-function getNextCustomWidgetSeq(widgets: WidgetInstanceConfig[], screenKey: string): number {
-    const prefix = `${screenKey}-w-`;
-    let maxSeq = 0;
-    for (const w of widgets) {
-        if (w.id.startsWith(prefix)) {
-            const seq = Number(w.id.slice(prefix.length));
-            if (Number.isFinite(seq) && seq > maxSeq) {
-                maxSeq = seq;
-            }
-        }
-    }
-    return maxSeq + 1;
-}
 
 interface DashboardWorkspaceProps {
     settings: DashboardSettings;
@@ -297,23 +276,23 @@ function DashboardWorkspace({
 
     const getAllowedSizesForTile = useCallback((tileId: string): TileSize[] => {
         const def = WIDGET_DEFAULTS_MAP.get(tileId);
-        if (def) return def.availableSizes;
+        if (def) {return def.availableSizes;}
         const widget = widgetInstancesRef.current.find((w) => w.id === tileId);
         return widget?.availableSizes || COMPACT_SIZES;
     }, []);
 
     const getDefaultSizeForTile = useCallback((tileId: string): TileSize => {
         const def = WIDGET_DEFAULTS_MAP.get(tileId);
-        if (def) return def.size;
+        if (def) {return def.size;}
         const widget = widgetInstancesRef.current.find((w) => w.id === tileId);
-        if (widget?.type === 'bookmark') return '2x1';
+        if (widget?.type === 'bookmark') {return '2x1';}
         return '1x1';
     }, []);
 
     const getTileSize = useCallback(
         (sk: ScreenKey, tileId: string): TileSize => {
             const saved = tileSizes[sk]?.[tileId];
-            if (saved) return saved;
+            if (saved) {return saved;}
             return getDefaultSizeForTile(tileId);
         },
         [tileSizes, getDefaultSizeForTile],
@@ -321,7 +300,7 @@ function DashboardWorkspace({
 
     const setTileSize = useCallback(
         (sk: ScreenKey, tileId: string, nextSize: TileSize) => {
-            if (!getAllowedSizesForTile(tileId).includes(nextSize)) return;
+            if (!getAllowedSizesForTile(tileId).includes(nextSize)) {return;}
             setTileSizes((prev) => ({
                 ...prev,
                 [sk]: { ...(prev[sk] || {}), [tileId]: nextSize },
@@ -392,7 +371,7 @@ function DashboardWorkspace({
 
         fetchDashboardState(controller.signal, langRef.current)
             .then(({ serverProfile: srvProfile, migrated, state }) => {
-                if (controller.signal.aborted) return;
+                if (controller.signal.aborted) {return;}
 
                 const resolvedProfile: AppProfile = state.activeProfile || srvProfile;
                 setServerProfile(srvProfile);
@@ -455,7 +434,7 @@ function DashboardWorkspace({
                 }
             })
             .catch(() => {
-                if (controller.signal.aborted) return;
+                if (controller.signal.aborted) {return;}
                 isHydratedRef.current = true;
                 setIsHydratingState(false);
             });
@@ -653,7 +632,7 @@ function DashboardWorkspace({
 
     useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key !== 'Escape') return;
+            if (e.key !== 'Escape') {return;}
 
             if (quickEditWidgetId) {
                 setQuickEditWidgetId('');
@@ -781,12 +760,12 @@ function DashboardWorkspace({
     };
 
     useEffect(() => {
-        if (!slideshowActive) return;
-        if (arrangeMode || settingsOpen || addWidgetOpen || historyModalOpen || Boolean(quickEditWidgetId)) return;
-        if (visibleScreenOrder.length <= 1) return;
+        if (!slideshowActive) {return;}
+        if (arrangeMode || settingsOpen || addWidgetOpen || historyModalOpen || Boolean(quickEditWidgetId)) {return;}
+        if (visibleScreenOrder.length <= 1) {return;}
 
         const timer = window.setInterval(() => {
-            if (document.visibilityState !== 'visible') return;
+            if (document.visibilityState !== 'visible') {return;}
             setScreenState((current) => {
                 const idx = visibleScreenOrder.indexOf(current);
                 const nextIdx = idx === -1 ? 0 : (idx + 1) % visibleScreenOrder.length;
@@ -874,7 +853,7 @@ function DashboardWorkspace({
     };
 
     const deleteScreen = (sk: ScreenKey) => {
-        if (visibleScreenOrder.length <= 1 || screenOrder.length <= 1) return;
+        if (visibleScreenOrder.length <= 1 || screenOrder.length <= 1) {return;}
         finishInteractions();
         setConfirmDeleteScreenKey(null);
 
@@ -922,11 +901,11 @@ function DashboardWorkspace({
                 return filtered;
             });
             setTileOrders((prev) => {
-                if (!prev[sk]) return prev;
+                if (!prev[sk]) {return prev;}
                 return { ...prev, [sk]: prev[sk].filter((id) => id !== tileId) };
             });
             setTileSizes((prev) => {
-                if (!prev[sk]) return prev;
+                if (!prev[sk]) {return prev;}
                 const nextScreenSizes = { ...prev[sk] };
                 delete nextScreenSizes[tileId];
                 return { ...prev, [sk]: nextScreenSizes };
@@ -944,7 +923,7 @@ function DashboardWorkspace({
             const exists = widgetInstancesRef.current.some(
                 (w) => w.screen === sk && w.id === tileId,
             );
-            if (!exists) return;
+            if (!exists) {return;}
             setQuickEditWidgetId(tileId);
             window.setTimeout(() => {
                 quickEditTitleInputRef.current?.focus();
@@ -962,7 +941,7 @@ function DashboardWorkspace({
     }, []);
 
     useEffect(() => {
-        if (!highlightedWidgetId) return;
+        if (!highlightedWidgetId) {return;}
 
         const escapedId =
             typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
@@ -987,7 +966,7 @@ function DashboardWorkspace({
 
         return () => {
             window.clearTimeout(timerId);
-            if (rafId) window.cancelAnimationFrame(rafId);
+            if (rafId) {window.cancelAnimationFrame(rafId);}
             if (appliedEl) {
                 appliedEl.removeAttribute('data-tile-highlight');
             }
@@ -996,7 +975,7 @@ function DashboardWorkspace({
 
     const jumpToWidget = useCallback(
         (sk: ScreenKey, widgetId: string, options?: { openEdit?: boolean }) => {
-            if (!screensConfig[sk]) return;
+            if (!screensConfig[sk]) {return;}
             setScreen(sk);
             setHighlightedWidgetId(widgetId);
             if (highlightTimerRef.current) {
@@ -1017,7 +996,7 @@ function DashboardWorkspace({
 
     const duplicateWidget = (sk: ScreenKey, tileId: string) => {
         const src = widgetInstances.find((w) => w.screen === sk && w.id === tileId);
-        if (!src) return;
+        if (!src) {return;}
         finishInteractions();
 
         const seq = getNextCustomWidgetSeq(widgetInstances, sk);
@@ -1053,8 +1032,8 @@ function DashboardWorkspace({
             [sk]: { ...(prev[sk] || {}), [newId]: currentSize },
         }));
 
-        if (quickEditWidgetId === tileId) setQuickEditWidgetId(newId);
-        if (settingsOpen && selectedWidgetId === tileId) setSelectedWidgetId(newId);
+        if (quickEditWidgetId === tileId) {setQuickEditWidgetId(newId);}
+        if (settingsOpen && selectedWidgetId === tileId) {setSelectedWidgetId(newId);}
     };
 
     const updateWidgetById = useCallback(
@@ -1120,7 +1099,7 @@ function DashboardWorkspace({
 
     const togglePackageEnabled = useCallback(
         (slug: string) => {
-            if (slug === 'core') return;
+            if (slug === 'core') {return;}
             setSettings((prev) => {
                 const current = new Set(prev.disabledPackages || []);
                 if (current.has(slug)) {
@@ -1426,7 +1405,7 @@ function DashboardWorkspace({
 
     const catalogCountForPackage = useCallback(
         (pkgSlug: string): number => {
-            if (pkgSlug === 'all') return visibleCatalog.length;
+            if (pkgSlug === 'all') {return visibleCatalog.length;}
             if (pkgSlug.startsWith('core:')) {
                 const category = pkgSlug.slice('core:'.length);
                 return visibleCatalog.filter(
@@ -1448,8 +1427,8 @@ function DashboardWorkspace({
                       ? item.pkg === 'core' &&
                         item.category === widgetPackageFilter.slice('core:'.length)
                       : item.pkg === widgetPackageFilter;
-            if (!pkgMatch) return false;
-            if (!q) return true;
+            if (!pkgMatch) {return false;}
+            if (!q) {return true;}
             const pkgName = getPackageNameBySlug(item.pkg).toLowerCase();
             const localizedPkgName = getLocalizedPackageName(item.pkg, lang).toLowerCase();
             const resolved = resolveCatalogItemText(item, lang);
@@ -1542,7 +1521,7 @@ function DashboardWorkspace({
             const orderChanged =
                 currentOrder.length !== defOrder.length ||
                 currentOrder.some((id, idx) => id !== defOrder[idx]);
-            if (orderChanged) return true;
+            if (orderChanged) {return true;}
             const currentSizes = tileSizes[sk] || {};
             return defOrder.some((id) => currentSizes[id] !== getDefaultSizeForTile(id));
         },
@@ -1587,7 +1566,7 @@ function DashboardWorkspace({
                 setDashboardSettingsTab('general');
                 const sk = targetTab.replace('screen-', '');
                 const list = widgetInstances.filter((w) => w.screen === sk);
-                if (list.length > 0) setSelectedWidgetId(list[0].id);
+                if (list.length > 0) {setSelectedWidgetId(list[0].id);}
             }
             setSettingsOpen(true);
         },
@@ -1610,7 +1589,7 @@ function DashboardWorkspace({
             });
             void recordSearchHistory(entry)
                 .then((updated) => {
-                    if (updated) setSearchHistory(updated);
+                    if (updated) {setSearchHistory(updated);}
                 })
                 .catch(() => undefined);
         },
@@ -1621,7 +1600,7 @@ function DashboardWorkspace({
         setSearchHistory((prev) => prev.filter((item) => item.id !== id));
         void removeSearchHistoryItem(id)
             .then((updated) => {
-                if (updated) setSearchHistory(updated);
+                if (updated) {setSearchHistory(updated);}
             })
             .catch(() => undefined);
     }, []);
@@ -1736,7 +1715,7 @@ function DashboardWorkspace({
     const activeSettingsScreenKey = useMemo<ScreenKey>(() => {
         if (settingsTab.startsWith('screen-')) {
             const key = settingsTab.replace('screen-', '');
-            if (screensConfig[key] && visibleScreenOrder.includes(key)) return key;
+            if (screensConfig[key] && visibleScreenOrder.includes(key)) {return key;}
         }
         return visibleScreenOrder[0] || 'main';
     }, [screensConfig, settingsTab, visibleScreenOrder]);
@@ -1752,7 +1731,7 @@ function DashboardWorkspace({
     const filteredSettingsWidgets = useMemo(() => {
         const list = widgetsForScreen(activeSettingsScreenKey);
         const q = widgetSettingsSearch.trim().toLowerCase();
-        if (!q) return list;
+        if (!q) {return list;}
         return list.filter((w) => {
             const pkgSlug = getWidgetPackage(w.type);
             const pkgName = getWidgetPackageLabel(w.type).toLowerCase();
@@ -1776,7 +1755,7 @@ function DashboardWorkspace({
     const adjustTileSize = (sk: ScreenKey, delta: number) => {
         setScreensConfig((prev) => {
             const cfg = prev[sk];
-            if (!cfg) return prev;
+            if (!cfg) {return prev;}
             return {
                 ...prev,
                 [sk]: { ...cfg, tileSize: Math.max(88, Math.min(164, cfg.tileSize + delta)) },
@@ -1787,7 +1766,7 @@ function DashboardWorkspace({
     const adjustGridGap = (sk: ScreenKey, delta: number) => {
         setScreensConfig((prev) => {
             const cfg = prev[sk];
-            if (!cfg) return prev;
+            if (!cfg) {return prev;}
             return {
                 ...prev,
                 [sk]: { ...cfg, gridGap: Math.max(8, Math.min(28, cfg.gridGap + delta)) },
@@ -1796,7 +1775,7 @@ function DashboardWorkspace({
     };
 
     const onBackgroundUrlInput = (sk: ScreenKey, url: string) => {
-        if (!screensConfig[sk]) return;
+        if (!screensConfig[sk]) {return;}
         setBgUploadError('');
         setBgImageLoadError(false);
         setScreensConfig((prev) => ({
@@ -1811,7 +1790,7 @@ function DashboardWorkspace({
     ) => {
         const input = event.target;
         const file = input.files?.[0];
-        if (!file) return;
+        if (!file) {return;}
 
         const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif'];
         if (!allowedTypes.includes(file.type)) {
@@ -1830,7 +1809,7 @@ function DashboardWorkspace({
         try {
             const uploadedUrl = await uploadDashboardWallpaper(file, lang);
             setScreensConfig((prev) => {
-                if (!prev[sk]) return prev;
+                if (!prev[sk]) {return prev;}
                 return { ...prev, [sk]: { ...prev[sk], backgroundImage: uploadedUrl } };
             });
         } catch (err) {
@@ -1843,7 +1822,7 @@ function DashboardWorkspace({
 
     const setDashboardBackgroundDim = (sk: ScreenKey, val: number) => {
         setScreensConfig((prev) => {
-            if (!prev[sk]) return prev;
+            if (!prev[sk]) {return prev;}
             return {
                 ...prev,
                 [sk]: { ...prev[sk], backgroundDim: Math.max(0, Math.min(80, Number(val) || 0)) },
@@ -1855,7 +1834,7 @@ function DashboardWorkspace({
         setBgUploadError('');
         setBgImageLoadError(false);
         setScreensConfig((prev) => {
-            if (!prev[sk]) return prev;
+            if (!prev[sk]) {return prev;}
             return { ...prev, [sk]: { ...prev[sk], backgroundImage: '' } };
         });
     };
@@ -1864,7 +1843,7 @@ function DashboardWorkspace({
         setBgUploadError('');
         setBgImageLoadError(false);
         setScreensConfig((prev) => {
-            if (!prev[sk]) return prev;
+            if (!prev[sk]) {return prev;}
             return {
                 ...prev,
                 [sk]: { ...prev[sk], backgroundImage: DEMO_WALLPAPER_URL, backgroundDim: 25 },
@@ -1873,7 +1852,7 @@ function DashboardWorkspace({
     };
 
     const onFallbackTileClick = (w: WidgetInstanceConfig) => {
-        if (arrangeMode) return;
+        if (arrangeMode) {return;}
         switch (w.type) {
             case 'back':
                 setScreen('main');
@@ -1909,7 +1888,7 @@ function DashboardWorkspace({
         const pkgSlug = getWidgetPackage(widget.type);
         const manifest = REGISTERED_PACKAGES[pkgSlug];
         const SettingsComp = manifest?.widgetSettingsComponents?.[widget.type];
-        if (!SettingsComp) return null;
+        if (!SettingsComp) {return null;}
         return (
             <PluginSettingsErrorBoundary scopeKey={widget.id}>
                 <SettingsComp
@@ -2065,7 +2044,7 @@ function DashboardWorkspace({
 
                         for (const w of orderedWidgets) {
                             if (w.type === 'section' || w.type === 'divider') {
-                                if (!w.visible) continue;
+                                if (!w.visible) {continue;}
                                 if (currentItems.length > 0) {
                                     segments.push({
                                         kind: 'grid',
@@ -2095,7 +2074,7 @@ function DashboardWorkspace({
                         if (arrangeMode && segments[segments.length - 1]?.kind === 'section') {
                             segments.push({
                                 kind: 'grid',
-                                key: `grid-${gridCounter++}`,
+                                key: `grid-${gridCounter}`,
                                 items: [],
                             });
                         }

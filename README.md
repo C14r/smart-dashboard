@@ -1,5 +1,7 @@
 # Smart Local Dashboard
 
+![Built with Google AI Studio](https://img.shields.io/badge/Built%20with-Google%20AI%20Studio-4285F4?style=flat&logo=google&logoColor=white)
+
 A modular, self-hosted startpage and homelab dashboard built with React, TypeScript, Tailwind CSS, Express, and Vite PWA. Designed for clean production deployments via Docker with full server-side persistence, live widget backends, JSON backup/restore, and installable PWA support.
 
 ## Features

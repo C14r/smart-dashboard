@@ -15,7 +15,7 @@ export interface LiveToolResult {
 }
 
 function formatNumberLocale(value: number, lang: AppLanguage, maxDecimals = 6): string {
-    if (!Number.isFinite(value)) return '';
+    if (!Number.isFinite(value)) {return '';}
     const rounded = Math.abs(value) < 1e-12 ? 0 : Number(value.toPrecision(12));
     return new Intl.NumberFormat(getIntlLocale(lang), {
         maximumFractionDigits: maxDecimals,
@@ -24,9 +24,9 @@ function formatNumberLocale(value: number, lang: AppLanguage, maxDecimals = 6): 
 
 function parseLocaleNumber(raw: string): number | null {
     const clean = raw.trim().replace(/\s+/g, '');
-    if (!clean) return null;
+    if (!clean) {return null;}
     // Handle 1.234,56 or 1,234.56 or 12,5 or 12.5
-    let normalized = clean;
+    let normalized: string;
     if (/^\d{1,3}(\.\d{3})+,\d+$/.test(clean)) {
         normalized = clean.replace(/\./g, '').replace(',', '.');
     } else if (/^\d{1,3}(,\d{3})+\.\d+$/.test(clean)) {
@@ -34,7 +34,7 @@ function parseLocaleNumber(raw: string): number | null {
     } else {
         normalized = clean.replace(',', '.');
     }
-    if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(normalized)) return null;
+    if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(normalized)) {return null;}
     const num = Number(normalized);
     return Number.isFinite(num) ? num : null;
 }
@@ -50,11 +50,11 @@ type MathToken =
 
 function tokenizeMath(input: string): MathToken[] | null {
     const trimmed = input.trim();
-    if (!trimmed || trimmed.length > 120) return null;
+    if (!trimmed || trimmed.length > 120) {return null;}
     // Must contain at least one operator or trailing % to avoid triggering on plain numbers/years
-    if (!/[+\-*/%]/.test(trimmed)) return null;
+    if (!/[+\-*/%]/.test(trimmed)) {return null;}
     // Reject obvious URLs, dates, or IP addresses
-    if (/https?:|^\d{4}-\d{2}-\d{2}$|^\d+\.\d+\.\d+/i.test(trimmed)) return null;
+    if (/https?:|^\d{4}-\d{2}-\d{2}$|^\d+\.\d+\.\d+/i.test(trimmed)) {return null;}
 
     const tokens: MathToken[] = [];
     let i = 0;
@@ -78,13 +78,13 @@ function tokenizeMath(input: string): MathToken[] | null {
                 (!prev || (prev.type === 'paren' && prev.value === '(') || prev.type === 'op');
             if (canBeUnary) {
                 let j = i + 1;
-                while (j < trimmed.length && /\s/.test(trimmed[j])) j++;
+                while (j < trimmed.length && /\s/.test(trimmed[j])) {j++;}
                 if (j < trimmed.length && /[\d.,]/.test(trimmed[j])) {
                     const numMatch = trimmed.slice(i).match(/^[+-]\s*(\d+(?:[.,]\d+)?|\.\d+)(\s*%)?/);
                     if (numMatch) {
                         const rawNum = numMatch[1].replace(',', '.');
                         const val = Number(`${ch === '-' ? '-' : ''}${rawNum}`);
-                        if (!Number.isFinite(val)) return null;
+                        if (!Number.isFinite(val)) {return null;}
                         tokens.push({ type: 'num', value: val, hasPercent: Boolean(numMatch[2]) });
                         i += numMatch[0].length;
                         continue;
@@ -97,10 +97,10 @@ function tokenizeMath(input: string): MathToken[] | null {
         }
         if (/\d/.test(ch) || ch === '.' || ch === ',') {
             const match = trimmed.slice(i).match(/^(\d+(?:[.,]\d+)?|[.,]\d+)(\s*%)?/);
-            if (!match) return null;
+            if (!match) {return null;}
             const rawNum = match[1].replace(',', '.');
             const val = Number(rawNum);
-            if (!Number.isFinite(val)) return null;
+            if (!Number.isFinite(val)) {return null;}
             tokens.push({ type: 'num', value: val, hasPercent: Boolean(match[2]) });
             i += match[0].length;
             continue;
@@ -108,10 +108,10 @@ function tokenizeMath(input: string): MathToken[] | null {
         return null;
     }
 
-    if (tokens.length === 0) return null;
+    if (tokens.length === 0) {return null;}
     const hasOperator = tokens.some((t) => t.type === 'op');
     const hasPercent = tokens.some((t) => t.type === 'num' && t.hasPercent);
-    if (!hasOperator && !hasPercent) return null;
+    if (!hasOperator && !hasPercent) {return null;}
     return tokens;
 }
 
@@ -123,7 +123,7 @@ function evaluateMathTokens(tokens: MathToken[]): number | null {
 
     const parsePrimary = (): { value: number; isPercent: boolean } | null => {
         const tok = peek();
-        if (!tok) return null;
+        if (!tok) {return null;}
         if (tok.type === 'num') {
             consume();
             return { value: tok.value, isPercent: tok.hasPercent };
@@ -131,9 +131,9 @@ function evaluateMathTokens(tokens: MathToken[]): number | null {
         if (tok.type === 'paren' && tok.value === '(') {
             consume();
             const inner = parseAddSub();
-            if (inner === null) return null;
+            if (inner === null) {return null;}
             const close = consume();
-            if (!close || close.type !== 'paren' || close.value !== ')') return null;
+            if (!close || close.type !== 'paren' || close.value !== ')') {return null;}
             return { value: inner, isPercent: false };
         }
         return null;
@@ -141,22 +141,22 @@ function evaluateMathTokens(tokens: MathToken[]): number | null {
 
     const parseMulDiv = (): { value: number; isPercent: boolean } | null => {
         const left = parsePrimary();
-        if (!left) return null;
+        if (!left) {return null;}
         let acc = left.isPercent ? left.value / 100 : left.value;
         let singlePercent = left.isPercent;
 
         while (true) {
             const op = peek();
-            if (!op || op.type !== 'op' || (op.value !== '*' && op.value !== '/')) break;
+            if (!op || op.type !== 'op' || (op.value !== '*' && op.value !== '/')) {break;}
             consume();
             singlePercent = false;
             const right = parsePrimary();
-            if (!right) return null;
+            if (!right) {return null;}
             const rightVal = right.isPercent ? right.value / 100 : right.value;
             if (op.value === '*') {
                 acc = acc * rightVal;
             } else {
-                if (rightVal === 0) return null;
+                if (rightVal === 0) {return null;}
                 acc = acc / rightVal;
             }
         }
@@ -165,15 +165,15 @@ function evaluateMathTokens(tokens: MathToken[]): number | null {
 
     const parseAddSub = (): number | null => {
         const left = parseMulDiv();
-        if (!left) return null;
+        if (!left) {return null;}
         let acc = left.value;
 
         while (true) {
             const op = peek();
-            if (!op || op.type !== 'op' || (op.value !== '+' && op.value !== '-')) break;
+            if (!op || op.type !== 'op' || (op.value !== '+' && op.value !== '-')) {break;}
             consume();
             const right = parseMulDiv();
-            if (!right) return null;
+            if (!right) {return null;}
             const delta = right.isPercent ? acc * right.value : right.value;
             acc = op.value === '+' ? acc + delta : acc - delta;
         }
@@ -190,12 +190,12 @@ function evaluateMathTokens(tokens: MathToken[]): number | null {
 function tryEvaluateMath(raw: string, lang: AppLanguage): LiveToolResult | null {
     const cleaned = raw.trim().replace(/^=\s*/, '');
     const tokens = tokenizeMath(cleaned);
-    if (!tokens) return null;
+    if (!tokens) {return null;}
     const result = evaluateMathTokens(tokens);
-    if (result === null) return null;
+    if (result === null) {return null;}
 
     const formatted = formatNumberLocale(result, lang, 6);
-    if (!formatted) return null;
+    if (!formatted) {return null;}
 
     return {
         id: 'calc-result',
@@ -252,12 +252,12 @@ function convertLength(val: number, fromUnit: string, targetUnit?: string): { pr
     const destVal = meters / LENGTH_TO_METERS[dest].factor;
     const extras: string[] = [];
     for (const candidate of ['km', 'm', 'cm', 'mi', 'ft', 'in']) {
-        if (candidate === fromUnit || candidate === dest) continue;
+        if (candidate === fromUnit || candidate === dest) {continue;}
         const cVal = meters / LENGTH_TO_METERS[candidate].factor;
         if (cVal >= 0.01 && cVal <= 100_000) {
             extras.push(`${Number(cVal.toFixed(2))} ${candidate}`);
         }
-        if (extras.length >= 2) break;
+        if (extras.length >= 2) {break;}
     }
     return {
         primary: dest,
@@ -289,9 +289,9 @@ function convertWeight(val: number, fromUnit: string, targetUnit?: string): { de
 
 function normalizeTempUnit(u: string): 'C' | 'F' | 'K' | null {
     const clean = u.replace(/°/g, '').trim().toLowerCase();
-    if (clean === 'c' || clean === 'celsius') return 'C';
-    if (clean === 'f' || clean === 'fahrenheit') return 'F';
-    if (clean === 'k' || clean === 'kelvin') return 'K';
+    if (clean === 'c' || clean === 'celsius') {return 'C';}
+    if (clean === 'f' || clean === 'fahrenheit') {return 'F';}
+    if (clean === 'k' || clean === 'kelvin') {return 'K';}
     return null;
 }
 
@@ -307,9 +307,9 @@ function convertTemperature(
     const destVal = dest === 'C' ? celsius : dest === 'F' ? fahrenheit : kelvin;
 
     const others: string[] = [];
-    if (from !== 'C' && dest !== 'C') others.push(`${celsius.toFixed(1)} °C`);
-    if (from !== 'F' && dest !== 'F') others.push(`${fahrenheit.toFixed(1)} °F`);
-    if (from !== 'K' && dest !== 'K') others.push(`${kelvin.toFixed(1)} K`);
+    if (from !== 'C' && dest !== 'C') {others.push(`${celsius.toFixed(1)} °C`);}
+    if (from !== 'F' && dest !== 'F') {others.push(`${fahrenheit.toFixed(1)} °F`);}
+    if (from !== 'K' && dest !== 'K') {others.push(`${kelvin.toFixed(1)} K`);}
 
     return { dest, destVal, secondary: others.join(' · ') };
 }
@@ -319,10 +319,10 @@ function tryConvertUnits(raw: string, lang: AppLanguage): LiveToolResult | null 
     const match = trimmed.match(
         /^([+-]?\d+(?:[.,]\d+)?)\s*(°?[a-zA-Z]+)(?:\s+(?:in|to|nach|->)\s+(°?[a-zA-Z]+))?$/i,
     );
-    if (!match) return null;
+    if (!match) {return null;}
 
     const num = parseLocaleNumber(match[1]);
-    if (num === null) return null;
+    if (num === null) {return null;}
 
     const fromRaw = match[2].toLowerCase();
     const toRaw = match[3]?.toLowerCase();
@@ -400,7 +400,7 @@ function tryConvertUnits(raw: string, lang: AppLanguage): LiveToolResult | null 
     const toTemp = toRaw ? normalizeTempUnit(toRaw) : undefined;
     // Require explicit degree sign or target or multi-char/clear temp unit ('c'/'f'/'k' only if >= 2 chars or has ° or target)
     if (fromTemp && (fromRaw.includes('°') || toTemp || fromRaw.length > 1 || fromTemp === 'C' || fromTemp === 'F' || fromTemp === 'K')) {
-        if (toRaw && !toTemp) return null;
+        if (toRaw && !toTemp) {return null;}
         const conv = convertTemperature(num, fromTemp, toTemp || undefined);
         const unitSymbol = conv.dest === 'K' ? 'K' : `°${conv.dest}`;
         const title = `${formatNumberLocale(conv.destVal, lang, 2)} ${unitSymbol}`;
@@ -427,7 +427,7 @@ function tryConvertUnits(raw: string, lang: AppLanguage): LiveToolResult | null 
 function tryConvertColor(raw: string, lang: AppLanguage): LiveToolResult | null {
     const trimmed = raw.trim();
     const match = trimmed.match(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/);
-    if (!match) return null;
+    if (!match) {return null;}
 
     let hex = match[1];
     if (hex.length === 3) {
@@ -489,7 +489,7 @@ function tryConvertTimestamp(raw: string, lang: AppLanguage): LiveToolResult | n
         const num = Number(trimmed);
         const ms = trimmed.length === 10 ? num * 1000 : num;
         const date = new Date(ms);
-        if (Number.isNaN(date.getTime())) return null;
+        if (Number.isNaN(date.getTime())) {return null;}
         const readable = date.toLocaleString(locale, {
             weekday: 'short',
             day: '2-digit',
@@ -523,20 +523,20 @@ function tryConvertTimestamp(raw: string, lang: AppLanguage): LiveToolResult | n
 
 export function evaluateLiveTools(rawQuery: string, lang: AppLanguage): LiveToolResult[] {
     const trimmed = rawQuery.trim();
-    if (!trimmed) return [];
+    if (!trimmed) {return [];}
 
     const results: LiveToolResult[] = [];
     const color = tryConvertColor(trimmed, lang);
-    if (color) results.push(color);
+    if (color) {results.push(color);}
 
     const timestamp = tryConvertTimestamp(trimmed, lang);
-    if (timestamp) results.push(timestamp);
+    if (timestamp) {results.push(timestamp);}
 
     const unit = tryConvertUnits(trimmed, lang);
-    if (unit) results.push(unit);
+    if (unit) {results.push(unit);}
 
     const math = tryEvaluateMath(trimmed, lang);
-    if (math) results.push(math);
+    if (math) {results.push(math);}
 
     return results;
 }

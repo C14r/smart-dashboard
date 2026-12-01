@@ -41,7 +41,7 @@ export interface MockModeState {
 }
 
 function parseBooleanToken(raw: string | null | undefined): boolean | null {
-    if (!raw) return null;
+    if (!raw) {return null;}
     const normalized = raw.trim().toLowerCase();
     if (normalized === '1' || normalized === 'true' || normalized === 'yes' || normalized === 'on') {
         return true;
@@ -53,7 +53,7 @@ function parseBooleanToken(raw: string | null | undefined): boolean | null {
 }
 
 export function getEnvDefaultMockMode(): boolean {
-    if (FORCE_MOCK_ONLY) return true;
+    if (FORCE_MOCK_ONLY) {return true;}
     return parseBooleanToken(ENV_MOCK_MODE_RAW) ?? false;
 }
 
@@ -64,7 +64,7 @@ export function setRuntimeMockMode(enabled: boolean): void {
 }
 
 export function getUrlMockOverride(): boolean | null {
-    if (typeof window === 'undefined') return null;
+    if (typeof window === 'undefined') {return null;}
     try {
         const params = new URLSearchParams(window.location.search);
         return parseBooleanToken(params.get('mock'));
@@ -74,10 +74,10 @@ export function getUrlMockOverride(): boolean | null {
 }
 
 export function clearUrlMockOverride(): void {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined') {return;}
     try {
         const url = new URL(window.location.href);
-        if (!url.searchParams.has('mock')) return;
+        if (!url.searchParams.has('mock')) {return;}
         url.searchParams.delete('mock');
         window.history.replaceState(window.history.state, '', url.toString());
     } catch {
@@ -130,7 +130,7 @@ function tagMockResult<T>(value: T): T {
 }
 
 export function isMockResultData(value: unknown): boolean {
-    if (value === null || value === undefined) return false;
+    if (value === null || value === undefined) {return false;}
     if (typeof value === 'object') {
         if (mockResultObjects.has(value as object)) {
             return true;
@@ -149,7 +149,7 @@ function buildRequestUrl(
 ): string {
     const basePath = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
     const fullPath = `${API_BASE_URL}${basePath}`;
-    if (!query) return fullPath;
+    if (!query) {return fullPath;}
 
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(query)) {
@@ -297,7 +297,9 @@ export async function requestWidgetEndpoint<T>(
         return await parseJsonResponse<T>(res, endpoint);
     } catch (err) {
         if (timeout.didTimeout()) {
-            throw new Error(`Zeitüberschreitung nach ${Math.round(timeoutMs / 1000)}s`);
+            throw new Error(`Zeitüberschreitung nach ${Math.round(timeoutMs / 1000)}s`, {
+                cause: err,
+            });
         }
         throw err;
     } finally {
@@ -354,7 +356,9 @@ export async function mutateWidgetEndpoint<TResponse, TBody = unknown>(
         return await parseJsonResponse<TResponse>(res, endpoint);
     } catch (err) {
         if (timeout.didTimeout()) {
-            throw new Error(`Zeitüberschreitung nach ${Math.round(timeoutMs / 1000)}s`);
+            throw new Error(`Zeitüberschreitung nach ${Math.round(timeoutMs / 1000)}s`, {
+                cause: err,
+            });
         }
         throw err;
     } finally {

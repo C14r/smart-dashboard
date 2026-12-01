@@ -17,7 +17,7 @@ export function parseAliasesInput(raw: string): string[] {
             .toLowerCase()
             .replace(/^[?!]+/, '')
             .replace(/\s+/g, '');
-        if (!cleaned || seen.has(cleaned)) continue;
+        if (!cleaned || seen.has(cleaned)) {continue;}
         seen.add(cleaned);
         list.push(cleaned);
     }
@@ -45,7 +45,6 @@ interface UseDashboardSearchParams {
 export function useDashboardSearch({
     initialBangs,
     initialJumps,
-    searchSettings,
 }: UseDashboardSearchParams) {
     const { t } = useI18n();
     const [searchBangs, setSearchBangs] = useState<SearchBang[]>(initialBangs);
@@ -82,11 +81,11 @@ export function useDashboardSearch({
         (
             _nextBangs: SearchBang[],
             _nextJumps: DirectJump[],
-            _nextSearchSettings = searchSettings,
+            _nextSearchSettings?: DashboardSettings['search'],
         ) => {
             // Persisted reactively via App-level backend state sync
         },
-        [searchSettings],
+        [],
     );
 
     const addSearchBang = (e: React.FormEvent) => {

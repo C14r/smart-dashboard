@@ -22,7 +22,7 @@ function parseCurrentPair(
     defaultFxPair: string,
 ): { from: string; to: string; isCustom: boolean } {
     const raw = (rawDetailValue || '').trim().toUpperCase();
-    const match = raw.match(/^([A-Z]{3})\s*[/\-]\s*([A-Z]{3})/);
+    const match = raw.match(/^([A-Z]{3})\s*[/-]\s*([A-Z]{3})/);
     if (match) {
         return { from: match[1], to: match[2], isCustom: true };
     }
@@ -33,7 +33,7 @@ function parseCurrentPair(
             isCustom: true,
         };
     }
-    const defMatch = defaultFxPair.trim().toUpperCase().match(/^([A-Z]{3})\s*[/\-]\s*([A-Z]{3})/);
+    const defMatch = defaultFxPair.trim().toUpperCase().match(/^([A-Z]{3})\s*[/-]\s*([A-Z]{3})/);
     if (defMatch) {
         return { from: defMatch[1], to: defMatch[2], isCustom: false };
     }

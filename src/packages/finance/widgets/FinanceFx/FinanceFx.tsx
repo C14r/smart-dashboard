@@ -48,7 +48,7 @@ export const FinanceFx: React.FC<WidgetProps> = ({
             const explicitPairs = raw
                 .split(',')
                 .map((part) => {
-                    const m = part.trim().match(/^([A-Z]{3})\s*[/\-]\s*([A-Z]{3})$/);
+                    const m = part.trim().match(/^([A-Z]{3})\s*[/-]\s*([A-Z]{3})$/);
                     return m ? `${m[1]} / ${m[2]}` : null;
                 })
                 .filter((p): p is string => p !== null);
@@ -81,7 +81,7 @@ export const FinanceFx: React.FC<WidgetProps> = ({
         configuredPairs.pairs[pairIndex % configuredPairs.pairs.length] || 'EUR / USD';
 
     const activePairLabel = useMemo(() => {
-        if (!configuredPairs.singleExplicit || !flipped) return rawActivePair;
+        if (!configuredPairs.singleExplicit || !flipped) {return rawActivePair;}
         const [from, to] = rawActivePair.split('/').map((s) => s.trim());
         return from && to ? `${to} / ${from}` : rawActivePair;
     }, [configuredPairs.singleExplicit, flipped, rawActivePair]);
@@ -100,7 +100,7 @@ export const FinanceFx: React.FC<WidgetProps> = ({
     });
 
     const formattedFxResult = useMemo(() => {
-        if (!data) return '';
+        if (!data) {return '';}
         const value = (fxAmount * data.rate).toLocaleString(intlLocale, {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
@@ -108,7 +108,7 @@ export const FinanceFx: React.FC<WidgetProps> = ({
         return `${value} ${data.symbol}`;
     }, [fxAmount, data, intlLocale]);
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     return (
         <div
@@ -139,10 +139,10 @@ export const FinanceFx: React.FC<WidgetProps> = ({
                         <button
                             type="button"
                             onPointerDown={(e) => {
-                                if (!arrangeMode) e.stopPropagation();
+                                if (!arrangeMode) {e.stopPropagation();}
                             }}
                             onClick={() => {
-                                if (arrangeMode) return;
+                                if (arrangeMode) {return;}
                                 if (configuredPairs.singleExplicit) {
                                     setFlipped((prev) => !prev);
                                 } else {
@@ -170,7 +170,7 @@ export const FinanceFx: React.FC<WidgetProps> = ({
                         <button
                             type="button"
                             onPointerDown={(e) => {
-                                if (!arrangeMode) e.stopPropagation();
+                                if (!arrangeMode) {e.stopPropagation();}
                             }}
                             onClick={() => {
                                 if (!arrangeMode) {
