@@ -15,7 +15,7 @@ export const Recessed: React.FC<WidgetProps> = ({
     onEdit,
     onDelete,
 }) => {
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const base =
         'bg-slate-200/55 dark:bg-slate-950/75 border border-slate-300/70 dark:border-slate-800/70 shadow-[inset_0_2px_6px_rgba(15,23,42,0.08)] dark:shadow-[inset_0_2px_8px_rgba(0,0,0,0.65)] rounded-2xl';

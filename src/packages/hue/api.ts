@@ -84,39 +84,39 @@ export interface HuePairResult {
 }
 
 export function pairHueBridge(
-    params: { bridgeIp: string },
+    parameters: { bridgeIp: string },
     signal?: AbortSignal,
 ): Promise<HuePairResult> {
-    return mutateWidgetEndpoint<HuePairResult, typeof params>({
+    return mutateWidgetEndpoint<HuePairResult, typeof parameters>({
         endpoint: '/api/hue/pair',
         method: 'POST',
-        body: params,
+        body: parameters,
         signal,
         preferBackend: true,
         requiresCredentials: true,
         mockDelayMs: 250,
-        mockResolver: () => ({ bridgeIp: params.bridgeIp, username: 'hue-demo-token' }),
+        mockResolver: () => ({ bridgeIp: parameters.bridgeIp, username: 'hue-demo-token' }),
     });
 }
 
 export function fetchHueCatalog(
-    params: { bridgeIp: string; apiUser?: string; refresh?: boolean },
+    parameters: { bridgeIp: string; apiUser?: string; refresh?: boolean },
     signal?: AbortSignal,
 ): Promise<HueCatalogPayload> {
     return requestWidgetEndpoint<HueCatalogPayload>({
         endpoint: '/api/hue/catalog',
         query: {
-            bridgeIp: params.bridgeIp,
-            ...(params.refresh ? { refresh: '1' } : {}),
+            bridgeIp: parameters.bridgeIp,
+            ...(parameters.refresh ? { refresh: '1' } : {}),
         },
-        headers: buildHueHeaders(params.apiUser),
+        headers: buildHueHeaders(parameters.apiUser),
         signal,
         preferBackend: true,
         requiresCredentials: true,
         mockDelayMs: 320,
         mockResolver: () => ({
             demo: true,
-            bridgeIp: params.bridgeIp,
+            bridgeIp: parameters.bridgeIp,
             rooms: [
                 { id: 'room-1', name: 'Wohnzimmer', type: 'Room', on: true, bri: 82, lightsCount: 4 },
                 { id: 'room-2', name: 'Schlafzimmer', type: 'Room', on: false, bri: 55, lightsCount: 2 },
@@ -124,8 +124,8 @@ export function fetchHueCatalog(
             lights: [
                 { id: 'light-4', name: 'Tischlampe', type: 'Color light', on: false, bri: 70, reachable: true },
             ],
-            scenes: MOCK_HUE_SCENES.filter((s) => s !== 'Aus').map((name, idx) => ({
-                id: `scene-${idx}`,
+            scenes: MOCK_HUE_SCENES.filter((s) => s !== 'Aus').map((name, index) => ({
+                id: `scene-${index}`,
                 name,
                 group: 'room-1',
                 groupName: 'Wohnzimmer',
@@ -135,21 +135,21 @@ export function fetchHueCatalog(
 }
 
 export function fetchHueSwitchState(
-    params: { bridgeIp: string; apiUser?: string; kind: 'room' | 'light'; targetId: string },
+    parameters: { bridgeIp: string; apiUser?: string; kind: 'room' | 'light'; targetId: string },
     signal?: AbortSignal,
 ): Promise<HueSwitchStatePayload> {
     return requestWidgetEndpoint<HueSwitchStatePayload>({
-        endpoint: `/api/hue/${params.kind}s/${encodeURIComponent(params.targetId)}`,
-        query: { bridgeIp: params.bridgeIp },
-        headers: buildHueHeaders(params.apiUser),
+        endpoint: `/api/hue/${parameters.kind}s/${encodeURIComponent(parameters.targetId)}`,
+        query: { bridgeIp: parameters.bridgeIp },
+        headers: buildHueHeaders(parameters.apiUser),
         signal,
         preferBackend: true,
         requiresCredentials: true,
-        mockDelayMs: params.kind === 'room' ? 280 : 340,
+        mockDelayMs: parameters.kind === 'room' ? 280 : 340,
         mockResolver: () => ({
-            targetId: params.targetId,
+            targetId: parameters.targetId,
             on:
-                params.kind === 'room'
+                parameters.kind === 'room'
                     ? MOCK_HUE_INITIAL_STATE.roomOn
                     : MOCK_HUE_INITIAL_STATE.lampOn,
             bri: 80,
@@ -160,7 +160,7 @@ export function fetchHueSwitchState(
 }
 
 export function toggleHueSwitch(
-    params: {
+    parameters: {
         bridgeIp: string;
         apiUser?: string;
         kind: 'room' | 'light';
@@ -175,47 +175,47 @@ export function toggleHueSwitch(
         HueSwitchStatePayload,
         { on?: boolean; bri?: number; bridgeIp: string; transitionMs?: number }
     >({
-        endpoint: `/api/hue/${params.kind}s/${encodeURIComponent(params.targetId)}/toggle`,
+        endpoint: `/api/hue/${parameters.kind}s/${encodeURIComponent(parameters.targetId)}/toggle`,
         method: 'POST',
         body: {
-            bridgeIp: params.bridgeIp,
-            ...(typeof params.on === 'boolean' ? { on: params.on } : {}),
-            ...(typeof params.bri === 'number' ? { bri: params.bri } : {}),
-            ...(typeof params.transitionMs === 'number' ? { transitionMs: params.transitionMs } : {}),
+            bridgeIp: parameters.bridgeIp,
+            ...(typeof parameters.on === 'boolean' ? { on: parameters.on } : {}),
+            ...(typeof parameters.bri === 'number' ? { bri: parameters.bri } : {}),
+            ...(typeof parameters.transitionMs === 'number' ? { transitionMs: parameters.transitionMs } : {}),
         },
-        headers: buildHueHeaders(params.apiUser),
+        headers: buildHueHeaders(parameters.apiUser),
         signal,
         preferBackend: true,
         requiresCredentials: true,
         mockDelayMs: 140,
         mockResolver: () => ({
-            targetId: params.targetId,
-            on: params.on ?? true,
-            bri: params.bri ?? 80,
+            targetId: parameters.targetId,
+            on: parameters.on ?? true,
+            bri: parameters.bri ?? 80,
             demo: true,
         }),
     });
 }
 
 export function fetchHueSceneState(
-    params: { bridgeIp: string; apiUser?: string; defaultScene?: string; groupId?: string },
+    parameters: { bridgeIp: string; apiUser?: string; defaultScene?: string; groupId?: string },
     signal?: AbortSignal,
 ): Promise<HueSceneStatePayload> {
     return requestWidgetEndpoint<HueSceneStatePayload>({
         endpoint: '/api/hue/scenes',
         query: {
-            bridgeIp: params.bridgeIp,
-            ...(params.defaultScene ? { defaultScene: params.defaultScene } : {}),
-            ...(params.groupId ? { groupId: params.groupId } : {}),
+            bridgeIp: parameters.bridgeIp,
+            ...(parameters.defaultScene ? { defaultScene: parameters.defaultScene } : {}),
+            ...(parameters.groupId ? { groupId: parameters.groupId } : {}),
         },
-        headers: buildHueHeaders(params.apiUser),
+        headers: buildHueHeaders(parameters.apiUser),
         signal,
         preferBackend: true,
         requiresCredentials: true,
         mockDelayMs: 390,
         mockResolver: () => ({
             activeScene:
-                params.defaultScene || MOCK_HUE_SCENES[MOCK_HUE_INITIAL_STATE.sceneIndex],
+                parameters.defaultScene || MOCK_HUE_SCENES[MOCK_HUE_INITIAL_STATE.sceneIndex],
             scenes: [...MOCK_HUE_SCENES],
             demo: true,
         }),
@@ -223,7 +223,7 @@ export function fetchHueSceneState(
 }
 
 export function activateHueScene(
-    params: {
+    parameters: {
         bridgeIp: string;
         apiUser?: string;
         scene: string;
@@ -246,19 +246,19 @@ export function activateHueScene(
         endpoint: '/api/hue/scenes/activate',
         method: 'POST',
         body: {
-            bridgeIp: params.bridgeIp,
-            scene: params.scene,
-            ...(params.sceneId ? { sceneId: params.sceneId } : {}),
-            ...(params.groupId ? { groupId: params.groupId } : {}),
-            ...(typeof params.transitionMs === 'number' ? { transitionMs: params.transitionMs } : {}),
+            bridgeIp: parameters.bridgeIp,
+            scene: parameters.scene,
+            ...(parameters.sceneId ? { sceneId: parameters.sceneId } : {}),
+            ...(parameters.groupId ? { groupId: parameters.groupId } : {}),
+            ...(typeof parameters.transitionMs === 'number' ? { transitionMs: parameters.transitionMs } : {}),
         },
-        headers: buildHueHeaders(params.apiUser),
+        headers: buildHueHeaders(parameters.apiUser),
         signal,
         preferBackend: true,
         requiresCredentials: true,
         mockDelayMs: 160,
         mockResolver: () => ({
-            activeScene: params.scene,
+            activeScene: parameters.scene,
             demo: true,
         }),
     });

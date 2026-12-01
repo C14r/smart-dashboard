@@ -50,7 +50,7 @@ export function usePWAInstall() {
     }, []);
 
     const install = useCallback(async () => {
-        if (!deferredPrompt) return false;
+        if (!deferredPrompt) {return false;}
         await deferredPrompt.prompt();
         const { outcome } = await deferredPrompt.userChoice;
         if (outcome === 'accepted') {

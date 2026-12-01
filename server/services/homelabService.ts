@@ -27,7 +27,7 @@ export interface NetworkOverviewPayload {
 function buildProbeTarget(name: string, rawUrl: string): UptimeTarget | null {
     const cleanName = name.trim().slice(0, 60);
     const cleanInput = rawUrl.trim().slice(0, 256);
-    if (!cleanName || !cleanInput) return null;
+    if (!cleanName || !cleanInput) {return null;}
 
     let candidate = cleanInput;
     if (!/^https?:\/\//i.test(candidate)) {
@@ -73,7 +73,7 @@ async function resolveConfiguredTargets(
     }
 
     const cleanId = (widgetId || '').trim().slice(0, 96);
-    if (!cleanId) return DEFAULT_UPTIME_TARGETS;
+    if (!cleanId) {return DEFAULT_UPTIME_TARGETS;}
 
     try {
         const state = await readPersistedState();
@@ -93,14 +93,14 @@ async function resolveConfiguredTargets(
     }
 }
 
-export async function checkConfiguredServices(params: {
+export async function checkConfiguredServices(parameters: {
     timeoutMs: number;
     widgetId?: string;
     targetsOverride?: Array<{ name: string; url: string }>;
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<UptimeCheckResult[]>> {
-    const cleanTimeout = Math.max(500, Math.min(5000, Math.round(params.timeoutMs)));
-    const targets = await resolveConfiguredTargets(params.widgetId, params.targetsOverride);
+    const cleanTimeout = Math.max(500, Math.min(5000, Math.round(parameters.timeoutMs)));
+    const targets = await resolveConfiguredTargets(parameters.widgetId, parameters.targetsOverride);
     const targetSig = targets.map((t) => `${t.name}=${t.probeUrl}`).join('|');
     const cacheKey = `homelab:uptime:${cleanTimeout}:${targetSig}`;
 
@@ -108,19 +108,19 @@ export async function checkConfiguredServices(params: {
         cacheKey,
         {
             ttlMs: UPTIME_COALESCE_TTL_MS,
-            forceRefresh: params.forceRefresh,
+            forceRefresh: parameters.forceRefresh,
         },
         () => Promise.all(targets.map((target) => probeHttpTarget(target, cleanTimeout))),
     );
 }
 
-export async function getNetworkOverview(params: {
+export async function getNetworkOverview(parameters: {
     clientPublicIp: string | null;
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<NetworkOverviewPayload>> {
     const localIp = readLocalLanIp();
-    const { data: geo, hit } = await resolveGeoIp(params.clientPublicIp, {
-        forceRefresh: params.forceRefresh,
+    const { data: geo, hit } = await resolveGeoIp(parameters.clientPublicIp, {
+        forceRefresh: parameters.forceRefresh,
     });
 
     return {

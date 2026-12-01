@@ -31,7 +31,7 @@ export const CalendarWaste: React.FC<WidgetProps> = ({
     const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
     useEffect(() => {
-        if (!hasCustomEntries || !widget.visible) return;
+        if (!hasCustomEntries || !widget.visible) {return;}
         setNowMs(Date.now());
         const timer = window.setInterval(() => setNowMs(Date.now()), 60 * 1000);
         return () => window.clearInterval(timer);
@@ -46,11 +46,11 @@ export const CalendarWaste: React.FC<WidgetProps> = ({
     });
 
     const customSchedule = useMemo<WasteItem[]>(() => {
-        if (!hasCustomEntries) return [];
+        if (!hasCustomEntries) {return [];}
         return buildUpcomingWasteItems(widget.wasteEntries ?? [], maxItems, nowMs, lang);
     }, [hasCustomEntries, widget.wasteEntries, maxItems, nowMs, lang]);
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const localizedRemoteSchedule = (data ?? []).slice(0, maxItems).map((item) => {
         const typeMap: Record<string, string> = {
@@ -82,20 +82,20 @@ export const CalendarWaste: React.FC<WidgetProps> = ({
         }
 
         const nextPlacedOut = !target.placedOut;
-        setData((prev) =>
-            prev
-                ? prev.map((item) =>
+        setData((previous) =>
+            previous
+                ? previous.map((item) =>
                       item.type === target.type ? { ...item, placedOut: nextPlacedOut } : item,
                   )
-                : prev,
+                : previous,
         );
         void toggleWasteBinPlaced({ binType: target.type, placedOut: nextPlacedOut }).catch(() => {
-            setData((prev) =>
-                prev
-                    ? prev.map((item) =>
+            setData((previous) =>
+                previous
+                    ? previous.map((item) =>
                           item.type === target.type ? { ...item, placedOut: !nextPlacedOut } : item,
                       )
-                    : prev,
+                    : previous,
             );
         });
     };
@@ -152,7 +152,7 @@ export const CalendarWaste: React.FC<WidgetProps> = ({
                     <button
                         type="button"
                         onPointerDown={(e) => {
-                            if (!arrangeMode) e.stopPropagation();
+                            if (!arrangeMode) {e.stopPropagation();}
                         }}
                         onClick={() => onEdit(screen, widget.id)}
                         className="text-[11px] font-medium text-accent-600 dark:text-accent-400 hover:underline cursor-pointer"
@@ -162,18 +162,18 @@ export const CalendarWaste: React.FC<WidgetProps> = ({
                 </div>
             ) : (
                 <div className="divide-y divide-slate-100 dark:divide-slate-800/80 flex-1 flex flex-col justify-center">
-                    {wasteSchedule.map((bin, idx) => {
+                    {wasteSchedule.map((bin, index) => {
                         const isDueSoon =
                             settings.calendar.wasteReminder && bin.daysLeft <= 1 && !bin.placedOut;
                         return (
                             <button
-                                key={bin.id || `${bin.date || idx}-${bin.type}`}
+                                key={bin.id || `${bin.date || index}-${bin.type}`}
                                 type="button"
                                 onPointerDown={(e) => {
-                                    if (!arrangeMode) e.stopPropagation();
+                                    if (!arrangeMode) {e.stopPropagation();}
                                 }}
                                 onClick={() => {
-                                    if (!arrangeMode) handleToggleWasteBin(bin);
+                                    if (!arrangeMode) {handleToggleWasteBin(bin);}
                                 }}
                                 className="w-full py-2 flex items-center justify-between text-xs text-left hover:opacity-80 transition-opacity cursor-pointer"
                             >

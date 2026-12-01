@@ -23,22 +23,22 @@ export interface WeatherForecastPayload {
 }
 
 export function fetchWeatherForecast(
-    params: { mode: 'auto' | 'manual'; city: string; provider: string },
+    parameters: { mode: 'auto' | 'manual'; city: string; provider: string },
     signal?: AbortSignal,
 ): Promise<WeatherForecastPayload> {
     return requestWidgetEndpoint<WeatherForecastPayload>({
         endpoint: '/api/weather/forecast',
         query: {
-            mode: params.mode,
-            city: params.city,
-            provider: params.provider,
+            mode: parameters.mode,
+            city: parameters.city,
+            provider: parameters.provider,
         },
         signal,
         preferBackend: true,
         mockDelayMs: 420,
         mockResolver: () => ({
-            city: params.city,
-            locationSource: params.mode === 'auto' ? 'auto-ip' : 'manual',
+            city: parameters.city,
+            locationSource: parameters.mode === 'auto' ? 'auto-ip' : 'manual',
             current: { ...MOCK_WEATHER_DATA.current },
             forecast: MOCK_WEATHER_DATA.forecast.map((d) => ({ ...d })),
         }),

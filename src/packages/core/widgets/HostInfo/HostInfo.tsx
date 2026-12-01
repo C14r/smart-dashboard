@@ -8,7 +8,7 @@ import { formatTemp } from '@/services/constants';
 import type { WidgetProps } from '@/types/dashboard';
 
 function formatBytesCompact(bytes: number): string {
-    if (!Number.isFinite(bytes) || bytes <= 0) return '0 GB';
+    if (!Number.isFinite(bytes) || bytes <= 0) {return '0 GB';}
     const gb = bytes / (1024 * 1024 * 1024);
     if (gb >= 1000) {
         return `${(gb / 1024).toFixed(1)} TB`;
@@ -79,21 +79,21 @@ export const HostInfo: React.FC<WidgetProps> = ({
 }) => {
     const { lang, t } = useI18n();
     const resolved = resolveWidgetText(widget, lang);
-    const cfg = resolveHostInfoConfig(widget.config);
+    const config = resolveHostInfoConfig(widget.config);
 
     const is1x1 = tileSize === '1x1';
     const isBar = tileSize === '2x1' || tileSize === '3x1';
 
     const { data, isLoading, isFetching, error, refetch } = useWidgetQuery({
-        queryKey: `core-host-info:${widget.id}:${cfg.diskPath}`,
-        cacheKey: `core-host-info:${cfg.diskPath}`,
+        queryKey: `core-host-info:${widget.id}:${config.diskPath}`,
+        cacheKey: `core-host-info:${config.diskPath}`,
         enabled: widget.visible,
-        pollIntervalMs: cfg.pollSec * 1000,
+        pollIntervalMs: config.pollSec * 1000,
         fetcher: (signal) =>
-            fetchHostInfo({ diskPath: cfg.diskPath, pollSec: cfg.pollSec }, signal),
+            fetchHostInfo({ diskPath: config.diskPath, pollSec: config.pollSec }, signal),
     });
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const uptimeText = data
         ? formatUptimeCompact(data.uptimeSec, {
@@ -104,13 +104,13 @@ export const HostInfo: React.FC<WidgetProps> = ({
         : '';
 
     const cpuColors = data
-        ? getMetricColors(data.cpu.percent, cfg.warnPercent, cfg.critPercent)
+        ? getMetricColors(data.cpu.percent, config.warnPercent, config.critPercent)
         : { text: '', bar: 'bg-accent-500' };
     const memColors = data
-        ? getMetricColors(data.memory.percent, cfg.warnPercent, cfg.critPercent)
+        ? getMetricColors(data.memory.percent, config.warnPercent, config.critPercent)
         : { text: '', bar: 'bg-accent-500' };
     const diskColors = data
-        ? getMetricColors(data.disk.percent, cfg.warnPercent, cfg.critPercent)
+        ? getMetricColors(data.disk.percent, config.warnPercent, config.critPercent)
         : { text: '', bar: 'bg-accent-500' };
 
     return (
@@ -206,11 +206,11 @@ export const HostInfo: React.FC<WidgetProps> = ({
                                     type="button"
                                     aria-label={t('packages.core.hostInfoRefreshAria')}
                                     onPointerDown={(e) => {
-                                        if (!arrangeMode) e.stopPropagation();
+                                        if (!arrangeMode) {e.stopPropagation();}
                                     }}
                                     onClick={(e) => {
                                         e.stopPropagation();
-                                        if (!arrangeMode) void refetch();
+                                        if (!arrangeMode) {void refetch();}
                                     }}
                                     className="w-6 h-6 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer transition-colors"
                                 >
@@ -275,7 +275,7 @@ export const HostInfo: React.FC<WidgetProps> = ({
                         <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400 dark:text-slate-500 tabular-nums shrink-0">
                             <span className="truncate">{data.hostname}</span>
                             <span className="truncate shrink-0">
-                                {cfg.showTemp && data.temperatureC !== null
+                                {config.showTemp && data.temperatureC !== null
                                     ? `${formatTemp(data.temperatureC, settings.weather.unit)} · `
                                     : ''}
                                 {formatBytesCompact(data.memory.usedBytes)} / {formatBytesCompact(data.memory.totalBytes)}
@@ -305,11 +305,11 @@ export const HostInfo: React.FC<WidgetProps> = ({
                                 type="button"
                                 aria-label={t('packages.core.hostInfoRefreshAria')}
                                 onPointerDown={(e) => {
-                                    if (!arrangeMode) e.stopPropagation();
+                                    if (!arrangeMode) {e.stopPropagation();}
                                 }}
                                 onClick={(e) => {
                                     e.stopPropagation();
-                                    if (!arrangeMode) void refetch();
+                                    if (!arrangeMode) {void refetch();}
                                 }}
                                 className="w-6 h-6 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer transition-colors shrink-0"
                             >
@@ -395,7 +395,7 @@ export const HostInfo: React.FC<WidgetProps> = ({
                                     {t('packages.core.hostInfoUptimeLabel', { time: uptimeText })}
                                 </span>
                             </span>
-                            {cfg.showTemp && data.temperatureC !== null ? (
+                            {config.showTemp && data.temperatureC !== null ? (
                                 <span className="flex items-center gap-1 shrink-0">
                                     <i className="ph ph-thermometer text-xs"></i>
                                     <span>{formatTemp(data.temperatureC, settings.weather.unit)}</span>

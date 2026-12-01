@@ -11,8 +11,8 @@ export const coreCommands: PackageCommandDefinition[] = [
         categoryKey: 'packages.core.commands.categories.systemSettings',
         icon: 'ph-duotone ph-gear-six',
         iconColor: 'text-accent-600 dark:text-accent-400',
-        execute: (ctx) => {
-            ctx.onOpenSettings('system');
+        execute: (context) => {
+            context.onOpenSettings('system');
         },
     },
     {
@@ -25,9 +25,9 @@ export const coreCommands: PackageCommandDefinition[] = [
         categoryKey: 'packages.core.commands.categories.searchNavigation',
         icon: 'ph-duotone ph-lightning',
         iconColor: 'text-amber-500',
-        execute: (ctx, args) => {
-            const sub = args.trim().startsWith('!') ? 'jumps' : 'bangs';
-            ctx.onOpenSettings('search', sub);
+        execute: (context, arguments_) => {
+            const sub = arguments_.trim().startsWith('!') ? 'jumps' : 'bangs';
+            context.onOpenSettings('search', sub);
         },
     },
     {
@@ -40,8 +40,8 @@ export const coreCommands: PackageCommandDefinition[] = [
         categoryKey: 'packages.core.commands.categories.history',
         icon: 'ph-duotone ph-clock-counter-clockwise',
         iconColor: 'text-slate-600 dark:text-slate-300',
-        execute: (ctx) => {
-            ctx.onOpenHistoryModal();
+        execute: (context) => {
+            context.onOpenHistoryModal();
         },
     },
     {
@@ -54,8 +54,8 @@ export const coreCommands: PackageCommandDefinition[] = [
         categoryKey: 'packages.core.commands.categories.history',
         icon: 'ph-duotone ph-trash',
         iconColor: 'text-red-500',
-        execute: async (ctx) => {
-            await ctx.onClearHistory();
+        execute: async (context) => {
+            await context.onClearHistory();
         },
     },
     {
@@ -68,8 +68,8 @@ export const coreCommands: PackageCommandDefinition[] = [
         categoryKey: 'packages.core.commands.categories.systemAppearance',
         icon: 'ph-duotone ph-moon-stars',
         iconColor: 'text-amber-500',
-        execute: (ctx) => {
-            ctx.onToggleDarkMode();
+        execute: (context) => {
+            context.onToggleDarkMode();
         },
     },
     {
@@ -82,8 +82,8 @@ export const coreCommands: PackageCommandDefinition[] = [
         categoryKey: 'packages.core.commands.categories.systemAppearance',
         icon: 'ph-bold ph-dots-six-vertical',
         iconColor: 'text-accent-600 dark:text-accent-400',
-        execute: (ctx) => {
-            ctx.onToggleArrangeMode();
+        execute: (context) => {
+            context.onToggleArrangeMode();
         },
     },
     {
@@ -96,8 +96,8 @@ export const coreCommands: PackageCommandDefinition[] = [
         categoryKey: 'packages.core.commands.categories.systemAppearance',
         icon: 'ph-duotone ph-arrows-out',
         iconColor: 'text-accent-600 dark:text-accent-400',
-        execute: (ctx) => {
-            ctx.onToggleFullscreen();
+        execute: (context) => {
+            context.onToggleFullscreen();
         },
     },
     {
@@ -110,8 +110,8 @@ export const coreCommands: PackageCommandDefinition[] = [
         categoryKey: 'packages.core.commands.categories.systemSettings',
         icon: 'ph-bold ph-arrows-clockwise',
         iconColor: 'text-emerald-500',
-        execute: (ctx) => {
-            ctx.onRefreshDashboard();
+        execute: (context) => {
+            context.onRefreshDashboard();
         },
     },
     {
@@ -124,8 +124,8 @@ export const coreCommands: PackageCommandDefinition[] = [
         categoryKey: 'packages.core.commands.categories.systemSettings',
         icon: 'ph-duotone ph-puzzle-piece',
         iconColor: 'text-accent-600 dark:text-accent-400',
-        execute: (ctx) => {
-            ctx.onOpenSettings('packages');
+        execute: (context) => {
+            context.onOpenSettings('packages');
         },
     },
     {
@@ -138,8 +138,8 @@ export const coreCommands: PackageCommandDefinition[] = [
         categoryKey: 'packages.core.commands.categories.systemSettings',
         icon: 'ph-duotone ph-book-open',
         iconColor: 'text-accent-600 dark:text-accent-400',
-        execute: (ctx) => {
-            ctx.onOpenSettings('docs');
+        execute: (context) => {
+            context.onOpenSettings('docs');
         },
     },
 ];

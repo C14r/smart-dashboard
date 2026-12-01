@@ -7,10 +7,10 @@ import {VitePWA} from 'vite-plugin-pwa';
 import {dashboardPluginsVitePlugin} from './vite-plugin-dashboard-plugins.ts';
 
 export default defineConfig(() => {
-  const pkgJson = JSON.parse(
+  const packageJson = JSON.parse(
     fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf8'),
   ) as {version?: string};
-  const appVersion = pkgJson.version || '1.0.0';
+  const appVersion = packageJson.version || '1.0.0';
 
   return {
     define: {
@@ -114,10 +114,10 @@ export default defineConfig(() => {
             return;
           }
           const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
-          const distAssets = path.resolve(distDir, 'src/assets');
-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          const sourceAssets = path.resolve(__dirname, 'src/assets');
+          const distributionAssets = path.resolve(distDir, 'src/assets');
+          if (fs.existsSync(distDir) && fs.existsSync(sourceAssets)) {
+            fs.cpSync(sourceAssets, distributionAssets, {recursive: true, force: true});
           }
         },
       },

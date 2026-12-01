@@ -29,9 +29,9 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
                         type="text"
                         value={settings.mailShop.imapHost}
                         onChange={(e) =>
-                            onUpdateSettings((prev) => ({
-                                ...prev,
-                                mailShop: { ...prev.mailShop, imapHost: e.target.value },
+                            onUpdateSettings((previous) => ({
+                                ...previous,
+                                mailShop: { ...previous.mailShop, imapHost: e.target.value },
                             }))
                         }
                         className="w-full max-w-sm px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-accent-500"
@@ -42,11 +42,11 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
                     <button
                         type="button"
                         onClick={() =>
-                            onUpdateSettings((prev) => ({
-                                ...prev,
+                            onUpdateSettings((previous) => ({
+                                ...previous,
                                 mailShop: {
-                                    ...prev.mailShop,
-                                    imapPollSec: prev.mailShop.imapPollSec === 60 ? 300 : 60,
+                                    ...previous.mailShop,
+                                    imapPollSec: previous.mailShop.imapPollSec === 60 ? 300 : 60,
                                 },
                             }))
                         }

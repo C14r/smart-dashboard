@@ -81,9 +81,9 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
                                 <button
                                     type="button"
                                     onClick={() =>
-                                        onUpdateSettings((prev) => ({
-                                            ...prev,
-                                            clock: { ...prev.clock, showSeconds: !prev.clock.showSeconds },
+                                        onUpdateSettings((previous) => ({
+                                            ...previous,
+                                            clock: { ...previous.clock, showSeconds: !previous.clock.showSeconds },
                                         }))
                                     }
                                     className={`px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
@@ -105,9 +105,9 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
                                 <button
                                     type="button"
                                     onClick={() => {
-                                        onUpdateSettings((prev) => ({
-                                            ...prev,
-                                            clock: { ...prev.clock, format24h: !prev.clock.format24h },
+                                        onUpdateSettings((previous) => ({
+                                            ...previous,
+                                            clock: { ...previous.clock, format24h: !previous.clock.format24h },
                                         }));
                                         onClockFormatChanged?.();
                                     }}
@@ -131,9 +131,9 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
                                             key={m}
                                             type="button"
                                             onClick={() =>
-                                                onUpdateSettings((prev) => ({
-                                                    ...prev,
-                                                    clock: { ...prev.clock, defaultCountdownMin: m },
+                                                onUpdateSettings((previous) => ({
+                                                    ...previous,
+                                                    clock: { ...previous.clock, defaultCountdownMin: m },
                                                 }))
                                             }
                                             className={`px-3 py-1.5 rounded-lg tabular-nums font-medium cursor-pointer ${
@@ -172,7 +172,7 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
                                         type="button"
                                         disabled={!onUpdateTodos || doneCount === 0}
                                         onClick={() =>
-                                            onUpdateTodos?.((prev) => prev.filter((item) => !item.done))
+                                            onUpdateTodos?.((previous) => previous.filter((item) => !item.done))
                                         }
                                         className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-xs font-medium cursor-pointer"
                                     >
@@ -220,9 +220,9 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
                                 <button
                                     type="button"
                                     onClick={() =>
-                                        onUpdateSettings((prev) => ({
-                                            ...prev,
-                                            openLinksNewTab: !prev.openLinksNewTab,
+                                        onUpdateSettings((previous) => ({
+                                            ...previous,
+                                            openLinksNewTab: !previous.openLinksNewTab,
                                         }))
                                     }
                                     className={`px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 ${
@@ -296,9 +296,9 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
                                 <button
                                     type="button"
                                     onClick={() =>
-                                        onUpdateSettings((prev) => ({
-                                            ...prev,
-                                            glassMode: !prev.glassMode,
+                                        onUpdateSettings((previous) => ({
+                                            ...previous,
+                                            glassMode: !previous.glassMode,
                                         }))
                                     }
                                     className={`px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 ${

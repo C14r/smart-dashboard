@@ -23,8 +23,8 @@ const DEMO_SERIES = [
 
 export function buildMockShopifyDailyTrend(): ShopifyDailyTrendPoint[] {
     const now = new Date();
-    return DEMO_SERIES.map((pt, idx) => {
-        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (6 - idx));
+    return DEMO_SERIES.map((pt, index) => {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (6 - index));
         const yyyy = d.getFullYear();
         const mm = String(d.getMonth() + 1).padStart(2, '0');
         const dd = String(d.getDate()).padStart(2, '0');

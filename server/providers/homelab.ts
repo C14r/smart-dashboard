@@ -55,10 +55,10 @@ export async function probeHttpTarget(
 export function readLocalLanIp(): string | null {
     const interfaces = os.networkInterfaces();
     for (const entries of Object.values(interfaces)) {
-        if (!entries) continue;
+        if (!entries) {continue;}
         for (const entry of entries) {
-            if (entry.family !== 'IPv4' || entry.internal) continue;
-            if (entry.address.startsWith('169.254.')) continue;
+            if (entry.family !== 'IPv4' || entry.internal) {continue;}
+            if (entry.address.startsWith('169.254.')) {continue;}
             return entry.address;
         }
     }

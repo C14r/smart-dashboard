@@ -20,7 +20,7 @@ export const BookmarkSettings: React.FC<WidgetSettingsProps> = ({
     const { t } = useI18n();
     const normalizedPreview = normalizeBookmarkHref(widget.detailValue);
     const isHttpTarget = /^https?:\/\//i.test(normalizedPreview);
-    const cfg = resolveBookmarkConfig(widget.config);
+    const config = resolveBookmarkConfig(widget.config);
 
     const [checking, setChecking] = useState(false);
     const [checkResult, setCheckResult] = useState<BookmarkStatusPayload | null>(null);
@@ -29,27 +29,27 @@ export const BookmarkSettings: React.FC<WidgetSettingsProps> = ({
     const updateConfig = (patch: Partial<BookmarkConfig>) => {
         onUpdateWidget({
             config: {
-                ...cfg,
+                ...config,
                 ...patch,
             },
         });
     };
 
     const handleTestNow = async () => {
-        if (!isHttpTarget) return;
+        if (!isHttpTarget) {return;}
         setChecking(true);
         setCheckError(null);
         try {
             const res = await fetchBookmarkStatus({
                 url: normalizedPreview,
-                checkIntervalSec: cfg.checkIntervalSec,
+                checkIntervalSec: config.checkIntervalSec,
                 forceRefresh: true,
             });
             setCheckResult(res);
-        } catch (err) {
+        } catch (error) {
             setCheckResult(null);
             setCheckError(
-                err instanceof Error && err.message ? err.message : t('common.unknownError'),
+                error instanceof Error && error.message ? error.message : t('common.unknownError'),
             );
         } finally {
             setChecking(false);
@@ -95,18 +95,18 @@ export const BookmarkSettings: React.FC<WidgetSettingsProps> = ({
                     </div>
                     <button
                         type="button"
-                        onClick={() => updateConfig({ statusCheck: !cfg.statusCheck })}
+                        onClick={() => updateConfig({ statusCheck: !config.statusCheck })}
                         className={`px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 ${
-                            cfg.statusCheck
+                            config.statusCheck
                                 ? 'bg-accent-600 text-accent-contrast'
                                 : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                         }`}
                     >
-                        {cfg.statusCheck ? t('common.on') : t('common.off')}
+                        {config.statusCheck ? t('common.on') : t('common.off')}
                     </button>
                 </div>
 
-                {cfg.statusCheck && (
+                {config.statusCheck && (
                     <div className="py-3 space-y-2.5">
                         <div className="flex items-center justify-between gap-3">
                             <span className="text-xs font-medium text-slate-500">
@@ -119,7 +119,7 @@ export const BookmarkSettings: React.FC<WidgetSettingsProps> = ({
                                         type="button"
                                         onClick={() => updateConfig({ checkIntervalSec: sec })}
                                         className={`px-2.5 py-1 rounded-lg text-xs font-medium tabular-nums cursor-pointer transition-colors ${
-                                            cfg.checkIntervalSec === sec
+                                            config.checkIntervalSec === sec
                                                 ? 'bg-accent-600 text-accent-contrast'
                                                 : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
                                         }`}
@@ -220,9 +220,9 @@ export const BookmarkSettings: React.FC<WidgetSettingsProps> = ({
                     <button
                         type="button"
                         onClick={() =>
-                            onUpdateSettings((prev) => ({
-                                ...prev,
-                                openLinksNewTab: !prev.openLinksNewTab,
+                            onUpdateSettings((previous) => ({
+                                ...previous,
+                                openLinksNewTab: !previous.openLinksNewTab,
                             }))
                         }
                         className={`px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 ${

@@ -19,7 +19,7 @@ export const FullscreenTile: React.FC<WidgetProps> = ({
     onToggleFullscreen,
 }) => {
     const { lang, t } = useI18n();
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const resolved = resolveWidgetText(widget, lang);
     const statusLabel = isFullscreen
@@ -39,7 +39,7 @@ export const FullscreenTile: React.FC<WidgetProps> = ({
             onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
             style={{ order }}
             onClick={() => {
-                if (!arrangeMode) onToggleFullscreen?.();
+                if (!arrangeMode) {onToggleFullscreen?.();}
             }}
             className={`${spanClass} ${dragClass} tile-interactive bg-white dark:bg-slate-900 border ${
                 isFullscreen

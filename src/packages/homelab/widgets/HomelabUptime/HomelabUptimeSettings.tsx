@@ -26,9 +26,9 @@ export const HomelabUptimeSettings: React.FC<WidgetSettingsProps> = ({
         e.preventDefault();
         const cleanName = newName.trim();
         const cleanUrl = newUrl.trim();
-        if (!cleanName || !cleanUrl) return;
+        if (!cleanName || !cleanUrl) {return;}
         const baseList = hasCustomTargets ? [...widget.uptimeTargets!] : [...DEFAULT_TARGETS];
-        if (baseList.length >= 8) return;
+        if (baseList.length >= 8) {return;}
         onUpdateWidget({
             uptimeTargets: [...baseList, { name: cleanName, url: cleanUrl }],
         });
@@ -36,9 +36,9 @@ export const HomelabUptimeSettings: React.FC<WidgetSettingsProps> = ({
         setNewUrl('');
     };
 
-    const handleRemoveTarget = (idx: number) => {
+    const handleRemoveTarget = (index: number) => {
         const baseList = hasCustomTargets ? [...widget.uptimeTargets!] : [...DEFAULT_TARGETS];
-        const next = baseList.filter((_, i) => i !== idx);
+        const next = baseList.filter((_, index_) => index_ !== index);
         onUpdateWidget({
             uptimeTargets: next.length > 0 ? next : undefined,
         });
@@ -85,9 +85,9 @@ export const HomelabUptimeSettings: React.FC<WidgetSettingsProps> = ({
                 </div>
 
                 <div className="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-                    {activeTargets.map((target, idx) => (
+                    {activeTargets.map((target, index) => (
                         <div
-                            key={`${target.name}-${target.url}-${idx}`}
+                            key={`${target.name}-${target.url}-${index}`}
                             className="px-3 py-2 flex items-center justify-between gap-2 bg-white dark:bg-slate-900"
                         >
                             <div className="min-w-0">
@@ -98,7 +98,7 @@ export const HomelabUptimeSettings: React.FC<WidgetSettingsProps> = ({
                             </div>
                             <button
                                 type="button"
-                                onClick={() => handleRemoveTarget(idx)}
+                                onClick={() => handleRemoveTarget(index)}
                                 aria-label={t('packages.homelab.uptimeRemoveServiceAria', {
                                     name: target.name,
                                 })}

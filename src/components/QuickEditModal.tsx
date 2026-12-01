@@ -36,17 +36,17 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
     onClose,
 }) => {
     const { t, lang } = useI18n();
-    if (!open) return null;
+    if (!open) {return null;}
 
     const resolved = resolveWidgetText(widget, lang);
-    const pkgSlug = getWidgetPackage(widget.type);
-    const pkgLabel = getLocalizedPackageName(pkgSlug, lang);
+    const packageSlug = getWidgetPackage(widget.type);
+    const packageLabel = getLocalizedPackageName(packageSlug, lang);
 
     return (
         <div
             className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/60 backdrop-blur-xs"
             onClick={(e) => {
-                if (e.target === e.currentTarget) onClose();
+                if (e.target === e.currentTarget) {onClose();}
             }}
         >
             <div
@@ -63,7 +63,7 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
                                 {resolved.title || t('quickEdit.fallbackTitle')}
                             </h2>
                             <span className="block text-[11px] text-slate-400 truncate">
-                                {pkgLabel} · {widget.type}
+                                {packageLabel} · {widget.type}
                             </span>
                         </div>
                     </div>

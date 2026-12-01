@@ -37,7 +37,7 @@ export const HomelabUptime: React.FC<WidgetProps> = ({
             fetchUptimeChecks({ timeoutMs, widgetId: widget.id, targets: customTargets }, signal),
     });
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const services = data ?? [];
     const isNetworkDetail = screen === 'homelab' || screen === 'network' || widget.id === 'w-net-services';
@@ -61,10 +61,10 @@ export const HomelabUptime: React.FC<WidgetProps> = ({
                     <button
                         type="button"
                         onPointerDown={(e) => {
-                            if (!arrangeMode) e.stopPropagation();
+                            if (!arrangeMode) {e.stopPropagation();}
                         }}
                         onClick={() => {
-                            if (!arrangeMode) void refetch();
+                            if (!arrangeMode) {void refetch();}
                         }}
                         className="text-xs text-accent-600 dark:text-accent-400 hover:underline cursor-pointer shrink-0"
                     >
@@ -126,7 +126,7 @@ export const HomelabUptime: React.FC<WidgetProps> = ({
             onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
             style={{ order }}
             onClick={() => {
-                if (!arrangeMode) void refetch();
+                if (!arrangeMode) {void refetch();}
             }}
             className={`${spanClass} ${dragClass} tile-interactive bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-400/70 rounded-2xl p-3.5 flex flex-col justify-between text-left cursor-pointer`.trim()}
         >

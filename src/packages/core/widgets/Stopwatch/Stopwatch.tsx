@@ -18,7 +18,7 @@ const DEFAULT_SW_STATE: PersistedStopwatchState = {
 function readStopwatchState(storageKey: string): PersistedStopwatchState {
     try {
         const raw = window.localStorage.getItem(storageKey);
-        if (!raw) return DEFAULT_SW_STATE;
+        if (!raw) {return DEFAULT_SW_STATE;}
         const parsed = JSON.parse(raw) as Partial<PersistedStopwatchState>;
         const accumulatedMs =
             typeof parsed.accumulatedMs === 'number' && Number.isFinite(parsed.accumulatedMs)
@@ -86,7 +86,7 @@ export const Stopwatch: React.FC<WidgetProps> = ({
     }, [storageKey]);
 
     useEffect(() => {
-        if (!swState.running) return;
+        if (!swState.running) {return;}
         setNowMs(Date.now());
         const interval = window.setInterval(() => {
             setNowMs(Date.now());
@@ -94,24 +94,24 @@ export const Stopwatch: React.FC<WidgetProps> = ({
         return () => window.clearInterval(interval);
     }, [swState.running]);
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const elapsedMs = computeElapsedMs(swState, nowMs);
 
     const toggleStopwatch = () => {
-        if (arrangeMode) return;
+        if (arrangeMode) {return;}
         const now = Date.now();
         setNowMs(now);
-        setSwState((prev) => {
-            const next: PersistedStopwatchState = prev.running
+        setSwState((previous) => {
+            const next: PersistedStopwatchState = previous.running
                 ? {
                       running: false,
-                      accumulatedMs: computeElapsedMs(prev, now),
+                      accumulatedMs: computeElapsedMs(previous, now),
                       startedAtEpoch: null,
                   }
                 : {
                       running: true,
-                      accumulatedMs: prev.accumulatedMs,
+                      accumulatedMs: previous.accumulatedMs,
                       startedAtEpoch: now,
                   };
             writeStopwatchState(storageKey, next);
@@ -120,7 +120,7 @@ export const Stopwatch: React.FC<WidgetProps> = ({
     };
 
     const resetStopwatch = () => {
-        if (arrangeMode) return;
+        if (arrangeMode) {return;}
         writeStopwatchState(storageKey, DEFAULT_SW_STATE);
         setSwState(DEFAULT_SW_STATE);
         setNowMs(Date.now());
@@ -152,7 +152,7 @@ export const Stopwatch: React.FC<WidgetProps> = ({
                 <button
                     type="button"
                     onPointerDown={(e) => {
-                        if (!arrangeMode) e.stopPropagation();
+                        if (!arrangeMode) {e.stopPropagation();}
                     }}
                     onClick={toggleStopwatch}
                     aria-label={
@@ -171,7 +171,7 @@ export const Stopwatch: React.FC<WidgetProps> = ({
                 <button
                     type="button"
                     onPointerDown={(e) => {
-                        if (!arrangeMode) e.stopPropagation();
+                        if (!arrangeMode) {e.stopPropagation();}
                     }}
                     onClick={resetStopwatch}
                     aria-label={t('packages.core.stopwatchResetAria')}

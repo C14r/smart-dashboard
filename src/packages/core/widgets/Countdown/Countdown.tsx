@@ -123,9 +123,9 @@ export const Countdown: React.FC<WidgetProps> = ({
     }, [storageKey]);
 
     useEffect(() => {
-        setCdState((prev) => {
-            if (prev.running) return prev;
-            if (prev.durationMin === configuredMin && prev.remainingSec > 0) return prev;
+        setCdState((previous) => {
+            if (previous.running) {return previous;}
+            if (previous.durationMin === configuredMin && previous.remainingSec > 0) {return previous;}
             const next: PersistedCountdownState = {
                 durationMin: configuredMin,
                 running: false,
@@ -139,12 +139,12 @@ export const Countdown: React.FC<WidgetProps> = ({
     }, [configuredMin, storageKey]);
 
     useEffect(() => {
-        if (!cdState.running || cdState.endEpoch === null) return;
+        if (!cdState.running || cdState.endEpoch === null) {return;}
         const timer = window.setInterval(() => {
             const left = Math.ceil((cdState.endEpoch! - Date.now()) / 1000);
             if (left > 0) {
-                setCdState((prev) =>
-                    prev.remainingSec === left ? prev : { ...prev, remainingSec: left },
+                setCdState((previous) =>
+                    previous.remainingSec === left ? previous : { ...previous, remainingSec: left },
                 );
             } else {
                 const done: PersistedCountdownState = {
@@ -161,15 +161,15 @@ export const Countdown: React.FC<WidgetProps> = ({
         return () => window.clearInterval(timer);
     }, [cdState.running, cdState.endEpoch, cdState.durationMin, storageKey]);
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const toggleCountdown = () => {
-        if (arrangeMode) return;
-        setCdState((prev) => {
-            if (prev.running && prev.endEpoch !== null) {
-                const left = Math.max(0, Math.ceil((prev.endEpoch - Date.now()) / 1000));
+        if (arrangeMode) {return;}
+        setCdState((previous) => {
+            if (previous.running && previous.endEpoch !== null) {
+                const left = Math.max(0, Math.ceil((previous.endEpoch - Date.now()) / 1000));
                 const next: PersistedCountdownState = {
-                    durationMin: prev.durationMin,
+                    durationMin: previous.durationMin,
                     running: false,
                     remainingSec: left,
                     endEpoch: null,
@@ -178,9 +178,9 @@ export const Countdown: React.FC<WidgetProps> = ({
                 writeCountdownState(storageKey, next);
                 return next;
             }
-            const startSec = prev.remainingSec > 0 ? prev.remainingSec : prev.durationMin * 60;
+            const startSec = previous.remainingSec > 0 ? previous.remainingSec : previous.durationMin * 60;
             const next: PersistedCountdownState = {
-                durationMin: prev.durationMin,
+                durationMin: previous.durationMin,
                 running: true,
                 remainingSec: startSec,
                 endEpoch: Date.now() + startSec * 1000,
@@ -192,13 +192,13 @@ export const Countdown: React.FC<WidgetProps> = ({
     };
 
     const cycleCountdownPreset = () => {
-        if (arrangeMode || cdState.running) return;
-        const curIdx = CD_PRESET_MINUTES.indexOf(
+        if (arrangeMode || cdState.running) {return;}
+        const currentIndex = CD_PRESET_MINUTES.indexOf(
             cdState.durationMin as (typeof CD_PRESET_MINUTES)[number],
         );
         const nextMin =
-            curIdx >= 0
-                ? CD_PRESET_MINUTES[(curIdx + 1) % CD_PRESET_MINUTES.length]
+            currentIndex >= 0
+                ? CD_PRESET_MINUTES[(currentIndex + 1) % CD_PRESET_MINUTES.length]
                 : CD_PRESET_MINUTES[0];
         const next: PersistedCountdownState = {
             durationMin: nextMin,
@@ -212,7 +212,7 @@ export const Countdown: React.FC<WidgetProps> = ({
     };
 
     const resetCountdown = () => {
-        if (arrangeMode) return;
+        if (arrangeMode) {return;}
         const next: PersistedCountdownState = {
             durationMin: configuredMin,
             running: false,
@@ -251,7 +251,7 @@ export const Countdown: React.FC<WidgetProps> = ({
                     <button
                         type="button"
                         onPointerDown={(e) => {
-                            if (!arrangeMode) e.stopPropagation();
+                            if (!arrangeMode) {e.stopPropagation();}
                         }}
                         onClick={cycleCountdownPreset}
                         title={t('packages.core.countdownDurationCycleTitle')}
@@ -279,7 +279,7 @@ export const Countdown: React.FC<WidgetProps> = ({
                 <button
                     type="button"
                     onPointerDown={(e) => {
-                        if (!arrangeMode) e.stopPropagation();
+                        if (!arrangeMode) {e.stopPropagation();}
                     }}
                     onClick={toggleCountdown}
                     aria-label={
@@ -298,7 +298,7 @@ export const Countdown: React.FC<WidgetProps> = ({
                 <button
                     type="button"
                     onPointerDown={(e) => {
-                        if (!arrangeMode) e.stopPropagation();
+                        if (!arrangeMode) {e.stopPropagation();}
                     }}
                     onClick={resetCountdown}
                     aria-label={t('packages.core.countdownResetAria')}

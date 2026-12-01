@@ -54,8 +54,8 @@ export const CountdownSettings: React.FC<WidgetSettingsProps> = ({
                         max={180}
                         value={effectiveMin}
                         onChange={(e) => {
-                            const val = Math.max(1, Math.min(180, Number(e.target.value) || 1));
-                            onUpdateWidget({ countdownMin: val });
+                            const value = Math.max(1, Math.min(180, Number(e.target.value) || 1));
+                            onUpdateWidget({ countdownMin: value });
                         }}
                         aria-label={t('packages.core.customTimerDurationAria')}
                         className="w-16 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs tabular-nums focus:outline-none focus:border-accent-500"
@@ -79,9 +79,9 @@ export const CountdownSettings: React.FC<WidgetSettingsProps> = ({
                                 key={m}
                                 type="button"
                                 onClick={() =>
-                                    onUpdateSettings((prev) => ({
-                                        ...prev,
-                                        clock: { ...prev.clock, defaultCountdownMin: m },
+                                    onUpdateSettings((previous) => ({
+                                        ...previous,
+                                        clock: { ...previous.clock, defaultCountdownMin: m },
                                     }))
                                 }
                                 className={`px-3 py-1.5 rounded-lg tabular-nums font-medium cursor-pointer ${

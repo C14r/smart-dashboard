@@ -18,7 +18,7 @@ export const Back: React.FC<WidgetProps> = ({
     onNavigateScreen,
 }) => {
     const { lang } = useI18n();
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const resolved = resolveWidgetText(widget, lang);
 
@@ -31,7 +31,7 @@ export const Back: React.FC<WidgetProps> = ({
             onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
             style={{ order }}
             onClick={() => {
-                if (!arrangeMode) onNavigateScreen('main');
+                if (!arrangeMode) {onNavigateScreen('main');}
             }}
             className={`${spanClass} ${dragClass} tile-interactive bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-2xl p-3 flex flex-col items-center justify-center text-center cursor-pointer hover:opacity-90`.trim()}
         >

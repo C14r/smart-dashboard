@@ -3,15 +3,15 @@ import { mutateWidgetEndpoint, requestWidgetEndpoint } from '@/services/widgetCl
 import type { MailItem } from '@/types/dashboard';
 
 export function fetchImapInbox(
-    params: { host: string; port: number; folder: string },
+    parameters: { host: string; port: number; folder: string },
     signal?: AbortSignal,
 ): Promise<MailItem[]> {
     return requestWidgetEndpoint<MailItem[]>({
         endpoint: '/api/mail/inbox',
         query: {
-            host: params.host,
-            port: params.port,
-            folder: params.folder,
+            host: parameters.host,
+            port: parameters.port,
+            folder: parameters.folder,
         },
         signal,
         requiresCredentials: true,
@@ -21,19 +21,19 @@ export function fetchImapInbox(
 }
 
 export function toggleMailReadStatus(
-    params: { folder: string; mailId: number; unread: boolean },
+    parameters: { folder: string; mailId: number; unread: boolean },
     signal?: AbortSignal,
 ): Promise<{ id: number; unread: boolean }> {
-    return mutateWidgetEndpoint<{ id: number; unread: boolean }, typeof params>({
-        endpoint: `/api/mail/messages/${params.mailId}/read`,
+    return mutateWidgetEndpoint<{ id: number; unread: boolean }, typeof parameters>({
+        endpoint: `/api/mail/messages/${parameters.mailId}/read`,
         method: 'PATCH',
-        body: params,
+        body: parameters,
         signal,
         requiresCredentials: true,
         mockDelayMs: 140,
         mockResolver: () => ({
-            id: params.mailId,
-            unread: params.unread,
+            id: parameters.mailId,
+            unread: parameters.unread,
         }),
     });
 }

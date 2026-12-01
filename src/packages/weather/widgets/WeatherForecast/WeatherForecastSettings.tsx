@@ -126,9 +126,9 @@ export const WeatherForecastSettings: React.FC<WidgetSettingsProps> = ({
                             key={unit}
                             type="button"
                             onClick={() =>
-                                onUpdateSettings((prev) => ({
-                                    ...prev,
-                                    weather: { ...prev.weather, unit },
+                                onUpdateSettings((previous) => ({
+                                    ...previous,
+                                    weather: { ...previous.weather, unit },
                                 }))
                             }
                             className={`${

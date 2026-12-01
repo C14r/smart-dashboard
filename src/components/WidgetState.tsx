@@ -65,9 +65,9 @@ export const WidgetSkeleton: React.FC<WidgetSkeletonProps> = ({
     if (variant === 'feed') {
         return (
             <div className="w-full flex-1 flex flex-col gap-3 mt-3">
-                {[0, 1, 2].map((idx) => (
+                {[0, 1, 2].map((index) => (
                     <div
-                        key={idx}
+                        key={index}
                         className="space-y-2 pb-3 border-b border-slate-100 dark:border-slate-800 last:border-b-0"
                     >
                         <div className={`h-2.5 w-24 ${pulseBarClass}`}></div>
@@ -138,7 +138,7 @@ export const WidgetError: React.FC<WidgetErrorProps> = ({
                     <button
                         type="button"
                         onPointerDown={(e) => {
-                            if (!arrangeMode) e.stopPropagation();
+                            if (!arrangeMode) {e.stopPropagation();}
                         }}
                         onClick={(e) => {
                             if (!arrangeMode) {
@@ -165,7 +165,7 @@ export const WidgetError: React.FC<WidgetErrorProps> = ({
                 <button
                     type="button"
                     onPointerDown={(e) => {
-                        if (!arrangeMode) e.stopPropagation();
+                        if (!arrangeMode) {e.stopPropagation();}
                     }}
                     onClick={(e) => {
                         if (!arrangeMode) {
@@ -224,7 +224,7 @@ export const WidgetDemoBadge: React.FC<WidgetDemoBadgeProps> = ({
 }) => {
     const { t } = useI18n();
 
-    if (!visible || arrangeMode) return null;
+    if (!visible || arrangeMode) {return null;}
 
     const surfaceClasses =
         surface === 'amber-active'

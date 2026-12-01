@@ -25,12 +25,12 @@ export const RefreshTile: React.FC<WidgetProps> = ({
 
     useEffect(() => {
         return () => {
-            if (spinTimerRef.current) window.clearTimeout(spinTimerRef.current);
-            if (statusTimerRef.current) window.clearTimeout(statusTimerRef.current);
+            if (spinTimerRef.current) {window.clearTimeout(spinTimerRef.current);}
+            if (statusTimerRef.current) {window.clearTimeout(statusTimerRef.current);}
         };
     }, []);
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const resolved = resolveWidgetText(widget, lang);
     const statusLabel = justRefreshed
@@ -38,12 +38,12 @@ export const RefreshTile: React.FC<WidgetProps> = ({
         : t('packages.core.refreshReady');
 
     const handleTrigger = () => {
-        if (arrangeMode) return;
+        if (arrangeMode) {return;}
         onRefreshDashboard?.();
         setSpinning(true);
         setJustRefreshed(true);
-        if (spinTimerRef.current) window.clearTimeout(spinTimerRef.current);
-        if (statusTimerRef.current) window.clearTimeout(statusTimerRef.current);
+        if (spinTimerRef.current) {window.clearTimeout(spinTimerRef.current);}
+        if (statusTimerRef.current) {window.clearTimeout(statusTimerRef.current);}
         spinTimerRef.current = window.setTimeout(() => setSpinning(false), 650);
         statusTimerRef.current = window.setTimeout(() => setJustRefreshed(false), 1800);
     };

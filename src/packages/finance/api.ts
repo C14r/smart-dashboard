@@ -3,14 +3,14 @@ import { requestWidgetEndpoint } from '@/services/widgetClient';
 import type { FxPair, StockQuote } from '@/types/dashboard';
 
 export function fetchStockQuote(
-    params: { symbol: string; provider: string },
+    parameters: { symbol: string; provider: string },
     signal?: AbortSignal,
 ): Promise<StockQuote> {
     return requestWidgetEndpoint<StockQuote>({
         endpoint: '/api/finance/stocks',
         query: {
-            symbol: params.symbol,
-            provider: params.provider,
+            symbol: parameters.symbol,
+            provider: parameters.provider,
         },
         signal,
         preferBackend: true,
@@ -18,7 +18,7 @@ export function fetchStockQuote(
         mockResolver: () => {
             const match =
                 MOCK_STOCKS.find(
-                    (s) => s.symbol.toLowerCase() === params.symbol.toLowerCase(),
+                    (s) => s.symbol.toLowerCase() === parameters.symbol.toLowerCase(),
                 ) || MOCK_STOCKS[0];
             return { ...match };
         },
@@ -26,14 +26,14 @@ export function fetchStockQuote(
 }
 
 export function fetchFxRate(
-    params: { pair: string; baseCurrency: string },
+    parameters: { pair: string; baseCurrency: string },
     signal?: AbortSignal,
 ): Promise<FxPair> {
     return requestWidgetEndpoint<FxPair>({
         endpoint: '/api/finance/fx',
         query: {
-            pair: params.pair,
-            base: params.baseCurrency,
+            pair: parameters.pair,
+            base: parameters.baseCurrency,
         },
         signal,
         preferBackend: true,
@@ -41,7 +41,7 @@ export function fetchFxRate(
         mockResolver: () => {
             const match =
                 MOCK_FX_PAIRS.find(
-                    (f) => f.pair.toLowerCase() === params.pair.toLowerCase(),
+                    (f) => f.pair.toLowerCase() === parameters.pair.toLowerCase(),
                 ) || MOCK_FX_PAIRS[0];
             return { ...match };
         },

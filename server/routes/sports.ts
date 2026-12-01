@@ -31,13 +31,13 @@ export function createSportsRouter(): Router {
             });
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
             res.json(data);
-        } catch (err) {
-            if (err instanceof HttpApiError) {
-                res.status(err.statusCode).json({ error: err.message });
+        } catch (error) {
+            if (error instanceof HttpApiError) {
+                res.status(error.statusCode).json({ error: error.message });
                 return;
             }
             const message =
-                err instanceof Error ? err.message : 'Sportdaten konnten nicht geladen werden.';
+                error instanceof Error ? error.message : 'Sportdaten konnten nicht geladen werden.';
             res.status(502).json({ error: message });
         }
     });
@@ -53,13 +53,13 @@ export function createSportsRouter(): Router {
             });
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
             res.json(data);
-        } catch (err) {
-            if (err instanceof HttpApiError) {
-                res.status(err.statusCode).json({ error: err.message });
+        } catch (error) {
+            if (error instanceof HttpApiError) {
+                res.status(error.statusCode).json({ error: error.message });
                 return;
             }
             const message =
-                err instanceof Error ? err.message : 'Vereinsliste konnte nicht geladen werden.';
+                error instanceof Error ? error.message : 'Vereinsliste konnte nicht geladen werden.';
             res.status(502).json({ error: message });
         }
     });

@@ -102,16 +102,16 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
     const noticeTimerRef = useRef<number | null>(null);
     const lastClipboardCheckRef = useRef<number>(0);
 
-    const showBriefNotice = useCallback((msg: string) => {
-        setStatusNotice(msg);
-        if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+    const showBriefNotice = useCallback((message: string) => {
+        setStatusNotice(message);
+        if (noticeTimerRef.current) {window.clearTimeout(noticeTimerRef.current);}
         noticeTimerRef.current = window.setTimeout(() => setStatusNotice(null), 2000);
     }, []);
 
     useEffect(() => {
         return () => {
-            if (copiedTimerRef.current) window.clearTimeout(copiedTimerRef.current);
-            if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+            if (copiedTimerRef.current) {window.clearTimeout(copiedTimerRef.current);}
+            if (noticeTimerRef.current) {window.clearTimeout(noticeTimerRef.current);}
         };
     }, []);
 
@@ -168,7 +168,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
     const focusHeaderSearch = useCallback(
         (openZeroState = true) => {
             const input = headerSearchInputRef.current;
-            if (!input) return;
+            if (!input) {return;}
             input.focus();
             input.select();
             if (openZeroState || searchQuery.trim().length > 0 || activeScopedBang) {
@@ -190,7 +190,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
             setSearchActiveIndex(0);
             requestAnimationFrame(() => {
                 const input = headerSearchInputRef.current;
-                if (!input) return;
+                if (!input) {return;}
                 input.focus();
                 input.setSelectionRange(prefix.length, prefix.length);
             });
@@ -226,9 +226,9 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
     useEffect(() => {
         const updateFloating = () => {
             const slot = searchSlotRef.current;
-            if (!slot) return;
+            if (!slot) {return;}
             const shouldFloat = slot.getBoundingClientRect().top < 12;
-            setIsSearchFloating((prev) => (prev === shouldFloat ? prev : shouldFloat));
+            setIsSearchFloating((previous) => (previous === shouldFloat ? previous : shouldFloat));
         };
         updateFloating();
         window.addEventListener('scroll', updateFloating, { passive: true });
@@ -240,7 +240,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
     }, []);
 
     useEffect(() => {
-        const onDocPointerDown = (e: MouseEvent) => {
+        const onDocumentPointerDown = (e: MouseEvent) => {
             const target = e.target as Node;
             if (
                 searchDropdownOpen &&
@@ -251,14 +251,14 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                 setSearchActiveIndex(0);
             }
         };
-        document.addEventListener('mousedown', onDocPointerDown);
-        return () => document.removeEventListener('mousedown', onDocPointerDown);
+        document.addEventListener('mousedown', onDocumentPointerDown);
+        return () => document.removeEventListener('mousedown', onDocumentPointerDown);
     }, [searchDropdownOpen]);
 
     // Global keyboard shortcuts: "/" outside inputs focuses search bar EMPTY; Ctrl/Cmd+K focuses search bar; Escape closes dropdown
     useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
-            if (modalsOpen) return;
+            if (modalsOpen) {return;}
 
             if (e.key === 'Escape' && searchDropdownOpen) {
                 e.preventDefault();
@@ -397,9 +397,9 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
     }, [searchActiveIndex, searchSuggestions.length]);
 
     useEffect(() => {
-        const activeEl = optionRefs.current[searchActiveIndex];
-        if (activeEl && searchDropdownOpen) {
-            activeEl.scrollIntoView({ block: 'nearest' });
+        const activeElement = optionRefs.current[searchActiveIndex];
+        if (activeElement && searchDropdownOpen) {
+            activeElement.scrollIntoView({ block: 'nearest' });
         }
     }, [searchActiveIndex, searchDropdownOpen]);
 
@@ -421,25 +421,25 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
         const groupIndexMap = new Map<SearchGroupId, number>();
 
         searchSuggestions.forEach((item, flatIndex) => {
-            let idx = groupIndexMap.get(item.group);
-            if (idx === undefined) {
-                idx = groups.length;
-                groupIndexMap.set(item.group, idx);
+            let index = groupIndexMap.get(item.group);
+            if (index === undefined) {
+                index = groups.length;
+                groupIndexMap.set(item.group, index);
                 groups.push({
                     id: item.group,
                     label: groupLabelMap[item.group],
                     items: [],
                 });
             }
-            groups[idx].items.push({ item, flatIndex });
+            groups[index].items.push({ item, flatIndex });
         });
 
         return groups;
     }, [searchSuggestions, t]);
 
-    const handleQueryInputChange = (val: string) => {
+    const handleQueryInputChange = (value: string) => {
         if (!activeScopedBang) {
-            const parsedChip = parseScopedChipInput(val, searchBangs, searchSettings.enableBangs);
+            const parsedChip = parseScopedChipInput(value, searchBangs, searchSettings.enableBangs);
             if (parsedChip) {
                 setActiveScopedBang(parsedChip.bang);
                 setSearchQuery(parsedChip.remainingQuery);
@@ -448,26 +448,26 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                 return;
             }
         }
-        setSearchQuery(val);
+        setSearchQuery(value);
         setSearchDropdownOpen(true);
         setSearchActiveIndex(0);
     };
 
     const moveSearchSelection = (delta: number) => {
-        if (searchSuggestions.length === 0) return;
+        if (searchSuggestions.length === 0) {return;}
         if (!searchDropdownOpen) {
             setSearchDropdownOpen(true);
             setSearchActiveIndex(0);
             return;
         }
         setSearchActiveIndex(
-            (prev) => (prev + delta + searchSuggestions.length) % searchSuggestions.length,
+            (previous) => (previous + delta + searchSuggestions.length) % searchSuggestions.length,
         );
     };
 
     const handleTabCompletion = (event: React.KeyboardEvent<HTMLInputElement>) => {
         const item = searchSuggestions[searchActiveIndex];
-        if (!item) return;
+        if (!item) {return;}
 
         if (item.tabCompleteText) {
             event.preventDefault();
@@ -495,7 +495,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
         try {
             await navigator.clipboard.writeText(value);
             setCopiedItemKey(itemKey);
-            if (copiedTimerRef.current) window.clearTimeout(copiedTimerRef.current);
+            if (copiedTimerRef.current) {window.clearTimeout(copiedTimerRef.current);}
             copiedTimerRef.current = window.setTimeout(() => setCopiedItemKey(null), 1600);
         } catch {
             // Clipboard write unavailable
@@ -513,12 +513,12 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
         }
 
         if (item.kind === 'history' && item.commandTrigger) {
-            const cmdMatch = resolveExactCommand(item.commandTrigger, disabledPackages);
-            if (cmdMatch) {
+            const commandMatch = resolveExactCommand(item.commandTrigger, disabledPackages);
+            if (commandMatch) {
                 setSearchQuery('');
                 setActiveScopedBang(null);
                 closeSearchDropdown(true);
-                await cmdMatch.command.execute(commandContext, cmdMatch.args);
+                await commandMatch.command.execute(commandContext, commandMatch.args);
                 return;
             }
         }
@@ -561,7 +561,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
 
         if (item.url) {
             const safeUrl = sanitizeExternalHttpUrl(item.url);
-            if (!safeUrl) return;
+            if (!safeUrl) {return;}
             const openInNewTab =
                 forceNewTab ||
                 (item.kind === 'bookmark' || item.historyOriginalKind === 'bookmark'
@@ -599,7 +599,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
         }
 
         const raw = searchQuery.trim();
-        if (!raw) return;
+        if (!raw) {return;}
 
         if (searchDropdownOpen && searchSuggestions.length > 0) {
             const active = searchSuggestions[searchActiveIndex] || searchSuggestions[0];
@@ -610,11 +610,11 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
         }
 
         if (raw.startsWith('/')) {
-            const exactCmd = resolveExactCommand(raw, disabledPackages);
-            if (exactCmd) {
+            const exactCommand = resolveExactCommand(raw, disabledPackages);
+            if (exactCommand) {
                 setSearchQuery('');
                 closeSearchDropdown(true);
-                void exactCmd.command.execute(commandContext, exactCmd.args);
+                void exactCommand.command.execute(commandContext, exactCommand.args);
                 return;
             }
         }
@@ -808,14 +808,14 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                                             const secondaryText = isTileOrBookmark
                                                 ? item.meta
                                                 : [item.originLabel, item.meta]
-                                                      .filter((part, idx, arr) => part && arr.indexOf(part) === idx)
+                                                      .filter((part, index, array) => part && array.indexOf(part) === index)
                                                       .join(' · ');
 
                                             return (
                                                 <div
                                                     key={item.key}
-                                                    ref={(el) => {
-                                                        optionRefs.current[flatIndex] = el;
+                                                    ref={(element) => {
+                                                        optionRefs.current[flatIndex] = element;
                                                     }}
                                                     role="option"
                                                     aria-selected={isActive}

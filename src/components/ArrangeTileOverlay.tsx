@@ -27,7 +27,7 @@ export const ArrangeTileOverlay: React.FC<ArrangeTileOverlayProps> = ({
 }) => {
     const { t, lang } = useI18n();
 
-    if (!arrangeMode) return null;
+    if (!arrangeMode) {return null;}
 
     const { title } = resolveWidgetText(widget, lang);
 

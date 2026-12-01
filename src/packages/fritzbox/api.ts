@@ -11,19 +11,19 @@ export interface FritzStatusPayload {
 }
 
 export function fetchFritzStatus(
-    params: { host: string; username: string },
+    parameters: { host: string; username: string },
     signal?: AbortSignal,
 ): Promise<FritzStatusPayload> {
     return requestWidgetEndpoint<FritzStatusPayload>({
         endpoint: '/api/fritzbox/status',
         query: {
-            host: params.host,
-            username: params.username,
+            host: parameters.host,
+            username: parameters.username,
         },
         signal,
         mockDelayMs: 740,
         mockResolver: () => ({
-            host: params.host,
+            host: parameters.host,
             online: true,
             ...MOCK_FRITZ_STATUS,
         }),
@@ -31,15 +31,15 @@ export function fetchFritzStatus(
 }
 
 export function toggleFritzGuestWifi(
-    params: { host: string; enabled: boolean },
+    parameters: { host: string; enabled: boolean },
     signal?: AbortSignal,
 ): Promise<{ guestWifiOn: boolean }> {
-    return mutateWidgetEndpoint<{ guestWifiOn: boolean }, typeof params>({
+    return mutateWidgetEndpoint<{ guestWifiOn: boolean }, typeof parameters>({
         endpoint: '/api/fritzbox/guest-wifi',
         method: 'POST',
-        body: params,
+        body: parameters,
         signal,
         mockDelayMs: 220,
-        mockResolver: () => ({ guestWifiOn: params.enabled }),
+        mockResolver: () => ({ guestWifiOn: parameters.enabled }),
     });
 }

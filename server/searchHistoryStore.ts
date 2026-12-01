@@ -56,21 +56,21 @@ function sortHistoryEntries(entries: PersistedSearchHistoryEntry[], now = Date.n
     return [...entries]
         .sort((a, b) => {
             const scoreDiff = computeFrecencyScore(b, now) - computeFrecencyScore(a, now);
-            if (Math.abs(scoreDiff) > 1e-6) return scoreDiff;
+            if (Math.abs(scoreDiff) > 1e-6) {return scoreDiff;}
             return b.lastUsed - a.lastUsed;
         })
         .slice(0, MAX_HISTORY_ENTRIES);
 }
 
-function cleanStr(value: unknown, maxLen: number): string {
-    if (typeof value !== 'string') return '';
-    return value.trim().slice(0, maxLen);
+function cleanString(value: unknown, maxLength: number): string {
+    if (typeof value !== 'string') {return '';}
+    return value.trim().slice(0, maxLength);
 }
 
 function sanitizeHttpUrl(value: unknown): string | undefined {
-    if (typeof value !== 'string') return undefined;
+    if (typeof value !== 'string') {return undefined;}
     const trimmed = value.trim();
-    if (!trimmed) return undefined;
+    if (!trimmed) {return undefined;}
     try {
         const parsed = new URL(trimmed);
         if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
@@ -86,23 +86,23 @@ function sanitizeHistoryEntry(raw: unknown): PersistedSearchHistoryEntry | null 
     if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
         return null;
     }
-    const obj = raw as Record<string, unknown>;
-    const rawKind = typeof obj.kind === 'string' ? obj.kind.trim() : '';
+    const object = raw as Record<string, unknown>;
+    const rawKind = typeof object.kind === 'string' ? object.kind.trim() : '';
     if (!VALID_HISTORY_KINDS.has(rawKind as SearchHistoryKind)) {
         return null;
     }
     const kind = rawKind as SearchHistoryKind;
-    const title = cleanStr(obj.title, 140);
-    if (!title) return null;
+    const title = cleanString(object.title, 140);
+    if (!title) {return null;}
 
-    const subtitle = cleanStr(obj.subtitle, 160);
-    const queryOrTarget = cleanStr(obj.queryOrTarget, 512) || title;
-    const screenKey = cleanStr(obj.screenKey, 64).replace(/[^a-zA-Z0-9_-]/g, '') || undefined;
-    const widgetId = cleanStr(obj.widgetId, 96).replace(/[^a-zA-Z0-9_:.-]/g, '') || undefined;
-    const url = sanitizeHttpUrl(obj.url);
-    const commandTrigger = cleanStr(obj.commandTrigger, 64) || undefined;
-    const icon = cleanStr(obj.icon, 96) || undefined;
-    const iconColor = cleanStr(obj.iconColor, 120) || undefined;
+    const subtitle = cleanString(object.subtitle, 160);
+    const queryOrTarget = cleanString(object.queryOrTarget, 512) || title;
+    const screenKey = cleanString(object.screenKey, 64).replace(/[^a-zA-Z0-9_-]/g, '') || undefined;
+    const widgetId = cleanString(object.widgetId, 96).replace(/[^a-zA-Z0-9_:.-]/g, '') || undefined;
+    const url = sanitizeHttpUrl(object.url);
+    const commandTrigger = cleanString(object.commandTrigger, 64) || undefined;
+    const icon = cleanString(object.icon, 96) || undefined;
+    const iconColor = cleanString(object.iconColor, 120) || undefined;
 
     if ((kind === 'url' || kind === 'bookmark' || kind === 'web' || kind === 'scoped') && !url && kind === 'url') {
         return null;
@@ -114,20 +114,20 @@ function sanitizeHistoryEntry(raw: unknown): PersistedSearchHistoryEntry | null 
         return null;
     }
 
-    const rawId = cleanStr(obj.id, 120).replace(/[^a-zA-Z0-9_:.-]/g, '');
+    const rawId = cleanString(object.id, 120).replace(/[^a-zA-Z0-9_:.-]/g, '');
     const derivedKey = `${kind}:${screenKey || url || commandTrigger || queryOrTarget.toLowerCase()}`;
     const id =
         rawId ||
         `${kind}-${crypto.createHash('sha1').update(derivedKey).digest('hex').slice(0, 16)}`;
 
     const count =
-        typeof obj.count === 'number' && Number.isFinite(obj.count) && obj.count > 0
-            ? Math.min(100_000, Math.round(obj.count))
+        typeof object.count === 'number' && Number.isFinite(object.count) && object.count > 0
+            ? Math.min(100_000, Math.round(object.count))
             : 1;
 
     const lastUsed =
-        typeof obj.lastUsed === 'number' && Number.isFinite(obj.lastUsed) && obj.lastUsed > 0
-            ? Math.round(obj.lastUsed)
+        typeof object.lastUsed === 'number' && Number.isFinite(object.lastUsed) && object.lastUsed > 0
+            ? Math.round(object.lastUsed)
             : Date.now();
 
     return {
@@ -156,7 +156,7 @@ async function readHistoryFileUnsafe(): Promise<PersistedSearchHistoryEntry[]> {
     }
     try {
         const rawText = await fsPromises.readFile(filePath, 'utf8');
-        if (!rawText.trim()) return [];
+        if (!rawText.trim()) {return [];}
         const parsed = JSON.parse(rawText) as unknown;
         const list = Array.isArray(parsed)
             ? parsed
@@ -168,7 +168,7 @@ async function readHistoryFileUnsafe(): Promise<PersistedSearchHistoryEntry[]> {
         const seenIds = new Set<string>();
         for (const item of list) {
             const entry = sanitizeHistoryEntry(item);
-            if (!entry || seenIds.has(entry.id)) continue;
+            if (!entry || seenIds.has(entry.id)) {continue;}
             seenIds.add(entry.id);
             clean.push(entry);
         }
@@ -182,9 +182,9 @@ async function writeHistoryFileUnsafe(entries: PersistedSearchHistoryEntry[]): P
     await fsPromises.mkdir(getDataDir(), { recursive: true });
     const sorted = sortHistoryEntries(entries);
     const filePath = getSearchHistoryFilePath();
-    const tmpPath = `${filePath}.${crypto.randomBytes(6).toString('hex')}.tmp`;
-    await fsPromises.writeFile(tmpPath, JSON.stringify({ version: 1, entries: sorted }, null, 2), 'utf8');
-    await fsPromises.rename(tmpPath, filePath);
+    const temporaryPath = `${filePath}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+    await fsPromises.writeFile(temporaryPath, JSON.stringify({ version: 1, entries: sorted }, null, 2), 'utf8');
+    await fsPromises.rename(temporaryPath, filePath);
     return sorted;
 }
 
@@ -203,10 +203,10 @@ export function recordSearchHistoryEntry(raw: unknown): Promise<PersistedSearchH
         const now = Date.now();
         const index = existing.findIndex((item) => item.id === incoming.id);
         if (index >= 0) {
-            const prev = existing[index];
+            const previous = existing[index];
             existing[index] = {
                 ...incoming,
-                count: Math.min(100_000, prev.count + 1),
+                count: Math.min(100_000, previous.count + 1),
                 lastUsed: now,
             };
         } else {
@@ -226,7 +226,7 @@ export function recordSearchHistoryEntry(raw: unknown): Promise<PersistedSearchH
 }
 
 export function deleteSearchHistoryEntry(rawId: string): Promise<PersistedSearchHistoryEntry[]> {
-    const cleanId = cleanStr(rawId, 120);
+    const cleanId = cleanString(rawId, 120);
     if (!cleanId) {
         return Promise.reject(new Error('Ungültige Verlaufs-ID.'));
     }

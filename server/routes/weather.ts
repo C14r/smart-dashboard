@@ -25,9 +25,9 @@ export function createWeatherRouter(): Router {
             });
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
             res.json(data);
-        } catch (err) {
-            if (err instanceof HttpApiError) {
-                res.status(err.statusCode).json({ error: err.message });
+        } catch (error) {
+            if (error instanceof HttpApiError) {
+                res.status(error.statusCode).json({ error: error.message });
                 return;
             }
             res.status(502).json({ error: 'Wetterdaten konnten nicht geladen werden' });

@@ -13,12 +13,12 @@ import type {
 
 function formatMatchDate(iso: string, intlLocale: string, includeTime = true): string {
     const parsed = new Date(iso);
-    if (Number.isNaN(parsed.getTime())) return '';
+    if (Number.isNaN(parsed.getTime())) {return '';}
     const datePart = parsed.toLocaleDateString(intlLocale, {
         day: '2-digit',
         month: '2-digit',
     });
-    if (!includeTime) return datePart;
+    if (!includeTime) {return datePart;}
     const timePart = parsed.toLocaleTimeString(intlLocale, {
         hour: '2-digit',
         minute: '2-digit',
@@ -165,7 +165,7 @@ export const SportsClub: React.FC<WidgetProps> = ({
             fetchSportsClub({ team: clubQuery, league: leagueMode }, signal),
     });
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const featuredMatch =
         focusMode === 'schedule'
@@ -189,7 +189,7 @@ export const SportsClub: React.FC<WidgetProps> = ({
             onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
             onClick={() => {
                 if (!arrangeMode && data) {
-                    setFocusMode((prev) => (prev === 'recent' ? 'schedule' : 'recent'));
+                    setFocusMode((previous) => (previous === 'recent' ? 'schedule' : 'recent'));
                 }
             }}
             style={{ order }}

@@ -9,20 +9,20 @@ import type {
     WidgetInstanceConfig,
 } from '@/types/dashboard';
 
-type PackageLookupFn = (slug: string) => DashboardPackageManifest | undefined;
-type WidgetPackageSlugFn = (type: string) => string;
-let lookupPackageBySlug: PackageLookupFn = () => undefined;
-let lookupWidgetPackageSlug: WidgetPackageSlugFn = (type: string) => {
-    const idx = type.indexOf(':');
-    return idx === -1 ? 'core' : type.slice(0, idx);
+type PackageLookupFunction = (slug: string) => DashboardPackageManifest | undefined;
+type WidgetPackageSlugFunction = (type: string) => string;
+let lookupPackageBySlug: PackageLookupFunction = () => undefined;
+let lookupWidgetPackageSlug: WidgetPackageSlugFunction = (type: string) => {
+    const index = type.indexOf(':');
+    return index === -1 ? 'core' : type.slice(0, index);
 };
 
-export function registerI18nPackageLookup(fn: PackageLookupFn): void {
-    lookupPackageBySlug = fn;
+export function registerI18nPackageLookup(function_: PackageLookupFunction): void {
+    lookupPackageBySlug = function_;
 }
 
-export function registerI18nWidgetPackageLookup(fn: WidgetPackageSlugFn): void {
-    lookupWidgetPackageSlug = fn;
+export function registerI18nWidgetPackageLookup(function_: WidgetPackageSlugFunction): void {
+    lookupWidgetPackageSlug = function_;
 }
 
 function getWidgetPackageSlug(type: string): string {
@@ -85,9 +85,9 @@ export function getIntlLocale(lang: AppLanguage = 'de'): string {
     return SUPPORTED_LANGUAGES[normalizeAppLanguage(lang)].intlLocale;
 }
 
-function getNestedValue(obj: unknown, key: string): unknown {
+function getNestedValue(object: unknown, key: string): unknown {
     const parts = key.split('.');
-    let current: unknown = obj;
+    let current: unknown = object;
     for (const part of parts) {
         if (current && typeof current === 'object' && part in current) {
             current = (current as Record<string, unknown>)[part];
@@ -100,12 +100,12 @@ function getNestedValue(obj: unknown, key: string): unknown {
 
 export function interpolate(
     template: string,
-    vars?: Record<string, string | number>,
+    variables?: Record<string, string | number>,
 ): string {
-    if (!vars) return template;
+    if (!variables) {return template;}
     return template.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, token: string) => {
-        if (token in vars) {
-            return String(vars[token]);
+        if (token in variables) {
+            return String(variables[token]);
         }
         return match;
     });
@@ -114,16 +114,16 @@ export function interpolate(
 export function translate(
     lang: AppLanguage,
     key: TranslationKey | (string & {}),
-    vars?: Record<string, string | number>,
+    variables?: Record<string, string | number>,
 ): string {
     const messages = getMessages(lang);
-    const val = getNestedValue(messages, key);
-    if (typeof val === 'string') {
-        return interpolate(val, vars);
+    const value = getNestedValue(messages, key);
+    if (typeof value === 'string') {
+        return interpolate(value, variables);
     }
-    const fallbackVal = getNestedValue(deJson, key);
-    if (typeof fallbackVal === 'string') {
-        return interpolate(fallbackVal, vars);
+    const fallbackValue = getNestedValue(deJson, key);
+    if (typeof fallbackValue === 'string') {
+        return interpolate(fallbackValue, variables);
     }
     return key;
 }
@@ -195,7 +195,7 @@ const LEGACY_WIDGET_TITLES_BY_TYPE: Record<string, string[]> = {
 };
 
 function matchesAnyLocaleValue(value: string | undefined, candidates: Array<string | undefined>): boolean {
-    if (typeof value !== 'string') return false;
+    if (typeof value !== 'string') {return false;}
     const trimmed = value.trim();
     return candidates.some((c) => typeof c === 'string' && c.trim() === trimmed);
 }
@@ -232,12 +232,12 @@ export function resolveScreenTitle(
             : messages.screens.customDefaultTitle;
     }
 
-    const pkgManifest = lookupPackageBySlug(screen.key);
-    if (pkgManifest) {
+    const packageManifest = lookupPackageBySlug(screen.key);
+    if (packageManifest) {
         const candidates = [
-            pkgManifest.name,
-            pkgManifest.locales?.de?.name,
-            pkgManifest.locales?.en?.name,
+            packageManifest.name,
+            packageManifest.locales?.de?.name,
+            packageManifest.locales?.en?.name,
         ];
         if (matchesAnyLocaleValue(screen.title, candidates)) {
             return getLocalizedPackageName(screen.key, lang);
@@ -279,15 +279,15 @@ export function resolveScreenDescription(
         return messages.screens.customDefaultDesc;
     }
 
-    const pkgManifest = lookupPackageBySlug(screen.key);
-    if (pkgManifest) {
-        const pkgDeName = getLocalizedPackageName(screen.key, 'de');
-        const pkgEnName = getLocalizedPackageName(screen.key, 'en');
+    const packageManifest = lookupPackageBySlug(screen.key);
+    if (packageManifest) {
+        const packageDeName = getLocalizedPackageName(screen.key, 'de');
+        const packageEnName = getLocalizedPackageName(screen.key, 'en');
         const candidates = [
-            interpolate(deJson.screens.packageDescTemplate, { pkgName: pkgManifest.name }),
-            interpolate(deJson.screens.packageDescTemplate, { pkgName: pkgDeName }),
-            interpolate(enMessages.screens.packageDescTemplate, { pkgName: pkgManifest.name }),
-            interpolate(enMessages.screens.packageDescTemplate, { pkgName: pkgEnName }),
+            interpolate(deJson.screens.packageDescTemplate, { pkgName: packageManifest.name }),
+            interpolate(deJson.screens.packageDescTemplate, { pkgName: packageDeName }),
+            interpolate(enMessages.screens.packageDescTemplate, { pkgName: packageManifest.name }),
+            interpolate(enMessages.screens.packageDescTemplate, { pkgName: packageEnName }),
         ];
         if (matchesAnyLocaleValue(screen.description, candidates)) {
             return interpolate(messages.screens.packageDescTemplate, {
@@ -321,7 +321,7 @@ export function resolveWidgetText(
 
     const deCat = catKey ? deJson.catalog.items[catKey] : undefined;
     const enCat = catKey ? enMessages.catalog.items[catKey] : undefined;
-    const msgCat = catKey ? messages.catalog.items[catKey] : undefined;
+    const messageCat = catKey ? messages.catalog.items[catKey] : undefined;
 
     const legacyTitles = LEGACY_WIDGET_TITLES_BY_TYPE[widget.type] ?? [];
     let resolvedTitle = widget.title;
@@ -362,10 +362,10 @@ export function resolveWidgetText(
     } else if (
         deCat &&
         enCat &&
-        msgCat &&
+        messageCat &&
         matchesAnyLocaleValue(widget.title, [deCat.title, enCat.title, ...legacyTitles])
     ) {
-        resolvedTitle = msgCat.title;
+        resolvedTitle = messageCat.title;
     } else if (widget.type === 'bookmark') {
         const linkMatch = /^(?:Neuer Link|New Link)\s+(\d+)$/.exec(widget.title.trim());
         if (linkMatch) {
@@ -374,58 +374,58 @@ export function resolveWidgetText(
     }
 
     const readOptionalString = (
-        obj: unknown,
-        prop: 'subtitle' | 'detailLabel',
+        object: unknown,
+        property: 'subtitle' | 'detailLabel',
     ): string | undefined => {
-        if (!obj || typeof obj !== 'object') return undefined;
-        const val = (obj as Record<string, unknown>)[prop];
-        return typeof val === 'string' ? val : undefined;
+        if (!object || typeof object !== 'object') {return undefined;}
+        const value = (object as Record<string, unknown>)[property];
+        return typeof value === 'string' ? value : undefined;
     };
 
-    const pkgManifest = lookupPackageBySlug(getWidgetPackageSlug(widget.type));
-    const pkgCatalogItem = pkgManifest?.widgets.find((item) => item.type === widget.type);
-    const dePkgItem = pkgCatalogItem
-        ? pkgManifest?.locales?.de?.items?.[pkgCatalogItem.key] ||
-          pkgManifest?.locales?.de?.items?.[widget.type]
+    const packageManifest = lookupPackageBySlug(getWidgetPackageSlug(widget.type));
+    const packageCatalogItem = packageManifest?.widgets.find((item) => item.type === widget.type);
+    const dePackageItem = packageCatalogItem
+        ? packageManifest?.locales?.de?.items?.[packageCatalogItem.key] ||
+          packageManifest?.locales?.de?.items?.[widget.type]
         : undefined;
-    const enPkgItem = pkgCatalogItem
-        ? pkgManifest?.locales?.en?.items?.[pkgCatalogItem.key] ||
-          pkgManifest?.locales?.en?.items?.[widget.type]
+    const enPackageItem = packageCatalogItem
+        ? packageManifest?.locales?.en?.items?.[packageCatalogItem.key] ||
+          packageManifest?.locales?.en?.items?.[widget.type]
         : undefined;
-    const activePkgItem = pkgCatalogItem
-        ? pkgManifest?.locales?.[lang]?.items?.[pkgCatalogItem.key] ||
-          pkgManifest?.locales?.[lang]?.items?.[widget.type]
+    const activePackageItem = packageCatalogItem
+        ? packageManifest?.locales?.[lang]?.items?.[packageCatalogItem.key] ||
+          packageManifest?.locales?.[lang]?.items?.[widget.type]
         : undefined;
 
     if (
         resolvedTitle === widget.title &&
-        activePkgItem?.title &&
+        activePackageItem?.title &&
         matchesAnyLocaleValue(widget.title, [
-            pkgCatalogItem?.title,
-            dePkgItem?.title,
-            enPkgItem?.title,
+            packageCatalogItem?.title,
+            dePackageItem?.title,
+            enPackageItem?.title,
         ])
     ) {
-        resolvedTitle = activePkgItem.title;
+        resolvedTitle = activePackageItem.title;
     }
 
     let resolvedSubtitle = widget.subtitle;
     if (widget.subtitle !== undefined) {
         const deSub = readOptionalString(deDef, 'subtitle') ?? readOptionalString(deCat, 'subtitle');
         const enSub = readOptionalString(enDef, 'subtitle') ?? readOptionalString(enCat, 'subtitle');
-        const msgSub =
-            readOptionalString(msgDef, 'subtitle') ?? readOptionalString(msgCat, 'subtitle');
-        if (msgSub && matchesAnyLocaleValue(widget.subtitle, [deSub, enSub])) {
-            resolvedSubtitle = msgSub;
+        const messageSub =
+            readOptionalString(msgDef, 'subtitle') ?? readOptionalString(messageCat, 'subtitle');
+        if (messageSub && matchesAnyLocaleValue(widget.subtitle, [deSub, enSub])) {
+            resolvedSubtitle = messageSub;
         } else if (
-            activePkgItem?.subtitle &&
+            activePackageItem?.subtitle &&
             matchesAnyLocaleValue(widget.subtitle, [
-                pkgCatalogItem?.subtitle,
-                dePkgItem?.subtitle,
-                enPkgItem?.subtitle,
+                packageCatalogItem?.subtitle,
+                dePackageItem?.subtitle,
+                enPackageItem?.subtitle,
             ])
         ) {
-            resolvedSubtitle = activePkgItem.subtitle;
+            resolvedSubtitle = activePackageItem.subtitle;
         }
     }
 
@@ -435,19 +435,19 @@ export function resolveWidgetText(
             readOptionalString(deDef, 'detailLabel') ?? readOptionalString(deCat, 'detailLabel');
         const enDetail =
             readOptionalString(enDef, 'detailLabel') ?? readOptionalString(enCat, 'detailLabel');
-        const msgDetail =
-            readOptionalString(msgDef, 'detailLabel') ?? readOptionalString(msgCat, 'detailLabel');
-        if (msgDetail && matchesAnyLocaleValue(widget.detailLabel, [deDetail, enDetail])) {
-            resolvedDetailLabel = msgDetail;
+        const messageDetail =
+            readOptionalString(msgDef, 'detailLabel') ?? readOptionalString(messageCat, 'detailLabel');
+        if (messageDetail && matchesAnyLocaleValue(widget.detailLabel, [deDetail, enDetail])) {
+            resolvedDetailLabel = messageDetail;
         } else if (
-            activePkgItem?.detailLabel &&
+            activePackageItem?.detailLabel &&
             matchesAnyLocaleValue(widget.detailLabel, [
-                pkgCatalogItem?.detailLabel,
-                dePkgItem?.detailLabel,
-                enPkgItem?.detailLabel,
+                packageCatalogItem?.detailLabel,
+                dePackageItem?.detailLabel,
+                enPackageItem?.detailLabel,
             ])
         ) {
-            resolvedDetailLabel = activePkgItem.detailLabel;
+            resolvedDetailLabel = activePackageItem.detailLabel;
         }
     }
 
@@ -479,14 +479,14 @@ export function resolveCatalogItemText(
             : item.category;
 
     if (!localized) {
-        const pkgLocaleItems = lookupPackageBySlug(item.pkg)?.locales?.[lang]?.items;
-        const pkgLocalized = pkgLocaleItems?.[item.key] || pkgLocaleItems?.[item.type];
-        if (pkgLocalized) {
+        const packageLocaleItems = lookupPackageBySlug(item.pkg)?.locales?.[lang]?.items;
+        const packageLocalized = packageLocaleItems?.[item.key] || packageLocaleItems?.[item.type];
+        if (packageLocalized) {
             return {
-                title: pkgLocalized.title || item.title,
-                description: pkgLocalized.description || item.description,
-                subtitle: pkgLocalized.subtitle ?? item.subtitle,
-                detailLabel: pkgLocalized.detailLabel ?? item.detailLabel,
+                title: packageLocalized.title || item.title,
+                description: packageLocalized.description || item.description,
+                subtitle: packageLocalized.subtitle ?? item.subtitle,
+                detailLabel: packageLocalized.detailLabel ?? item.detailLabel,
                 category,
             };
         }
@@ -520,9 +520,9 @@ export function getLocalizedPackageName(slug: string, lang: AppLanguage): string
     if (slug === 'all') {
         return getMessages(lang).addWidget.allPackages;
     }
-    const pkgMessages = getMessages(lang).packages as Record<string, { name?: string }>;
+    const packageMessages = getMessages(lang).packages as Record<string, { name?: string }>;
     return (
-        pkgMessages[slug]?.name ||
+        packageMessages[slug]?.name ||
         lookupPackageBySlug(slug)?.locales?.[lang]?.name ||
         lookupPackageBySlug(slug)?.name ||
         slug
@@ -534,8 +534,8 @@ export function getLocalizedPackageDescription(slug: string, lang: AppLanguage):
     if (descriptions[slug]) {
         return descriptions[slug];
     }
-    const pkg = lookupPackageBySlug(slug);
-    return pkg?.locales?.[lang]?.description || pkg?.description || '';
+    const package_ = lookupPackageBySlug(slug);
+    return package_?.locales?.[lang]?.description || package_?.description || '';
 }
 
 export function resolveSearchPlaceholder(rawPlaceholder: string, lang: AppLanguage): string {
@@ -557,7 +557,7 @@ export interface I18nContextValue {
     lang: AppLanguage;
     intlLocale: string;
     messages: TranslationSchema;
-    t: (key: TranslationKey | (string & {}), vars?: Record<string, string | number>) => string;
+    t: (key: TranslationKey | (string & {}), variables?: Record<string, string | number>) => string;
     formatDate: (date: Date | number | string, options?: Intl.DateTimeFormatOptions) => string;
     formatTime: (date: Date | number | string, options?: Intl.DateTimeFormatOptions) => string;
     formatNumber: (value: number, options?: Intl.NumberFormatOptions) => string;
@@ -567,10 +567,10 @@ const I18nContext = createContext<I18nContextValue>({
     lang: 'de',
     intlLocale: 'de-DE',
     messages: deJson,
-    t: (key, vars) => translate('de', key, vars),
-    formatDate: (d, opts) => new Date(d).toLocaleDateString('de-DE', opts),
-    formatTime: (d, opts) => new Date(d).toLocaleTimeString('de-DE', opts),
-    formatNumber: (n, opts) => new Intl.NumberFormat('de-DE', opts).format(n),
+    t: (key, variables) => translate('de', key, variables),
+    formatDate: (d, options) => new Date(d).toLocaleDateString('de-DE', options),
+    formatTime: (d, options) => new Date(d).toLocaleTimeString('de-DE', options),
+    formatNumber: (n, options) => new Intl.NumberFormat('de-DE', options).format(n),
 });
 
 interface I18nProviderProps {
@@ -589,8 +589,8 @@ export const I18nProvider: React.FC<I18nProviderProps> = ({ language, children }
     }, [lang]);
 
     const t = useCallback(
-        (key: TranslationKey | (string & {}), vars?: Record<string, string | number>) =>
-            translate(lang, key, vars),
+        (key: TranslationKey | (string & {}), variables?: Record<string, string | number>) =>
+            translate(lang, key, variables),
         [lang],
     );
 

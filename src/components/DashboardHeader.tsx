@@ -89,7 +89,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
     }, [screen, arrangeMode, modalsOpen]);
 
     useEffect(() => {
-        const onDocPointerDown = (e: MouseEvent) => {
+        const onDocumentPointerDown = (e: MouseEvent) => {
             const target = e.target as Node;
             if (
                 screenMenuOpen &&
@@ -99,13 +99,13 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                 setScreenMenuOpen(false);
             }
         };
-        document.addEventListener('mousedown', onDocPointerDown);
-        return () => document.removeEventListener('mousedown', onDocPointerDown);
+        document.addEventListener('mousedown', onDocumentPointerDown);
+        return () => document.removeEventListener('mousedown', onDocumentPointerDown);
     }, [screenMenuOpen]);
 
     useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
-            if (modalsOpen) return;
+            if (modalsOpen) {return;}
             if (e.key === 'Escape' && screenMenuOpen) {
                 e.preventDefault();
                 setScreenMenuOpen(false);
@@ -123,7 +123,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                 <div className="relative" ref={screenMenuContainerRef}>
                     <button
                         type="button"
-                        onClick={() => setScreenMenuOpen((prev) => !prev)}
+                        onClick={() => setScreenMenuOpen((previous) => !previous)}
                         aria-haspopup="listbox"
                         aria-expanded={screenMenuOpen}
                         aria-label={t('shell.switchDashboardAria')}
@@ -152,8 +152,8 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                             className="absolute left-0 top-full mt-2 w-64 z-40 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-1.5 max-h-[70vh] overflow-y-auto custom-scrollbar"
                         >
                             {screenOrder.map((sk) => {
-                                const cfg = screensConfig[sk];
-                                if (!cfg) return null;
+                                const config = screensConfig[sk];
+                                if (!config) {return null;}
                                 const active = screen === sk;
                                 return (
                                     <button
@@ -173,14 +173,14 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                                     >
                                         <span className="flex items-center gap-2.5 min-w-0">
                                             <i
-                                                className={`ph-duotone text-base shrink-0 ${cfg.icon} ${
+                                                className={`ph-duotone text-base shrink-0 ${config.icon} ${
                                                     active
                                                         ? 'text-accent-600 dark:text-accent-400'
                                                         : 'text-slate-500 dark:text-slate-400'
                                                 }`}
                                             ></i>
                                             <span className="truncate">
-                                                {resolveScreenTitle(cfg, lang)}
+                                                {resolveScreenTitle(config, lang)}
                                             </span>
                                         </span>
                                         <span className="flex items-center gap-2 shrink-0">

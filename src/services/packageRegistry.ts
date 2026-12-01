@@ -44,20 +44,20 @@ function buildRegisteredPackages(): Record<string, DashboardPackageManifest> {
         };
     }
 
-    for (const extManifest of externalPackageManifests) {
-        if (!extManifest || typeof extManifest.slug !== 'string') continue;
-        const slug = extManifest.slug.trim().toLowerCase();
-        if (!slug || BUILTIN_SLUG_SET.has(slug) || map[slug]) continue;
+    for (const extensionManifest of externalPackageManifests) {
+        if (!extensionManifest || typeof extensionManifest.slug !== 'string') {continue;}
+        const slug = extensionManifest.slug.trim().toLowerCase();
+        if (!slug || BUILTIN_SLUG_SET.has(slug) || map[slug]) {continue;}
 
-        const normalizedWidgets = Array.isArray(extManifest.widgets)
-            ? extManifest.widgets.map((item) => ({
+        const normalizedWidgets = Array.isArray(extensionManifest.widgets)
+            ? extensionManifest.widgets.map((item) => ({
                   ...item,
                   pkg: slug,
               }))
             : [];
 
         map[slug] = {
-            ...extManifest,
+            ...extensionManifest,
             slug,
             origin: 'external',
             widgets: normalizedWidgets,
@@ -102,10 +102,10 @@ const WIDGET_TYPE_TO_PKG = new Map<string, string>(
 );
 
 export function getWidgetPackage(type: string): string {
-    const catalogPkg = WIDGET_TYPE_TO_PKG.get(type);
-    if (catalogPkg) return catalogPkg;
-    const idx = type.indexOf(':');
-    return idx === -1 ? 'core' : type.slice(0, idx);
+    const catalogPackage = WIDGET_TYPE_TO_PKG.get(type);
+    if (catalogPackage) {return catalogPackage;}
+    const index = type.indexOf(':');
+    return index === -1 ? 'core' : type.slice(0, index);
 }
 
 registerI18nPackageLookup(getPackageBySlug);
@@ -117,15 +117,15 @@ export function getWidgetPackageLabel(type: string): string {
 }
 
 export function getPackageNameBySlug(slug: string): string {
-    if (slug === 'all') return 'Alle Pakete';
+    if (slug === 'all') {return 'Alle Pakete';}
     return WIDGET_PACKAGE_MAP.get(slug)?.name || slug;
 }
 
 export function getCatalogForProfile(profile: AppProfile): WidgetCatalogItem[] {
     if (profile === 'prod') {
         return WIDGET_CATALOG.filter((item) => {
-            const pkg = REGISTERED_PACKAGES[item.pkg];
-            if (pkg?.origin === 'external') {
+            const package_ = REGISTERED_PACKAGES[item.pkg];
+            if (package_?.origin === 'external') {
                 return item.prodReady !== false;
             }
             return Boolean(item.prodReady);
@@ -140,7 +140,7 @@ export function getPackagesForProfile(profile: AppProfile): WidgetPackageMeta[] 
     }
     const allowedSlugs = new Set(getCatalogForProfile(profile).map((item) => item.pkg));
     return WIDGET_PACKAGES.filter(
-        (pkg) => pkg.origin === 'external' || allowedSlugs.has(pkg.slug),
+        (package_) => package_.origin === 'external' || allowedSlugs.has(package_.slug),
     );
 }
 

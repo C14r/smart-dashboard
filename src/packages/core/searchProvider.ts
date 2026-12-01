@@ -3,8 +3,8 @@ import type { PackageSearchContext, PackageSearchEntry } from '@/types/dashboard
 
 function normalizeUrl(rawUrl?: string): string | undefined {
     const clean = (rawUrl || '').trim();
-    if (!clean || clean === '#') return undefined;
-    if (/^https?:\/\//i.test(clean)) return clean;
+    if (!clean || clean === '#') {return undefined;}
+    if (/^https?:\/\//i.test(clean)) {return clean;}
     if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?(\/.*)?$/i.test(clean)) {
         const isLocal =
             clean.startsWith('localhost') ||
@@ -17,14 +17,14 @@ function normalizeUrl(rawUrl?: string): string | undefined {
     return undefined;
 }
 
-export function coreSearchProvider(ctx: PackageSearchContext): PackageSearchEntry[] {
+export function coreSearchProvider(context: PackageSearchContext): PackageSearchEntry[] {
     const entries: PackageSearchEntry[] = [];
-    const { lang, widgets, screensConfig, todos } = ctx;
+    const { lang, widgets, screensConfig, todos } = context;
 
     for (const w of widgets) {
-        if (!w.visible) continue;
-        const screenCfg = screensConfig[w.screen];
-        const screenTitle = screenCfg ? resolveScreenTitle(screenCfg, lang) : w.screen;
+        if (!w.visible) {continue;}
+        const screenConfig = screensConfig[w.screen];
+        const screenTitle = screenConfig ? resolveScreenTitle(screenConfig, lang) : w.screen;
         const resolved = resolveWidgetText(w, lang);
 
         if (w.type === 'bookmark') {
@@ -35,8 +35,8 @@ export function coreSearchProvider(ctx: PackageSearchContext): PackageSearchEntr
                 w.detailValue ||
                 translate(lang, 'search.types.bookmark');
             const details: Array<{ label: string; text: string }> = [];
-            if (rawTags) details.push({ label: 'Tags', text: rawTags });
-            if (url) details.push({ label: 'URL', text: url });
+            if (rawTags) {details.push({ label: 'Tags', text: rawTags });}
+            if (url) {details.push({ label: 'URL', text: url });}
             entries.push({
                 id: `bm:${w.id}`,
                 widgetId: w.id,
@@ -116,21 +116,21 @@ export function coreSearchProvider(ctx: PackageSearchContext): PackageSearchEntr
         }
 
         if (w.type === 'custom-api' || w.type === 'webhook') {
-            const cfgUrlText = typeof w.config?.url === 'string' ? w.config.url.trim() : '';
+            const configUrlText = typeof w.config?.url === 'string' ? w.config.url.trim() : '';
             entries.push({
                 id: `widget:${w.id}`,
                 widgetId: w.id,
                 widgetType: w.type,
                 kind: 'widget',
                 title: resolved.title,
-                subtitle: resolved.subtitle || cfgUrlText || resolved.detailLabel || w.type,
-                searchText: `${resolved.title} ${w.title} ${resolved.subtitle || ''} ${cfgUrlText} ${screenTitle} ${w.type}`.toLowerCase(),
+                subtitle: resolved.subtitle || configUrlText || resolved.detailLabel || w.type,
+                searchText: `${resolved.title} ${w.title} ${resolved.subtitle || ''} ${configUrlText} ${screenTitle} ${w.type}`.toLowerCase(),
                 screenKey: w.screen,
                 screenTitle,
                 originLabel: screenTitle,
                 icon: w.icon || (w.type === 'webhook' ? 'ph-duotone ph-lightning' : 'ph-duotone ph-brackets-curly'),
                 iconColor: w.iconColor || 'text-sky-500',
-                searchableDetails: cfgUrlText ? [{ label: 'Endpoint', text: cfgUrlText }] : undefined,
+                searchableDetails: configUrlText ? [{ label: 'Endpoint', text: configUrlText }] : undefined,
             });
             continue;
         }
@@ -175,8 +175,8 @@ export function coreSearchProvider(ctx: PackageSearchContext): PackageSearchEntr
         }
 
         if (w.type === 'dashboard') {
-            const targetCfg = w.detailValue ? screensConfig[w.detailValue] : undefined;
-            const targetTitle = targetCfg ? resolveScreenTitle(targetCfg, lang) : w.detailValue || '';
+            const targetConfig = w.detailValue ? screensConfig[w.detailValue] : undefined;
+            const targetTitle = targetConfig ? resolveScreenTitle(targetConfig, lang) : w.detailValue || '';
             entries.push({
                 id: `widget:${w.id}`,
                 widgetId: w.id,

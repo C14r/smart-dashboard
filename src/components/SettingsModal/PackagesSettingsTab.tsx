@@ -46,14 +46,14 @@ export const PackagesSettingsTab: React.FC = () => {
 
     const filteredPackages = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
-        if (!q) return packages;
-        return packages.filter((pkg) => {
-            const localizedName = getLocalizedPackageName(pkg.slug, lang).toLowerCase();
-            const desc = getLocalizedPackageDescription(pkg.slug, lang).toLowerCase();
+        if (!q) {return packages;}
+        return packages.filter((package_) => {
+            const localizedName = getLocalizedPackageName(package_.slug, lang).toLowerCase();
+            const desc = getLocalizedPackageDescription(package_.slug, lang).toLowerCase();
             return (
                 localizedName.includes(q) ||
-                pkg.name.toLowerCase().includes(q) ||
-                pkg.slug.toLowerCase().includes(q) ||
+                package_.name.toLowerCase().includes(q) ||
+                package_.slug.toLowerCase().includes(q) ||
                 desc.includes(q)
             );
         });
@@ -122,17 +122,17 @@ export const PackagesSettingsTab: React.FC = () => {
             </div>
 
             <div className="divide-y divide-slate-100 dark:divide-slate-800 border-y border-slate-100 dark:border-slate-800">
-                {filteredPackages.map((pkg) => {
-                    const isCore = pkg.slug === 'core';
-                    const isEnabled = isCore || !disabledSet.has(pkg.slug);
-                    const localizedName = getLocalizedPackageName(pkg.slug, lang);
-                    const desc = getLocalizedPackageDescription(pkg.slug, lang);
-                    const catalogCount = packageCatalogCount(pkg.slug);
-                    const placedCount = packagePlacedCount(pkg.slug);
+                {filteredPackages.map((package_) => {
+                    const isCore = package_.slug === 'core';
+                    const isEnabled = isCore || !disabledSet.has(package_.slug);
+                    const localizedName = getLocalizedPackageName(package_.slug, lang);
+                    const desc = getLocalizedPackageDescription(package_.slug, lang);
+                    const catalogCount = packageCatalogCount(package_.slug);
+                    const placedCount = packagePlacedCount(package_.slug);
 
                     return (
                         <div
-                            key={pkg.slug}
+                            key={package_.slug}
                             className="py-3.5 flex items-center justify-between gap-4"
                         >
                             <div className="flex items-start gap-3 min-w-0">
@@ -143,7 +143,7 @@ export const PackagesSettingsTab: React.FC = () => {
                                             : 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500'
                                     } w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 transition-colors`}
                                 >
-                                    <i className={`text-lg ${pkg.icon}`}></i>
+                                    <i className={`text-lg ${package_.icon}`}></i>
                                 </span>
 
                                 <div className="min-w-0">
@@ -162,12 +162,12 @@ export const PackagesSettingsTab: React.FC = () => {
                                                 · {t('packageManager.alwaysActiveBadge')}
                                             </span>
                                         )}
-                                        {pkg.origin === 'external' && (
+                                        {package_.origin === 'external' && (
                                             <span className="text-[11px] font-medium text-accent-600 dark:text-accent-400">
                                                 · {t('packageManager.externalBadge')}
-                                                {pkg.version
+                                                {package_.version
                                                     ? ` ${t('packageManager.packageMetaVersion', {
-                                                          version: pkg.version,
+                                                          version: package_.version,
                                                       })}`
                                                     : ''}
                                             </span>
@@ -204,7 +204,7 @@ export const PackagesSettingsTab: React.FC = () => {
                                 {isEnabled && (
                                     <button
                                         type="button"
-                                        onClick={() => onOpenPackageSettings(pkg.slug)}
+                                        onClick={() => onOpenPackageSettings(package_.slug)}
                                         title={t('packageManager.openSettingsTitle', {
                                             name: localizedName,
                                         })}
@@ -223,7 +223,7 @@ export const PackagesSettingsTab: React.FC = () => {
                                         name: localizedName,
                                     })}
                                     disabled={isCore}
-                                    onClick={() => onTogglePackage(pkg.slug)}
+                                    onClick={() => onTogglePackage(package_.slug)}
                                     className={`${
                                         isEnabled
                                             ? 'bg-accent-600'

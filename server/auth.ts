@@ -130,9 +130,9 @@ function verifySessionToken(token: string | undefined, sessionSecret: string | n
 }
 
 async function resolveOrCreateSessionSecret(): Promise<string> {
-    const envSecret = process.env.DASHBOARD_SESSION_SECRET?.trim();
-    if (envSecret) {
-        return envSecret;
+    const environmentSecret = process.env.DASHBOARD_SESSION_SECRET?.trim();
+    if (environmentSecret) {
+        return environmentSecret;
     }
 
     const dataDir = getDataDir();

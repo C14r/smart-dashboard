@@ -38,7 +38,7 @@ export const HomelabProxmox: React.FC<WidgetProps> = ({
         fetcher: (signal) => fetchProxmoxTelemetry({ hostIp }, signal),
     });
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const showDemoBadge = Boolean(data && isDemo);
 

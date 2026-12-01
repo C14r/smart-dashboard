@@ -63,7 +63,7 @@ interface RawPackageJson {
 
 function readJsonSafe(filePath: string): RawPackageJson | null {
     try {
-        if (!fs.existsSync(filePath)) return null;
+        if (!fs.existsSync(filePath)) {return null;}
         const raw = fs.readFileSync(filePath, 'utf8');
         const parsed = JSON.parse(raw) as unknown;
         if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
@@ -88,18 +88,18 @@ function deriveDefaultSlug(packageName: string): string {
 }
 
 function resolveExportTarget(target: unknown): string | null {
-    if (typeof target === 'string') return target;
+    if (typeof target === 'string') {return target;}
     if (typeof target === 'object' && target !== null && !Array.isArray(target)) {
         const rec = target as Record<string, unknown>;
         for (const key of ['import', 'default', 'node', 'browser']) {
-            if (typeof rec[key] === 'string') return rec[key] as string;
+            if (typeof rec[key] === 'string') {return rec[key] as string;}
         }
     }
     return null;
 }
 
 function resolveFileInsideDir(baseDir: string, relPath: string | null): string | null {
-    if (!relPath) return null;
+    if (!relPath) {return null;}
     const resolved = path.resolve(baseDir, relPath);
     if (resolved !== baseDir && !resolved.startsWith(baseDir + path.sep)) {
         return null;
@@ -107,18 +107,18 @@ function resolveFileInsideDir(baseDir: string, relPath: string | null): string |
     if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
         return resolved;
     }
-    for (const ext of ['.js', '.mjs', '.ts', '.tsx', '.jsx']) {
-        const withExt = `${resolved}${ext}`;
-        if (fs.existsSync(withExt) && fs.statSync(withExt).isFile()) {
-            return withExt;
+    for (const extension of ['.js', '.mjs', '.ts', '.tsx', '.jsx']) {
+        const withExtension = `${resolved}${extension}`;
+        if (fs.existsSync(withExtension) && fs.statSync(withExtension).isFile()) {
+            return withExtension;
         }
     }
     return null;
 }
 
-function resolvePackageDir(projectRoot: string, pkgSpec: string): string | null {
-    if (pkgSpec.startsWith('./') || pkgSpec.startsWith('../') || path.isAbsolute(pkgSpec)) {
-        const candidate = path.resolve(projectRoot, pkgSpec);
+function resolvePackageDir(projectRoot: string, packageSpec: string): string | null {
+    if (packageSpec.startsWith('./') || packageSpec.startsWith('../') || path.isAbsolute(packageSpec)) {
+        const candidate = path.resolve(projectRoot, packageSpec);
         if (fs.existsSync(path.join(candidate, 'package.json'))) {
             return candidate;
         }
@@ -128,32 +128,32 @@ function resolvePackageDir(projectRoot: string, pkgSpec: string): string | null 
     // Standard node_modules lookup up the directory tree
     let current = projectRoot;
     while (true) {
-        const candidate = path.join(current, 'node_modules', ...pkgSpec.split('/'));
+        const candidate = path.join(current, 'node_modules', ...packageSpec.split('/'));
         if (fs.existsSync(path.join(candidate, 'package.json'))) {
             return fs.realpathSync(candidate);
         }
         const parent = path.dirname(current);
-        if (parent === current) break;
+        if (parent === current) {break;}
         current = parent;
     }
     return null;
 }
 
-function isDashboardPluginPackage(pkgName: string, pkgJson: RawPackageJson): boolean {
+function isDashboardPluginPackage(packageName: string, packageJson: RawPackageJson): boolean {
     if (
-        typeof pkgJson.smartDashboard === 'object' &&
-        pkgJson.smartDashboard !== null &&
-        !Array.isArray(pkgJson.smartDashboard)
+        typeof packageJson.smartDashboard === 'object' &&
+        packageJson.smartDashboard !== null &&
+        !Array.isArray(packageJson.smartDashboard)
     ) {
         return true;
     }
     if (
-        pkgName.startsWith('@smart-dashboard/plugin-') ||
-        pkgName.startsWith('smart-dashboard-plugin-')
+        packageName.startsWith('@smart-dashboard/plugin-') ||
+        packageName.startsWith('smart-dashboard-plugin-')
     ) {
         return true;
     }
-    if (Array.isArray(pkgJson.keywords) && pkgJson.keywords.includes('smart-dashboard-plugin')) {
+    if (Array.isArray(packageJson.keywords) && packageJson.keywords.includes('smart-dashboard-plugin')) {
         return true;
     }
     return false;
@@ -172,19 +172,19 @@ export async function loadCentralPluginsConfig(
     }
 
     try {
-        const mod = (await import(pathToFileURL(configPath).href)) as {
+        const module_ = (await import(pathToFileURL(configPath).href)) as {
             default?: DashboardPluginsConfigFile;
         };
-        const cfg = mod.default || {};
+        const config = module_.default || {};
         return {
-            autoDiscover: cfg.autoDiscover !== false,
-            exclude: Array.isArray(cfg.exclude)
-                ? cfg.exclude.filter((item): item is string => typeof item === 'string')
+            autoDiscover: config.autoDiscover !== false,
+            exclude: Array.isArray(config.exclude)
+                ? config.exclude.filter((item): item is string => typeof item === 'string')
                 : [],
-            plugins: Array.isArray(cfg.plugins) ? cfg.plugins : [],
+            plugins: Array.isArray(config.plugins) ? config.plugins : [],
         };
-    } catch (err) {
-        console.warn('[plugins] Konnte dashboard.plugins.ts nicht laden:', err);
+    } catch (error) {
+        console.warn('[plugins] Konnte dashboard.plugins.ts nicht laden:', error);
         return {
             autoDiscover: true,
             exclude: [],
@@ -196,7 +196,7 @@ export async function loadCentralPluginsConfig(
 export async function discoverDashboardPlugins(projectRoot: string): Promise<DiscoveredPlugin[]> {
     const centralConfig = await loadCentralPluginsConfig(projectRoot);
     const excludeSet = new Set(centralConfig.exclude.map((s) => s.trim()).filter(Boolean));
-    const rootPkg = readJsonSafe(path.join(projectRoot, 'package.json'));
+    const rootPackage = readJsonSafe(path.join(projectRoot, 'package.json'));
 
     const candidateEntries: Array<{ entry: PluginConfigInput; source: 'auto' | 'config' }> = [];
     const seenSpecifiers = new Set<string>();
@@ -218,26 +218,26 @@ export async function discoverDashboardPlugins(projectRoot: string): Promise<Dis
     }
 
     // 2. Auto-discovered dependencies from package.json
-    if (centralConfig.autoDiscover && rootPkg) {
-        const depNames = new Set<string>();
-        for (const depMap of [rootPkg.dependencies, rootPkg.optionalDependencies]) {
-            if (typeof depMap === 'object' && depMap !== null && !Array.isArray(depMap)) {
-                for (const name of Object.keys(depMap)) {
-                    depNames.add(name);
+    if (centralConfig.autoDiscover && rootPackage) {
+        const dependencyNames = new Set<string>();
+        for (const dependencyMap of [rootPackage.dependencies, rootPackage.optionalDependencies]) {
+            if (typeof dependencyMap === 'object' && dependencyMap !== null && !Array.isArray(dependencyMap)) {
+                for (const name of Object.keys(dependencyMap)) {
+                    dependencyNames.add(name);
                 }
             }
         }
 
-        for (const depName of depNames) {
-            if (seenSpecifiers.has(depName) || excludeSet.has(depName)) continue;
-            const pkgDir = resolvePackageDir(projectRoot, depName);
-            if (!pkgDir) continue;
-            const depPkgJson = readJsonSafe(path.join(pkgDir, 'package.json'));
-            if (!depPkgJson) continue;
-            if (!isDashboardPluginPackage(depName, depPkgJson)) continue;
+        for (const dependencyName of dependencyNames) {
+            if (seenSpecifiers.has(dependencyName) || excludeSet.has(dependencyName)) {continue;}
+            const pkgDir = resolvePackageDir(projectRoot, dependencyName);
+            if (!pkgDir) {continue;}
+            const dependencyPackageJson = readJsonSafe(path.join(pkgDir, 'package.json'));
+            if (!dependencyPackageJson) {continue;}
+            if (!isDashboardPluginPackage(dependencyName, dependencyPackageJson)) {continue;}
 
             candidateEntries.push({
-                entry: { package: depName },
+                entry: { package: dependencyName },
                 source: 'auto',
             });
         }
@@ -247,7 +247,7 @@ export async function discoverDashboardPlugins(projectRoot: string): Promise<Dis
     const usedSlugs = new Set<string>();
 
     for (const { entry, source } of candidateEntries) {
-        if (excludeSet.has(entry.package)) continue;
+        if (excludeSet.has(entry.package)) {continue;}
 
         const packageDir = resolvePackageDir(projectRoot, entry.package);
         if (!packageDir) {
@@ -257,23 +257,23 @@ export async function discoverDashboardPlugins(projectRoot: string): Promise<Dis
             continue;
         }
 
-        const pkgJson = readJsonSafe(path.join(packageDir, 'package.json'));
-        if (!pkgJson) continue;
+        const packageJson = readJsonSafe(path.join(packageDir, 'package.json'));
+        if (!packageJson) {continue;}
 
         const packageName =
-            typeof pkgJson.name === 'string' && pkgJson.name.trim()
-                ? pkgJson.name.trim()
+            typeof packageJson.name === 'string' && packageJson.name.trim()
+                ? packageJson.name.trim()
                 : entry.package;
         const version =
-            typeof pkgJson.version === 'string' && pkgJson.version.trim()
-                ? pkgJson.version.trim()
+            typeof packageJson.version === 'string' && packageJson.version.trim()
+                ? packageJson.version.trim()
                 : '0.0.0';
 
         const sdMeta =
-            typeof pkgJson.smartDashboard === 'object' &&
-            pkgJson.smartDashboard !== null &&
-            !Array.isArray(pkgJson.smartDashboard)
-                ? (pkgJson.smartDashboard as Record<string, unknown>)
+            typeof packageJson.smartDashboard === 'object' &&
+            packageJson.smartDashboard !== null &&
+            !Array.isArray(packageJson.smartDashboard)
+                ? (packageJson.smartDashboard as Record<string, unknown>)
                 : {};
 
         const rawSlug =
@@ -282,7 +282,7 @@ export async function discoverDashboardPlugins(projectRoot: string): Promise<Dis
             deriveDefaultSlug(packageName);
 
         const slug = rawSlug.toLowerCase();
-        if (excludeSet.has(slug) || excludeSet.has(packageName)) continue;
+        if (excludeSet.has(slug) || excludeSet.has(packageName)) {continue;}
 
         if (!VALID_SLUG_RE.test(slug)) {
             console.warn(`[plugins] Ungültiger Plugin-Slug "${slug}" für Paket "${packageName}".`);
@@ -302,18 +302,18 @@ export async function discoverDashboardPlugins(projectRoot: string): Promise<Dis
         }
 
         const exportsMap =
-            typeof pkgJson.exports === 'object' &&
-            pkgJson.exports !== null &&
-            !Array.isArray(pkgJson.exports)
-                ? (pkgJson.exports as Record<string, unknown>)
+            typeof packageJson.exports === 'object' &&
+            packageJson.exports !== null &&
+            !Array.isArray(packageJson.exports)
+                ? (packageJson.exports as Record<string, unknown>)
                 : {};
 
         const clientCandidate =
             (typeof sdMeta.client === 'string' ? sdMeta.client : null) ||
             resolveExportTarget(exportsMap['./client']) ||
             resolveExportTarget(exportsMap['.']) ||
-            (typeof pkgJson.module === 'string' ? pkgJson.module : null) ||
-            (typeof pkgJson.main === 'string' ? pkgJson.main : null);
+            (typeof packageJson.module === 'string' ? packageJson.module : null) ||
+            (typeof packageJson.main === 'string' ? packageJson.main : null);
 
         const serverCandidate =
             (typeof sdMeta.server === 'string' ? sdMeta.server : null) ||
@@ -336,14 +336,14 @@ export async function discoverDashboardPlugins(projectRoot: string): Promise<Dis
                 : null) ||
             (clientEntryPath ? [path.relative(packageDir, path.dirname(clientEntryPath)) || '.'] : []);
 
-        const tailwindSourceDirs: string[] = [];
+        const tailwindSourceDirectories: string[] = [];
         for (const relSource of rawTailwindSources) {
             const absSource = path.resolve(packageDir, relSource);
             if (
                 (absSource === packageDir || absSource.startsWith(packageDir + path.sep)) &&
                 fs.existsSync(absSource)
             ) {
-                tailwindSourceDirs.push(absSource);
+                tailwindSourceDirectories.push(absSource);
             }
         }
 
@@ -364,7 +364,7 @@ export async function discoverDashboardPlugins(projectRoot: string): Promise<Dis
             packageDir,
             clientEntryPath,
             serverEntryPath,
-            tailwindSourceDirs,
+            tailwindSourceDirs: tailwindSourceDirectories,
             apiPrefix,
             source,
         });

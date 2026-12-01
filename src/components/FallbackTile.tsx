@@ -20,10 +20,10 @@ interface FallbackTileProps {
 }
 
 const dynamicTileSurface = (w: WidgetInstanceConfig): string => {
-    if (w.type === 'empty') return 'empty';
-    if (w.type === 'recessed') return 'recessed';
-    if (w.type === 'back') return 'inverse';
-    if (w.type === 'clock' || w.type === 'homelab:proxmox') return 'dark';
+    if (w.type === 'empty') {return 'empty';}
+    if (w.type === 'recessed') {return 'recessed';}
+    if (w.type === 'back') {return 'inverse';}
+    if (w.type === 'clock' || w.type === 'homelab:proxmox') {return 'dark';}
     return 'default';
 };
 
@@ -62,13 +62,13 @@ export const FallbackTile: React.FC<FallbackTileProps> = ({
     onClick,
 }) => {
     const { lang } = useI18n();
-    if (!w.visible) return null;
+    if (!w.visible) {return null;}
 
     const isLayoutTile = w.type === 'empty' || w.type === 'recessed';
     const surface = dynamicTileSurface(w);
     const resolved = resolveWidgetText(w, lang);
-    const pkgSlug = getWidgetPackage(w.type);
-    const pkgLabel = getLocalizedPackageName(pkgSlug, lang);
+    const packageSlug = getWidgetPackage(w.type);
+    const packageLabel = getLocalizedPackageName(packageSlug, lang);
 
     return (
         <button
@@ -118,7 +118,7 @@ export const FallbackTile: React.FC<FallbackTileProps> = ({
                                         : 'text-slate-500 dark:text-slate-400'
                             }`}
                         >
-                            {pkgLabel} · {w.type}
+                            {packageLabel} · {w.type}
                         </span>
                     </span>
                 </>

@@ -15,7 +15,7 @@ export const Empty: React.FC<WidgetProps> = ({
     onEdit,
     onDelete,
 }) => {
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const surfaceClass = arrangeMode
         ? 'bg-transparent border rounded-2xl'

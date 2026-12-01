@@ -19,18 +19,18 @@ export const BIBLE_TRANSLATION_OPTIONS = [
 
 export function normalizeBibleTranslationCode(raw?: string): string {
     const clean = (raw || '').trim();
-    if (!clean || /luther|^lut/i.test(clean)) return 'LUT';
-    if (/elberfeld|^elb/i.test(clean)) return 'ELB';
-    if (/schlachter.*2000|^s00/i.test(clean)) return 'S00';
-    if (/schlachter|^sch/i.test(clean)) return 'SCH';
-    if (/hoffnung|^hfa/i.test(clean)) return 'HFA';
-    if (/neue?\s*evang|^neu\b/i.test(clean)) return 'NeU';
-    if (/menge|^mb\b/i.test(clean)) return 'MB';
-    if (/^niv$/i.test(clean)) return 'NIV';
-    if (/\besv\b/i.test(clean)) return 'ESV';
-    if (/\bnkjv\b/i.test(clean)) return 'NKJV';
-    if (/\bkjv\b|king\s*james/i.test(clean)) return 'KJV';
-    if (/\bweb\b|world\s*english/i.test(clean)) return 'WEB';
+    if (!clean || /luther|^lut/i.test(clean)) {return 'LUT';}
+    if (/elberfeld|^elb/i.test(clean)) {return 'ELB';}
+    if (/schlachter.*2000|^s00/i.test(clean)) {return 'S00';}
+    if (/schlachter|^sch/i.test(clean)) {return 'SCH';}
+    if (/hoffnung|^hfa/i.test(clean)) {return 'HFA';}
+    if (/neue?\s*evang|^neu\b/i.test(clean)) {return 'NeU';}
+    if (/menge|^mb\b/i.test(clean)) {return 'MB';}
+    if (/^niv$/i.test(clean)) {return 'NIV';}
+    if (/\besv\b/i.test(clean)) {return 'ESV';}
+    if (/\bnkjv\b/i.test(clean)) {return 'NKJV';}
+    if (/\bkjv\b|king\s*james/i.test(clean)) {return 'KJV';}
+    if (/\bweb\b|world\s*english/i.test(clean)) {return 'WEB';}
     const match = BIBLE_TRANSLATION_OPTIONS.find(
         (opt) => opt.value.toLowerCase() === clean.toLowerCase(),
     );

@@ -60,8 +60,8 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
     );
 
     const filteredEntries = useMemo(() => {
-        if (listFilter === 'upcoming') return sortedEntries.filter((e) => e.date >= todayIso);
-        if (listFilter === 'past') return sortedEntries.filter((e) => e.date < todayIso);
+        if (listFilter === 'upcoming') {return sortedEntries.filter((e) => e.date >= todayIso);}
+        if (listFilter === 'past') {return sortedEntries.filter((e) => e.date < todayIso);}
         return sortedEntries;
     }, [sortedEntries, listFilter, todayIso]);
 
@@ -118,7 +118,7 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
     const handleCsvFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         e.target.value = '';
-        if (!file) return;
+        if (!file) {return;}
 
         if (file.size > 1024 * 1024) {
             setFeedback({
@@ -142,7 +142,7 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
     const handleAddManual = (e: React.FormEvent) => {
         e.preventDefault();
         const cleanType = newType.trim();
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(newDate) || !cleanType) return;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(newDate) || !cleanType) {return;}
 
         const nextEntry: WastePickupEntry = {
             id: `w-${newDate}-${Date.now().toString(36)}`,
@@ -253,7 +253,7 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
 
                     <button
                         type="button"
-                        onClick={() => setShowPasteCsv((prev) => !prev)}
+                        onClick={() => setShowPasteCsv((previous) => !previous)}
                         className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
                     >
                         <i className="ph ph-clipboard-text text-sm"></i>
@@ -364,9 +364,9 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
                         type="text"
                         value={newType}
                         onChange={(e) => {
-                            const val = e.target.value;
-                            setNewType(val);
-                            setNewColor(inferWasteBinColor(val));
+                            const value = e.target.value;
+                            setNewType(value);
+                            setNewColor(inferWasteBinColor(value));
                         }}
                         placeholder={t('packages.calendar.wasteTypeManualPlaceholder')}
                         aria-label={t('packages.calendar.wasteTypeAria')}

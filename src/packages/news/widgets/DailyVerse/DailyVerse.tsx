@@ -32,7 +32,7 @@ export const DailyVerse: React.FC<WidgetProps> = ({
             fetchDailyBibleVerse({ translation, index: verseIndex }, signal),
     });
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     return (
         <button
@@ -43,7 +43,7 @@ export const DailyVerse: React.FC<WidgetProps> = ({
             onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
             style={{ order }}
             onClick={() => {
-                if (!arrangeMode) setVerseIndex((prev) => prev + 1);
+                if (!arrangeMode) {setVerseIndex((previous) => previous + 1);}
             }}
             className={`${spanClass} ${dragClass} tile-interactive bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-accent-400/70 rounded-2xl px-5 py-3 flex flex-col items-center justify-center text-center cursor-pointer`.trim()}
         >

@@ -16,7 +16,7 @@ interface AddWidgetModalProps {
     widgetSearchQuery: string;
     setWidgetSearchQuery: React.Dispatch<React.SetStateAction<string>>;
     widgetSearchInputRef: React.RefObject<HTMLInputElement | null>;
-    catalogCountForPackage: (pkgSlug: string) => number;
+    catalogCountForPackage: (packageSlug: string) => number;
     filteredWidgetCatalog: WidgetCatalogItem[];
     onAddWidget: (item: WidgetCatalogItem) => void;
     onManagePackages?: () => void;
@@ -47,7 +47,7 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
     };
 
     const groupedCoreItems = useMemo(() => {
-        if (!showGroupedCoreHeaders) return null;
+        if (!showGroupedCoreHeaders) {return null;}
         const subMap = messages.subcategories as Record<string, string>;
         const groups: Array<{
             key: string;
@@ -72,11 +72,11 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
         return groups;
     }, [filteredWidgetCatalog, messages.subcategories, showGroupedCoreHeaders, t]);
 
-    if (!open) return null;
+    if (!open) {return null;}
 
     const renderCatalogRow = (item: WidgetCatalogItem) => {
         const resolved = resolveCatalogItemText(item, lang);
-        const pkgName = getLocalizedPackageName(item.pkg, lang);
+        const packageName = getLocalizedPackageName(item.pkg, lang);
         return (
             <button
                 key={item.key}
@@ -96,7 +96,7 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
                             {resolved.description}
                         </span>
                         <span className="block text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-                            <span>{pkgName}</span>
+                            <span>{packageName}</span>
                             {resolved.category && (
                                 <>
                                     <span aria-hidden="true"> · </span>
@@ -122,7 +122,7 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
         <div
             className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/60 backdrop-blur-xs"
             onClick={(e) => {
-                if (e.target === e.currentTarget) onClose();
+                if (e.target === e.currentTarget) {onClose();}
             }}
         >
             <div
@@ -172,34 +172,34 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
                             {t('addWidget.byPackage')}
                         </div>
 
-                        {packages.map((pkg) => (
-                            <React.Fragment key={pkg.slug}>
+                        {packages.map((package_) => (
+                            <React.Fragment key={package_.slug}>
                                 <button
                                     type="button"
-                                    onClick={() => setWidgetPackageFilter(pkg.slug)}
+                                    onClick={() => setWidgetPackageFilter(package_.slug)}
                                     className={`${
-                                        widgetPackageFilter === pkg.slug
+                                        widgetPackageFilter === package_.slug
                                             ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
                                             : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60'
                                     } px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 cursor-pointer text-left`}
                                 >
                                     <span className="flex items-center gap-2.5 min-w-0">
-                                        <i className={`text-base shrink-0 ${pkg.icon}`}></i>
+                                        <i className={`text-base shrink-0 ${package_.icon}`}></i>
                                         <span className="truncate">
-                                            {getLocalizedPackageName(pkg.slug, lang)}
+                                            {getLocalizedPackageName(package_.slug, lang)}
                                         </span>
                                     </span>
                                     <span className="text-[11px] tabular-nums text-slate-400 shrink-0">
-                                        {catalogCountForPackage(pkg.slug)}
+                                        {catalogCountForPackage(package_.slug)}
                                     </span>
                                 </button>
 
-                                {pkg.slug === 'core' && (
+                                {package_.slug === 'core' && (
                                     <div className="ml-3 pl-2 border-l border-slate-200 dark:border-slate-800 space-y-0.5 my-0.5">
                                         {CORE_SUBCATEGORIES.map((sub) => {
                                             const filterKey = `core:${sub.key}`;
                                             const count = catalogCountForPackage(filterKey);
-                                            if (count === 0) return null;
+                                            if (count === 0) {return null;}
                                             return (
                                                 <button
                                                     key={filterKey}
@@ -276,13 +276,13 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
                                 <option value="all">
                                     {t('addWidget.allPackages')} ({catalogCountForPackage('all')})
                                 </option>
-                                {packages.map((pkg) => (
-                                    <React.Fragment key={pkg.slug}>
-                                        <option value={pkg.slug}>
-                                            {getLocalizedPackageName(pkg.slug, lang)} (
-                                            {catalogCountForPackage(pkg.slug)})
+                                {packages.map((package_) => (
+                                    <React.Fragment key={package_.slug}>
+                                        <option value={package_.slug}>
+                                            {getLocalizedPackageName(package_.slug, lang)} (
+                                            {catalogCountForPackage(package_.slug)})
                                         </option>
-                                        {pkg.slug === 'core' &&
+                                        {package_.slug === 'core' &&
                                             CORE_SUBCATEGORIES.map((sub) => {
                                                 const key = `core:${sub.key}`;
                                                 return (

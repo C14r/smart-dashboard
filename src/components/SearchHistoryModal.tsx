@@ -21,7 +21,7 @@ export const SearchHistoryModal: React.FC<SearchHistoryModalProps> = ({
 }) => {
     const { t, intlLocale } = useI18n();
 
-    if (!open) return null;
+    if (!open) {return null;}
 
     const kindLabel = (kind: SearchHistoryKind): string => t(`search.types.${kind}`);
 
@@ -42,7 +42,7 @@ export const SearchHistoryModal: React.FC<SearchHistoryModalProps> = ({
         <div
             className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/60 backdrop-blur-xs"
             onClick={(e) => {
-                if (e.target === e.currentTarget) onClose();
+                if (e.target === e.currentTarget) {onClose();}
             }}
         >
             <div

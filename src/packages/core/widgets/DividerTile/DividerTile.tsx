@@ -14,7 +14,7 @@ export const DividerTile: React.FC<WidgetProps> = ({
 }) => {
     const { t, lang } = useI18n();
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const { title, subtitle } = resolveWidgetText(widget, lang);
     const hasWallpaper = Boolean(screensConfig[screen]?.backgroundImage);

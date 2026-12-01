@@ -3,18 +3,18 @@ import { requestWidgetEndpoint } from '@/services/widgetClient';
 import type { SportsClubPayload, SportsLeagueMode } from '@/types/dashboard';
 
 export function fetchSportsClub(
-    params: { team: string; league: SportsLeagueMode },
+    parameters: { team: string; league: SportsLeagueMode },
     signal?: AbortSignal,
 ): Promise<SportsClubPayload> {
     return requestWidgetEndpoint<SportsClubPayload>({
         endpoint: '/api/sports/club',
         query: {
-            team: params.team,
-            league: params.league,
+            team: parameters.team,
+            league: parameters.league,
         },
         signal,
         preferBackend: true,
         mockDelayMs: 420,
-        mockResolver: () => buildMockSportsClub(params.team, params.league),
+        mockResolver: () => buildMockSportsClub(parameters.team, parameters.league),
     });
 }

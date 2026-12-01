@@ -38,10 +38,10 @@ export const DashboardLinkSettings: React.FC<WidgetSettingsProps> = ({
                     className="w-full sm:w-auto sm:min-w-[180px] px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-accent-500 cursor-pointer"
                 >
                     {keys.map((sk) => {
-                        const cfg = screensConfig?.[sk];
+                        const config = screensConfig?.[sk];
                         return (
                             <option key={sk} value={sk}>
-                                {cfg ? resolveScreenTitle(cfg, lang) : sk}
+                                {config ? resolveScreenTitle(config, lang) : sk}
                             </option>
                         );
                     })}

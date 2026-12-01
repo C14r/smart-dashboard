@@ -30,7 +30,7 @@ export interface ShopifyMetricsPayload {
 }
 
 export function fetchShopifyMetrics(
-    params: {
+    parameters: {
         domain: string;
         period: 'today' | 'week';
         pollMin?: number;
@@ -41,22 +41,22 @@ export function fetchShopifyMetrics(
     return requestWidgetEndpoint<ShopifyMetricsPayload>({
         endpoint: '/api/shop/shopify',
         query: {
-            domain: params.domain,
-            period: params.period,
-            pollMin: params.pollMin,
-            refresh: params.forceRefresh ? '1' : undefined,
+            domain: parameters.domain,
+            period: parameters.period,
+            pollMin: parameters.pollMin,
+            refresh: parameters.forceRefresh ? '1' : undefined,
         },
         signal,
         preferBackend: true,
         requiresCredentials: true,
         mockDelayMs: 650,
         mockResolver: () => ({
-            period: params.period,
-            ...MOCK_SHOPIFY_METRICS[params.period],
+            period: parameters.period,
+            ...MOCK_SHOPIFY_METRICS[parameters.period],
             dailyTrend: buildMockShopifyDailyTrend(),
             currency: 'EUR',
             storeName: 'Shopify Store',
-            storeDomain: params.domain || 'mein-shop.myshopify.com',
+            storeDomain: parameters.domain || 'mein-shop.myshopify.com',
             fetchedAt: Date.now(),
             isDemo: true,
             configured: false,

@@ -25,8 +25,8 @@ export const ThemeTileSettings: React.FC<WidgetSettingsProps> = ({
                             key={mode}
                             type="button"
                             onClick={() =>
-                                onUpdateSettings((prev) => ({
-                                    ...prev,
+                                onUpdateSettings((previous) => ({
+                                    ...previous,
                                     themeMode: mode,
                                 }))
                             }
@@ -57,9 +57,9 @@ export const ThemeTileSettings: React.FC<WidgetSettingsProps> = ({
                 <button
                     type="button"
                     onClick={() =>
-                        onUpdateSettings((prev) => ({
-                            ...prev,
-                            glassMode: !prev.glassMode,
+                        onUpdateSettings((previous) => ({
+                            ...previous,
+                            glassMode: !previous.glassMode,
                         }))
                     }
                     className={`px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${

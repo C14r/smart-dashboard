@@ -66,7 +66,7 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
             ),
     });
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const entries = data ?? [];
 
@@ -93,10 +93,10 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
                     <button
                         type="button"
                         onPointerDown={(e) => {
-                            if (!arrangeMode) e.stopPropagation();
+                            if (!arrangeMode) {e.stopPropagation();}
                         }}
                         onClick={() => {
-                            if (!arrangeMode) setOffsetDays((prev) => prev - 1);
+                            if (!arrangeMode) {setOffsetDays((previous) => previous - 1);}
                         }}
                         aria-label={t('packages.calendar.prevDayAria')}
                         className="w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
@@ -109,10 +109,10 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
                     <button
                         type="button"
                         onPointerDown={(e) => {
-                            if (!arrangeMode) e.stopPropagation();
+                            if (!arrangeMode) {e.stopPropagation();}
                         }}
                         onClick={() => {
-                            if (!arrangeMode) setOffsetDays((prev) => prev + 1);
+                            if (!arrangeMode) {setOffsetDays((previous) => previous + 1);}
                         }}
                         aria-label={t('packages.calendar.nextDayAria')}
                         className="w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"

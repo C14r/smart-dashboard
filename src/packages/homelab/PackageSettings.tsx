@@ -29,9 +29,9 @@ export const HomelabPackageSettings: React.FC<PackageSettingsProps> = ({
                         type="text"
                         value={settings.network.portainerUrl}
                         onChange={(e) =>
-                            onUpdateSettings((prev) => ({
-                                ...prev,
-                                network: { ...prev.network, portainerUrl: e.target.value },
+                            onUpdateSettings((previous) => ({
+                                ...previous,
+                                network: { ...previous.network, portainerUrl: e.target.value },
                             }))
                         }
                         className="w-full max-w-sm px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-accent-500"
@@ -42,9 +42,9 @@ export const HomelabPackageSettings: React.FC<PackageSettingsProps> = ({
                     <button
                         type="button"
                         onClick={() =>
-                            onUpdateSettings((prev) => ({
-                                ...prev,
-                                network: { ...prev.network, maskPublicIp: !prev.network.maskPublicIp },
+                            onUpdateSettings((previous) => ({
+                                ...previous,
+                                network: { ...previous.network, maskPublicIp: !previous.network.maskPublicIp },
                             }))
                         }
                         className={`${
@@ -61,9 +61,9 @@ export const HomelabPackageSettings: React.FC<PackageSettingsProps> = ({
                     <button
                         type="button"
                         onClick={() =>
-                            onUpdateSettings((prev) => ({
-                                ...prev,
-                                network: { ...prev.network, pingSec: prev.network.pingSec === 15 ? 30 : 15 },
+                            onUpdateSettings((previous) => ({
+                                ...previous,
+                                network: { ...previous.network, pingSec: previous.network.pingSec === 15 ? 30 : 15 },
                             }))
                         }
                         className="px-3.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs tabular-nums font-medium cursor-pointer"

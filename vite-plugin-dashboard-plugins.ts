@@ -23,7 +23,7 @@ function buildGeneratedCss(srcDir: string, plugins: DiscoveredPlugin[]): string 
     for (const plugin of plugins) {
         for (const dir of plugin.tailwindSourceDirs) {
             const relPath = toCssPosixPath(srcDir, dir);
-            if (seen.has(relPath)) continue;
+            if (seen.has(relPath)) {continue;}
             seen.add(relPath);
             lines.push(`@source "${relPath}";`);
         }
@@ -44,13 +44,13 @@ function buildVirtualModuleSource(plugins: DiscoveredPlugin[]): string {
     const imports: string[] = [];
     const entries: string[] = [];
 
-    clientPlugins.forEach((plugin, idx) => {
-        const varName = `pluginMod_${idx}`;
+    clientPlugins.forEach((plugin, index) => {
+        const variableName = `pluginMod_${index}`;
         const importPath = JSON.stringify(plugin.clientEntryPath);
-        imports.push(`import * as ${varName} from ${importPath};`);
+        imports.push(`import * as ${variableName} from ${importPath};`);
         entries.push(
             `(() => {
-                const raw = ${varName}.default || ${varName}.manifest || ${varName}.packageManifest;
+                const raw = ${variableName}.default || ${variableName}.manifest || ${variableName}.packageManifest;
                 if (!raw || typeof raw !== 'object') return null;
                 return {
                     ...raw,
@@ -86,10 +86,10 @@ export function dashboardPluginsVitePlugin(): Plugin {
         const generatedCssPath = path.join(srcDir, 'generated-plugins.css');
         const nextContent = buildGeneratedCss(srcDir, cachedPlugins);
 
-        const prevContent = fs.existsSync(generatedCssPath)
+        const previousContent = fs.existsSync(generatedCssPath)
             ? fs.readFileSync(generatedCssPath, 'utf8')
             : '';
-        if (prevContent !== nextContent) {
+        if (previousContent !== nextContent) {
             fs.writeFileSync(generatedCssPath, nextContent, 'utf8');
         }
     };

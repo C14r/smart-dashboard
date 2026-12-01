@@ -92,10 +92,10 @@ export async function fetchPublicFeedXml(
             let safeUrl: URL;
             try {
                 safeUrl = await assertSafePublicUrl(currentUrl);
-            } catch (err) {
+            } catch (error) {
                 throw new HttpApiError(
                     400,
-                    err instanceof Error && err.message ? err.message : 'Ungültige Feed-URL',
+                    error instanceof Error && error.message ? error.message : 'Ungültige Feed-URL',
                 );
             }
 
@@ -130,15 +130,15 @@ export async function fetchPublicFeedXml(
         }
 
         throw new HttpApiError(400, 'Zu viele Weiterleitungen beim RSS-Feed');
-    } catch (err) {
-        if (err instanceof HttpApiError) throw err;
-        if (isTimeoutError(err)) {
+    } catch (error) {
+        if (error instanceof HttpApiError) {throw error;}
+        if (isTimeoutError(error)) {
             throw new HttpApiError(504, 'RSS-Feed Zeitüberschreitung');
         }
         throw new HttpApiError(
             502,
-            err instanceof Error && err.message
-                ? err.message
+            error instanceof Error && error.message
+                ? error.message
                 : 'RSS-Feed konnte nicht geladen werden',
         );
     } finally {

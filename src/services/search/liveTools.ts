@@ -35,8 +35,8 @@ function parseLocaleNumber(raw: string): number | null {
         normalized = clean.replace(',', '.');
     }
     if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(normalized)) {return null;}
-    const num = Number(normalized);
-    return Number.isFinite(num) ? num : null;
+    const number_ = Number(normalized);
+    return Number.isFinite(number_) ? number_ : null;
 }
 
 // ============================================================================
@@ -57,52 +57,52 @@ function tokenizeMath(input: string): MathToken[] | null {
     if (/https?:|^\d{4}-\d{2}-\d{2}$|^\d+\.\d+\.\d+/i.test(trimmed)) {return null;}
 
     const tokens: MathToken[] = [];
-    let i = 0;
+    let index = 0;
 
-    while (i < trimmed.length) {
-        const ch = trimmed[i];
+    while (index < trimmed.length) {
+        const ch = trimmed[index];
         if (/\s/.test(ch)) {
-            i++;
+            index++;
             continue;
         }
         if (ch === '(' || ch === ')') {
             tokens.push({ type: 'paren', value: ch });
-            i++;
+            index++;
             continue;
         }
         if (ch === '+' || ch === '-' || ch === '*' || ch === '/') {
             // Check unary sign at start or after '(' or another operator
-            const prev = tokens[tokens.length - 1];
+            const previous = tokens[tokens.length - 1];
             const canBeUnary =
                 (ch === '+' || ch === '-') &&
-                (!prev || (prev.type === 'paren' && prev.value === '(') || prev.type === 'op');
+                (!previous || (previous.type === 'paren' && previous.value === '(') || previous.type === 'op');
             if (canBeUnary) {
-                let j = i + 1;
-                while (j < trimmed.length && /\s/.test(trimmed[j])) {j++;}
-                if (j < trimmed.length && /[\d.,]/.test(trimmed[j])) {
-                    const numMatch = trimmed.slice(i).match(/^[+-]\s*(\d+(?:[.,]\d+)?|\.\d+)(\s*%)?/);
-                    if (numMatch) {
-                        const rawNum = numMatch[1].replace(',', '.');
-                        const val = Number(`${ch === '-' ? '-' : ''}${rawNum}`);
-                        if (!Number.isFinite(val)) {return null;}
-                        tokens.push({ type: 'num', value: val, hasPercent: Boolean(numMatch[2]) });
-                        i += numMatch[0].length;
+                let index_ = index + 1;
+                while (index_ < trimmed.length && /\s/.test(trimmed[index_])) {index_++;}
+                if (index_ < trimmed.length && /[\d.,]/.test(trimmed[index_])) {
+                    const numberMatch = trimmed.slice(index).match(/^[+-]\s*(\d+(?:[.,]\d+)?|\.\d+)(\s*%)?/);
+                    if (numberMatch) {
+                        const rawNumber = numberMatch[1].replace(',', '.');
+                        const value = Number(`${ch === '-' ? '-' : ''}${rawNumber}`);
+                        if (!Number.isFinite(value)) {return null;}
+                        tokens.push({ type: 'num', value: value, hasPercent: Boolean(numberMatch[2]) });
+                        index += numberMatch[0].length;
                         continue;
                     }
                 }
             }
             tokens.push({ type: 'op', value: ch });
-            i++;
+            index++;
             continue;
         }
         if (/\d/.test(ch) || ch === '.' || ch === ',') {
-            const match = trimmed.slice(i).match(/^(\d+(?:[.,]\d+)?|[.,]\d+)(\s*%)?/);
+            const match = trimmed.slice(index).match(/^(\d+(?:[.,]\d+)?|[.,]\d+)(\s*%)?/);
             if (!match) {return null;}
-            const rawNum = match[1].replace(',', '.');
-            const val = Number(rawNum);
-            if (!Number.isFinite(val)) {return null;}
-            tokens.push({ type: 'num', value: val, hasPercent: Boolean(match[2]) });
-            i += match[0].length;
+            const rawNumber = match[1].replace(',', '.');
+            const value = Number(rawNumber);
+            if (!Number.isFinite(value)) {return null;}
+            tokens.push({ type: 'num', value: value, hasPercent: Boolean(match[2]) });
+            index += match[0].length;
             continue;
         }
         return null;
@@ -142,7 +142,7 @@ function evaluateMathTokens(tokens: MathToken[]): number | null {
     const parseMulDiv = (): { value: number; isPercent: boolean } | null => {
         const left = parsePrimary();
         if (!left) {return null;}
-        let acc = left.isPercent ? left.value / 100 : left.value;
+        let accumulator = left.isPercent ? left.value / 100 : left.value;
         let singlePercent = left.isPercent;
 
         while (true) {
@@ -152,21 +152,21 @@ function evaluateMathTokens(tokens: MathToken[]): number | null {
             singlePercent = false;
             const right = parsePrimary();
             if (!right) {return null;}
-            const rightVal = right.isPercent ? right.value / 100 : right.value;
+            const rightValue = right.isPercent ? right.value / 100 : right.value;
             if (op.value === '*') {
-                acc = acc * rightVal;
+                accumulator = accumulator * rightValue;
             } else {
-                if (rightVal === 0) {return null;}
-                acc = acc / rightVal;
+                if (rightValue === 0) {return null;}
+                accumulator = accumulator / rightValue;
             }
         }
-        return { value: acc, isPercent: singlePercent };
+        return { value: accumulator, isPercent: singlePercent };
     };
 
     const parseAddSub = (): number | null => {
         const left = parseMulDiv();
         if (!left) {return null;}
-        let acc = left.value;
+        let accumulator = left.value;
 
         while (true) {
             const op = peek();
@@ -174,10 +174,10 @@ function evaluateMathTokens(tokens: MathToken[]): number | null {
             consume();
             const right = parseMulDiv();
             if (!right) {return null;}
-            const delta = right.isPercent ? acc * right.value : right.value;
-            acc = op.value === '+' ? acc + delta : acc - delta;
+            const delta = right.isPercent ? accumulator * right.value : right.value;
+            accumulator = op.value === '+' ? accumulator + delta : accumulator - delta;
         }
-        return acc;
+        return accumulator;
     };
 
     const result = parseAddSub();
@@ -232,8 +232,8 @@ const WEIGHT_TO_KG: Record<string, { factor: number; label: string }> = {
     oz: { factor: 0.028349523125, label: 'oz' },
 };
 
-function convertLength(val: number, fromUnit: string, targetUnit?: string): { primary: string; summary: string; copy: string } {
-    const meters = val * LENGTH_TO_METERS[fromUnit].factor;
+function convertLength(value: number, fromUnit: string, targetUnit?: string): { primary: string; summary: string; copy: string } {
+    const meters = value * LENGTH_TO_METERS[fromUnit].factor;
     const defaultTarget =
         fromUnit === 'km'
             ? 'mi'
@@ -248,26 +248,26 @@ function convertLength(val: number, fromUnit: string, targetUnit?: string): { pr
                     : fromUnit === 'mm'
                       ? 'in'
                       : 'cm';
-    const dest = targetUnit && LENGTH_TO_METERS[targetUnit] ? targetUnit : defaultTarget;
-    const destVal = meters / LENGTH_TO_METERS[dest].factor;
+    const destination = targetUnit && LENGTH_TO_METERS[targetUnit] ? targetUnit : defaultTarget;
+    const destinationValue = meters / LENGTH_TO_METERS[destination].factor;
     const extras: string[] = [];
     for (const candidate of ['km', 'm', 'cm', 'mi', 'ft', 'in']) {
-        if (candidate === fromUnit || candidate === dest) {continue;}
-        const cVal = meters / LENGTH_TO_METERS[candidate].factor;
-        if (cVal >= 0.01 && cVal <= 100_000) {
-            extras.push(`${Number(cVal.toFixed(2))} ${candidate}`);
+        if (candidate === fromUnit || candidate === destination) {continue;}
+        const cValue = meters / LENGTH_TO_METERS[candidate].factor;
+        if (cValue >= 0.01 && cValue <= 100_000) {
+            extras.push(`${Number(cValue.toFixed(2))} ${candidate}`);
         }
         if (extras.length >= 2) {break;}
     }
     return {
-        primary: dest,
+        primary: destination,
         summary: extras.join(' · '),
-        copy: `${Number(destVal.toFixed(4))} ${LENGTH_TO_METERS[dest].label}`,
+        copy: `${Number(destinationValue.toFixed(4))} ${LENGTH_TO_METERS[destination].label}`,
     };
 }
 
-function convertWeight(val: number, fromUnit: string, targetUnit?: string): { destLabel: string; destVal: number; summary: string } {
-    const kg = val * WEIGHT_TO_KG[fromUnit].factor;
+function convertWeight(value: number, fromUnit: string, targetUnit?: string): { destLabel: string; destVal: number; summary: string } {
+    const kg = value * WEIGHT_TO_KG[fromUnit].factor;
     const defaultTarget =
         fromUnit === 'kg'
             ? 'lbs'
@@ -276,18 +276,18 @@ function convertWeight(val: number, fromUnit: string, targetUnit?: string): { de
               : fromUnit === 'g'
                 ? 'oz'
                 : 'g';
-    const dest = targetUnit && WEIGHT_TO_KG[targetUnit] ? targetUnit : defaultTarget;
-    const destVal = kg / WEIGHT_TO_KG[dest].factor;
-    const altUnit = dest === 'kg' ? 'g' : dest === 'lbs' ? 'oz' : 'kg';
-    const altVal = kg / WEIGHT_TO_KG[altUnit].factor;
+    const destination = targetUnit && WEIGHT_TO_KG[targetUnit] ? targetUnit : defaultTarget;
+    const destinationValue = kg / WEIGHT_TO_KG[destination].factor;
+    const altUnit = destination === 'kg' ? 'g' : destination === 'lbs' ? 'oz' : 'kg';
+    const altValue = kg / WEIGHT_TO_KG[altUnit].factor;
     return {
-        destLabel: WEIGHT_TO_KG[dest].label,
-        destVal,
-        summary: `${Number(altVal.toFixed(2))} ${WEIGHT_TO_KG[altUnit].label}`,
+        destLabel: WEIGHT_TO_KG[destination].label,
+        destVal: destinationValue,
+        summary: `${Number(altValue.toFixed(2))} ${WEIGHT_TO_KG[altUnit].label}`,
     };
 }
 
-function normalizeTempUnit(u: string): 'C' | 'F' | 'K' | null {
+function normalizeTemporaryUnit(u: string): 'C' | 'F' | 'K' | null {
     const clean = u.replace(/°/g, '').trim().toLowerCase();
     if (clean === 'c' || clean === 'celsius') {return 'C';}
     if (clean === 'f' || clean === 'fahrenheit') {return 'F';}
@@ -296,22 +296,22 @@ function normalizeTempUnit(u: string): 'C' | 'F' | 'K' | null {
 }
 
 function convertTemperature(
-    val: number,
+    value: number,
     from: 'C' | 'F' | 'K',
     to?: 'C' | 'F' | 'K',
 ): { dest: 'C' | 'F' | 'K'; destVal: number; secondary: string } {
-    const celsius = from === 'C' ? val : from === 'F' ? ((val - 32) * 5) / 9 : val - 273.15;
+    const celsius = from === 'C' ? value : from === 'F' ? ((value - 32) * 5) / 9 : value - 273.15;
     const fahrenheit = (celsius * 9) / 5 + 32;
     const kelvin = celsius + 273.15;
-    const dest: 'C' | 'F' | 'K' = to && to !== from ? to : from === 'C' ? 'F' : from === 'F' ? 'C' : 'C';
-    const destVal = dest === 'C' ? celsius : dest === 'F' ? fahrenheit : kelvin;
+    const destination: 'C' | 'F' | 'K' = to && to !== from ? to : from === 'C' ? 'F' : from === 'F' ? 'C' : 'C';
+    const destinationValue = destination === 'C' ? celsius : destination === 'F' ? fahrenheit : kelvin;
 
     const others: string[] = [];
-    if (from !== 'C' && dest !== 'C') {others.push(`${celsius.toFixed(1)} °C`);}
-    if (from !== 'F' && dest !== 'F') {others.push(`${fahrenheit.toFixed(1)} °F`);}
-    if (from !== 'K' && dest !== 'K') {others.push(`${kelvin.toFixed(1)} K`);}
+    if (from !== 'C' && destination !== 'C') {others.push(`${celsius.toFixed(1)} °C`);}
+    if (from !== 'F' && destination !== 'F') {others.push(`${fahrenheit.toFixed(1)} °F`);}
+    if (from !== 'K' && destination !== 'K') {others.push(`${kelvin.toFixed(1)} K`);}
 
-    return { dest, destVal, secondary: others.join(' · ') };
+    return { dest: destination, destVal: destinationValue, secondary: others.join(' · ') };
 }
 
 function tryConvertUnits(raw: string, lang: AppLanguage): LiveToolResult | null {
@@ -321,16 +321,16 @@ function tryConvertUnits(raw: string, lang: AppLanguage): LiveToolResult | null 
     );
     if (!match) {return null;}
 
-    const num = parseLocaleNumber(match[1]);
-    if (num === null) {return null;}
+    const number_ = parseLocaleNumber(match[1]);
+    if (number_ === null) {return null;}
 
     const fromRaw = match[2].toLowerCase();
     const toRaw = match[3]?.toLowerCase();
 
     // CSS px <-> rem (16px root)
     if (fromRaw === 'px' && (!toRaw || toRaw === 'rem')) {
-        const remVal = num / 16;
-        const formatted = `${formatNumberLocale(remVal, lang, 4)} rem`;
+        const remValue = number_ / 16;
+        const formatted = `${formatNumberLocale(remValue, lang, 4)} rem`;
         return {
             id: 'conv-css',
             kind: 'converter',
@@ -338,14 +338,14 @@ function tryConvertUnits(raw: string, lang: AppLanguage): LiveToolResult | null 
             meta: translate(lang, 'search.liveTools.cssBase', { value: match[1], unit: 'px' }),
             typeLabel: translate(lang, 'search.types.converter'),
             originLabel: 'CSS px → rem',
-            copyValue: `${Number(remVal.toFixed(4))}rem`,
+            copyValue: `${Number(remValue.toFixed(4))}rem`,
             icon: 'ph-duotone ph-arrows-left-right',
             iconColor: 'text-indigo-600 dark:text-indigo-400',
         };
     }
     if (fromRaw === 'rem' && (!toRaw || toRaw === 'px')) {
-        const pxVal = num * 16;
-        const formatted = `${formatNumberLocale(pxVal, lang, 2)} px`;
+        const pxValue = number_ * 16;
+        const formatted = `${formatNumberLocale(pxValue, lang, 2)} px`;
         return {
             id: 'conv-css',
             kind: 'converter',
@@ -353,7 +353,7 @@ function tryConvertUnits(raw: string, lang: AppLanguage): LiveToolResult | null 
             meta: translate(lang, 'search.liveTools.cssBase', { value: match[1], unit: 'rem' }),
             typeLabel: translate(lang, 'search.types.converter'),
             originLabel: 'CSS rem → px',
-            copyValue: `${Number(pxVal.toFixed(2))}px`,
+            copyValue: `${Number(pxValue.toFixed(2))}px`,
             icon: 'ph-duotone ph-arrows-left-right',
             iconColor: 'text-indigo-600 dark:text-indigo-400',
         };
@@ -361,10 +361,10 @@ function tryConvertUnits(raw: string, lang: AppLanguage): LiveToolResult | null 
 
     // Length
     if (LENGTH_TO_METERS[fromRaw] && (!toRaw || LENGTH_TO_METERS[toRaw])) {
-        const conv = convertLength(num, fromRaw, toRaw);
-        const targetVal =
-            (num * LENGTH_TO_METERS[fromRaw].factor) / LENGTH_TO_METERS[conv.primary].factor;
-        const title = `${formatNumberLocale(targetVal, lang, 4)} ${LENGTH_TO_METERS[conv.primary].label}`;
+        const conv = convertLength(number_, fromRaw, toRaw);
+        const targetValue =
+            (number_ * LENGTH_TO_METERS[fromRaw].factor) / LENGTH_TO_METERS[conv.primary].factor;
+        const title = `${formatNumberLocale(targetValue, lang, 4)} ${LENGTH_TO_METERS[conv.primary].label}`;
         return {
             id: 'conv-length',
             kind: 'converter',
@@ -372,7 +372,7 @@ function tryConvertUnits(raw: string, lang: AppLanguage): LiveToolResult | null 
             meta: conv.summary ? `${trimmed} · ${conv.summary}` : trimmed,
             typeLabel: translate(lang, 'search.types.converter'),
             originLabel: translate(lang, 'search.liveTools.length'),
-            copyValue: `${Number(targetVal.toFixed(4))} ${LENGTH_TO_METERS[conv.primary].label}`,
+            copyValue: `${Number(targetValue.toFixed(4))} ${LENGTH_TO_METERS[conv.primary].label}`,
             icon: 'ph-duotone ph-ruler',
             iconColor: 'text-sky-600 dark:text-sky-400',
         };
@@ -380,7 +380,7 @@ function tryConvertUnits(raw: string, lang: AppLanguage): LiveToolResult | null 
 
     // Weight
     if (WEIGHT_TO_KG[fromRaw] && (!toRaw || WEIGHT_TO_KG[toRaw])) {
-        const conv = convertWeight(num, fromRaw, toRaw);
+        const conv = convertWeight(number_, fromRaw, toRaw);
         const title = `${formatNumberLocale(conv.destVal, lang, 3)} ${conv.destLabel}`;
         return {
             id: 'conv-weight',
@@ -396,12 +396,12 @@ function tryConvertUnits(raw: string, lang: AppLanguage): LiveToolResult | null 
     }
 
     // Temperature
-    const fromTemp = normalizeTempUnit(fromRaw);
-    const toTemp = toRaw ? normalizeTempUnit(toRaw) : undefined;
+    const fromTemporary = normalizeTemporaryUnit(fromRaw);
+    const toTemporary = toRaw ? normalizeTemporaryUnit(toRaw) : undefined;
     // Require explicit degree sign or target or multi-char/clear temp unit ('c'/'f'/'k' only if >= 2 chars or has ° or target)
-    if (fromTemp && (fromRaw.includes('°') || toTemp || fromRaw.length > 1 || fromTemp === 'C' || fromTemp === 'F' || fromTemp === 'K')) {
-        if (toRaw && !toTemp) {return null;}
-        const conv = convertTemperature(num, fromTemp, toTemp || undefined);
+    if (fromTemporary && (fromRaw.includes('°') || toTemporary || fromRaw.length > 1 || fromTemporary === 'C' || fromTemporary === 'F' || fromTemporary === 'K')) {
+        if (toRaw && !toTemporary) {return null;}
+        const conv = convertTemperature(number_, fromTemporary, toTemporary || undefined);
         const unitSymbol = conv.dest === 'K' ? 'K' : `°${conv.dest}`;
         const title = `${formatNumberLocale(conv.destVal, lang, 2)} ${unitSymbol}`;
         return {
@@ -439,17 +439,17 @@ function tryConvertColor(raw: string, lang: AppLanguage): LiveToolResult | null 
     const r = parseInt(hex.slice(0, 2), 16);
     const g = parseInt(hex.slice(2, 4), 16);
     const b = parseInt(hex.slice(4, 6), 16);
-    const rgbStr = `rgb(${r}, ${g}, ${b})`;
+    const rgbString = `rgb(${r}, ${g}, ${b})`;
     const normalizedHex = `#${hex.toLowerCase()}`;
 
     return {
         id: 'conv-color',
         kind: 'converter',
-        title: rgbStr,
+        title: rgbString,
         meta: `${normalizedHex.toUpperCase()} · ${translate(lang, 'search.liveTools.clickToCopyRgb')}`,
         typeLabel: translate(lang, 'search.types.converter'),
         originLabel: 'Hex → RGB',
-        copyValue: rgbStr,
+        copyValue: rgbString,
         colorSwatchHex: normalizedHex,
         icon: 'ph-duotone ph-palette',
         iconColor: 'text-red-500',
@@ -486,8 +486,8 @@ function tryConvertTimestamp(raw: string, lang: AppLanguage): LiveToolResult | n
     }
 
     if (/^\d{10}$/.test(trimmed) || /^\d{13}$/.test(trimmed)) {
-        const num = Number(trimmed);
-        const ms = trimmed.length === 10 ? num * 1000 : num;
+        const number_ = Number(trimmed);
+        const ms = trimmed.length === 10 ? number_ * 1000 : number_;
         const date = new Date(ms);
         if (Number.isNaN(date.getTime())) {return null;}
         const readable = date.toLocaleString(locale, {

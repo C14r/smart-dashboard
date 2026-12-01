@@ -20,7 +20,7 @@ export async function resolveGeoIp(
         {
             ttlMs: GEOIP_TTL_MS,
             forceRefresh: options?.forceRefresh,
-            shouldCache: (val) => val.city !== 'Unbekannt' || val.latitude !== null,
+            shouldCache: (value) => value.city !== 'Unbekannt' || value.latitude !== null,
         },
         () => fetchGeoIpFromProviders(clientPublicIp),
     );

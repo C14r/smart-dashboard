@@ -212,12 +212,12 @@ function splitCsvRow(line: string, delimiter: string): string[] {
     let current = '';
     let inQuotes = false;
 
-    for (let i = 0; i < line.length; i += 1) {
-        const ch = line[i];
+    for (let index = 0; index < line.length; index += 1) {
+        const ch = line[index];
         if (ch === '"') {
-            if (inQuotes && line[i + 1] === '"') {
+            if (inQuotes && line[index + 1] === '"') {
                 current += '"';
-                i += 1;
+                index += 1;
             } else {
                 inQuotes = !inQuotes;
             }
@@ -255,10 +255,10 @@ export function parseWasteCsvText(csvText: string): {
     const delimiter = detectDelimiter(rawLines);
     const rows = rawLines.slice(0, 2000).map((line) => splitCsvRow(line, delimiter));
 
-    let dateColIdx = -1;
-    let typeColIdx = -1;
-    let colorColIdx = -1;
-    let startRowIdx = 0;
+    let dateColIndex = -1;
+    let typeColIndex = -1;
+    let colorColIndex = -1;
+    let startRowIndex = 0;
 
     // Inspect first row for column headers
     const firstRowLower = rows[0].map((c) => c.toLowerCase().trim());
@@ -278,10 +278,10 @@ export function parseWasteCsvText(csvText: string): {
     const headerHasColorCol = firstRowLower.findIndex((c) => /^(farbe|color)$/.test(c));
 
     if (headerHasDateCol !== -1 || headerHasTypeCol !== -1) {
-        dateColIdx = headerHasDateCol;
-        typeColIdx = headerHasTypeCol;
-        colorColIdx = headerHasColorCol;
-        startRowIdx = 1;
+        dateColIndex = headerHasDateCol;
+        typeColIndex = headerHasTypeCol;
+        colorColIndex = headerHasColorCol;
+        startRowIndex = 1;
     }
 
     const dedup = new Set<string>();
@@ -289,14 +289,14 @@ export function parseWasteCsvText(csvText: string): {
     let skippedRows = 0;
     const validColors = new Set<WasteBinColor>(['slate', 'emerald', 'amber', 'blue', 'red']);
 
-    for (let i = startRowIdx; i < rows.length; i += 1) {
-        const row = rows[i];
+    for (let index = startRowIndex; index < rows.length; index += 1) {
+        const row = rows[index];
         let parsedDate: string | null = null;
         let usedDateCol = -1;
 
-        if (dateColIdx >= 0 && dateColIdx < row.length) {
-            parsedDate = tryParseFlexibleDate(row[dateColIdx]);
-            usedDateCol = dateColIdx;
+        if (dateColIndex >= 0 && dateColIndex < row.length) {
+            parsedDate = tryParseFlexibleDate(row[dateColIndex]);
+            usedDateCol = dateColIndex;
         }
         if (!parsedDate) {
             for (let col = 0; col < row.length; col += 1) {
@@ -315,12 +315,12 @@ export function parseWasteCsvText(csvText: string): {
         }
 
         let rawType = '';
-        if (typeColIdx >= 0 && typeColIdx < row.length && typeColIdx !== usedDateCol) {
-            rawType = normalizeCellValue(row[typeColIdx]);
+        if (typeColIndex >= 0 && typeColIndex < row.length && typeColIndex !== usedDateCol) {
+            rawType = normalizeCellValue(row[typeColIndex]);
         }
         if (!rawType) {
             for (let col = 0; col < row.length; col += 1) {
-                if (col === usedDateCol || col === colorColIdx) {continue;}
+                if (col === usedDateCol || col === colorColIndex) {continue;}
                 const cell = normalizeCellValue(row[col]);
                 if (!cell || looksLikeWeekdayOnly(cell) || /^\d{1,2}:\d{2}$/.test(cell)) {continue;}
                 rawType = cell;
@@ -339,8 +339,8 @@ export function parseWasteCsvText(csvText: string): {
         dedup.add(key);
 
         let color: WasteBinColor = inferWasteBinColor(cleanType);
-        if (colorColIdx >= 0 && colorColIdx < row.length) {
-            const rawColor = row[colorColIdx].trim().toLowerCase() as WasteBinColor;
+        if (colorColIndex >= 0 && colorColIndex < row.length) {
+            const rawColor = row[colorColIndex].trim().toLowerCase() as WasteBinColor;
             if (validColors.has(rawColor)) {color = rawColor;}
         }
 

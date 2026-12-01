@@ -29,9 +29,9 @@ export const NewsPackageSettings: React.FC<PackageSettingsProps> = ({
                     <button
                         type="button"
                         onClick={() =>
-                            onUpdateSettings((prev) => ({
-                                ...prev,
-                                news: { ...prev.news, showImages: !prev.news.showImages },
+                            onUpdateSettings((previous) => ({
+                                ...previous,
+                                news: { ...previous.news, showImages: !previous.news.showImages },
                             }))
                         }
                         className={`${
@@ -49,9 +49,9 @@ export const NewsPackageSettings: React.FC<PackageSettingsProps> = ({
                     <button
                         type="button"
                         onClick={() =>
-                            onUpdateSettings((prev) => ({
-                                ...prev,
-                                news: { ...prev.news, pollMin: prev.news.pollMin === 10 ? 30 : 10 },
+                            onUpdateSettings((previous) => ({
+                                ...previous,
+                                news: { ...previous.news, pollMin: previous.news.pollMin === 10 ? 30 : 10 },
                             }))
                         }
                         className="px-3.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs tabular-nums font-medium cursor-pointer"
@@ -68,9 +68,9 @@ export const NewsPackageSettings: React.FC<PackageSettingsProps> = ({
                         <button
                             type="button"
                             onClick={() =>
-                                onUpdateSettings((prev) => ({
-                                    ...prev,
-                                    news: { ...prev.news, wikiLang: 'de' },
+                                onUpdateSettings((previous) => ({
+                                    ...previous,
+                                    news: { ...previous.news, wikiLang: 'de' },
                                 }))
                             }
                             className={`${
@@ -84,9 +84,9 @@ export const NewsPackageSettings: React.FC<PackageSettingsProps> = ({
                         <button
                             type="button"
                             onClick={() =>
-                                onUpdateSettings((prev) => ({
-                                    ...prev,
-                                    news: { ...prev.news, wikiLang: 'en' },
+                                onUpdateSettings((previous) => ({
+                                    ...previous,
+                                    news: { ...previous.news, wikiLang: 'en' },
                                 }))
                             }
                             className={`${

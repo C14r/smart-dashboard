@@ -24,10 +24,10 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
             controller.signal,
         )
             .then((res) => setStatusPayload(res))
-            .catch((err) => {
-                if (err instanceof DOMException && err.name === 'AbortError') return;
+            .catch((error) => {
+                if (error instanceof DOMException && error.name === 'AbortError') {return;}
                 setStatusPayload(null);
-                setStatusError(err instanceof Error ? err.message : null);
+                setStatusError(error instanceof Error ? error.message : null);
             });
         return () => controller.abort();
     }, [settings.mailShop.shopifyDomain, settings.mailShop.shopifyPollMin, settings.mockMode]);
@@ -54,9 +54,9 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
                         type="text"
                         value={settings.mailShop.shopifyDomain}
                         onChange={(e) =>
-                            onUpdateSettings((prev) => ({
-                                ...prev,
-                                mailShop: { ...prev.mailShop, shopifyDomain: e.target.value },
+                            onUpdateSettings((previous) => ({
+                                ...previous,
+                                mailShop: { ...previous.mailShop, shopifyDomain: e.target.value },
                             }))
                         }
                         className="w-full max-w-sm px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-accent-500"
@@ -67,11 +67,11 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
                     <button
                         type="button"
                         onClick={() =>
-                            onUpdateSettings((prev) => ({
-                                ...prev,
+                            onUpdateSettings((previous) => ({
+                                ...previous,
                                 mailShop: {
-                                    ...prev.mailShop,
-                                    shopifyPollMin: prev.mailShop.shopifyPollMin === 5 ? 15 : 5,
+                                    ...previous.mailShop,
+                                    shopifyPollMin: previous.mailShop.shopifyPollMin === 5 ? 15 : 5,
                                 },
                             }))
                         }

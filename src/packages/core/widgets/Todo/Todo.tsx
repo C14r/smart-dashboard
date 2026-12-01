@@ -22,7 +22,7 @@ export const Todo: React.FC<WidgetProps> = ({
     const [todoDraft, setTodoDraft] = useState<string>('');
     const seqRef = useRef<number>(4);
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const resolved = resolveWidgetText(widget, lang);
     const openCount = todos.filter((item) => !item.done).length;
@@ -31,27 +31,27 @@ export const Todo: React.FC<WidgetProps> = ({
 
     const addTodo = (e: React.FormEvent) => {
         e.preventDefault();
-        if (arrangeMode) return;
+        if (arrangeMode) {return;}
         const text = todoDraft.trim();
-        if (!text) return;
+        if (!text) {return;}
         const id = `t-${Date.now()}-${seqRef.current++}`;
-        onUpdateTodos((prev) => [{ id, text, done: false }, ...prev]);
+        onUpdateTodos((previous) => [{ id, text, done: false }, ...previous]);
         setTodoDraft('');
     };
 
     const toggleTodo = (id: string) => {
-        if (arrangeMode) return;
-        onUpdateTodos((prev) => prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
+        if (arrangeMode) {return;}
+        onUpdateTodos((previous) => previous.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
     };
 
     const removeTodo = (id: string) => {
-        if (arrangeMode) return;
-        onUpdateTodos((prev) => prev.filter((t) => t.id !== id));
+        if (arrangeMode) {return;}
+        onUpdateTodos((previous) => previous.filter((t) => t.id !== id));
     };
 
     const clearCompletedTodos = () => {
-        if (arrangeMode) return;
-        onUpdateTodos((prev) => prev.filter((t) => !t.done));
+        if (arrangeMode) {return;}
+        onUpdateTodos((previous) => previous.filter((t) => !t.done));
     };
 
     return (
@@ -68,11 +68,11 @@ export const Todo: React.FC<WidgetProps> = ({
                 <button
                     type="button"
                     onPointerDown={(e) => {
-                        if (!arrangeMode) e.stopPropagation();
+                        if (!arrangeMode) {e.stopPropagation();}
                     }}
                     onClick={() => {
-                        if (arrangeMode) return;
-                        if (nextOpen) toggleTodo(nextOpen.id);
+                        if (arrangeMode) {return;}
+                        if (nextOpen) {toggleTodo(nextOpen.id);}
                     }}
                     className="flex flex-col justify-between w-full h-full text-left cursor-pointer"
                 >
@@ -108,7 +108,7 @@ export const Todo: React.FC<WidgetProps> = ({
                                 <button
                                     type="button"
                                     onPointerDown={(e) => {
-                                        if (!arrangeMode) e.stopPropagation();
+                                        if (!arrangeMode) {e.stopPropagation();}
                                     }}
                                     onClick={(e) => {
                                         e.stopPropagation();
@@ -132,7 +132,7 @@ export const Todo: React.FC<WidgetProps> = ({
                                 <button
                                     type="button"
                                     onPointerDown={(e) => {
-                                        if (!arrangeMode) e.stopPropagation();
+                                        if (!arrangeMode) {e.stopPropagation();}
                                     }}
                                     onClick={(e) => {
                                         e.stopPropagation();
@@ -162,7 +162,7 @@ export const Todo: React.FC<WidgetProps> = ({
                                 <button
                                     type="button"
                                     onPointerDown={(e) => {
-                                        if (!arrangeMode) e.stopPropagation();
+                                        if (!arrangeMode) {e.stopPropagation();}
                                     }}
                                     onClick={(e) => {
                                         e.stopPropagation();
@@ -185,7 +185,7 @@ export const Todo: React.FC<WidgetProps> = ({
                     <form
                         onSubmit={addTodo}
                         onPointerDown={(e) => {
-                            if (!arrangeMode) e.stopPropagation();
+                            if (!arrangeMode) {e.stopPropagation();}
                         }}
                         className="flex items-center gap-1.5 pt-1 border-t border-slate-100 dark:border-slate-800 shrink-0"
                     >

@@ -37,9 +37,9 @@ export const WeatherPackageSettings: React.FC<PackageSettingsProps> = ({
                         <button
                             type="button"
                             onClick={() =>
-                                onUpdateSettings((prev) => ({
-                                    ...prev,
-                                    weather: { ...prev.weather, locationMode: 'auto' },
+                                onUpdateSettings((previous) => ({
+                                    ...previous,
+                                    weather: { ...previous.weather, locationMode: 'auto' },
                                 }))
                             }
                             className={`${
@@ -53,9 +53,9 @@ export const WeatherPackageSettings: React.FC<PackageSettingsProps> = ({
                         <button
                             type="button"
                             onClick={() =>
-                                onUpdateSettings((prev) => ({
-                                    ...prev,
-                                    weather: { ...prev.weather, locationMode: 'manual' },
+                                onUpdateSettings((previous) => ({
+                                    ...previous,
+                                    weather: { ...previous.weather, locationMode: 'manual' },
                                 }))
                             }
                             className={`${
@@ -79,9 +79,9 @@ export const WeatherPackageSettings: React.FC<PackageSettingsProps> = ({
                         type="text"
                         value={settings.weather.city}
                         onChange={(e) =>
-                            onUpdateSettings((prev) => ({
-                                ...prev,
-                                weather: { ...prev.weather, city: e.target.value },
+                            onUpdateSettings((previous) => ({
+                                ...previous,
+                                weather: { ...previous.weather, city: e.target.value },
                             }))
                         }
                         className="w-full max-w-sm px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-accent-500"
@@ -94,9 +94,9 @@ export const WeatherPackageSettings: React.FC<PackageSettingsProps> = ({
                         <button
                             type="button"
                             onClick={() =>
-                                onUpdateSettings((prev) => ({
-                                    ...prev,
-                                    weather: { ...prev.weather, unit: 'C' },
+                                onUpdateSettings((previous) => ({
+                                    ...previous,
+                                    weather: { ...previous.weather, unit: 'C' },
                                 }))
                             }
                             className={`${
@@ -110,9 +110,9 @@ export const WeatherPackageSettings: React.FC<PackageSettingsProps> = ({
                         <button
                             type="button"
                             onClick={() =>
-                                onUpdateSettings((prev) => ({
-                                    ...prev,
-                                    weather: { ...prev.weather, unit: 'F' },
+                                onUpdateSettings((previous) => ({
+                                    ...previous,
+                                    weather: { ...previous.weather, unit: 'F' },
                                 }))
                             }
                             className={`${
@@ -131,14 +131,14 @@ export const WeatherPackageSettings: React.FC<PackageSettingsProps> = ({
                     <button
                         type="button"
                         onClick={() =>
-                            onUpdateSettings((prev) => ({
-                                ...prev,
+                            onUpdateSettings((previous) => ({
+                                ...previous,
                                 weather: {
-                                    ...prev.weather,
+                                    ...previous.weather,
                                     pollMin:
-                                        prev.weather.pollMin === 5
+                                        previous.weather.pollMin === 5
                                             ? 15
-                                            : prev.weather.pollMin === 15
+                                            : previous.weather.pollMin === 15
                                               ? 30
                                               : 5,
                                 },

@@ -16,27 +16,27 @@ export const FinanceStocksSettings: React.FC<WidgetSettingsProps> = ({
         const parsed = (widget.detailValue || '')
             .split(',')
             .map((s) => s.trim().toUpperCase())
-            .filter((s, idx, arr) => Boolean(s) && arr.indexOf(s) === idx);
+            .filter((s, index, array) => Boolean(s) && array.indexOf(s) === index);
         return parsed.length > 0 ? parsed : MOCK_STOCKS.map((s) => s.symbol);
     })();
 
     const commitList = (list: string[]) => {
         const unique = list
             .map((s) => s.trim().toUpperCase())
-            .filter((s, idx, arr) => Boolean(s) && arr.indexOf(s) === idx);
+            .filter((s, index, array) => Boolean(s) && array.indexOf(s) === index);
         onUpdateWidget({ detailValue: unique.join(', ') });
     };
 
     const handleAddTicker = (e: React.FormEvent) => {
         e.preventDefault();
         const clean = newTicker.trim().toUpperCase();
-        if (!clean) return;
+        if (!clean) {return;}
         commitList([...currentList, clean]);
         setNewTicker('');
     };
 
     const handleRemoveTicker = (symbol: string) => {
-        if (currentList.length <= 1) return;
+        if (currentList.length <= 1) {return;}
         commitList(currentList.filter((s) => s !== symbol));
     };
 

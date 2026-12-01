@@ -66,8 +66,8 @@ export function setRuntimeMockMode(enabled: boolean): void {
 export function getUrlMockOverride(): boolean | null {
     if (typeof window === 'undefined') {return null;}
     try {
-        const params = new URLSearchParams(window.location.search);
-        return parseBooleanToken(params.get('mock'));
+        const parameters = new URLSearchParams(window.location.search);
+        return parseBooleanToken(parameters.get('mock'));
     } catch {
         return null;
     }
@@ -87,7 +87,7 @@ export function clearUrlMockOverride(): void {
 
 export function getMockModeState(configuredSetting?: boolean): MockModeState {
     const urlOverride = getUrlMockOverride();
-    const envDefault = getEnvDefaultMockMode();
+    const environmentDefault = getEnvDefaultMockMode();
     const effectiveSetting =
         typeof configuredSetting === 'boolean' ? configuredSetting : runtimeConfiguredMockMode;
 
@@ -96,7 +96,7 @@ export function getMockModeState(configuredSetting?: boolean): MockModeState {
             enabled: true,
             source: 'env',
             urlOverride,
-            envDefault,
+            envDefault: environmentDefault,
             envLockedMock: true,
         };
     }
@@ -106,7 +106,7 @@ export function getMockModeState(configuredSetting?: boolean): MockModeState {
             enabled: urlOverride,
             source: 'url',
             urlOverride,
-            envDefault,
+            envDefault: environmentDefault,
             envLockedMock: false,
         };
     }
@@ -115,7 +115,7 @@ export function getMockModeState(configuredSetting?: boolean): MockModeState {
         enabled: effectiveSetting,
         source: 'settings',
         urlOverride: null,
-        envDefault,
+        envDefault: environmentDefault,
         envLockedMock: false,
     };
 }
@@ -151,13 +151,13 @@ function buildRequestUrl(
     const fullPath = `${API_BASE_URL}${basePath}`;
     if (!query) {return fullPath;}
 
-    const params = new URLSearchParams();
+    const parameters = new URLSearchParams();
     for (const [key, value] of Object.entries(query)) {
         if (value !== undefined && value !== '') {
-            params.set(key, String(value));
+            parameters.set(key, String(value));
         }
     }
-    const qs = params.toString();
+    const qs = parameters.toString();
     return qs ? `${fullPath}?${qs}` : fullPath;
 }
 
@@ -295,13 +295,13 @@ export async function requestWidgetEndpoint<T>(
         }
 
         return await parseJsonResponse<T>(res, endpoint);
-    } catch (err) {
+    } catch (error) {
         if (timeout.didTimeout()) {
             throw new Error(`Zeitüberschreitung nach ${Math.round(timeoutMs / 1000)}s`, {
-                cause: err,
+                cause: error,
             });
         }
-        throw err;
+        throw error;
     } finally {
         timeout.cleanup();
     }
@@ -354,13 +354,13 @@ export async function mutateWidgetEndpoint<TResponse, TBody = unknown>(
         }
 
         return await parseJsonResponse<TResponse>(res, endpoint);
-    } catch (err) {
+    } catch (error) {
         if (timeout.didTimeout()) {
             throw new Error(`Zeitüberschreitung nach ${Math.round(timeoutMs / 1000)}s`, {
-                cause: err,
+                cause: error,
             });
         }
-        throw err;
+        throw error;
     } finally {
         timeout.cleanup();
     }

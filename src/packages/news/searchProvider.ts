@@ -11,16 +11,16 @@ const NEWS_WIDGET_TYPES = new Set([
     'daily-verse',
 ]);
 
-export function newsSearchProvider(ctx: PackageSearchContext): PackageSearchEntry[] {
+export function newsSearchProvider(context: PackageSearchContext): PackageSearchEntry[] {
     const entries: PackageSearchEntry[] = [];
-    const { lang, widgets, screensConfig } = ctx;
+    const { lang, widgets, screensConfig } = context;
 
     for (const w of widgets) {
-        if (!w.visible) continue;
-        if (!NEWS_WIDGET_TYPES.has(w.type)) continue;
+        if (!w.visible) {continue;}
+        if (!NEWS_WIDGET_TYPES.has(w.type)) {continue;}
 
-        const screenCfg = screensConfig[w.screen];
-        const screenTitle = screenCfg ? resolveScreenTitle(screenCfg, lang) : w.screen;
+        const screenConfig = screensConfig[w.screen];
+        const screenTitle = screenConfig ? resolveScreenTitle(screenConfig, lang) : w.screen;
         const resolved = resolveWidgetText(w, lang);
 
         let subtitle = w.detailValue || 'LUT';

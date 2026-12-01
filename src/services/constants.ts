@@ -209,7 +209,7 @@ export const CLOCK_TIMEZONE_OPTIONS: TimezoneOption[] = [
 
 export function normalizeIconClass(rawIcon?: string): string {
     const clean = (rawIcon || '').trim();
-    if (!clean) return 'ph-duotone ph-squares-four';
+    if (!clean) {return 'ph-duotone ph-squares-four';}
     if (/^(ph|ph-duotone|ph-bold|ph-fill|ph-light|ph-thin)\s+/.test(clean)) {
         return clean;
     }
@@ -219,7 +219,7 @@ export function normalizeIconClass(rawIcon?: string): string {
 export function resolveWidgetColorOption(iconColor?: string): ColorOption {
     const clean = (iconColor || '').trim();
     const exact = WIDGET_COLOR_OPTIONS.find((opt) => opt.value === clean);
-    if (exact) return exact;
+    if (exact) {return exact;}
 
     if (clean.includes('accent-')) {
         return WIDGET_COLOR_OPTIONS[0];
@@ -229,7 +229,7 @@ export function resolveWidgetColorOption(iconColor?: string): ColorOption {
     if (familyMatch) {
         const family = familyMatch[1] === 'red' ? 'rose' : familyMatch[1];
         const byFamily = WIDGET_COLOR_OPTIONS.find((opt) => opt.value.includes(`text-${family}-`));
-        if (byFamily) return byFamily;
+        if (byFamily) {return byFamily;}
     }
     return WIDGET_COLOR_OPTIONS[0];
 }

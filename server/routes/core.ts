@@ -11,10 +11,10 @@ import {
     type ThresholdMode,
 } from '../services/coreService.ts';
 
-function asFiniteNumber(val: unknown): number | undefined {
-    if (typeof val === 'number' && Number.isFinite(val)) return val;
-    if (typeof val === 'string' && val.trim() !== '') {
-        const parsed = Number(val.trim().replace(',', '.'));
+function asFiniteNumber(value: unknown): number | undefined {
+    if (typeof value === 'number' && Number.isFinite(value)) {return value;}
+    if (typeof value === 'string' && value.trim() !== '') {
+        const parsed = Number(value.trim().replace(',', '.'));
         return Number.isFinite(parsed) ? parsed : undefined;
     }
     return undefined;
@@ -83,9 +83,9 @@ export function createCoreRouter(): Router {
             });
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
             res.json(data);
-        } catch (err) {
-            if (err instanceof HttpApiError) {
-                res.status(err.statusCode).json({ error: err.message });
+        } catch (error) {
+            if (error instanceof HttpApiError) {
+                res.status(error.statusCode).json({ error: error.message });
                 return;
             }
             res.status(502).json({ error: 'Custom-API-Anfrage fehlgeschlagen' });
@@ -125,9 +125,9 @@ export function createCoreRouter(): Router {
                 payloadText,
             });
             res.json(result);
-        } catch (err) {
-            if (err instanceof HttpApiError) {
-                res.status(err.statusCode).json({ error: err.message });
+        } catch (error) {
+            if (error instanceof HttpApiError) {
+                res.status(error.statusCode).json({ error: error.message });
                 return;
             }
             res.status(502).json({ error: 'Webhook-Auslösung fehlgeschlagen' });
@@ -159,9 +159,9 @@ export function createCoreRouter(): Router {
             });
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
             res.json(data);
-        } catch (err) {
-            if (err instanceof HttpApiError) {
-                res.status(err.statusCode).json({ error: err.message });
+        } catch (error) {
+            if (error instanceof HttpApiError) {
+                res.status(error.statusCode).json({ error: error.message });
                 return;
             }
             res.status(502).json({ error: 'Statusprüfung fehlgeschlagen' });
@@ -182,9 +182,9 @@ export function createCoreRouter(): Router {
             });
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
             res.json(data);
-        } catch (err) {
-            if (err instanceof HttpApiError) {
-                res.status(err.statusCode).json({ error: err.message });
+        } catch (error) {
+            if (error instanceof HttpApiError) {
+                res.status(error.statusCode).json({ error: error.message });
                 return;
             }
             res.status(500).json({ error: 'Host-Systemdaten konnten nicht gelesen werden' });

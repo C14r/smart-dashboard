@@ -12,7 +12,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'h
     const [showIOSGuide, setShowIOSGuide] = useState<boolean>(false);
 
     useEffect(() => {
-        if (!showIOSGuide) return;
+        if (!showIOSGuide) {return;}
         const onKeyDown = (e: KeyboardEvent) => {
             if (e.key === 'Escape') {
                 setShowIOSGuide(false);
@@ -26,7 +26,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'h
         <div
             className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs"
             onClick={(e) => {
-                if (e.target === e.currentTarget) setShowIOSGuide(false);
+                if (e.target === e.currentTarget) {setShowIOSGuide(false);}
             }}
         >
             <div

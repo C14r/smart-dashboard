@@ -39,8 +39,8 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
 };
 
 function mapUnit(currency?: string, instrumentType?: string): string {
-    if (instrumentType === 'INDEX') return 'Pkt';
-    if (currency && CURRENCY_SYMBOLS[currency]) return CURRENCY_SYMBOLS[currency];
+    if (instrumentType === 'INDEX') {return 'Pkt';}
+    if (currency && CURRENCY_SYMBOLS[currency]) {return CURRENCY_SYMBOLS[currency];}
     return currency || '';
 }
 
@@ -71,11 +71,11 @@ function parseCurrencyPair(rawPair: string, fallbackBase: string): { from: strin
     return { from: base, to: base === 'USD' ? 'EUR' : 'USD' };
 }
 
-export async function getStockQuote(params: {
+export async function getStockQuote(parameters: {
     symbol: string;
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<StockQuotePayload>> {
-    const upperSymbol = params.symbol.trim().toUpperCase();
+    const upperSymbol = parameters.symbol.trim().toUpperCase();
     const mapped = KNOWN_TICKERS[upperSymbol];
     const yahooSymbol = mapped?.yahooSymbol ?? upperSymbol;
     const cacheKey = `finance:stock:${upperSymbol}`;
@@ -84,7 +84,7 @@ export async function getStockQuote(params: {
         cacheKey,
         {
             ttlMs: STOCK_TTL_MS,
-            forceRefresh: params.forceRefresh,
+            forceRefresh: parameters.forceRefresh,
         },
         async () => {
             const json = await fetchYahooStockChart(yahooSymbol, upperSymbol);
@@ -105,15 +105,15 @@ export async function getStockQuote(params: {
                 const closes = (result.indicators?.quote?.[0]?.close || []).filter(
                     (v): v is number => typeof v === 'number' && Number.isFinite(v),
                 );
-                const prevClose =
+                const previousClose =
                     typeof meta.previousClose === 'number'
                         ? meta.previousClose
                         : closes.length >= 2
                           ? closes[closes.length - 2]
                           : meta.chartPreviousClose;
                 changePct =
-                    typeof prevClose === 'number' && prevClose > 0
-                        ? ((price - prevClose) / prevClose) * 100
+                    typeof previousClose === 'number' && previousClose > 0
+                        ? ((price - previousClose) / previousClose) * 100
                         : 0;
             }
 
@@ -133,12 +133,12 @@ export async function getStockQuote(params: {
     );
 }
 
-export async function getFxRate(params: {
+export async function getFxRate(parameters: {
     pair: string;
     base: string;
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<FxRatePayload>> {
-    const { from, to } = parseCurrencyPair(params.pair, params.base);
+    const { from, to } = parseCurrencyPair(parameters.pair, parameters.base);
 
     if (from === to) {
         return {
@@ -157,7 +157,7 @@ export async function getFxRate(params: {
         cacheKey,
         {
             ttlMs: FX_TTL_MS,
-            forceRefresh: params.forceRefresh,
+            forceRefresh: parameters.forceRefresh,
         },
         async () => {
             const json = await fetchFrankfurterRate(from, to);

@@ -21,8 +21,8 @@ export const Webhook: React.FC<WidgetProps> = ({
 }) => {
     const { lang, t, intlLocale } = useI18n();
     const resolved = resolveWidgetText(widget, lang);
-    const cfg = resolveWebhookConfig(widget.config);
-    const hasUrl = Boolean(cfg.url.trim());
+    const config = resolveWebhookConfig(widget.config);
+    const hasUrl = Boolean(config.url.trim());
     const isCompact = tileSize.startsWith('1x');
 
     const [status, setStatus] = useState<TriggerStatus>('idle');
@@ -38,7 +38,7 @@ export const Webhook: React.FC<WidgetProps> = ({
         };
     }, []);
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const scheduleReset = (delayMs: number) => {
         if (resetTimerRef.current !== null) {
@@ -51,7 +51,7 @@ export const Webhook: React.FC<WidgetProps> = ({
     };
 
     const executeTrigger = async () => {
-        if (!hasUrl || status === 'loading') return;
+        if (!hasUrl || status === 'loading') {return;}
         if (resetTimerRef.current !== null) {
             window.clearTimeout(resetTimerRef.current);
             resetTimerRef.current = null;
@@ -61,10 +61,10 @@ export const Webhook: React.FC<WidgetProps> = ({
 
         try {
             const res = await triggerWebhookAction({
-                url: cfg.url,
-                method: cfg.method,
-                headersText: cfg.headersText,
-                payloadText: cfg.payloadText,
+                url: config.url,
+                method: config.method,
+                headersText: config.headersText,
+                payloadText: config.payloadText,
             });
             setLastTriggeredAt(res.triggeredAt);
             if (res.ok) {
@@ -76,11 +76,11 @@ export const Webhook: React.FC<WidgetProps> = ({
                 setFeedbackText(`HTTP ${res.status}`);
                 scheduleReset(4500);
             }
-        } catch (err) {
+        } catch (error) {
             setStatus('error');
             setFeedbackText(
-                err instanceof Error && err.message
-                    ? err.message
+                error instanceof Error && error.message
+                    ? error.message
                     : t('packages.core.webhookFailed'),
             );
             scheduleReset(4500);
@@ -88,8 +88,8 @@ export const Webhook: React.FC<WidgetProps> = ({
     };
 
     const handlePrimaryClick = () => {
-        if (arrangeMode || !hasUrl || status === 'loading') return;
-        if (cfg.confirmBeforeTrigger && status !== 'confirm') {
+        if (arrangeMode || !hasUrl || status === 'loading') {return;}
+        if (config.confirmBeforeTrigger && status !== 'confirm') {
             setStatus('confirm');
             scheduleReset(6000);
             return;
@@ -98,11 +98,11 @@ export const Webhook: React.FC<WidgetProps> = ({
     };
 
     const subtitleLabel =
-        cfg.actionLabel.trim() ||
+        config.actionLabel.trim() ||
         resolved.subtitle ||
-        (hasUrl ? cfg.method : t('packages.core.webhookUnconfigured'));
+        (hasUrl ? config.method : t('packages.core.webhookUnconfigured'));
 
-    const lastTimeStr = lastTriggeredAt
+    const lastTimeString = lastTriggeredAt
         ? new Date(lastTriggeredAt).toLocaleTimeString(intlLocale, {
               hour: '2-digit',
               minute: '2-digit',
@@ -235,10 +235,10 @@ export const Webhook: React.FC<WidgetProps> = ({
 
                     {!tileSize.endsWith('x1') && (
                         <div className="flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500 tabular-nums pt-1">
-                            <span className="truncate">{cfg.method}</span>
-                            {lastTimeStr && (
+                            <span className="truncate">{config.method}</span>
+                            {lastTimeString && (
                                 <span className="shrink-0">
-                                    {t('packages.core.webhookLastRun', { time: lastTimeStr })}
+                                    {t('packages.core.webhookLastRun', { time: lastTimeString })}
                                 </span>
                             )}
                         </div>

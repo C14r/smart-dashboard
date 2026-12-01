@@ -42,9 +42,9 @@ export function createHomelabRouter(): Router {
             });
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
             res.json(data);
-        } catch (err) {
-            if (err instanceof HttpApiError) {
-                res.status(err.statusCode).json({ error: err.message });
+        } catch (error) {
+            if (error instanceof HttpApiError) {
+                res.status(error.statusCode).json({ error: error.message });
                 return;
             }
             res.status(502).json({ error: 'Uptime-Prüfung fehlgeschlagen' });
@@ -65,9 +65,9 @@ export function createHomelabRouter(): Router {
             });
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
             res.json(data);
-        } catch (err) {
-            if (err instanceof HttpApiError) {
-                res.status(err.statusCode).json({ error: err.message });
+        } catch (error) {
+            if (error instanceof HttpApiError) {
+                res.status(error.statusCode).json({ error: error.message });
                 return;
             }
             res.status(502).json({ error: 'Netzwerkinformationen konnten nicht geladen werden' });

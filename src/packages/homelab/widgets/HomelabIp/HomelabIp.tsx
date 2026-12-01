@@ -43,7 +43,7 @@ export const HomelabIp: React.FC<WidgetProps> = ({
         };
     }, []);
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const localIp = data?.localIp || widget.detailValue || '—';
     const locationLabel = data?.city
@@ -54,7 +54,7 @@ export const HomelabIp: React.FC<WidgetProps> = ({
     const isNetworkVariant = screen === 'homelab' || screen === 'network' || widget.id === 'n-ip';
 
     const copyLocalIp = () => {
-        if (!localIp) return;
+        if (!localIp) {return;}
         if (navigator.clipboard) {
             navigator.clipboard.writeText(localIp).catch(() => {});
         }
@@ -126,7 +126,7 @@ export const HomelabIp: React.FC<WidgetProps> = ({
         );
     }
 
-    if (!data) return null;
+    if (!data) {return null;}
 
     if (isNetworkVariant) {
         return (
@@ -148,10 +148,10 @@ export const HomelabIp: React.FC<WidgetProps> = ({
                 <button
                     type="button"
                     onPointerDown={(e) => {
-                        if (!arrangeMode) e.stopPropagation();
+                        if (!arrangeMode) {e.stopPropagation();}
                     }}
                     onClick={() => {
-                        if (!arrangeMode) copyLocalIp();
+                        if (!arrangeMode) {copyLocalIp();}
                     }}
                     className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-medium hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer shrink-0"
                 >
@@ -189,10 +189,10 @@ export const HomelabIp: React.FC<WidgetProps> = ({
                 <button
                     type="button"
                     onPointerDown={(e) => {
-                        if (!arrangeMode) e.stopPropagation();
+                        if (!arrangeMode) {e.stopPropagation();}
                     }}
                     onClick={() => {
-                        if (!arrangeMode) setRevealPublicIp((prev) => !prev);
+                        if (!arrangeMode) {setRevealPublicIp((previous) => !previous);}
                     }}
                     className="tabular-nums text-[11px] text-accent-600 dark:text-accent-400 hover:underline cursor-pointer shrink-0 max-w-[140px] truncate"
                 >
@@ -209,10 +209,10 @@ export const HomelabIp: React.FC<WidgetProps> = ({
                 <button
                     type="button"
                     onPointerDown={(e) => {
-                        if (!arrangeMode) e.stopPropagation();
+                        if (!arrangeMode) {e.stopPropagation();}
                     }}
                     onClick={() => {
-                        if (!arrangeMode) copyLocalIp();
+                        if (!arrangeMode) {copyLocalIp();}
                     }}
                     className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                 >

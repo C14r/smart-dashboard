@@ -154,13 +154,13 @@ export function resolveWebhookConfig(raw?: Record<string, unknown>): WebhookConf
 }
 
 export function fetchCustomApiTile(
-    params: CustomApiConfig & { includePaths?: boolean; forceRefresh?: boolean },
+    parameters: CustomApiConfig & { includePaths?: boolean; forceRefresh?: boolean },
     signal?: AbortSignal,
 ): Promise<CustomApiResponsePayload> {
     return mutateWidgetEndpoint<CustomApiResponsePayload>({
         endpoint: '/api/core/custom-api',
         method: 'POST',
-        body: params,
+        body: parameters,
         signal,
         timeoutMs: 11000,
         preferBackend: true,
@@ -193,13 +193,13 @@ export function resolveBookmarkConfig(raw?: Record<string, unknown>): BookmarkCo
 }
 
 export function triggerWebhookAction(
-    params: Pick<WebhookConfig, 'url' | 'method' | 'headersText' | 'payloadText'>,
+    parameters: Pick<WebhookConfig, 'url' | 'method' | 'headersText' | 'payloadText'>,
     signal?: AbortSignal,
 ): Promise<WebhookTriggerResponsePayload> {
     return mutateWidgetEndpoint<WebhookTriggerResponsePayload>({
         endpoint: '/api/core/webhook/trigger',
         method: 'POST',
-        body: params,
+        body: parameters,
         signal,
         timeoutMs: 11000,
         preferBackend: true,
@@ -217,13 +217,13 @@ export function triggerWebhookAction(
 }
 
 export function fetchBookmarkStatus(
-    params: { url: string; checkIntervalSec?: number; forceRefresh?: boolean },
+    parameters: { url: string; checkIntervalSec?: number; forceRefresh?: boolean },
     signal?: AbortSignal,
 ): Promise<BookmarkStatusPayload> {
     return mutateWidgetEndpoint<BookmarkStatusPayload>({
         endpoint: '/api/core/bookmark-status',
         method: 'POST',
-        body: params,
+        body: parameters,
         signal,
         timeoutMs: 8000,
         preferBackend: true,
@@ -315,15 +315,15 @@ export function resolveHostInfoConfig(raw?: Record<string, unknown>): HostInfoCo
 }
 
 export function fetchHostInfo(
-    params: { diskPath?: string; pollSec?: number; forceRefresh?: boolean },
+    parameters: { diskPath?: string; pollSec?: number; forceRefresh?: boolean },
     signal?: AbortSignal,
 ): Promise<HostInfoPayload> {
     return requestWidgetEndpoint<HostInfoPayload>({
         endpoint: '/api/core/host-info',
         query: {
-            diskPath: params.diskPath || '/',
-            pollSec: params.pollSec,
-            ...(params.forceRefresh ? { refresh: 1 } : {}),
+            diskPath: parameters.diskPath || '/',
+            pollSec: parameters.pollSec,
+            ...(parameters.forceRefresh ? { refresh: 1 } : {}),
         },
         signal,
         timeoutMs: 6000,
@@ -349,7 +349,7 @@ export function fetchHostInfo(
                 percent: 42.5,
             },
             disk: {
-                path: params.diskPath || '/',
+                path: parameters.diskPath || '/',
                 totalBytes: 128 * 1024 * 1024 * 1024,
                 usedBytes: 54 * 1024 * 1024 * 1024,
                 freeBytes: 74 * 1024 * 1024 * 1024,

@@ -61,7 +61,7 @@ export const HueLightSettings: React.FC<WidgetSettingsProps> = ({
                         value={hasMatchInCatalog ? currentId : '__custom__'}
                         onChange={(e) => {
                             const nextId = e.target.value;
-                            if (nextId === '__custom__') return;
+                            if (nextId === '__custom__') {return;}
                             const chosen = lights.find((l) => l.id === nextId);
                             onUpdateWidget({
                                 detailValue: nextId,

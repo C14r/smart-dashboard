@@ -24,9 +24,9 @@ export function createStateRouter(): Router {
         try {
             const entries = await readSearchHistory();
             res.json({ entries });
-        } catch (err) {
+        } catch (error) {
             const message =
-                err instanceof Error ? err.message : 'Suchverlauf konnte nicht geladen werden';
+                error instanceof Error ? error.message : 'Suchverlauf konnte nicht geladen werden';
             res.status(500).json({ error: message });
         }
     });
@@ -35,9 +35,9 @@ export function createStateRouter(): Router {
         try {
             const entries = await recordSearchHistoryEntry(req.body);
             res.json({ ok: true, entries });
-        } catch (err) {
+        } catch (error) {
             const message =
-                err instanceof Error ? err.message : 'Verlaufseintrag konnte nicht gespeichert werden';
+                error instanceof Error ? error.message : 'Verlaufseintrag konnte nicht gespeichert werden';
             res.status(400).json({ error: message });
         }
     });
@@ -46,9 +46,9 @@ export function createStateRouter(): Router {
         try {
             const entries = await deleteSearchHistoryEntry(req.params.id);
             res.json({ ok: true, entries });
-        } catch (err) {
+        } catch (error) {
             const message =
-                err instanceof Error ? err.message : 'Verlaufseintrag konnte nicht gelöscht werden';
+                error instanceof Error ? error.message : 'Verlaufseintrag konnte nicht gelöscht werden';
             res.status(400).json({ error: message });
         }
     });
@@ -57,9 +57,9 @@ export function createStateRouter(): Router {
         try {
             const entries = await clearSearchHistory();
             res.json({ ok: true, entries });
-        } catch (err) {
+        } catch (error) {
             const message =
-                err instanceof Error ? err.message : 'Suchverlauf konnte nicht geleert werden';
+                error instanceof Error ? error.message : 'Suchverlauf konnte nicht geleert werden';
             res.status(500).json({ error: message });
         }
     });
@@ -72,9 +72,9 @@ export function createStateRouter(): Router {
                 initialized: Boolean(state),
                 state,
             });
-        } catch (err) {
+        } catch (error) {
             const message =
-                err instanceof Error ? err.message : 'Gespeicherter Zustand konnte nicht geladen werden';
+                error instanceof Error ? error.message : 'Gespeicherter Zustand konnte nicht geladen werden';
             res.status(500).json({ error: message });
         }
     });
@@ -140,9 +140,9 @@ export function createStateRouter(): Router {
             );
             res.setHeader('Cache-Control', 'no-store');
             res.json(bundle);
-        } catch (err) {
+        } catch (error) {
             const message =
-                err instanceof Error ? err.message : 'Backup konnte nicht erstellt werden.';
+                error instanceof Error ? error.message : 'Backup konnte nicht erstellt werden.';
             res.status(500).json({ error: message });
         }
     });
@@ -155,9 +155,9 @@ export function createStateRouter(): Router {
                 state: result.state,
                 restoredWallpapers: result.restoredWallpapers,
             });
-        } catch (err) {
+        } catch (error) {
             const message =
-                err instanceof Error ? err.message : 'Backup konnte nicht importiert werden.';
+                error instanceof Error ? error.message : 'Backup konnte nicht importiert werden.';
             res.status(400).json({ error: message });
         }
     });
@@ -166,9 +166,9 @@ export function createStateRouter(): Router {
         try {
             await clearPersistedState();
             res.json({ ok: true });
-        } catch (err) {
+        } catch (error) {
             const message =
-                err instanceof Error ? err.message : 'Zustand konnte nicht zurückgesetzt werden';
+                error instanceof Error ? error.message : 'Zustand konnte nicht zurückgesetzt werden';
             res.status(500).json({ error: message });
         }
     });
@@ -185,9 +185,9 @@ export function createStateRouter(): Router {
                 const contentType = String(req.headers['content-type'] || '');
                 const result = await saveUploadedWallpaper(contentType, req.body);
                 res.status(201).json(result);
-            } catch (err) {
+            } catch (error) {
                 const message =
-                    err instanceof Error ? err.message : 'Wallpaper konnte nicht gespeichert werden';
+                    error instanceof Error ? error.message : 'Wallpaper konnte nicht gespeichert werden';
                 res.status(400).json({ error: message });
             }
         },

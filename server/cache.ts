@@ -22,7 +22,7 @@ export class ServerCache {
 
     get<T>(key: string): T | null {
         const entry = this.entries.get(key);
-        if (!entry) return null;
+        if (!entry) {return null;}
         if (Date.now() > entry.expiresAt) {
             this.entries.delete(key);
             return null;
@@ -31,7 +31,7 @@ export class ServerCache {
     }
 
     set<T>(key: string, value: T, ttlMs: number): void {
-        if (ttlMs <= 0) return;
+        if (ttlMs <= 0) {return;}
 
         // Refresh insertion order for basic FIFO/LRU bound enforcement
         if (this.entries.has(key)) {
@@ -107,7 +107,7 @@ export class ServerCache {
 export const serverCache = new ServerCache();
 
 export function parseForceRefresh(raw: unknown): boolean {
-    if (typeof raw !== 'string') return false;
+    if (typeof raw !== 'string') {return false;}
     const normalized = raw.trim().toLowerCase();
     return normalized === '1' || normalized === 'true' || normalized === 'yes';
 }

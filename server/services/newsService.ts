@@ -107,16 +107,16 @@ function extractTagValue(block: string, tagName: string): string {
     return match ? match[1] : '';
 }
 
-function extractAttr(tagString: string, attrName: string): string {
-    const regex = new RegExp(`${attrName}=["']([^"']+)["']`, 'i');
+function extractAttribute(tagString: string, attributeName: string): string {
+    const regex = new RegExp(`${attributeName}=["']([^"']+)["']`, 'i');
     const match = tagString.match(regex);
     return match ? match[1] : '';
 }
 
 function formatArticleTime(rawDate: string): string {
-    if (!rawDate) return '';
+    if (!rawDate) {return '';}
     const date = new Date(rawDate);
-    if (Number.isNaN(date.getTime())) return '';
+    if (Number.isNaN(date.getTime())) {return '';}
     return `${date.toLocaleTimeString('de-DE', {
         hour: '2-digit',
         minute: '2-digit',
@@ -126,12 +126,12 @@ function formatArticleTime(rawDate: string): string {
 const NON_IMAGE_EXT_RE = /\.(mp4|m3u8|webm|mov|avi|mkv|mp3|m4a|ogg|wav|aac|pdf)(?:$|[?#])/i;
 const IMAGE_EXT_RE = /\.(jpe?g|png|webp|gif|avif|svg)(?:$|[?#])/i;
 
-function isPlausibleImageCandidate(typeAttr: string, candidateUrl: string): boolean {
+function isPlausibleImageCandidate(typeAttribute: string, candidateUrl: string): boolean {
     const cleanUrl = candidateUrl.trim();
-    if (!cleanUrl) return false;
-    const typeLower = typeAttr.trim().toLowerCase();
+    if (!cleanUrl) {return false;}
+    const typeLower = typeAttribute.trim().toLowerCase();
     if (typeLower) {
-        if (typeLower.startsWith('image/')) return true;
+        if (typeLower.startsWith('image/')) {return true;}
         if (
             typeLower.startsWith('video/') ||
             typeLower.startsWith('audio/') ||
@@ -140,7 +140,7 @@ function isPlausibleImageCandidate(typeAttr: string, candidateUrl: string): bool
             return false;
         }
     }
-    if (NON_IMAGE_EXT_RE.test(cleanUrl)) return false;
+    if (NON_IMAGE_EXT_RE.test(cleanUrl)) {return false;}
     return true;
 }
 
@@ -149,20 +149,20 @@ function extractBestImageUrl(block: string, baseOrigin: string): string {
 
     const mediaTags = block.match(/<(?:media:content|media:thumbnail|enclosure)\b[^>]*>/gi) || [];
     for (const tag of mediaTags) {
-        const rawUrl = extractAttr(tag, 'url');
-        if (!rawUrl) continue;
-        const typeAttr = extractAttr(tag, 'type');
-        const mediumAttr = extractAttr(tag, 'medium').toLowerCase();
-        if (mediumAttr && mediumAttr !== 'image') continue;
-        if (!isPlausibleImageCandidate(typeAttr, rawUrl)) continue;
+        const rawUrl = extractAttribute(tag, 'url');
+        if (!rawUrl) {continue;}
+        const typeAttribute = extractAttribute(tag, 'type');
+        const mediumAttribute = extractAttribute(tag, 'medium').toLowerCase();
+        if (mediumAttribute && mediumAttribute !== 'image') {continue;}
+        if (!isPlausibleImageCandidate(typeAttribute, rawUrl)) {continue;}
 
         const isThumbnail = /^<media:thumbnail\b/i.test(tag);
-        const hasImageType = typeAttr.toLowerCase().startsWith('image/');
-        const hasImageExt = IMAGE_EXT_RE.test(rawUrl);
+        const hasImageType = typeAttribute.toLowerCase().startsWith('image/');
+        const hasImageExtension = IMAGE_EXT_RE.test(rawUrl);
 
         let priority = 3;
-        if (hasImageType) priority = 1;
-        else if (isThumbnail || hasImageExt) priority = 2;
+        if (hasImageType) {priority = 1;}
+        else if (isThumbnail || hasImageExtension) {priority = 2;}
 
         candidates.push({ url: rawUrl, priority });
     }
@@ -177,7 +177,7 @@ function extractBestImageUrl(block: string, baseOrigin: string): string {
     candidates.sort((a, b) => a.priority - b.priority);
     for (const candidate of candidates) {
         const safe = sanitizeHttpUrl(candidate.url, baseOrigin);
-        if (safe) return safe;
+        if (safe) {return safe;}
     }
     return '';
 }
@@ -189,8 +189,8 @@ function parseRssOrAtomXml(xml: string, feedHost: string, limit: number): Parsed
 
     if (isAtom) {
         const entryMatches = xml.match(/<entry[\s>][\s\S]*?<\/entry>/gi) || [];
-        for (let i = 0; i < Math.min(entryMatches.length, limit); i += 1) {
-            const entry = entryMatches[i];
+        for (let index = 0; index < Math.min(entryMatches.length, limit); index += 1) {
+            const entry = entryMatches[index];
             const title = stripHtmlToText(extractTagValue(entry, 'title'));
             const rawSummary =
                 extractTagValue(entry, 'summary') || extractTagValue(entry, 'content');
@@ -200,20 +200,20 @@ function parseRssOrAtomXml(xml: string, feedHost: string, limit: number): Parsed
             const categoryTag = entry.match(/<category\b[^>]*>/i)?.[0] || '';
             const category =
                 stripHtmlToText(
-                    extractAttr(categoryTag, 'term') || extractTagValue(entry, 'category'),
+                    extractAttribute(categoryTag, 'term') || extractTagValue(entry, 'category'),
                 ) || feedHost;
             const linkTag =
                 entry.match(/<link\b[^>]*rel=["']alternate["'][^>]*>/i)?.[0] ||
                 entry.match(/<link\b[^>]*>/i)?.[0] ||
                 '';
             const rawHref =
-                extractAttr(linkTag, 'href') || stripHtmlToText(extractTagValue(entry, 'link'));
+                extractAttribute(linkTag, 'href') || stripHtmlToText(extractTagValue(entry, 'link'));
             const url = sanitizeHttpUrl(rawHref, baseOrigin);
             const image = extractBestImageUrl(entry, baseOrigin);
 
             if (title) {
                 items.push({
-                    id: `atom-${i}-${title.slice(0, 24)}`,
+                    id: `atom-${index}-${title.slice(0, 24)}`,
                     category,
                     time: formatArticleTime(stripHtmlToText(updated)) || 'Aktuell',
                     title,
@@ -227,8 +227,8 @@ function parseRssOrAtomXml(xml: string, feedHost: string, limit: number): Parsed
     }
 
     const rssMatches = xml.match(/<item[\s>][\s\S]*?<\/item>/gi) || [];
-    for (let i = 0; i < Math.min(rssMatches.length, limit); i += 1) {
-        const item = rssMatches[i];
+    for (let index = 0; index < Math.min(rssMatches.length, limit); index += 1) {
+        const item = rssMatches[index];
         const title = stripHtmlToText(extractTagValue(item, 'title'));
         const summary = stripHtmlToText(
             extractTagValue(item, 'description') || extractTagValue(item, 'content:encoded'),
@@ -245,7 +245,7 @@ function parseRssOrAtomXml(xml: string, feedHost: string, limit: number): Parsed
 
         if (title) {
             items.push({
-                id: `rss-${i}-${title.slice(0, 24)}`,
+                id: `rss-${index}-${title.slice(0, 24)}`,
                 category,
                 time: formatArticleTime(pubDate) || 'Aktuell',
                 title,
@@ -259,20 +259,20 @@ function parseRssOrAtomXml(xml: string, feedHost: string, limit: number): Parsed
     return items;
 }
 
-export async function getRssArticles(params: {
+export async function getRssArticles(parameters: {
     url: string;
     limit: number;
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<ParsedFeedArticle[]>> {
-    const cleanUrl = params.url.trim();
-    const limit = Math.max(1, Math.min(MAX_CACHED_FEED_ITEMS, Math.round(params.limit)));
+    const cleanUrl = parameters.url.trim();
+    const limit = Math.max(1, Math.min(MAX_CACHED_FEED_ITEMS, Math.round(parameters.limit)));
     const cacheKey = `news:rss:${cleanUrl}`;
 
     const { data: allArticles, hit } = await serverCache.getOrLoad<ParsedFeedArticle[]>(
         cacheKey,
         {
             ttlMs: RSS_TTL_MS,
-            forceRefresh: params.forceRefresh,
+            forceRefresh: parameters.forceRefresh,
             shouldCache: (items) => items.length > 0,
         },
         async () => {
@@ -292,7 +292,7 @@ export async function getRssArticles(params: {
 }
 
 function cleanWikiHtmlText(raw: string): string {
-    if (!raw) return '';
+    if (!raw) {return '';}
     const withoutShy = raw
         .replace(/<span[^>]*typeof=["']mw:Entity["'][^>]*>(?:\u00AD|&shy;|&#173;|&#x0*ad;)<\/span>/gi, '')
         .replace(/&shy;|&#173;|&#x0*ad;|\u00AD/gi, '')
@@ -309,7 +309,7 @@ function cleanWikiHtmlText(raw: string): string {
 }
 
 function cleanMediaFileTitle(rawTitle: string | undefined): string {
-    if (!rawTitle) return '';
+    if (!rawTitle) {return '';}
     return rawTitle
         .replace(/^(?:File|Datei|Image|Bild):/i, '')
         .replace(/\.(?:jpe?g|png|webp|gif|svg|tiff?)$/i, '')
@@ -426,29 +426,29 @@ function mapWikiSummaryToPayload(
     };
 }
 
-export async function getWikiSummary(params: {
+export async function getWikiSummary(parameters: {
     slug: string;
     lang: 'de' | 'en';
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<WikiArticlePayload>> {
-    const cleanSlug = params.slug.trim().slice(0, 120);
+    const cleanSlug = parameters.slug.trim().slice(0, 120);
 
     if (!cleanSlug) {
         const now = new Date();
         const todayIso = now.toISOString().slice(0, 10);
-        const cacheKey = `news:wiki:featured:${params.lang}:${todayIso}`;
+        const cacheKey = `news:wiki:featured:${parameters.lang}:${todayIso}`;
 
         return serverCache.getOrLoad<WikiArticlePayload>(
             cacheKey,
             {
                 ttlMs: WIKI_TTL_MS,
-                forceRefresh: params.forceRefresh,
+                forceRefresh: parameters.forceRefresh,
             },
             async () => {
                 try {
                     const { data: bundle } = await getWikiFeaturedBundle(
-                        params.lang,
-                        params.forceRefresh,
+                        parameters.lang,
+                        parameters.forceRefresh,
                     );
                     const featured = bundle.feed;
                     const candidate =
@@ -458,7 +458,7 @@ export async function getWikiSummary(params: {
                     if (candidate && (candidate.title || candidate.titles?.canonical)) {
                         return mapWikiSummaryToPayload(
                             candidate,
-                            params.lang,
+                            parameters.lang,
                             candidate.title || 'Wikipedia',
                         );
                     }
@@ -466,36 +466,36 @@ export async function getWikiSummary(params: {
                     // Fallback to random summary below
                 }
 
-                const random = await fetchWikipediaRandomSummary(params.lang);
+                const random = await fetchWikipediaRandomSummary(parameters.lang);
                 return mapWikiSummaryToPayload(
                     random,
-                    params.lang,
+                    parameters.lang,
                     random.title || 'Wikipedia',
                 );
             },
         );
     }
 
-    const cacheKey = `news:wiki:${params.lang}:${cleanSlug.toLowerCase()}`;
+    const cacheKey = `news:wiki:${parameters.lang}:${cleanSlug.toLowerCase()}`;
 
     return serverCache.getOrLoad<WikiArticlePayload>(
         cacheKey,
         {
             ttlMs: WIKI_TTL_MS,
-            forceRefresh: params.forceRefresh,
+            forceRefresh: parameters.forceRefresh,
         },
         async () => {
-            const data = await fetchWikipediaSummary(params.lang, cleanSlug);
-            return mapWikiSummaryToPayload(data, params.lang, cleanSlug);
+            const data = await fetchWikipediaSummary(parameters.lang, cleanSlug);
+            return mapWikiSummaryToPayload(data, parameters.lang, cleanSlug);
         },
     );
 }
 
-export async function getWikiPictureOfDay(params: {
+export async function getWikiPictureOfDay(parameters: {
     lang: 'de' | 'en';
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<WikiPictureOfDayPayload>> {
-    const { data: bundle, hit } = await getWikiFeaturedBundle(params.lang, params.forceRefresh);
+    const { data: bundle, hit } = await getWikiFeaturedBundle(parameters.lang, parameters.forceRefresh);
     const img = bundle.feed.image;
     const imageUrl = sanitizeHttpUrl(img?.thumbnail?.source) || sanitizeHttpUrl(img?.image?.source);
     if (!img || !imageUrl) {
@@ -516,7 +516,7 @@ export async function getWikiPictureOfDay(params: {
     return {
         hit,
         data: {
-            lang: params.lang,
+            lang: parameters.lang,
             dateIso: bundle.dateIso,
             title,
             description,
@@ -529,40 +529,40 @@ export async function getWikiPictureOfDay(params: {
     };
 }
 
-export async function getWikiOnThisDay(params: {
+export async function getWikiOnThisDay(parameters: {
     lang: 'de' | 'en';
     limit?: number;
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<WikiOnThisDayPayload>> {
-    const { data: bundle, hit } = await getWikiFeaturedBundle(params.lang, params.forceRefresh);
-    const limit = Math.max(1, Math.min(20, Math.round(params.limit ?? 10)));
+    const { data: bundle, hit } = await getWikiFeaturedBundle(parameters.lang, parameters.forceRefresh);
+    const limit = Math.max(1, Math.min(20, Math.round(parameters.limit ?? 10)));
     const rawEvents: WikiFeaturedOnThisDayItemResponse[] = Array.isArray(bundle.feed.onthisday)
         ? bundle.feed.onthisday
         : [];
 
     const items: WikiOnThisDayItem[] = [];
-    for (const ev of rawEvents) {
-        if (typeof ev.year !== 'number' || !ev.text) continue;
-        const text = cleanWikiHtmlText(ev.text);
-        if (!text) continue;
-        const leadPage = ev.pages?.[0];
+    for (const event of rawEvents) {
+        if (typeof event.year !== 'number' || !event.text) {continue;}
+        const text = cleanWikiHtmlText(event.text);
+        if (!text) {continue;}
+        const leadPage = event.pages?.[0];
         const articleTitle = leadPage ? resolveWikiDisplayTitle(leadPage, '') : '';
-        const articleUrl = leadPage ? buildWikiArticleDesktopUrl(leadPage, params.lang) : '';
+        const articleUrl = leadPage ? buildWikiArticleDesktopUrl(leadPage, parameters.lang) : '';
         const image = sanitizeHttpUrl(leadPage?.thumbnail?.source);
         items.push({
-            year: ev.year,
+            year: event.year,
             text,
             ...(articleTitle ? { articleTitle } : {}),
             ...(articleUrl ? { articleUrl } : {}),
             ...(image ? { image } : {}),
         });
-        if (items.length >= limit) break;
+        if (items.length >= limit) {break;}
     }
 
     const parsedDate = new Date(`${bundle.dateIso}T12:00:00Z`);
     const dateLabel = Number.isNaN(parsedDate.getTime())
         ? bundle.dateIso
-        : parsedDate.toLocaleDateString(params.lang === 'en' ? 'en-US' : 'de-DE', {
+        : parsedDate.toLocaleDateString(parameters.lang === 'en' ? 'en-US' : 'de-DE', {
               day: 'numeric',
               month: 'long',
           });
@@ -570,30 +570,30 @@ export async function getWikiOnThisDay(params: {
     return {
         hit,
         data: {
-            lang: params.lang,
+            lang: parameters.lang,
             dateLabel,
             items,
         },
     };
 }
 
-export async function getWikiMostRead(params: {
+export async function getWikiMostRead(parameters: {
     lang: 'de' | 'en';
     limit?: number;
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<WikiMostReadPayload>> {
-    const { data: bundle, hit } = await getWikiFeaturedBundle(params.lang, params.forceRefresh);
-    const limit = Math.max(1, Math.min(12, Math.round(params.limit ?? 6)));
+    const { data: bundle, hit } = await getWikiFeaturedBundle(parameters.lang, parameters.forceRefresh);
+    const limit = Math.max(1, Math.min(12, Math.round(parameters.limit ?? 6)));
     const articles = Array.isArray(bundle.feed.mostread?.articles)
         ? bundle.feed.mostread.articles
         : [];
 
     const items: WikiMostReadItem[] = [];
     for (const art of articles) {
-        if (isNonArticleNoise(art)) continue;
+        if (isNonArticleNoise(art)) {continue;}
         const title = resolveWikiDisplayTitle(art, '');
-        if (!title) continue;
-        const url = buildWikiArticleDesktopUrl(art, params.lang);
+        if (!title) {continue;}
+        const url = buildWikiArticleDesktopUrl(art, parameters.lang);
         const image = sanitizeHttpUrl(art.thumbnail?.source);
         const extract = cleanWikiHtmlText(art.extract || '');
         const description = cleanWikiHtmlText(art.description || '');
@@ -606,55 +606,55 @@ export async function getWikiMostRead(params: {
             url,
             ...(image ? { image } : {}),
         });
-        if (items.length >= limit) break;
+        if (items.length >= limit) {break;}
     }
 
     return {
         hit,
         data: {
-            lang: params.lang,
+            lang: parameters.lang,
             dateIso: bundle.feed.mostread?.date?.slice(0, 10) || bundle.dateIso,
             items,
         },
     };
 }
 
-export async function getWikiInNews(params: {
+export async function getWikiInNews(parameters: {
     lang: 'de' | 'en';
     limit?: number;
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<WikiInNewsPayload>> {
-    const { data: bundle, hit } = await getWikiFeaturedBundle(params.lang, params.forceRefresh);
-    const limit = Math.max(1, Math.min(10, Math.round(params.limit ?? 5)));
+    const { data: bundle, hit } = await getWikiFeaturedBundle(parameters.lang, parameters.forceRefresh);
+    const limit = Math.max(1, Math.min(10, Math.round(parameters.limit ?? 5)));
     const rawNews = Array.isArray(bundle.feed.news) ? bundle.feed.news : [];
 
     const items: WikiInNewsItem[] = [];
-    for (let i = 0; i < rawNews.length; i += 1) {
-        const entry = rawNews[i];
+    for (let index = 0; index < rawNews.length; index += 1) {
+        const entry = rawNews[index];
         const story = cleanWikiHtmlText(entry.story || '');
-        if (!story) continue;
+        if (!story) {continue;}
         const leadLink = entry.links?.[0];
         const leadTitle = leadLink ? resolveWikiDisplayTitle(leadLink, 'Wikipedia') : 'Wikipedia';
         const leadUrl = leadLink
-            ? buildWikiArticleDesktopUrl(leadLink, params.lang)
-            : `https://${params.lang}.wikipedia.org/`;
+            ? buildWikiArticleDesktopUrl(leadLink, parameters.lang)
+            : `https://${parameters.lang}.wikipedia.org/`;
         const image = sanitizeHttpUrl(
             entry.links?.find((link) => Boolean(link.thumbnail?.source))?.thumbnail?.source,
         );
         items.push({
-            id: `wiki-news-${i}-${leadTitle.slice(0, 24)}`,
+            id: `wiki-news-${index}-${leadTitle.slice(0, 24)}`,
             story,
             leadTitle,
             leadUrl,
             ...(image ? { image } : {}),
         });
-        if (items.length >= limit) break;
+        if (items.length >= limit) {break;}
     }
 
     return {
         hit,
         data: {
-            lang: params.lang,
+            lang: parameters.lang,
             dateIso: bundle.dateIso,
             items,
         },
@@ -811,7 +811,7 @@ function parseEnglishBibleReference(rawRef: string): {
     const match = rawRef
         .trim()
         .match(/^((?:[123]\s+)?[A-Za-z][A-Za-z\s]+?)\s+(\d+):(\d+)(?:-(\d+))?$/);
-    if (!match) return null;
+    if (!match) {return null;}
 
     const bookName = match[1].replace(/\s+/g, ' ').trim().toLowerCase();
     const bookId = ENGLISH_BOOK_NAME_TO_ID[bookName];
@@ -839,13 +839,13 @@ async function getBollsBooksCached(translationCode: string): Promise<BollsBookEn
     return data;
 }
 
-export async function getDailyBibleVerse(params: {
+export async function getDailyBibleVerse(parameters: {
     translation: string;
     index: number;
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<DailyBibleVersePayload>> {
-    const index = Math.max(0, Math.min(200, Math.round(params.index)));
-    const resolved = resolveBollsTranslation(params.translation);
+    const index = Math.max(0, Math.min(200, Math.round(parameters.index)));
+    const resolved = resolveBollsTranslation(parameters.translation);
     const todayKey = new Date().toISOString().slice(0, 10);
     const cacheKey = `news:bible:verse:${todayKey}:${resolved.code}:${resolved.preferOurMannaDirect ? 'niv' : 'bolls'}:${index}`;
 
@@ -853,7 +853,7 @@ export async function getDailyBibleVerse(params: {
         cacheKey,
         {
             ttlMs: index === 0 ? BIBLE_DAILY_TTL_MS : BIBLE_RANDOM_TTL_MS,
-            forceRefresh: params.forceRefresh,
+            forceRefresh: parameters.forceRefresh,
         },
         async () => {
             const order: 'daily' | 'random' = index === 0 ? 'daily' : 'random';

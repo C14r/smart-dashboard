@@ -20,7 +20,7 @@ export const SlideshowTile: React.FC<WidgetProps> = ({
     onToggleSlideshow,
 }) => {
     const { lang, t } = useI18n();
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const resolved = resolveWidgetText(widget, lang);
     const configuredSec =
@@ -45,7 +45,7 @@ export const SlideshowTile: React.FC<WidgetProps> = ({
             onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
             style={{ order }}
             onClick={() => {
-                if (!arrangeMode) onToggleSlideshow?.(configuredSec);
+                if (!arrangeMode) {onToggleSlideshow?.(configuredSec);}
             }}
             className={`${spanClass} ${dragClass} tile-interactive bg-white dark:bg-slate-900 border ${
                 slideshowActive

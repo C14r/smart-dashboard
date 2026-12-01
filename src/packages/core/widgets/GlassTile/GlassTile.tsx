@@ -19,7 +19,7 @@ export const GlassTile: React.FC<WidgetProps> = ({
     onToggleGlassMode,
 }) => {
     const { lang, t } = useI18n();
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const resolved = resolveWidgetText(widget, lang);
     const active = settings.glassMode;
@@ -37,7 +37,7 @@ export const GlassTile: React.FC<WidgetProps> = ({
             onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
             style={{ order }}
             onClick={() => {
-                if (!arrangeMode) onToggleGlassMode?.();
+                if (!arrangeMode) {onToggleGlassMode?.();}
             }}
             className={`${spanClass} ${dragClass} tile-interactive bg-white dark:bg-slate-900 border ${
                 active

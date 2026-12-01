@@ -119,7 +119,7 @@ const demoStore = {
 const liveActiveSceneByBridge = new Map<string, string>();
 
 function bri254ToPct(bri?: number): number {
-    if (typeof bri !== 'number' || !Number.isFinite(bri)) return 100;
+    if (typeof bri !== 'number' || !Number.isFinite(bri)) {return 100;}
     return Math.max(1, Math.min(100, Math.round((bri / 254) * 100)));
 }
 
@@ -132,7 +132,7 @@ function normalizeBridgeResourceId(rawId: string, prefix: 'room-' | 'light-'): s
     const clean = sanitizeHueId(rawId);
     if (clean.startsWith(prefix)) {
         const stripped = clean.slice(prefix.length);
-        if (/^\d+$/.test(stripped)) return stripped;
+        if (/^\d+$/.test(stripped)) {return stripped;}
     }
     return clean;
 }
@@ -151,8 +151,8 @@ async function resolveHueConfig(overrides?: {
         const hue = state?.settings?.hue;
         if (hue && typeof hue === 'object' && !Array.isArray(hue)) {
             const hueRecord = hue as Record<string, unknown>;
-            if (typeof hueRecord.bridgeIp === 'string') persistedBridge = hueRecord.bridgeIp.trim();
-            if (typeof hueRecord.apiUser === 'string') persistedUser = hueRecord.apiUser.trim();
+            if (typeof hueRecord.bridgeIp === 'string') {persistedBridge = hueRecord.bridgeIp.trim();}
+            if (typeof hueRecord.apiUser === 'string') {persistedUser = hueRecord.apiUser.trim();}
             if (typeof hueRecord.transitionMs === 'number' && Number.isFinite(hueRecord.transitionMs)) {
                 persistedTransition = hueRecord.transitionMs;
             }
@@ -161,8 +161,8 @@ async function resolveHueConfig(overrides?: {
         // Ignore state read issues
     }
 
-    const envBridge = process.env.HUE_BRIDGE_IP?.trim() || '';
-    const envUser = process.env.HUE_API_USER?.trim() || '';
+    const environmentBridge = process.env.HUE_BRIDGE_IP?.trim() || '';
+    const environmentUser = process.env.HUE_API_USER?.trim() || '';
     const storedSecretUser = await readSecret('hue.apiUser');
     const rawHeaderUser = overrides?.headerApiUser?.trim() || '';
     const explicitHeaderUser =
@@ -177,12 +177,12 @@ async function resolveHueConfig(overrides?: {
             : '';
 
     const bridgeIp =
-        overrides?.bridgeIp?.trim() || persistedBridge || envBridge || '192.168.178.20';
+        overrides?.bridgeIp?.trim() || persistedBridge || environmentBridge || '192.168.178.20';
     const apiUser =
         explicitHeaderUser ||
         storedSecretUser ||
         legacyPersistedUser ||
-        envUser ||
+        environmentUser ||
         DEMO_TOKEN;
     const transitionMs =
         typeof overrides?.transitionMs === 'number' && Number.isFinite(overrides.transitionMs)
@@ -223,22 +223,22 @@ export async function linkHueBridge(bridgeIp: string): Promise<{
     };
 }
 
-export async function getHueCatalog(params: {
+export async function getHueCatalog(parameters: {
     bridgeIp?: string;
     headerApiUser?: string;
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<HueCatalogPayload>> {
-    const cfg = await resolveHueConfig({
-        bridgeIp: params.bridgeIp,
-        headerApiUser: params.headerApiUser,
+    const config = await resolveHueConfig({
+        bridgeIp: parameters.bridgeIp,
+        headerApiUser: parameters.headerApiUser,
     });
 
-    if (cfg.demo) {
+    if (config.demo) {
         return {
             hit: false,
             data: {
                 demo: true,
-                bridgeIp: cfg.bridgeIp,
+                bridgeIp: config.bridgeIp,
                 rooms: Array.from(demoStore.rooms.values()),
                 lights: Array.from(demoStore.lights.values()),
                 scenes: demoStore.scenes.map((s) => ({
@@ -251,20 +251,20 @@ export async function getHueCatalog(params: {
         };
     }
 
-    const { origin, hostLabel } = normalizeBridgeTarget(cfg.bridgeIp);
+    const { origin, hostLabel } = normalizeBridgeTarget(config.bridgeIp);
     const cacheKey = `hue:catalog:${hostLabel}`;
 
     return serverCache.getOrLoad<HueCatalogPayload>(
         cacheKey,
         {
             ttlMs: HUE_CATALOG_TTL_MS,
-            forceRefresh: params.forceRefresh,
+            forceRefresh: parameters.forceRefresh,
         },
         async () => {
             const [rawGroups, rawLights, rawScenes] = await Promise.all([
-                fetchHueGroups(origin, cfg.apiUser),
-                fetchHueLights(origin, cfg.apiUser),
-                fetchHueScenes(origin, cfg.apiUser),
+                fetchHueGroups(origin, config.apiUser),
+                fetchHueLights(origin, config.apiUser),
+                fetchHueScenes(origin, config.apiUser),
             ]);
 
             const groupNameMap = new Map<string, string>();
@@ -317,21 +317,21 @@ export async function getHueCatalog(params: {
     );
 }
 
-export async function getHueSwitchState(params: {
+export async function getHueSwitchState(parameters: {
     kind: 'room' | 'light';
     targetId: string;
     bridgeIp?: string;
     headerApiUser?: string;
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<HueSwitchStatePayload>> {
-    const cfg = await resolveHueConfig({
-        bridgeIp: params.bridgeIp,
-        headerApiUser: params.headerApiUser,
+    const config = await resolveHueConfig({
+        bridgeIp: parameters.bridgeIp,
+        headerApiUser: parameters.headerApiUser,
     });
-    const cleanTargetId = sanitizeHueId(params.targetId);
+    const cleanTargetId = sanitizeHueId(parameters.targetId);
 
-    if (cfg.demo) {
-        if (params.kind === 'room') {
+    if (config.demo) {
+        if (parameters.kind === 'room') {
             let room = demoStore.rooms.get(cleanTargetId);
             if (!room) {
                 room = {
@@ -381,22 +381,22 @@ export async function getHueSwitchState(params: {
         };
     }
 
-    const { origin, hostLabel } = normalizeBridgeTarget(cfg.bridgeIp);
+    const { origin, hostLabel } = normalizeBridgeTarget(config.bridgeIp);
     const bridgeResourceId = normalizeBridgeResourceId(
         cleanTargetId,
-        params.kind === 'room' ? 'room-' : 'light-',
+        parameters.kind === 'room' ? 'room-' : 'light-',
     );
-    const cacheKey = `hue:${params.kind}:${hostLabel}:${bridgeResourceId}`;
+    const cacheKey = `hue:${parameters.kind}:${hostLabel}:${bridgeResourceId}`;
 
     return serverCache.getOrLoad<HueSwitchStatePayload>(
         cacheKey,
         {
             ttlMs: HUE_STATE_TTL_MS,
-            forceRefresh: params.forceRefresh,
+            forceRefresh: parameters.forceRefresh,
         },
         async () => {
-            if (params.kind === 'room') {
-                const group = await fetchHueGroup(origin, cfg.apiUser, bridgeResourceId);
+            if (parameters.kind === 'room') {
+                const group = await fetchHueGroup(origin, config.apiUser, bridgeResourceId);
                 return {
                     targetId: cleanTargetId,
                     name: group?.name?.trim() || `Raum ${bridgeResourceId}`,
@@ -406,7 +406,7 @@ export async function getHueSwitchState(params: {
                 };
             }
 
-            const light = await fetchHueLight(origin, cfg.apiUser, bridgeResourceId);
+            const light = await fetchHueLight(origin, config.apiUser, bridgeResourceId);
             return {
                 targetId: cleanTargetId,
                 name: light?.name?.trim() || `Lampe ${bridgeResourceId}`,
@@ -419,7 +419,7 @@ export async function getHueSwitchState(params: {
     );
 }
 
-export async function updateHueSwitchState(params: {
+export async function updateHueSwitchState(parameters: {
     kind: 'room' | 'light';
     targetId: string;
     on?: boolean;
@@ -428,18 +428,18 @@ export async function updateHueSwitchState(params: {
     headerApiUser?: string;
     transitionMs?: number;
 }): Promise<HueSwitchStatePayload> {
-    const cfg = await resolveHueConfig({
-        bridgeIp: params.bridgeIp,
-        headerApiUser: params.headerApiUser,
-        transitionMs: params.transitionMs,
+    const config = await resolveHueConfig({
+        bridgeIp: parameters.bridgeIp,
+        headerApiUser: parameters.headerApiUser,
+        transitionMs: parameters.transitionMs,
     });
-    const cleanTargetId = sanitizeHueId(params.targetId);
+    const cleanTargetId = sanitizeHueId(parameters.targetId);
 
-    const hasBri = typeof params.bri === 'number' && Number.isFinite(params.bri);
-    const nextBriPct = hasBri ? Math.max(1, Math.min(100, Math.round(params.bri!))) : undefined;
+    const hasBri = typeof parameters.bri === 'number' && Number.isFinite(parameters.bri);
+    const nextBriPct = hasBri ? Math.max(1, Math.min(100, Math.round(parameters.bri!))) : undefined;
     const nextOn =
-        typeof params.on === 'boolean'
-            ? params.on
+        typeof parameters.on === 'boolean'
+            ? parameters.on
             : nextBriPct !== undefined
               ? true
               : undefined;
@@ -448,8 +448,8 @@ export async function updateHueSwitchState(params: {
         throw new HttpApiError(400, 'Es muss mindestens on oder bri angegeben werden.');
     }
 
-    if (cfg.demo) {
-        if (params.kind === 'room') {
+    if (config.demo) {
+        if (parameters.kind === 'room') {
             const existing = demoStore.rooms.get(cleanTargetId) ?? {
                 id: cleanTargetId,
                 name: `Hue Raum ${cleanTargetId}`,
@@ -497,22 +497,22 @@ export async function updateHueSwitchState(params: {
         };
     }
 
-    const { origin, hostLabel } = normalizeBridgeTarget(cfg.bridgeIp);
+    const { origin, hostLabel } = normalizeBridgeTarget(config.bridgeIp);
     const bridgeResourceId = normalizeBridgeResourceId(
         cleanTargetId,
-        params.kind === 'room' ? 'room-' : 'light-',
+        parameters.kind === 'room' ? 'room-' : 'light-',
     );
 
     const body: { on?: boolean; bri?: number; transitiontime?: number } = {
-        transitiontime: Math.max(0, Math.round(cfg.transitionMs / 100)),
+        transitiontime: Math.max(0, Math.round(config.transitionMs / 100)),
     };
-    if (nextOn !== undefined) body.on = nextOn;
-    if (nextBriPct !== undefined) body.bri = pctToBri254(nextBriPct);
+    if (nextOn !== undefined) {body.on = nextOn;}
+    if (nextBriPct !== undefined) {body.bri = pctToBri254(nextBriPct);}
 
-    if (params.kind === 'room') {
-        await setHueGroupAction(origin, cfg.apiUser, bridgeResourceId, body);
+    if (parameters.kind === 'room') {
+        await setHueGroupAction(origin, config.apiUser, bridgeResourceId, body);
         invalidateHueCaches(hostLabel);
-        const group = await fetchHueGroup(origin, cfg.apiUser, bridgeResourceId);
+        const group = await fetchHueGroup(origin, config.apiUser, bridgeResourceId);
         return {
             targetId: cleanTargetId,
             name: group?.name?.trim() || `Raum ${bridgeResourceId}`,
@@ -522,9 +522,9 @@ export async function updateHueSwitchState(params: {
         };
     }
 
-    await setHueLightState(origin, cfg.apiUser, bridgeResourceId, body);
+    await setHueLightState(origin, config.apiUser, bridgeResourceId, body);
     invalidateHueCaches(hostLabel);
-    const light = await fetchHueLight(origin, cfg.apiUser, bridgeResourceId);
+    const light = await fetchHueLight(origin, config.apiUser, bridgeResourceId);
     return {
         targetId: cleanTargetId,
         name: light?.name?.trim() || `Lampe ${bridgeResourceId}`,
@@ -535,32 +535,32 @@ export async function updateHueSwitchState(params: {
     };
 }
 
-export async function getHueSceneState(params: {
+export async function getHueSceneState(parameters: {
     bridgeIp?: string;
     headerApiUser?: string;
     defaultScene?: string;
     groupId?: string;
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<HueSceneStatePayload>> {
-    const cfg = await resolveHueConfig({
-        bridgeIp: params.bridgeIp,
-        headerApiUser: params.headerApiUser,
+    const config = await resolveHueConfig({
+        bridgeIp: parameters.bridgeIp,
+        headerApiUser: parameters.headerApiUser,
     });
-    const cleanGroupId = params.groupId?.trim()
-        ? normalizeBridgeResourceId(params.groupId, 'room-')
+    const cleanGroupId = parameters.groupId?.trim()
+        ? normalizeBridgeResourceId(parameters.groupId, 'room-')
         : '';
 
-    if (cfg.demo) {
-        const filtered = params.groupId?.trim()
-            ? demoStore.scenes.filter((s) => s.group === params.groupId!.trim())
+    if (config.demo) {
+        const filtered = parameters.groupId?.trim()
+            ? demoStore.scenes.filter((s) => s.group === parameters.groupId!.trim())
             : demoStore.scenes;
         const effective = filtered.length > 0 ? filtered : demoStore.scenes;
         const names = [...Array.from(new Set(effective.map((s) => s.name))), 'Aus'];
-        const scopeKey = params.groupId?.trim() || '__all__';
+        const scopeKey = parameters.groupId?.trim() || '__all__';
         const activeScene =
             demoStore.activeScenes.get(scopeKey) ||
-            (params.defaultScene && names.includes(params.defaultScene)
-                ? params.defaultScene
+            (parameters.defaultScene && names.includes(parameters.defaultScene)
+                ? parameters.defaultScene
                 : names[0]);
 
         return {
@@ -580,9 +580,9 @@ export async function getHueSceneState(params: {
     }
 
     const { data: catalog, hit } = await getHueCatalog({
-        bridgeIp: cfg.bridgeIp,
-        headerApiUser: params.headerApiUser,
-        forceRefresh: params.forceRefresh,
+        bridgeIp: config.bridgeIp,
+        headerApiUser: parameters.headerApiUser,
+        forceRefresh: parameters.forceRefresh,
     });
 
     const filteredItems = cleanGroupId
@@ -590,16 +590,16 @@ export async function getHueSceneState(params: {
         : catalog.scenes;
     const effectiveItems = filteredItems.length > 0 ? filteredItems : catalog.scenes;
     const uniqueNames = Array.from(new Set(effectiveItems.map((s) => s.name)));
-    if (!uniqueNames.includes('Aus')) uniqueNames.push('Aus');
+    if (!uniqueNames.includes('Aus')) {uniqueNames.push('Aus');}
 
-    const { hostLabel } = normalizeBridgeTarget(cfg.bridgeIp);
+    const { hostLabel } = normalizeBridgeTarget(config.bridgeIp);
     const scopeKey = `${hostLabel}:${cleanGroupId || '0'}`;
     const storedActive = liveActiveSceneByBridge.get(scopeKey);
     const activeScene =
         storedActive && uniqueNames.includes(storedActive)
             ? storedActive
-            : params.defaultScene && uniqueNames.includes(params.defaultScene)
-              ? params.defaultScene
+            : parameters.defaultScene && uniqueNames.includes(parameters.defaultScene)
+              ? parameters.defaultScene
               : uniqueNames[0] || 'Aus';
 
     return {
@@ -613,7 +613,7 @@ export async function getHueSceneState(params: {
     };
 }
 
-export async function activateHueSceneState(params: {
+export async function activateHueSceneState(parameters: {
     scene: string;
     sceneId?: string;
     groupId?: string;
@@ -621,25 +621,25 @@ export async function activateHueSceneState(params: {
     headerApiUser?: string;
     transitionMs?: number;
 }): Promise<{ activeScene: string; demo: boolean }> {
-    const cfg = await resolveHueConfig({
-        bridgeIp: params.bridgeIp,
-        headerApiUser: params.headerApiUser,
-        transitionMs: params.transitionMs,
+    const config = await resolveHueConfig({
+        bridgeIp: parameters.bridgeIp,
+        headerApiUser: parameters.headerApiUser,
+        transitionMs: parameters.transitionMs,
     });
 
-    const requestedName = params.scene.trim();
-    if (!requestedName && !params.sceneId?.trim()) {
+    const requestedName = parameters.scene.trim();
+    if (!requestedName && !parameters.sceneId?.trim()) {
         throw new HttpApiError(400, 'Bitte eine Hue-Szene angeben.');
     }
 
-    if (cfg.demo) {
-        const scopeKey = params.groupId?.trim() || '__all__';
+    if (config.demo) {
+        const scopeKey = parameters.groupId?.trim() || '__all__';
         if (requestedName.toLowerCase() === 'aus') {
-            if (params.groupId?.trim()) {
-                const rm = demoStore.rooms.get(params.groupId.trim());
-                if (rm) rm.on = false;
+            if (parameters.groupId?.trim()) {
+                const rm = demoStore.rooms.get(parameters.groupId.trim());
+                if (rm) {rm.on = false;}
             } else {
-                for (const rm of demoStore.rooms.values()) rm.on = false;
+                for (const rm of demoStore.rooms.values()) {rm.on = false;}
             }
             demoStore.activeScenes.set(scopeKey, 'Aus');
             return { activeScene: 'Aus', demo: true };
@@ -647,7 +647,7 @@ export async function activateHueSceneState(params: {
 
         const matched = demoStore.scenes.find(
             (s) =>
-                (params.sceneId && s.id === params.sceneId) ||
+                (parameters.sceneId && s.id === parameters.sceneId) ||
                 s.name.toLowerCase() === requestedName.toLowerCase(),
         );
         if (matched) {
@@ -664,15 +664,15 @@ export async function activateHueSceneState(params: {
         return { activeScene: requestedName, demo: true };
     }
 
-    const { origin, hostLabel } = normalizeBridgeTarget(cfg.bridgeIp);
-    const cleanGroupId = params.groupId?.trim()
-        ? normalizeBridgeResourceId(params.groupId, 'room-')
+    const { origin, hostLabel } = normalizeBridgeTarget(config.bridgeIp);
+    const cleanGroupId = parameters.groupId?.trim()
+        ? normalizeBridgeResourceId(parameters.groupId, 'room-')
         : '';
-    const transitiontime = Math.max(0, Math.round(cfg.transitionMs / 100));
+    const transitiontime = Math.max(0, Math.round(config.transitionMs / 100));
 
     if (requestedName.toLowerCase() === 'aus') {
         const targetGroup = cleanGroupId || '0';
-        await setHueGroupAction(origin, cfg.apiUser, targetGroup, {
+        await setHueGroupAction(origin, config.apiUser, targetGroup, {
             on: false,
             transitiontime,
         });
@@ -681,13 +681,13 @@ export async function activateHueSceneState(params: {
         return { activeScene: 'Aus', demo: false };
     }
 
-    const rawScenes = await fetchHueScenes(origin, cfg.apiUser);
+    const rawScenes = await fetchHueScenes(origin, config.apiUser);
     const entries = Object.entries(rawScenes || {});
     const matchedEntry = entries.find(([id, s]) => {
-        if (params.sceneId && id === params.sceneId) return true;
+        if (parameters.sceneId && id === parameters.sceneId) {return true;}
         const nameMatch = (s?.name || '').trim().toLowerCase() === requestedName.toLowerCase();
-        if (!nameMatch) return false;
-        if (cleanGroupId && s?.group) return String(s.group) === cleanGroupId;
+        if (!nameMatch) {return false;}
+        if (cleanGroupId && s?.group) {return String(s.group) === cleanGroupId;}
         return true;
     }) ?? entries.find(([, s]) => (s?.name || '').trim().toLowerCase() === requestedName.toLowerCase());
 
@@ -698,7 +698,7 @@ export async function activateHueSceneState(params: {
     const [matchedId, matchedScene] = matchedEntry;
     const targetGroup = cleanGroupId || (matchedScene?.group ? String(matchedScene.group) : '0');
 
-    await setHueGroupAction(origin, cfg.apiUser, targetGroup, {
+    await setHueGroupAction(origin, config.apiUser, targetGroup, {
         scene: matchedId,
         transitiontime,
     });

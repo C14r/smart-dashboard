@@ -48,7 +48,7 @@ export const WeatherForecast: React.FC<WidgetProps> = ({
             ),
     });
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const unit = settings.weather.unit;
     const isDefaultWeatherTitle =
@@ -75,7 +75,7 @@ export const WeatherForecast: React.FC<WidgetProps> = ({
             style={{ order }}
             onClick={() => {
                 if (!arrangeMode && data) {
-                    setWeatherView((prev) => (prev === 'current' ? 'forecast' : 'current'));
+                    setWeatherView((previous) => (previous === 'current' ? 'forecast' : 'current'));
                 }
             }}
             className={`${spanClass} ${dragClass} tile-interactive bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-sky-400/70 rounded-2xl p-4 flex flex-col justify-between text-left cursor-pointer`.trim()}

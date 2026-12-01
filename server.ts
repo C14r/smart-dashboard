@@ -74,10 +74,10 @@ async function startServer() {
     });
 
     const distDir = path.resolve(__dirname, 'dist');
-    const distIndex = path.join(distDir, 'index.html');
+    const distributionIndex = path.join(distDir, 'index.html');
     const useProductionStatic =
         process.env.NODE_ENV === 'production' ||
-        (process.env.NODE_ENV !== 'development' && fs.existsSync(distIndex));
+        (process.env.NODE_ENV !== 'development' && fs.existsSync(distributionIndex));
 
     if (!useProductionStatic) {
         const { createServer: createViteServer } = await import('vite');
@@ -90,9 +90,9 @@ async function startServer() {
         });
         app.use(vite.middlewares);
     } else {
-        if (!fs.existsSync(distIndex)) {
+        if (!fs.existsSync(distributionIndex)) {
             throw new Error(
-                `Production build output missing at ${distIndex}. Run "npm run build" first.`,
+                `Production build output missing at ${distributionIndex}. Run "npm run build" first.`,
             );
         }
 
@@ -134,7 +134,7 @@ async function startServer() {
         // SPA fallback with no-cache so deployments pick up fresh HTML immediately
         app.get('*', (_req, res) => {
             res.setHeader('Cache-Control', 'no-cache');
-            res.sendFile(distIndex);
+            res.sendFile(distributionIndex);
         });
     }
 

@@ -92,26 +92,26 @@ export interface WikiInNewsPayload {
 }
 
 export function fetchRssFeed(
-    params: { feedUrl: string; limit: number; isHeiseHint?: boolean },
+    parameters: { feedUrl: string; limit: number; isHeiseHint?: boolean },
     signal?: AbortSignal,
 ): Promise<RssFeedArticle[]> {
     const isHeise =
-        params.isHeiseHint || params.feedUrl.toLowerCase().includes('heise');
+        parameters.isHeiseHint || parameters.feedUrl.toLowerCase().includes('heise');
 
     return requestWidgetEndpoint<RssFeedArticle[]>({
         endpoint: '/api/news/rss',
         query: {
-            url: params.feedUrl,
-            limit: params.limit,
+            url: parameters.feedUrl,
+            limit: parameters.limit,
         },
         signal,
         preferBackend: true,
         mockDelayMs: isHeise ? 780 : 620,
         mockResolver: () => {
             if (isHeise) {
-                return MOCK_HEISE_ARTICLES.slice(0, params.limit).map(
-                    (art: MockHeiseArticle, idx) => ({
-                        id: `heise-${idx}-${art.title}`,
+                return MOCK_HEISE_ARTICLES.slice(0, parameters.limit).map(
+                    (art: MockHeiseArticle, index) => ({
+                        id: `heise-${index}-${art.title}`,
                         category: art.category,
                         time: art.time,
                         title: art.title,
@@ -120,7 +120,7 @@ export function fetchRssFeed(
                     }),
                 );
             }
-            return MOCK_WELT_ARTICLES.slice(0, params.limit).map((art: MockWeltArticle) => ({
+            return MOCK_WELT_ARTICLES.slice(0, parameters.limit).map((art: MockWeltArticle) => ({
                 ...art,
             }));
         },
@@ -128,15 +128,15 @@ export function fetchRssFeed(
 }
 
 export function fetchWikiArticle(
-    params: { slug: string; lang: 'de' | 'en' },
+    parameters: { slug: string; lang: 'de' | 'en' },
     signal?: AbortSignal,
 ): Promise<WikiArticlePayload> {
-    const slug = params.slug.trim();
+    const slug = parameters.slug.trim();
     return requestWidgetEndpoint<WikiArticlePayload>({
         endpoint: '/api/news/wiki',
         query: {
             ...(slug ? { slug } : {}),
-            lang: params.lang,
+            lang: parameters.lang,
         },
         signal,
         preferBackend: true,
@@ -145,13 +145,13 @@ export function fetchWikiArticle(
             const fallbackSlug = slug || MOCK_WIKI_ARTICLE.defaultSlug;
             return {
                 slug: fallbackSlug,
-                lang: params.lang,
+                lang: parameters.lang,
                 title:
                     fallbackSlug === MOCK_WIKI_ARTICLE.defaultSlug
                         ? MOCK_WIKI_ARTICLE.title
                         : fallbackSlug,
                 summary: MOCK_WIKI_ARTICLE.summary,
-                url: `https://${params.lang}.wikipedia.org/wiki/${encodeURIComponent(fallbackSlug)}`,
+                url: `https://${parameters.lang}.wikipedia.org/wiki/${encodeURIComponent(fallbackSlug)}`,
                 image: MOCK_WIKI_ARTICLE.image,
                 imageAlt: MOCK_WIKI_ARTICLE.imageAlt,
             };
@@ -160,96 +160,96 @@ export function fetchWikiArticle(
 }
 
 export function fetchWikiPictureOfDay(
-    params: { lang: 'de' | 'en' },
+    parameters: { lang: 'de' | 'en' },
     signal?: AbortSignal,
 ): Promise<WikiPictureOfDayPayload> {
     return requestWidgetEndpoint<WikiPictureOfDayPayload>({
         endpoint: '/api/news/wiki/potd',
-        query: { lang: params.lang },
+        query: { lang: parameters.lang },
         signal,
         preferBackend: true,
         mockDelayMs: 420,
         mockResolver: () => ({
-            lang: params.lang,
+            lang: parameters.lang,
             dateIso: new Date().toISOString().slice(0, 10),
-            ...MOCK_WIKI_POTD[params.lang],
+            ...MOCK_WIKI_POTD[parameters.lang],
         }),
     });
 }
 
 export function fetchWikiOnThisDay(
-    params: { lang: 'de' | 'en'; limit?: number },
+    parameters: { lang: 'de' | 'en'; limit?: number },
     signal?: AbortSignal,
 ): Promise<WikiOnThisDayPayload> {
-    const limit = params.limit ?? 10;
+    const limit = parameters.limit ?? 10;
     return requestWidgetEndpoint<WikiOnThisDayPayload>({
         endpoint: '/api/news/wiki/onthisday',
-        query: { lang: params.lang, limit },
+        query: { lang: parameters.lang, limit },
         signal,
         preferBackend: true,
         mockDelayMs: 420,
         mockResolver: () => ({
-            lang: params.lang,
-            dateLabel: MOCK_WIKI_ONTHISDAY[params.lang].dateLabel,
-            items: MOCK_WIKI_ONTHISDAY[params.lang].items.slice(0, limit),
+            lang: parameters.lang,
+            dateLabel: MOCK_WIKI_ONTHISDAY[parameters.lang].dateLabel,
+            items: MOCK_WIKI_ONTHISDAY[parameters.lang].items.slice(0, limit),
         }),
     });
 }
 
 export function fetchWikiMostRead(
-    params: { lang: 'de' | 'en'; limit?: number },
+    parameters: { lang: 'de' | 'en'; limit?: number },
     signal?: AbortSignal,
 ): Promise<WikiMostReadPayload> {
-    const limit = params.limit ?? 6;
+    const limit = parameters.limit ?? 6;
     return requestWidgetEndpoint<WikiMostReadPayload>({
         endpoint: '/api/news/wiki/mostread',
-        query: { lang: params.lang, limit },
+        query: { lang: parameters.lang, limit },
         signal,
         preferBackend: true,
         mockDelayMs: 420,
         mockResolver: () => ({
-            lang: params.lang,
+            lang: parameters.lang,
             dateIso: new Date().toISOString().slice(0, 10),
-            items: MOCK_WIKI_MOSTREAD[params.lang].slice(0, limit),
+            items: MOCK_WIKI_MOSTREAD[parameters.lang].slice(0, limit),
         }),
     });
 }
 
 export function fetchWikiInNews(
-    params: { lang: 'de' | 'en'; limit?: number },
+    parameters: { lang: 'de' | 'en'; limit?: number },
     signal?: AbortSignal,
 ): Promise<WikiInNewsPayload> {
-    const limit = params.limit ?? 5;
+    const limit = parameters.limit ?? 5;
     return requestWidgetEndpoint<WikiInNewsPayload>({
         endpoint: '/api/news/wiki/news',
-        query: { lang: params.lang, limit },
+        query: { lang: parameters.lang, limit },
         signal,
         preferBackend: true,
         mockDelayMs: 420,
         mockResolver: () => ({
-            lang: params.lang,
+            lang: parameters.lang,
             dateIso: new Date().toISOString().slice(0, 10),
-            items: MOCK_WIKI_NEWS[params.lang].slice(0, limit),
+            items: MOCK_WIKI_NEWS[parameters.lang].slice(0, limit),
         }),
     });
 }
 
 export function fetchDailyBibleVerse(
-    params: { translation: string; index?: number },
+    parameters: { translation: string; index?: number },
     signal?: AbortSignal,
 ): Promise<BibleVerse> {
     return requestWidgetEndpoint<BibleVerse>({
         endpoint: '/api/bible/daily',
         query: {
-            translation: params.translation,
-            index: params.index,
+            translation: parameters.translation,
+            index: parameters.index,
         },
         signal,
         preferBackend: true,
         mockDelayMs: 330,
         mockResolver: () => {
-            const idx = (params.index ?? 0) % MOCK_BIBLE_VERSES.length;
-            return { ...MOCK_BIBLE_VERSES[idx] };
+            const index = (parameters.index ?? 0) % MOCK_BIBLE_VERSES.length;
+            return { ...MOCK_BIBLE_VERSES[index] };
         },
     });
 }

@@ -10,12 +10,12 @@ interface DocsTabProps {
     onBackToSettings: () => void;
 }
 
-function resolveSafeDocHref(
+function resolveSafeDocumentHref(
     rawHref: string | undefined,
 ): { kind: 'doc'; slug: string } | { kind: 'external'; url: string } | { kind: 'anchor'; hash: string } | null {
-    if (!rawHref) return null;
+    if (!rawHref) {return null;}
     const trimmed = rawHref.trim();
-    if (!trimmed) return null;
+    if (!trimmed) {return null;}
 
     if (trimmed.startsWith('#')) {
         return { kind: 'anchor', hash: trimmed };
@@ -47,9 +47,9 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
 
     const packageDocsBySlug = useMemo(() => {
         const map = new Map<string, DocEntry>();
-        for (const doc of DOC_ENTRIES) {
-            if (doc.pkg) {
-                map.set(doc.pkg, doc);
+        for (const document_ of DOC_ENTRIES) {
+            if (document_.pkg) {
+                map.set(document_.pkg, document_);
             }
         }
         return map;
@@ -58,22 +58,22 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
     const guideAndSystemDocs = useMemo(
         () =>
             DOC_ENTRIES.filter(
-                (doc) => doc.category === 'guides' || doc.category === 'system',
+                (document_) => document_.category === 'guides' || document_.category === 'system',
             ),
         [],
     );
 
     const unmatchedPackageDocs = useMemo(() => {
-        const pkgSlugs = new Set(packages.map((p) => p.slug));
+        const packageSlugs = new Set(packages.map((p) => p.slug));
         return DOC_ENTRIES.filter(
-            (doc) => doc.category === 'packages' && (!doc.pkg || !pkgSlugs.has(doc.pkg)),
+            (document_) => document_.category === 'packages' && (!document_.pkg || !packageSlugs.has(document_.pkg)),
         );
     }, [packages]);
 
     const defaultSelectionId = useMemo(() => {
-        if (guideAndSystemDocs[0]) return `doc:${guideAndSystemDocs[0].slug}`;
-        if (packages[0]) return `pkg:${packages[0].slug}`;
-        if (DOC_ENTRIES[0]) return `doc:${DOC_ENTRIES[0].slug}`;
+        if (guideAndSystemDocs[0]) {return `doc:${guideAndSystemDocs[0].slug}`;}
+        if (packages[0]) {return `pkg:${packages[0].slug}`;}
+        if (DOC_ENTRIES[0]) {return `doc:${DOC_ENTRIES[0].slug}`;}
         return '';
     }, [guideAndSystemDocs, packages]);
 
@@ -82,46 +82,46 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
     const descriptionsMap = messages.packageManager.descriptions as Record<string, string>;
     const normalizedQuery = searchQuery.trim().toLowerCase();
 
-    const matchesDoc = (doc: DocEntry, q: string) =>
-        doc.title.toLowerCase().includes(q) ||
-        doc.summary.toLowerCase().includes(q) ||
-        doc.body.toLowerCase().includes(q);
+    const matchesDocument = (document_: DocEntry, q: string) =>
+        document_.title.toLowerCase().includes(q) ||
+        document_.summary.toLowerCase().includes(q) ||
+        document_.body.toLowerCase().includes(q);
 
     const filteredGuides = useMemo(() => {
-        const list = DOC_ENTRIES.filter((doc) => doc.category === 'guides');
-        if (!normalizedQuery) return list;
-        return list.filter((doc) => matchesDoc(doc, normalizedQuery));
+        const list = DOC_ENTRIES.filter((document_) => document_.category === 'guides');
+        if (!normalizedQuery) {return list;}
+        return list.filter((document_) => matchesDocument(document_, normalizedQuery));
     }, [normalizedQuery]);
 
     const filteredSystem = useMemo(() => {
-        const list = DOC_ENTRIES.filter((doc) => doc.category === 'system');
-        if (!normalizedQuery) return list;
-        return list.filter((doc) => matchesDoc(doc, normalizedQuery));
+        const list = DOC_ENTRIES.filter((document_) => document_.category === 'system');
+        if (!normalizedQuery) {return list;}
+        return list.filter((document_) => matchesDocument(document_, normalizedQuery));
     }, [normalizedQuery]);
 
     const filteredUnmatchedPackageDocs = useMemo(() => {
-        if (!normalizedQuery) return unmatchedPackageDocs;
-        return unmatchedPackageDocs.filter((doc) => matchesDoc(doc, normalizedQuery));
+        if (!normalizedQuery) {return unmatchedPackageDocs;}
+        return unmatchedPackageDocs.filter((document_) => matchesDocument(document_, normalizedQuery));
     }, [normalizedQuery, unmatchedPackageDocs]);
 
     const filteredPackages = useMemo(() => {
-        if (!normalizedQuery) return packages;
-        return packages.filter((pkg) => {
-            const localizedName = getLocalizedPackageName(pkg.slug, lang).toLowerCase();
-            const desc = (descriptionsMap[pkg.slug] || '').toLowerCase();
+        if (!normalizedQuery) {return packages;}
+        return packages.filter((package_) => {
+            const localizedName = getLocalizedPackageName(package_.slug, lang).toLowerCase();
+            const desc = (descriptionsMap[package_.slug] || '').toLowerCase();
             if (
                 localizedName.includes(normalizedQuery) ||
-                pkg.name.toLowerCase().includes(normalizedQuery) ||
-                pkg.slug.toLowerCase().includes(normalizedQuery) ||
+                package_.name.toLowerCase().includes(normalizedQuery) ||
+                package_.slug.toLowerCase().includes(normalizedQuery) ||
                 desc.includes(normalizedQuery)
             ) {
                 return true;
             }
-            const customDoc = packageDocsBySlug.get(pkg.slug);
-            if (customDoc && matchesDoc(customDoc, normalizedQuery)) {
+            const customDocument = packageDocsBySlug.get(package_.slug);
+            if (customDocument && matchesDocument(customDocument, normalizedQuery)) {
                 return true;
             }
-            const items = catalogForPackage(pkg.slug);
+            const items = catalogForPackage(package_.slug);
             return items.some((item) => {
                 const resolved = resolveCatalogItemText(item, lang);
                 return (
@@ -135,32 +135,32 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
 
     const visibleIds = useMemo(() => {
         const ids: string[] = [];
-        filteredGuides.forEach((doc) => ids.push(`doc:${doc.slug}`));
-        filteredSystem.forEach((doc) => ids.push(`doc:${doc.slug}`));
-        filteredPackages.forEach((pkg) => ids.push(`pkg:${pkg.slug}`));
-        filteredUnmatchedPackageDocs.forEach((doc) => ids.push(`doc:${doc.slug}`));
+        filteredGuides.forEach((document_) => ids.push(`doc:${document_.slug}`));
+        filteredSystem.forEach((document_) => ids.push(`doc:${document_.slug}`));
+        filteredPackages.forEach((package_) => ids.push(`pkg:${package_.slug}`));
+        filteredUnmatchedPackageDocs.forEach((document_) => ids.push(`doc:${document_.slug}`));
         return ids;
     }, [filteredGuides, filteredPackages, filteredSystem, filteredUnmatchedPackageDocs]);
 
     const activeId = useMemo(() => {
-        if (visibleIds.length === 0) return '';
-        if (visibleIds.includes(selectedId)) return selectedId;
+        if (visibleIds.length === 0) {return '';}
+        if (visibleIds.includes(selectedId)) {return selectedId;}
         return visibleIds[0];
     }, [selectedId, visibleIds]);
 
-    const activeDoc = useMemo<DocEntry | undefined>(() => {
-        if (!activeId.startsWith('doc:')) return undefined;
+    const activeDocument = useMemo<DocEntry | undefined>(() => {
+        if (!activeId.startsWith('doc:')) {return undefined;}
         const slug = activeId.slice(4);
         return DOC_ENTRIES.find((d) => d.slug === slug);
     }, [activeId]);
 
     const activePackage = useMemo<WidgetPackageMeta | undefined>(() => {
-        if (!activeId.startsWith('pkg:')) return undefined;
+        if (!activeId.startsWith('pkg:')) {return undefined;}
         const slug = activeId.slice(4);
         return packages.find((p) => p.slug === slug);
     }, [activeId, packages]);
 
-    const activePackageCustomDoc = activePackage
+    const activePackageCustomDocument = activePackage
         ? packageDocsBySlug.get(activePackage.slug)
         : undefined;
 
@@ -169,14 +169,14 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
         [activePackage, catalogForPackage],
     );
 
-    const handleDocCrossLink = (targetSlug: string) => {
-        const targetDoc = DOC_ENTRIES.find((d) => d.slug === targetSlug);
-        if (!targetDoc) return;
+    const handleDocumentCrossLink = (targetSlug: string) => {
+        const targetDocument = DOC_ENTRIES.find((d) => d.slug === targetSlug);
+        if (!targetDocument) {return;}
         setSearchQuery('');
-        if (targetDoc.pkg && packages.some((p) => p.slug === targetDoc.pkg)) {
-            setSelectedId(`pkg:${targetDoc.pkg}`);
+        if (targetDocument.pkg && packages.some((p) => p.slug === targetDocument.pkg)) {
+            setSelectedId(`pkg:${targetDocument.pkg}`);
         } else {
-            setSelectedId(`doc:${targetDoc.slug}`);
+            setSelectedId(`doc:${targetDocument.slug}`);
         }
     };
 
@@ -247,7 +247,7 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
                 <td className="px-3 py-2 align-top tabular-nums">{children}</td>
             ),
             a: ({ href, children }) => {
-                const resolved = resolveSafeDocHref(href);
+                const resolved = resolveSafeDocumentHref(href);
                 if (!resolved) {
                     return <span>{children}</span>;
                 }
@@ -255,7 +255,7 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
                     return (
                         <button
                             type="button"
-                            onClick={() => handleDocCrossLink(resolved.slug)}
+                            onClick={() => handleDocumentCrossLink(resolved.slug)}
                             className="text-accent-600 dark:text-accent-400 hover:underline font-medium cursor-pointer"
                         >
                             {children}
@@ -288,8 +288,8 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
         [packages],
     );
 
-    const renderDocSidebarButton = (doc: DocEntry) => {
-        const id = `doc:${doc.slug}`;
+    const renderDocumentSidebarButton = (document_: DocEntry) => {
+        const id = `doc:${document_.slug}`;
         const active = activeId === id;
         return (
             <button
@@ -302,8 +302,8 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
                         : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60'
                 } px-3 py-2 rounded-xl border text-xs flex items-center gap-2.5 whitespace-nowrap cursor-pointer text-left`}
             >
-                <i className={`ph text-base shrink-0 ${doc.icon}`}></i>
-                <span className="truncate">{doc.title}</span>
+                <i className={`ph text-base shrink-0 ${document_.icon}`}></i>
+                <span className="truncate">{document_.title}</span>
             </button>
         );
     };
@@ -354,7 +354,7 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
                             <div className="hidden md:block px-2.5 pt-1 pb-1 text-[11px] font-semibold text-slate-400">
                                 {t('docs.groupGuides')}
                             </div>
-                            {filteredGuides.map(renderDocSidebarButton)}
+                            {filteredGuides.map(renderDocumentSidebarButton)}
                         </>
                     )}
 
@@ -363,7 +363,7 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
                             <div className="hidden md:block px-2.5 pt-3.5 pb-1 text-[11px] font-semibold text-slate-400">
                                 {t('docs.groupSystem')}
                             </div>
-                            {filteredSystem.map(renderDocSidebarButton)}
+                            {filteredSystem.map(renderDocumentSidebarButton)}
                         </>
                     )}
 
@@ -372,10 +372,10 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
                             <div className="hidden md:block px-2.5 pt-3.5 pb-1 text-[11px] font-semibold text-slate-400">
                                 {t('docs.groupPackages')}
                             </div>
-                            {filteredPackages.map((pkg) => {
-                                const id = `pkg:${pkg.slug}`;
+                            {filteredPackages.map((package_) => {
+                                const id = `pkg:${package_.slug}`;
                                 const active = activeId === id;
-                                const tileCount = catalogForPackage(pkg.slug).length;
+                                const tileCount = catalogForPackage(package_.slug).length;
                                 return (
                                     <button
                                         key={id}
@@ -388,20 +388,20 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
                                         } px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 whitespace-nowrap cursor-pointer text-left`}
                                     >
                                         <span className="flex items-center gap-2.5 min-w-0">
-                                            <i className={`text-base shrink-0 ${pkg.icon}`}></i>
+                                            <i className={`text-base shrink-0 ${package_.icon}`}></i>
                                             <span className="truncate">
-                                                {getLocalizedPackageName(pkg.slug, lang)}
+                                                {getLocalizedPackageName(package_.slug, lang)}
                                             </span>
                                         </span>
                                         <span className="text-[10px] text-slate-400 tabular-nums shrink-0">
-                                            {pkg.slug === 'core'
+                                            {package_.slug === 'core'
                                                 ? t('settings.coreBadge')
                                                 : tileCount}
                                         </span>
                                     </button>
                                 );
                             })}
-                            {filteredUnmatchedPackageDocs.map(renderDocSidebarButton)}
+                            {filteredUnmatchedPackageDocs.map(renderDocumentSidebarButton)}
                         </>
                     )}
                 </nav>
@@ -422,26 +422,26 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
                             {t('docs.resetFilterBtn')}
                         </button>
                     </div>
-                ) : activeDoc ? (
+                ) : activeDocument ? (
                     <article className="space-y-4">
                         <div className="flex items-start gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
                             <span className="w-9 h-9 rounded-xl bg-accent-50 dark:bg-accent-950/40 text-accent-600 dark:text-accent-400 flex items-center justify-center shrink-0 mt-0.5">
-                                <i className={`ph text-lg ${activeDoc.icon}`}></i>
+                                <i className={`ph text-lg ${activeDocument.icon}`}></i>
                             </span>
                             <div className="min-w-0">
                                 <h3 className="font-display text-base font-bold text-slate-900 dark:text-slate-50">
-                                    {activeDoc.title}
+                                    {activeDocument.title}
                                 </h3>
                                 <div className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1.5 mt-0.5">
-                                    <span className="font-mono">docs/{activeDoc.filename}</span>
+                                    <span className="font-mono">docs/{activeDocument.filename}</span>
                                     <span aria-hidden="true">·</span>
                                     <span>
-                                        {t('docs.minRead', { minutes: activeDoc.readingMinutes })}
+                                        {t('docs.minRead', { minutes: activeDocument.readingMinutes })}
                                     </span>
-                                    {activeDoc.summary && (
+                                    {activeDocument.summary && (
                                         <>
                                             <span aria-hidden="true">·</span>
-                                            <span>{activeDoc.summary}</span>
+                                            <span>{activeDocument.summary}</span>
                                         </>
                                     )}
                                 </div>
@@ -450,7 +450,7 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
 
                         <div className="text-[13px] leading-relaxed text-slate-700 dark:text-slate-300 space-y-3">
                             <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
-                                {activeDoc.body}
+                                {activeDocument.body}
                             </ReactMarkdown>
                         </div>
                     </article>
@@ -473,16 +473,16 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
                                                       count: activePackageItems.length,
                                                   })}
                                         </span>
-                                        {activePackageCustomDoc && (
+                                        {activePackageCustomDocument && (
                                             <>
                                                 <span aria-hidden="true">·</span>
                                                 <span className="font-mono">
-                                                    docs/{activePackageCustomDoc.filename}
+                                                    docs/{activePackageCustomDocument.filename}
                                                 </span>
                                                 <span aria-hidden="true">·</span>
                                                 <span>
                                                     {t('docs.minRead', {
-                                                        minutes: activePackageCustomDoc.readingMinutes,
+                                                        minutes: activePackageCustomDocument.readingMinutes,
                                                     })}
                                                 </span>
                                             </>
@@ -507,13 +507,13 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
                             </p>
                         )}
 
-                        {activePackageCustomDoc ? (
+                        {activePackageCustomDocument ? (
                             <div className="text-[13px] leading-relaxed text-slate-700 dark:text-slate-300 space-y-3">
                                 <ReactMarkdown
                                     remarkPlugins={[remarkGfm]}
                                     components={markdownComponents}
                                 >
-                                    {activePackageCustomDoc.body}
+                                    {activePackageCustomDocument.body}
                                 </ReactMarkdown>
                             </div>
                         ) : (

@@ -11,9 +11,9 @@ export function resolveCalendarPersonKey(
     detailValue?: string,
     title?: string,
 ): CalendarPersonKey {
-    if (widgetId === 'w-cal-christian') return 'christian';
-    if (widgetId === 'w-cal-joas') return 'joas';
-    if (widgetId === 'w-cal-milena') return 'milena';
+    if (widgetId === 'w-cal-christian') {return 'christian';}
+    if (widgetId === 'w-cal-joas') {return 'joas';}
+    if (widgetId === 'w-cal-milena') {return 'milena';}
     const path = (detailValue || '').toLowerCase();
     const label = (title || '').toLowerCase();
     if (path.includes('joas') || path.includes('schule') || label.includes('joas')) {
@@ -26,7 +26,7 @@ export function resolveCalendarPersonKey(
 }
 
 export function fetchCalendarEvents(
-    params: {
+    parameters: {
         caldavServer: string;
         calendarPath: string;
         widgetId: string;
@@ -36,9 +36,9 @@ export function fetchCalendarEvents(
     signal?: AbortSignal,
 ): Promise<CalendarEntry[]> {
     const personKey = resolveCalendarPersonKey(
-        params.widgetId,
-        params.calendarPath,
-        params.title,
+        parameters.widgetId,
+        parameters.calendarPath,
+        parameters.title,
     );
     const delayByPerson: Record<CalendarPersonKey, number> = {
         christian: 460,
@@ -49,30 +49,30 @@ export function fetchCalendarEvents(
     return requestWidgetEndpoint<CalendarEntry[]>({
         endpoint: '/api/calendar/events',
         query: {
-            server: params.caldavServer,
-            path: params.calendarPath,
-            offsetDays: params.offsetDays,
+            server: parameters.caldavServer,
+            path: parameters.calendarPath,
+            offsetDays: parameters.offsetDays,
         },
         signal,
         mockDelayMs: delayByPerson[personKey],
         mockResolver: () => {
             const schedule = MOCK_CALENDAR_SCHEDULES[personKey];
-            if (!schedule) return [];
-            const normalized = params.offsetDays === 0 ? 0 : params.offsetDays < 0 ? -1 : 1;
+            if (!schedule) {return [];}
+            const normalized = parameters.offsetDays === 0 ? 0 : parameters.offsetDays < 0 ? -1 : 1;
             return (schedule[normalized] || schedule[0] || []).map((e) => ({ ...e }));
         },
     });
 }
 
 export function fetchWasteSchedule(
-    params: { source: string; widgetId?: string },
+    parameters: { source: string; widgetId?: string },
     signal?: AbortSignal,
 ): Promise<WasteItem[]> {
     return requestWidgetEndpoint<WasteItem[]>({
         endpoint: '/api/calendar/waste',
         query: {
-            source: params.source,
-            ...(params.widgetId ? { widgetId: params.widgetId } : {}),
+            source: parameters.source,
+            ...(parameters.widgetId ? { widgetId: parameters.widgetId } : {}),
         },
         signal,
         preferBackend: true,
@@ -82,19 +82,19 @@ export function fetchWasteSchedule(
 }
 
 export function toggleWasteBinPlaced(
-    params: { binType: string; placedOut: boolean },
+    parameters: { binType: string; placedOut: boolean },
     signal?: AbortSignal,
 ): Promise<{ type: string; placedOut: boolean }> {
-    return mutateWidgetEndpoint<{ type: string; placedOut: boolean }, typeof params>({
+    return mutateWidgetEndpoint<{ type: string; placedOut: boolean }, typeof parameters>({
         endpoint: '/api/calendar/waste/toggle',
         method: 'POST',
-        body: params,
+        body: parameters,
         signal,
         preferBackend: true,
         mockDelayMs: 140,
         mockResolver: () => ({
-            type: params.binType,
-            placedOut: params.placedOut,
+            type: parameters.binType,
+            placedOut: parameters.placedOut,
         }),
     });
 }

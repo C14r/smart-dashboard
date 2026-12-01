@@ -23,14 +23,14 @@ export function createShopRouter(): Router {
             });
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
             res.json(data);
-        } catch (err) {
-            if (err instanceof HttpApiError) {
-                res.status(err.statusCode).json({ error: err.message });
+        } catch (error) {
+            if (error instanceof HttpApiError) {
+                res.status(error.statusCode).json({ error: error.message });
                 return;
             }
             const message =
-                err instanceof Error && err.message
-                    ? err.message
+                error instanceof Error && error.message
+                    ? error.message
                     : 'Shopify-Daten konnten nicht geladen werden.';
             res.status(500).json({ error: message });
         }

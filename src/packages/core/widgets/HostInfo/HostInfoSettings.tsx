@@ -8,13 +8,13 @@ export const HostInfoSettings: React.FC<WidgetSettingsProps> = ({
     onUpdateWidget,
 }) => {
     const { t } = useI18n();
-    const cfg = resolveHostInfoConfig(widget.config);
+    const config = resolveHostInfoConfig(widget.config);
 
-    const patchConfig = (patch: Partial<typeof cfg>) => {
+    const patchConfig = (patch: Partial<typeof config>) => {
         onUpdateWidget({
             config: {
                 ...(widget.config ?? {}),
-                ...cfg,
+                ...config,
                 ...patch,
             },
         });
@@ -34,7 +34,7 @@ export const HostInfoSettings: React.FC<WidgetSettingsProps> = ({
                                 type="button"
                                 onClick={() => patchConfig({ pollSec: sec })}
                                 className={`py-2 rounded-lg text-xs font-medium tabular-nums cursor-pointer ${
-                                    cfg.pollSec === sec
+                                    config.pollSec === sec
                                         ? 'bg-accent-600 text-accent-contrast'
                                         : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                                 }`}
@@ -50,7 +50,7 @@ export const HostInfoSettings: React.FC<WidgetSettingsProps> = ({
                     </label>
                     <input
                         type="text"
-                        value={cfg.diskPath}
+                        value={config.diskPath}
                         onChange={(e) => patchConfig({ diskPath: e.target.value })}
                         placeholder="/"
                         className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono focus:outline-none focus:border-accent-500"
@@ -67,11 +67,11 @@ export const HostInfoSettings: React.FC<WidgetSettingsProps> = ({
                         type="number"
                         min={10}
                         max={98}
-                        value={cfg.warnPercent}
+                        value={config.warnPercent}
                         onChange={(e) => {
-                            const val = Number(e.target.value);
-                            if (Number.isFinite(val)) {
-                                patchConfig({ warnPercent: val });
+                            const value = Number(e.target.value);
+                            if (Number.isFinite(value)) {
+                                patchConfig({ warnPercent: value });
                             }
                         }}
                         className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs tabular-nums focus:outline-none focus:border-accent-500"
@@ -85,11 +85,11 @@ export const HostInfoSettings: React.FC<WidgetSettingsProps> = ({
                         type="number"
                         min={10}
                         max={100}
-                        value={cfg.critPercent}
+                        value={config.critPercent}
                         onChange={(e) => {
-                            const val = Number(e.target.value);
-                            if (Number.isFinite(val)) {
-                                patchConfig({ critPercent: val });
+                            const value = Number(e.target.value);
+                            if (Number.isFinite(value)) {
+                                patchConfig({ critPercent: value });
                             }
                         }}
                         className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs tabular-nums focus:outline-none focus:border-accent-500"
@@ -108,14 +108,14 @@ export const HostInfoSettings: React.FC<WidgetSettingsProps> = ({
                 </div>
                 <button
                     type="button"
-                    onClick={() => patchConfig({ showTemp: !cfg.showTemp })}
+                    onClick={() => patchConfig({ showTemp: !config.showTemp })}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 ${
-                        cfg.showTemp
+                        config.showTemp
                             ? 'bg-accent-600 text-accent-contrast'
                             : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                     }`}
                 >
-                    {cfg.showTemp ? t('common.on') : t('common.off')}
+                    {config.showTemp ? t('common.on') : t('common.off')}
                 </button>
             </div>
         </div>

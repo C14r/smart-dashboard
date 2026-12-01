@@ -32,7 +32,7 @@ const TRANSIENT_OR_IPV6_CODES = new Set([
     'EAI_AGAIN',
 ]);
 
-function extractCauseCodesAndMessages(err: unknown): { codes: string[]; details: string[] } {
+function extractCauseCodesAndMessages(error: unknown): { codes: string[]; details: string[] } {
     const codes: string[] = [];
     const details: string[] = [];
     const seen = new Set<unknown>();
@@ -63,7 +63,7 @@ function extractCauseCodesAndMessages(err: unknown): { codes: string[]; details:
         }
     };
 
-    visit(err, 0);
+    visit(error, 0);
     return { codes, details };
 }
 
@@ -81,14 +81,14 @@ function shouldRetryWithNodeHttp(error: unknown): boolean {
     return details.some((detail) => /other side closed|socket|timeout|connect/i.test(detail));
 }
 
-function describeFetchError(err: unknown, targetUrl: string): string {
+function describeFetchError(error: unknown, targetUrl: string): string {
     let host: string;
     try {
         host = new URL(targetUrl).hostname;
     } catch {
         host = targetUrl;
     }
-    const { codes, details } = extractCauseCodesAndMessages(err);
+    const { codes, details } = extractCauseCodesAndMessages(error);
     const hasCode = (c: string) => codes.includes(c);
 
     if (hasCode('ENOTFOUND') || hasCode('EAI_AGAIN')) {
@@ -121,8 +121,8 @@ function describeFetchError(err: unknown, targetUrl: string): string {
     if (details.length > 0) {
         return `Verbindung zu „${host}“ fehlgeschlagen (${details[details.length - 1]})`;
     }
-    if (err instanceof Error && err.message && err.message !== 'fetch failed') {
-        return err.message;
+    if (error instanceof Error && error.message && error.message !== 'fetch failed') {
+        return error.message;
     }
     return host
         ? `Verbindung zu „${host}“ fehlgeschlagen`
@@ -179,14 +179,14 @@ function safeIpv4Lookup(
     hostname: string,
     options: dns.LookupOptions,
     callback: (
-        err: NodeJS.ErrnoException | null,
+        error: NodeJS.ErrnoException | null,
         address: string | dns.LookupAddress[],
         family?: number,
     ) => void,
 ): void {
-    dns.lookup(hostname, { ...options, family: 4, all: false }, (err, address, family) => {
-        if (err) {
-            callback(err, '', family);
+    dns.lookup(hostname, { ...options, family: 4, all: false }, (error, address, family) => {
+        if (error) {
+            callback(error, '', family);
             return;
         }
         try {
@@ -194,13 +194,13 @@ function safeIpv4Lookup(
                 assertSafeTargetIp(address);
             }
             callback(null, address, family);
-        } catch (secErr) {
-            callback(secErr as NodeJS.ErrnoException, '', family);
+        } catch (secError) {
+            callback(secError as NodeJS.ErrnoException, '', family);
         }
     });
 }
 
-function sendViaNodeHttp(params: {
+function sendViaNodeHttp(parameters: {
     url: string;
     method: AllowedHttpMethod;
     headers: Record<string, string>;
@@ -208,19 +208,19 @@ function sendViaNodeHttp(params: {
     signal: AbortSignal;
 }): Promise<RawHopResponse> {
     return new Promise((resolve, reject) => {
-        if (params.signal.aborted) {
+        if (parameters.signal.aborted) {
             reject(new DOMException('Aborted', 'AbortError'));
             return;
         }
 
-        const parsed = new URL(params.url);
+        const parsed = new URL(parameters.url);
         const transport = parsed.protocol === 'https:' ? https : http;
 
         const req = transport.request(
             parsed,
             {
-                method: params.method,
-                headers: params.headers,
+                method: parameters.method,
+                headers: parameters.headers,
                 agent: false,
                 lookup: safeIpv4Lookup,
             },
@@ -273,7 +273,7 @@ function sendViaNodeHttp(params: {
                 });
 
                 const finish = () => {
-                    params.signal.removeEventListener('abort', onAbort);
+                    parameters.signal.removeEventListener('abort', onAbort);
                     const bodyText = Buffer.concat(chunks, total).toString('utf8');
                     resolve({
                         ok: status >= 200 && status < 300,
@@ -289,9 +289,9 @@ function sendViaNodeHttp(params: {
                 res.on('close', () => {
                     if (truncated) {finish();}
                 });
-                res.on('error', (err) => {
-                    params.signal.removeEventListener('abort', onAbort);
-                    reject(err);
+                res.on('error', (error) => {
+                    parameters.signal.removeEventListener('abort', onAbort);
+                    reject(error);
                 });
             },
         );
@@ -300,21 +300,21 @@ function sendViaNodeHttp(params: {
             req.destroy(new DOMException('Aborted', 'AbortError'));
         };
 
-        params.signal.addEventListener('abort', onAbort, { once: true });
+        parameters.signal.addEventListener('abort', onAbort, { once: true });
 
-        req.on('error', (err) => {
-            params.signal.removeEventListener('abort', onAbort);
-            reject(err);
+        req.on('error', (error) => {
+            parameters.signal.removeEventListener('abort', onAbort);
+            reject(error);
         });
 
-        if (params.body !== undefined) {
-            req.write(params.body);
+        if (parameters.body !== undefined) {
+            req.write(parameters.body);
         }
         req.end();
     });
 }
 
-async function performSingleHop(params: {
+async function performSingleHop(parameters: {
     url: string;
     method: AllowedHttpMethod;
     headers: Record<string, string>;
@@ -323,12 +323,12 @@ async function performSingleHop(params: {
 }): Promise<RawHopResponse> {
     try {
         const response = await safeOutboundFetch(
-            params.url,
+            parameters.url,
             {
-                method: params.method,
-                headers: params.headers,
-                body: params.body,
-                signal: params.signal,
+                method: parameters.method,
+                headers: parameters.headers,
+                body: parameters.body,
+                signal: parameters.signal,
             },
             { publicOnly: false },
         );
@@ -348,39 +348,39 @@ async function performSingleHop(params: {
         if (!shouldRetryWithNodeHttp(error)) {
             throw error;
         }
-        return sendViaNodeHttp(params);
+        return sendViaNodeHttp(parameters);
     }
 }
 
-export async function executeTargetHttpRequest(params: {
+export async function executeTargetHttpRequest(parameters: {
     url: string;
     method: AllowedHttpMethod;
     headers?: Record<string, string>;
     bodyText?: string;
     timeoutMs?: number;
 }): Promise<TargetHttpResponse> {
-    const timeoutMs = Math.max(1000, Math.min(10000, params.timeoutMs ?? 7000));
+    const timeoutMs = Math.max(1000, Math.min(10000, parameters.timeoutMs ?? 7000));
     const start = performance.now();
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
-    let currentUrl = params.url;
+    let currentUrl = parameters.url;
 
     try {
-        currentUrl = (await assertSafeTargetUrl(params.url)).toString();
-        let currentMethod = params.method;
+        currentUrl = (await assertSafeTargetUrl(parameters.url)).toString();
+        let currentMethod = parameters.method;
         let currentBody =
             currentMethod !== 'GET' &&
             currentMethod !== 'HEAD' &&
-            params.bodyText &&
-            params.bodyText.trim()
-                ? params.bodyText
+            parameters.bodyText &&
+            parameters.bodyText.trim()
+                ? parameters.bodyText
                 : undefined;
 
         for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop += 1) {
             const requestHeaders: Record<string, string> = {
                 Accept: 'application/json, text/plain;q=0.9, */*;q=0.5',
                 'User-Agent': 'SmartLocalDashboard/1.0',
-                ...(params.headers || {}),
+                ...(parameters.headers || {}),
             };
             if (
                 currentBody !== undefined &&
@@ -428,12 +428,12 @@ export async function executeTargetHttpRequest(params: {
         }
 
         throw new HttpApiError(502, 'Weiterleitung fehlgeschlagen');
-    } catch (err) {
-        if (err instanceof HttpApiError) {throw err;}
-        if (isTimeoutError(err)) {
+    } catch (error) {
+        if (error instanceof HttpApiError) {throw error;}
+        if (isTimeoutError(error)) {
             throw new HttpApiError(504, 'Zeitüberschreitung bei Ziel-URL');
         }
-        throw new HttpApiError(400, describeFetchError(err, currentUrl));
+        throw new HttpApiError(400, describeFetchError(error, currentUrl));
     } finally {
         clearTimeout(timer);
     }

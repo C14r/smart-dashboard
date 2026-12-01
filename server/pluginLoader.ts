@@ -34,7 +34,7 @@ export interface ServerPluginContext {
 
 export interface DashboardServerPlugin {
     slug?: string;
-    createRouter: (ctx: ServerPluginContext) => Router | Promise<Router>;
+    createRouter: (context: ServerPluginContext) => Router | Promise<Router>;
 }
 
 export interface LoadedServerPluginInfo {
@@ -55,16 +55,16 @@ export async function mountExternalServerPlugins(
     const dataDir = getDataDir();
 
     for (const plugin of plugins) {
-        if (!plugin.serverEntryPath) continue;
+        if (!plugin.serverEntryPath) {continue;}
 
         try {
-            const mod = (await import(pathToFileURL(plugin.serverEntryPath).href)) as {
-                default?: DashboardServerPlugin | ((ctx: ServerPluginContext) => Router | Promise<Router>);
+            const module_ = (await import(pathToFileURL(plugin.serverEntryPath).href)) as {
+                default?: DashboardServerPlugin | ((context: ServerPluginContext) => Router | Promise<Router>);
                 serverPlugin?: DashboardServerPlugin;
-                createRouter?: (ctx: ServerPluginContext) => Router | Promise<Router>;
+                createRouter?: (context: ServerPluginContext) => Router | Promise<Router>;
             };
 
-            const ctx: ServerPluginContext = {
+            const context: ServerPluginContext = {
                 slug: plugin.slug,
                 packageName: plugin.packageName,
                 version: plugin.version,
@@ -85,18 +85,18 @@ export async function mountExternalServerPlugins(
             };
 
             let router: Router | null = null;
-            if (typeof mod.createRouter === 'function') {
-                router = await mod.createRouter(ctx);
-            } else if (mod.serverPlugin && typeof mod.serverPlugin.createRouter === 'function') {
-                router = await mod.serverPlugin.createRouter(ctx);
-            } else if (typeof mod.default === 'function') {
-                router = await mod.default(ctx);
+            if (typeof module_.createRouter === 'function') {
+                router = await module_.createRouter(context);
+            } else if (module_.serverPlugin && typeof module_.serverPlugin.createRouter === 'function') {
+                router = await module_.serverPlugin.createRouter(context);
+            } else if (typeof module_.default === 'function') {
+                router = await module_.default(context);
             } else if (
-                mod.default &&
-                typeof mod.default === 'object' &&
-                typeof mod.default.createRouter === 'function'
+                module_.default &&
+                typeof module_.default === 'object' &&
+                typeof module_.default.createRouter === 'function'
             ) {
-                router = await mod.default.createRouter(ctx);
+                router = await module_.default.createRouter(context);
             }
 
             if (!router) {
@@ -116,10 +116,10 @@ export async function mountExternalServerPlugins(
                 source: plugin.source,
             });
             console.log(`[plugins] Server-Plugin "${plugin.slug}" gemountet unter ${mountPath}`);
-        } catch (err) {
+        } catch (error) {
             console.error(
                 `[plugins] Fehler beim Laden des Server-Plugins "${plugin.packageName}" (${path.basename(plugin.serverEntryPath)}):`,
-                err,
+                error,
             );
         }
     }

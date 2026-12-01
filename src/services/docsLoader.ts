@@ -13,7 +13,7 @@ export interface DocEntry {
     body: string;
 }
 
-const rawDocModules = import.meta.glob('../../docs/*.md', {
+const rawDocumentModules = import.meta.glob('../../docs/*.md', {
     query: '?raw',
     eager: true,
     import: 'default',
@@ -28,20 +28,20 @@ function parseFrontmatter(raw: string): {
         return { meta: {}, body: normalized };
     }
 
-    const endIdx = normalized.indexOf('\n---\n', 4);
-    if (endIdx === -1) {
+    const endIndex = normalized.indexOf('\n---\n', 4);
+    if (endIndex === -1) {
         return { meta: {}, body: normalized };
     }
 
-    const headerBlock = normalized.slice(4, endIdx);
-    const body = normalized.slice(endIdx + 5).trimStart();
+    const headerBlock = normalized.slice(4, endIndex);
+    const body = normalized.slice(endIndex + 5).trimStart();
     const meta: Record<string, string> = {};
 
     for (const line of headerBlock.split('\n')) {
-        const colonIdx = line.indexOf(':');
-        if (colonIdx === -1) continue;
-        const key = line.slice(0, colonIdx).trim();
-        let value = line.slice(colonIdx + 1).trim();
+        const colonIndex = line.indexOf(':');
+        if (colonIndex === -1) {continue;}
+        const key = line.slice(0, colonIndex).trim();
+        let value = line.slice(colonIndex + 1).trim();
         if (
             (value.startsWith('"') && value.endsWith('"')) ||
             (value.startsWith("'") && value.endsWith("'"))
@@ -66,21 +66,21 @@ function estimateReadingMinutes(text: string): number {
     return Math.max(1, Math.round(words / 180));
 }
 
-function resolveDocCategory(slug: string, meta: Record<string, string>): DocCategory {
+function resolveDocumentCategory(slug: string, meta: Record<string, string>): DocCategory {
     if (meta.category === 'guides' || meta.category === 'system' || meta.category === 'packages') {
         return meta.category;
     }
-    if (meta.pkg) return 'packages';
-    if (slug.startsWith('04-') || slug.startsWith('05-')) return 'system';
+    if (meta.pkg) {return 'packages';}
+    if (slug.startsWith('04-') || slug.startsWith('05-')) {return 'system';}
     return 'guides';
 }
 
-export const DOC_ENTRIES: DocEntry[] = Object.entries(rawDocModules)
+export const DOC_ENTRIES: DocEntry[] = Object.entries(rawDocumentModules)
     .map(([modulePath, rawContent]): DocEntry => {
         const filename = modulePath.split('/').pop() || 'doc.md';
         const slug = filename.replace(/\.md$/i, '');
         const { meta, body } = parseFrontmatter(rawContent);
-        const orderNum = Number(meta.order);
+        const orderNumber = Number(meta.order);
 
         return {
             slug,
@@ -88,9 +88,9 @@ export const DOC_ENTRIES: DocEntry[] = Object.entries(rawDocModules)
             title: meta.title || extractFirstHeading(body) || slug,
             summary: meta.summary || '',
             icon: meta.icon || 'ph-file-text',
-            category: resolveDocCategory(slug, meta),
+            category: resolveDocumentCategory(slug, meta),
             ...(meta.pkg ? { pkg: meta.pkg } : {}),
-            order: Number.isFinite(orderNum) ? orderNum : 999,
+            order: Number.isFinite(orderNumber) ? orderNumber : 999,
             readingMinutes: estimateReadingMinutes(body),
             body,
         };

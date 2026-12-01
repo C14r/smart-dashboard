@@ -26,26 +26,26 @@ export const FinanceStocks: React.FC<WidgetProps> = ({
         const parsed = (widget.detailValue || '')
             .split(',')
             .map((s) => s.trim().toUpperCase())
-            .filter((s, idx, arr) => Boolean(s) && arr.indexOf(s) === idx);
+            .filter((s, index, array) => Boolean(s) && array.indexOf(s) === index);
         return parsed.length > 0 ? parsed : MOCK_STOCKS.map((s) => s.symbol);
     }, [widget.detailValue]);
 
     const [symbolIndex, setSymbolIndex] = useState<number>(() => {
-        const idx = watchlist.indexOf(settings.finance.defaultStockSymbol.toUpperCase());
-        return idx >= 0 ? idx : 0;
+        const index = watchlist.indexOf(settings.finance.defaultStockSymbol.toUpperCase());
+        return index >= 0 ? index : 0;
     });
 
     useEffect(() => {
-        const idx = watchlist.indexOf(settings.finance.defaultStockSymbol.toUpperCase());
-        if (idx >= 0) {
-            setSymbolIndex(idx);
+        const index = watchlist.indexOf(settings.finance.defaultStockSymbol.toUpperCase());
+        if (index >= 0) {
+            setSymbolIndex(index);
         } else {
             setSymbolIndex(0);
         }
     }, [settings.finance.defaultStockSymbol, watchlist]);
 
-    const activeIdx = symbolIndex % watchlist.length;
-    const activeSymbol = watchlist[activeIdx] || 'DAX';
+    const activeIndex = symbolIndex % watchlist.length;
+    const activeSymbol = watchlist[activeIndex] || 'DAX';
     const isTall = !tileSize.endsWith('x1');
 
     const { data, isLoading, isFetching, error, refetch } = useWidgetQuery({
@@ -60,7 +60,7 @@ export const FinanceStocks: React.FC<WidgetProps> = ({
             ),
     });
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     return (
         <div
@@ -71,7 +71,7 @@ export const FinanceStocks: React.FC<WidgetProps> = ({
             style={{ order }}
             onClick={() => {
                 if (!arrangeMode && watchlist.length > 1) {
-                    setSymbolIndex((prev) => (prev + 1) % watchlist.length);
+                    setSymbolIndex((previous) => (previous + 1) % watchlist.length);
                 }
             }}
             className={`${spanClass} ${dragClass} tile-interactive bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-2xl p-3.5 flex flex-col justify-between text-left ${
@@ -105,7 +105,7 @@ export const FinanceStocks: React.FC<WidgetProps> = ({
                                     <span className="truncate max-w-[110px]">{data.name}</span>
                                     {!isTall && watchlist.length > 1 && (
                                         <span className="text-[11px] text-slate-400 tabular-nums shrink-0">
-                                            ({activeIdx + 1}/{watchlist.length})
+                                            ({activeIndex + 1}/{watchlist.length})
                                         </span>
                                     )}
                                     <WidgetStatusDot isFetching={isFetching} error={error} />
@@ -137,19 +137,19 @@ export const FinanceStocks: React.FC<WidgetProps> = ({
 
                         {isTall && watchlist.length > 1 && (
                             <div className="flex flex-wrap gap-1 pt-2 border-t border-slate-100 dark:border-slate-800 mt-2">
-                                {watchlist.map((sym, idx) => (
+                                {watchlist.map((sym, index) => (
                                     <button
                                         key={sym}
                                         type="button"
                                         onPointerDown={(e) => {
-                                            if (!arrangeMode) e.stopPropagation();
+                                            if (!arrangeMode) {e.stopPropagation();}
                                         }}
                                         onClick={(e) => {
                                             e.stopPropagation();
-                                            if (!arrangeMode) setSymbolIndex(idx);
+                                            if (!arrangeMode) {setSymbolIndex(index);}
                                         }}
                                         className={`${
-                                            idx === activeIdx
+                                            index === activeIndex
                                                 ? 'bg-emerald-600 text-white'
                                                 : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                                         } px-2 py-0.5 rounded-md text-[11px] font-medium cursor-pointer transition-colors`}

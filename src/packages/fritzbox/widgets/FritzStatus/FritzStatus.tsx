@@ -34,17 +34,17 @@ export const FritzStatus: React.FC<WidgetProps> = ({
             ),
     });
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const isNetworkDetail = screen === 'fritzbox' || screen === 'network' || widget.id === 'w-net-fritz';
 
     const handleToggleGuestWifi = () => {
-        if (!data) return;
+        if (!data) {return;}
         const nextEnabled = !data.guestWifiOn;
-        setData((prev) => (prev ? { ...prev, guestWifiOn: nextEnabled } : prev));
+        setData((previous) => (previous ? { ...previous, guestWifiOn: nextEnabled } : previous));
         void toggleFritzGuestWifi({ host: settings.fritz.host, enabled: nextEnabled }).catch(
             () => {
-                setData((prev) => (prev ? { ...prev, guestWifiOn: !nextEnabled } : prev));
+                setData((previous) => (previous ? { ...previous, guestWifiOn: !nextEnabled } : previous));
             },
         );
     };
@@ -110,7 +110,7 @@ export const FritzStatus: React.FC<WidgetProps> = ({
         );
     }
 
-    if (!data) return null;
+    if (!data) {return null;}
 
     if (isNetworkDetail) {
         return (
@@ -153,10 +153,10 @@ export const FritzStatus: React.FC<WidgetProps> = ({
                 <button
                     type="button"
                     onPointerDown={(e) => {
-                        if (!arrangeMode) e.stopPropagation();
+                        if (!arrangeMode) {e.stopPropagation();}
                     }}
                     onClick={() => {
-                        if (!arrangeMode) handleToggleGuestWifi();
+                        if (!arrangeMode) {handleToggleGuestWifi();}
                     }}
                     className={`w-full py-2 px-3 rounded-xl border text-xs font-medium flex items-center justify-between transition-colors cursor-pointer ${
                         data.guestWifiOn
@@ -238,10 +238,10 @@ export const FritzStatus: React.FC<WidgetProps> = ({
             <button
                 type="button"
                 onPointerDown={(e) => {
-                    if (!arrangeMode) e.stopPropagation();
+                    if (!arrangeMode) {e.stopPropagation();}
                 }}
                 onClick={() => {
-                    if (!arrangeMode) handleToggleGuestWifi();
+                    if (!arrangeMode) {handleToggleGuestWifi();}
                 }}
                 className={`w-full py-2 px-3 rounded-xl border text-xs font-medium flex items-center justify-between transition-colors cursor-pointer ${
                     data.guestWifiOn

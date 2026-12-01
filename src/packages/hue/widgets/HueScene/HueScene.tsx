@@ -47,7 +47,7 @@ export const HueScene: React.FC<WidgetProps> = ({
             ),
     });
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const activeScene = data?.activeScene || defaultScene;
     const scenes = data?.scenes && data.scenes.length > 0 ? data.scenes : [...MOCK_HUE_SCENES];
@@ -55,8 +55,8 @@ export const HueScene: React.FC<WidgetProps> = ({
     const showDemoBadge = Boolean(data && (isDemo || data.demo === true));
 
     const selectScene = (targetScene: string) => {
-        if (!data) return;
-        const prevScene = data.activeScene;
+        if (!data) {return;}
+        const previousScene = data.activeScene;
         const matchedItem = data.sceneItems?.find(
             (item) => item.name.toLowerCase() === targetScene.toLowerCase(),
         );
@@ -70,17 +70,17 @@ export const HueScene: React.FC<WidgetProps> = ({
             transitionMs: settings.hue.transitionMs,
         })
             .then((res) => {
-                setData((curr) => (curr ? { ...curr, activeScene: res.activeScene } : curr));
+                setData((current) => (current ? { ...current, activeScene: res.activeScene } : current));
             })
             .catch(() => {
-                setData((curr) => (curr ? { ...curr, activeScene: prevScene } : curr));
+                setData((current) => (current ? { ...current, activeScene: previousScene } : current));
             });
     };
 
     const handleCycleScene = () => {
-        if (!data) return;
-        const idx = scenes.indexOf(data.activeScene);
-        const nextScene = scenes[(idx + 1) % scenes.length];
+        if (!data) {return;}
+        const index = scenes.indexOf(data.activeScene);
+        const nextScene = scenes[(index + 1) % scenes.length];
         selectScene(nextScene);
     };
 
@@ -94,7 +94,7 @@ export const HueScene: React.FC<WidgetProps> = ({
             onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
             style={{ order }}
             onClick={() => {
-                if (!arrangeMode && data) handleCycleScene();
+                if (!arrangeMode && data) {handleCycleScene();}
             }}
             onKeyDown={(e) => {
                 if (
@@ -147,11 +147,11 @@ export const HueScene: React.FC<WidgetProps> = ({
                                 key={sc}
                                 type="button"
                                 onPointerDown={(e) => {
-                                    if (!arrangeMode) e.stopPropagation();
+                                    if (!arrangeMode) {e.stopPropagation();}
                                 }}
                                 onClick={(e) => {
                                     e.stopPropagation();
-                                    if (!arrangeMode) selectScene(sc);
+                                    if (!arrangeMode) {selectScene(sc);}
                                 }}
                                 className={`${
                                     sc === activeScene

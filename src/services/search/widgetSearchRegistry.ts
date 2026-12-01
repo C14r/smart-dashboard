@@ -12,7 +12,7 @@ import type {
 
 const SKIPPED_GENERIC_TYPES = new Set(['empty', 'recessed', 'section', 'divider', 'back', 'add-tile']);
 
-export function collectSearchableWidgetEntries(params: {
+export function collectSearchableWidgetEntries(parameters: {
     lang: AppLanguage;
     widgets: WidgetInstanceConfig[];
     screensConfig: Record<ScreenKey, ScreenConfig>;
@@ -20,7 +20,7 @@ export function collectSearchableWidgetEntries(params: {
     todos: TodoItem[];
     disabledPackages?: string[];
 }): PackageSearchEntry[] {
-    const { lang, widgets, screensConfig, screenOrder, todos, disabledPackages = [] } = params;
+    const { lang, widgets, screensConfig, screenOrder, todos, disabledPackages = [] } = parameters;
     const disabled = new Set(disabledPackages.filter((slug) => slug !== 'core'));
     const activeScreenSet = screenOrder ? new Set(screenOrder) : null;
     const activeWidgets = widgets.filter(
@@ -31,7 +31,7 @@ export function collectSearchableWidgetEntries(params: {
             (!activeScreenSet || activeScreenSet.has(w.screen)),
     );
 
-    const ctx: PackageSearchContext = {
+    const context: PackageSearchContext = {
         lang,
         widgets: activeWidgets,
         screensConfig,
@@ -43,16 +43,16 @@ export function collectSearchableWidgetEntries(params: {
     const coveredWidgetIds = new Set<string>();
 
     for (const manifest of REGISTERED_PACKAGE_LIST) {
-        if (disabled.has(manifest.slug) || !manifest.searchProvider) continue;
-        const pkgWidgets = activeWidgets.filter((w) => getWidgetPackage(w.type) === manifest.slug);
-        if (pkgWidgets.length === 0) continue;
+        if (disabled.has(manifest.slug) || !manifest.searchProvider) {continue;}
+        const packageWidgets = activeWidgets.filter((w) => getWidgetPackage(w.type) === manifest.slug);
+        if (packageWidgets.length === 0) {continue;}
 
         const provided = manifest.searchProvider({
-            ...ctx,
-            widgets: pkgWidgets,
+            ...context,
+            widgets: packageWidgets,
         });
         for (const entry of provided) {
-            if (!entry || seenIds.has(entry.id)) continue;
+            if (!entry || seenIds.has(entry.id)) {continue;}
             seenIds.add(entry.id);
             coveredWidgetIds.add(entry.widgetId);
             collected.push(entry);
@@ -61,12 +61,12 @@ export function collectSearchableWidgetEntries(params: {
 
     // Generic fallback for packages without a dedicated searchProvider (hue, fritzbox, mail, shop, external)
     for (const w of activeWidgets) {
-        if (coveredWidgetIds.has(w.id) || SKIPPED_GENERIC_TYPES.has(w.type)) continue;
+        if (coveredWidgetIds.has(w.id) || SKIPPED_GENERIC_TYPES.has(w.type)) {continue;}
         const entryId = `widget:${w.id}`;
-        if (seenIds.has(entryId)) continue;
+        if (seenIds.has(entryId)) {continue;}
 
-        const screenCfg = screensConfig[w.screen];
-        const screenTitle = screenCfg ? resolveScreenTitle(screenCfg, lang) : w.screen;
+        const screenConfig = screensConfig[w.screen];
+        const screenTitle = screenConfig ? resolveScreenTitle(screenConfig, lang) : w.screen;
         const resolved = resolveWidgetText(w, lang);
         const fallbackKind: 'bookmark' | 'widget' = w.type === 'bookmark' ? 'bookmark' : 'widget';
 

@@ -9,7 +9,7 @@ import type { WidgetProps } from '@/types/dashboard';
 
 function sanitizeOptionalHref(raw?: string): string {
     const clean = (raw || '').trim();
-    if (!clean) return '';
+    if (!clean) {return '';}
     try {
         const parsed = new URL(clean);
         if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
@@ -39,22 +39,22 @@ export const CustomApi: React.FC<WidgetProps> = ({
     const { lang, t } = useI18n();
     const secretsVersion = useSecretsVersion();
     const resolved = resolveWidgetText(widget, lang);
-    const cfg = resolveCustomApiConfig(widget.config);
-    const hasUrl = Boolean(cfg.url.trim());
-    const safeLinkUrl = sanitizeOptionalHref(cfg.linkUrl);
+    const config = resolveCustomApiConfig(widget.config);
+    const hasUrl = Boolean(config.url.trim());
+    const safeLinkUrl = sanitizeOptionalHref(config.linkUrl);
     const isCompact = tileSize.startsWith('1x');
 
-    const querySig = `${cfg.method}:${cfg.url}:${cfg.headersText}:${cfg.bodyText}:${cfg.template}:${cfg.secondaryTemplate}:${cfg.thresholdMode}:${cfg.warnThreshold ?? ''}:${cfg.critThreshold ?? ''}:sec${secretsVersion}`;
+    const querySig = `${config.method}:${config.url}:${config.headersText}:${config.bodyText}:${config.template}:${config.secondaryTemplate}:${config.thresholdMode}:${config.warnThreshold ?? ''}:${config.critThreshold ?? ''}:sec${secretsVersion}`;
 
     const { data, isLoading, isFetching, error, refetch } = useWidgetQuery({
         queryKey: `custom-api:${widget.id}:${querySig}`,
         cacheKey: `custom-api:${widget.id}:${querySig}`,
         enabled: widget.visible && hasUrl,
-        pollIntervalMs: cfg.pollSec * 1000,
-        fetcher: (signal) => fetchCustomApiTile(cfg, signal),
+        pollIntervalMs: config.pollSec * 1000,
+        fetcher: (signal) => fetchCustomApiTile(config, signal),
     });
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const thresholdState = data?.thresholdState ?? 'normal';
     const valueColorClass =
@@ -72,7 +72,7 @@ export const CustomApi: React.FC<WidgetProps> = ({
               : null;
 
     const handleTileAction = () => {
-        if (arrangeMode) return;
+        if (arrangeMode) {return;}
         if (safeLinkUrl) {
             onOpenUrl(safeLinkUrl, settings.openLinksNewTab);
         } else if (hasUrl) {
@@ -155,11 +155,11 @@ export const CustomApi: React.FC<WidgetProps> = ({
                                     type="button"
                                     aria-label={t('packages.core.customApiRefreshAria')}
                                     onPointerDown={(e) => {
-                                        if (!arrangeMode) e.stopPropagation();
+                                        if (!arrangeMode) {e.stopPropagation();}
                                     }}
                                     onClick={(e) => {
                                         e.stopPropagation();
-                                        if (!arrangeMode) void refetch();
+                                        if (!arrangeMode) {void refetch();}
                                     }}
                                     className="w-6 h-6 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer transition-colors"
                                 >
@@ -188,7 +188,7 @@ export const CustomApi: React.FC<WidgetProps> = ({
 
                         <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">
                             <span className="truncate">
-                                {data.host || cfg.method}
+                                {data.host || config.method}
                                 {!isCompact && ` · ${data.latencyMs} ms`}
                             </span>
                             {thresholdLabel && (

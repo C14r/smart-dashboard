@@ -29,9 +29,9 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                         type="text"
                         value={settings.calendar.caldavServer}
                         onChange={(e) =>
-                            onUpdateSettings((prev) => ({
-                                ...prev,
-                                calendar: { ...prev.calendar, caldavServer: e.target.value },
+                            onUpdateSettings((previous) => ({
+                                ...previous,
+                                calendar: { ...previous.calendar, caldavServer: e.target.value },
                             }))
                         }
                         className="w-full max-w-md px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-accent-500"
@@ -42,11 +42,11 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                     <button
                         type="button"
                         onClick={() =>
-                            onUpdateSettings((prev) => ({
-                                ...prev,
+                            onUpdateSettings((previous) => ({
+                                ...previous,
                                 calendar: {
-                                    ...prev.calendar,
-                                    pollMin: prev.calendar.pollMin === 5 ? 15 : 5,
+                                    ...previous.calendar,
+                                    pollMin: previous.calendar.pollMin === 5 ? 15 : 5,
                                 },
                             }))
                         }
@@ -60,11 +60,11 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                     <button
                         type="button"
                         onClick={() =>
-                            onUpdateSettings((prev) => ({
-                                ...prev,
+                            onUpdateSettings((previous) => ({
+                                ...previous,
                                 calendar: {
-                                    ...prev.calendar,
-                                    wasteReminder: !prev.calendar.wasteReminder,
+                                    ...previous.calendar,
+                                    wasteReminder: !previous.calendar.wasteReminder,
                                 },
                             }))
                         }

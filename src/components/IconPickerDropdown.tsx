@@ -59,7 +59,7 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
 
     const filteredOptions = useMemo(() => {
         const q = query.trim().toLowerCase();
-        if (!q) return options;
+        if (!q) {return options;}
         return options.filter((opt) => {
             const label = getOptionLabel(opt);
             return label.toLowerCase().includes(q) || opt.value.toLowerCase().includes(q);
@@ -67,12 +67,12 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
     }, [getOptionLabel, options, query]);
 
     useEffect(() => {
-        if (!open) return;
+        if (!open) {return;}
 
         const updatePosition = () => {
-            const btn = triggerRef.current;
-            if (!btn) return;
-            const rect = btn.getBoundingClientRect();
+            const button = triggerRef.current;
+            if (!button) {return;}
+            const rect = button.getBoundingClientRect();
             const spaceBelow = window.innerHeight - rect.bottom;
             const estimatedHeight = 280;
             const openUpward = spaceBelow < estimatedHeight && rect.top > spaceBelow;
@@ -96,7 +96,7 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
 
         const handlePointerDown = (event: MouseEvent) => {
             const target = event.target as Node | null;
-            if (!target) return;
+            if (!target) {return;}
             if (triggerRef.current?.contains(target) || menuRef.current?.contains(target)) {
                 return;
             }
@@ -125,9 +125,9 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
     }, [open]);
 
     const handleToggle = () => {
-        setOpen((prev) => {
-            const next = !prev;
-            if (!next) setQuery('');
+        setOpen((previous) => {
+            const next = !previous;
+            if (!next) {setQuery('');}
             return next;
         });
     };

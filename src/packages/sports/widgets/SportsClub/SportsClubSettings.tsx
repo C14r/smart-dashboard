@@ -52,10 +52,10 @@ export const SportsClubSettings: React.FC<WidgetSettingsProps> = ({
                 }
             })
             .catch(() => {
-                if (!controller.signal.aborted) setTeams([]);
+                if (!controller.signal.aborted) {setTeams([]);}
             })
             .finally(() => {
-                if (!controller.signal.aborted) setLoadingTeams(false);
+                if (!controller.signal.aborted) {setLoadingTeams(false);}
             });
 
         return () => controller.abort();
@@ -63,7 +63,7 @@ export const SportsClubSettings: React.FC<WidgetSettingsProps> = ({
 
     const filteredTeams = useMemo(() => {
         const q = clubSearch.trim().toLowerCase();
-        if (!q) return teams;
+        if (!q) {return teams;}
         return teams.filter(
             (t) =>
                 t.name.toLowerCase().includes(q) ||

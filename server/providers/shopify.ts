@@ -47,7 +47,7 @@ export function assertValidShopifyDomain(raw: string): string {
 
 export function resolveShopifyApiVersion(raw?: string): string {
     const trimmed = raw?.trim();
-    if (!trimmed) return DEFAULT_SHOPIFY_API_VERSION;
+    if (!trimmed) {return DEFAULT_SHOPIFY_API_VERSION;}
     if (!SHOPIFY_API_VERSION_REGEX.test(trimmed)) {
         return DEFAULT_SHOPIFY_API_VERSION;
     }
@@ -131,14 +131,14 @@ async function shopifyAdminRequest<T>(
             data,
             linkHeader: resp.headers.get('link'),
         };
-    } catch (err) {
-        if (err instanceof HttpApiError) throw err;
-        if (isTimeoutError(err)) {
+    } catch (error) {
+        if (error instanceof HttpApiError) {throw error;}
+        if (isTimeoutError(error)) {
             throw new HttpApiError(408, 'Zeitüberschreitung bei der Shopify Admin API.');
         }
         throw new HttpApiError(
             424,
-            err instanceof Error && err.message ? err.message : 'Shopify Admin API nicht erreichbar.',
+            error instanceof Error && error.message ? error.message : 'Shopify Admin API nicht erreichbar.',
         );
     } finally {
         clearTimeout(timer);
@@ -146,11 +146,11 @@ async function shopifyAdminRequest<T>(
 }
 
 function extractNextPageUrl(linkHeader: string | null, expectedHost: string): string | null {
-    if (!linkHeader) return null;
+    if (!linkHeader) {return null;}
     const parts = linkHeader.split(',');
     for (const part of parts) {
         const match = /<([^>]+)>\s*;\s*rel=["']?next["']?/i.exec(part.trim());
-        if (!match?.[1]) continue;
+        if (!match?.[1]) {continue;}
         try {
             const candidate = new URL(match[1]);
             if (
@@ -167,16 +167,16 @@ function extractNextPageUrl(linkHeader: string | null, expectedHost: string): st
     return null;
 }
 
-export async function fetchShopifyShopInfo(params: {
+export async function fetchShopifyShopInfo(parameters: {
     storeDomain: string;
     accessToken: string;
     apiVersion: string;
 }): Promise<ShopifyShopInfo> {
-    const url = `https://${params.storeDomain}/admin/api/${params.apiVersion}/shop.json?fields=name,myshopify_domain,domain,currency,iana_timezone`;
+    const url = `https://${parameters.storeDomain}/admin/api/${parameters.apiVersion}/shop.json?fields=name,myshopify_domain,domain,currency,iana_timezone`;
     const { data } = await shopifyAdminRequest<{ shop?: ShopifyShopInfo }>(
         url,
-        params.storeDomain,
-        params.accessToken,
+        parameters.storeDomain,
+        parameters.accessToken,
     );
 
     if (!data?.shop) {
@@ -186,7 +186,7 @@ export async function fetchShopifyShopInfo(params: {
     return data.shop;
 }
 
-export async function fetchShopifyOrdersSince(params: {
+export async function fetchShopifyOrdersSince(parameters: {
     storeDomain: string;
     accessToken: string;
     apiVersion: string;
@@ -194,8 +194,8 @@ export async function fetchShopifyOrdersSince(params: {
 }): Promise<ShopifyOrderRecord[]> {
     const orders: ShopifyOrderRecord[] = [];
     let nextUrl: string | null =
-        `https://${params.storeDomain}/admin/api/${params.apiVersion}/orders.json` +
-        `?status=any&created_at_min=${encodeURIComponent(params.createdAtMinIso)}` +
+        `https://${parameters.storeDomain}/admin/api/${parameters.apiVersion}/orders.json` +
+        `?status=any&created_at_min=${encodeURIComponent(parameters.createdAtMinIso)}` +
         `&fields=id,created_at,total_price,current_total_price,currency,financial_status,cancelled_at,test&limit=250`;
 
     let page = 0;
@@ -203,31 +203,31 @@ export async function fetchShopifyOrdersSince(params: {
         page += 1;
         const { data, linkHeader } = await shopifyAdminRequest<{
             orders?: ShopifyOrderRecord[];
-        }>(nextUrl, params.storeDomain, params.accessToken);
+        }>(nextUrl, parameters.storeDomain, parameters.accessToken);
 
         if (Array.isArray(data?.orders)) {
             orders.push(...data.orders);
         }
 
-        nextUrl = extractNextPageUrl(linkHeader, params.storeDomain);
+        nextUrl = extractNextPageUrl(linkHeader, parameters.storeDomain);
     }
 
     return orders;
 }
 
-export async function fetchShopifyOpenOrdersCount(params: {
+export async function fetchShopifyOpenOrdersCount(parameters: {
     storeDomain: string;
     accessToken: string;
     apiVersion: string;
 }): Promise<number> {
     const url =
-        `https://${params.storeDomain}/admin/api/${params.apiVersion}/orders/count.json` +
+        `https://${parameters.storeDomain}/admin/api/${parameters.apiVersion}/orders/count.json` +
         `?status=open&fulfillment_status=unshipped`;
 
     const { data } = await shopifyAdminRequest<{ count?: number }>(
         url,
-        params.storeDomain,
-        params.accessToken,
+        parameters.storeDomain,
+        parameters.accessToken,
     );
 
     return typeof data?.count === 'number' && Number.isFinite(data.count) ? data.count : 0;

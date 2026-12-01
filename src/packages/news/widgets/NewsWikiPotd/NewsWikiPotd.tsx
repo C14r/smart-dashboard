@@ -37,7 +37,7 @@ export const NewsWikiPotd: React.FC<WidgetProps> = ({
         setImageFailed(false);
     }, [data?.imageUrl]);
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const fallbackHref = `https://commons.wikimedia.org/wiki/Commons:Picture_of_the_day`;
     const hasPhoto = Boolean(data?.imageUrl && !imageFailed);
@@ -53,7 +53,7 @@ export const NewsWikiPotd: React.FC<WidgetProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => {
-                if (arrangeMode || !data) e.preventDefault();
+                if (arrangeMode || !data) {e.preventDefault();}
             }}
             className={`${spanClass} ${dragClass} relative tile-interactive bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600 rounded-2xl overflow-hidden flex flex-col justify-between group`.trim()}
         >

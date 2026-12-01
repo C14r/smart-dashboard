@@ -49,19 +49,19 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
     const mockState = getMockModeState(settings.mockMode);
 
     const handleToggleMockMode = () => {
-        if (mockState.envLockedMock) return;
+        if (mockState.envLockedMock) {return;}
         const nextMockMode = !mockState.enabled;
         clearUrlMockOverride();
         setRuntimeMockMode(nextMockMode);
-        onUpdateSettings((prev) => ({
-            ...prev,
+        onUpdateSettings((previous) => ({
+            ...previous,
             mockMode: nextMockMode,
         }));
         refreshAllWidgetQueries({ resetState: true });
     };
 
     const handleConfirmPreset = async () => {
-        if (!confirmPreset || isApplyingPreset) return;
+        if (!confirmPreset || isApplyingPreset) {return;}
         const target = confirmPreset;
         setIsApplyingPreset(true);
         setPresetError('');
@@ -72,23 +72,23 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
             setPresetStatus(
                 target === 'prod' ? t('system.presetProdSuccess') : t('system.presetDemoSuccess'),
             );
-        } catch (err) {
-            setPresetError(err instanceof Error ? err.message : t('system.presetSaveError'));
+        } catch (error) {
+            setPresetError(error instanceof Error ? error.message : t('system.presetSaveError'));
         } finally {
             setIsApplyingPreset(false);
         }
     };
 
     const handleExportBackup = async () => {
-        if (isExportingBackup || isImportingBackup) return;
+        if (isExportingBackup || isImportingBackup) {return;}
         setIsExportingBackup(true);
         setBackupError('');
         setBackupStatus('');
         try {
             const { filename } = await onExportBackup();
             setBackupStatus(t('system.backupDownloaded', { filename }));
-        } catch (err) {
-            setBackupError(err instanceof Error ? err.message : t('system.backupExportError'));
+        } catch (error) {
+            setBackupError(error instanceof Error ? error.message : t('system.backupExportError'));
         } finally {
             setIsExportingBackup(false);
         }
@@ -97,7 +97,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
     const handleBackupFileSelected = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const input = event.target;
         const file = input.files?.[0];
-        if (!file) return;
+        if (!file) {return;}
 
         setBackupError('');
         setBackupStatus('');
@@ -114,15 +114,15 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
             const parsed = parseBackupFileText(text, lang);
             setPendingBackup(parsed);
             setPendingBackupFileName(file.name);
-        } catch (err) {
-            setBackupError(err instanceof Error ? err.message : t('system.backupReadError'));
+        } catch (error) {
+            setBackupError(error instanceof Error ? error.message : t('system.backupReadError'));
         } finally {
             input.value = '';
         }
     };
 
     const handleConfirmImportBackup = async () => {
-        if (!pendingBackup || isImportingBackup) return;
+        if (!pendingBackup || isImportingBackup) {return;}
         setIsImportingBackup(true);
         setBackupError('');
         setBackupStatus('');
@@ -139,8 +139,8 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                             count: restoredWallpapers,
                         }),
             );
-        } catch (err) {
-            setBackupError(err instanceof Error ? err.message : t('system.backupImportError'));
+        } catch (error) {
+            setBackupError(error instanceof Error ? error.message : t('system.backupImportError'));
         } finally {
             setIsImportingBackup(false);
         }
@@ -197,9 +197,9 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                     <button
                         type="button"
                         onClick={() =>
-                            onUpdateSettings((prev) => ({
-                                ...prev,
-                                openLinksNewTab: !prev.openLinksNewTab,
+                            onUpdateSettings((previous) => ({
+                                ...previous,
+                                openLinksNewTab: !previous.openLinksNewTab,
                             }))
                         }
                         className={`${

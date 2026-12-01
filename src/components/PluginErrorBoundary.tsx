@@ -51,7 +51,7 @@ const TileErrorFallback: React.FC<{
     onReset,
 }) => {
     const { t } = useI18n();
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     return (
         <div
@@ -108,8 +108,8 @@ export class WidgetTileErrorBoundary extends React.Component<TileBoundaryProps, 
         console.error(`[plugins] Widget-Fehler (${this.props.widget.type}):`, error);
     }
 
-    componentDidUpdate(prevProps: TileBoundaryProps): void {
-        if (this.state.hasError && prevProps.widget.id !== this.props.widget.id) {
+    componentDidUpdate(previousProps: TileBoundaryProps): void {
+        if (this.state.hasError && previousProps.widget.id !== this.props.widget.id) {
             this.setState({ hasError: false, errorMessage: '' });
         }
     }
@@ -178,8 +178,8 @@ export class PluginSettingsErrorBoundary extends React.Component<SettingsBoundar
         console.error(`[plugins] Einstellungs-Fehler (${this.props.scopeKey}):`, error);
     }
 
-    componentDidUpdate(prevProps: SettingsBoundaryProps): void {
-        if (this.state.hasError && prevProps.scopeKey !== this.props.scopeKey) {
+    componentDidUpdate(previousProps: SettingsBoundaryProps): void {
+        if (this.state.hasError && previousProps.scopeKey !== this.props.scopeKey) {
             this.setState({ hasError: false, errorMessage: '' });
         }
     }

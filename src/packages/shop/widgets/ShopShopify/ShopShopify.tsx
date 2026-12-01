@@ -44,11 +44,11 @@ export const ShopShopify: React.FC<WidgetProps> = ({
         },
     });
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const handleTogglePeriod = () => {
         if (!arrangeMode) {
-            setPeriod((prev) => (prev === 'today' ? 'week' : 'today'));
+            setPeriod((previous) => (previous === 'today' ? 'week' : 'today'));
         }
     };
 
@@ -58,7 +58,7 @@ export const ShopShopify: React.FC<WidgetProps> = ({
     };
 
     const resolvedOrdersLabel = (() => {
-        if (!data) return '';
+        if (!data) {return '';}
         if (typeof data.ordersCount === 'number') {
             return t('packages.shop.ordersCount', { count: String(data.ordersCount) });
         }
@@ -67,7 +67,7 @@ export const ShopShopify: React.FC<WidgetProps> = ({
     })();
 
     const resolvedOpenOrdersLabel = (() => {
-        if (!data) return '';
+        if (!data) {return '';}
         if (typeof data.openOrdersCount === 'number') {
             return t('packages.shop.openOrdersCount', { count: String(data.openOrdersCount) });
         }
@@ -95,7 +95,7 @@ export const ShopShopify: React.FC<WidgetProps> = ({
 
     const formatShortWeekday = (isoDate: string): string => {
         const d = new Date(`${isoDate}T12:00:00Z`);
-        if (Number.isNaN(d.getTime())) return isoDate.slice(8, 10);
+        if (Number.isNaN(d.getTime())) {return isoDate.slice(8, 10);}
         return new Intl.DateTimeFormat(intlLocale, { weekday: 'short' })
             .format(d)
             .replace(/\.$/, '');
@@ -208,8 +208,8 @@ export const ShopShopify: React.FC<WidgetProps> = ({
                                     </span>
                                 </div>
                                 <div className="grid grid-cols-7 gap-1.5 items-end h-12 pt-1">
-                                    {trend.map((pt, idx) => {
-                                        const isTodayBar = idx === trend.length - 1;
+                                    {trend.map((pt, index) => {
+                                        const isTodayBar = index === trend.length - 1;
                                         const pct = Math.max(
                                             10,
                                             Math.round((pt.revenueAmount / maxTrendRevenue) * 100),
@@ -292,12 +292,12 @@ export const ShopShopify: React.FC<WidgetProps> = ({
 
                         {isWideBar && trend.length > 0 && (
                             <div className="hidden sm:flex items-end gap-1 h-9 px-2 shrink-0">
-                                {trend.map((pt, idx) => {
+                                {trend.map((pt, index) => {
                                     const pct = Math.max(
                                         15,
                                         Math.round((pt.revenueAmount / maxTrendRevenue) * 100),
                                     );
-                                    const isTodayBar = idx === trend.length - 1;
+                                    const isTodayBar = index === trend.length - 1;
                                     return (
                                         <div
                                             key={pt.date}

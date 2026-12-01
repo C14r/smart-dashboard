@@ -11,22 +11,22 @@ export const FinancePackageSettings: React.FC<PackageSettingsProps> = ({
     const { t } = useI18n();
 
     const cycleDefaultStock = () => {
-        const idx = MOCK_STOCKS.findIndex(
+        const index = MOCK_STOCKS.findIndex(
             (s) => s.symbol === settings.finance.defaultStockSymbol,
         );
-        const next = MOCK_STOCKS[(idx + 1) % MOCK_STOCKS.length];
-        onUpdateSettings((prev) => ({
-            ...prev,
-            finance: { ...prev.finance, defaultStockSymbol: next.symbol },
+        const next = MOCK_STOCKS[(index + 1) % MOCK_STOCKS.length];
+        onUpdateSettings((previous) => ({
+            ...previous,
+            finance: { ...previous.finance, defaultStockSymbol: next.symbol },
         }));
     };
 
     const cycleDefaultFxPair = () => {
-        const idx = MOCK_FX_PAIRS.findIndex((f) => f.pair === settings.finance.defaultFxPair);
-        const next = MOCK_FX_PAIRS[(idx + 1) % MOCK_FX_PAIRS.length];
-        onUpdateSettings((prev) => ({
-            ...prev,
-            finance: { ...prev.finance, defaultFxPair: next.pair },
+        const index = MOCK_FX_PAIRS.findIndex((f) => f.pair === settings.finance.defaultFxPair);
+        const next = MOCK_FX_PAIRS[(index + 1) % MOCK_FX_PAIRS.length];
+        onUpdateSettings((previous) => ({
+            ...previous,
+            finance: { ...previous.finance, defaultFxPair: next.pair },
         }));
     };
 
@@ -71,9 +71,9 @@ export const FinancePackageSettings: React.FC<PackageSettingsProps> = ({
                     <button
                         type="button"
                         onClick={() =>
-                            onUpdateSettings((prev) => ({
-                                ...prev,
-                                finance: { ...prev.finance, pollMin: prev.finance.pollMin === 5 ? 15 : 5 },
+                            onUpdateSettings((previous) => ({
+                                ...previous,
+                                finance: { ...previous.finance, pollMin: previous.finance.pollMin === 5 ? 15 : 5 },
                             }))
                         }
                         className="px-3.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs tabular-nums font-medium cursor-pointer"

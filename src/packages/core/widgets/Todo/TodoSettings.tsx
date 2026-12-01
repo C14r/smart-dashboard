@@ -25,7 +25,7 @@ export const TodoSettings: React.FC<WidgetSettingsProps> = ({
                 <button
                     type="button"
                     disabled={doneCount === 0}
-                    onClick={() => onUpdateTodos?.((prev) => prev.filter((item) => !item.done))}
+                    onClick={() => onUpdateTodos?.((previous) => previous.filter((item) => !item.done))}
                     className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-xs font-medium cursor-pointer"
                 >
                     {t('packages.core.clearCompleted')}

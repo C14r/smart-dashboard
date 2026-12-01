@@ -36,7 +36,7 @@ export const openTargetUrl = (url: string, newTab: boolean) => {
     }
 };
 
-interface UseDashboardSearchParams {
+interface UseDashboardSearchParameters {
     initialBangs?: SearchBang[];
     initialJumps?: DirectJump[];
     searchSettings: DashboardSettings['search'];
@@ -57,7 +57,7 @@ export function useDashboardSearch({
     setDirectJumps: externalSetDirectJumps,
     searchSettingsTab: externalSearchSettingsTab,
     setSearchSettingsTab: externalSetSearchSettingsTab,
-}: UseDashboardSearchParams) {
+}: UseDashboardSearchParameters) {
     const { t } = useI18n();
     const [internalSearchBangs, setInternalSearchBangs] = useState<SearchBang[]>(initialBangs);
     const [internalDirectJumps, setInternalDirectJumps] = useState<DirectJump[]>(initialJumps);
@@ -182,7 +182,7 @@ export function useDashboardSearch({
         if (targetType === 'url' && !/^https?:\/\//i.test(target)) {
             target = `https://${target}`;
         }
-        if (directJumps.some((j) => j.prefix === prefix)) {
+        if (directJumps.some((index) => index.prefix === prefix)) {
             setShortcutFormError(t('searchSettings.jumpExists', { prefix }));
             return;
         }
@@ -204,16 +204,16 @@ export function useDashboardSearch({
     };
 
     const removeDirectJump = (id: string) => {
-        const next = directJumps.filter((j) => j.id !== id);
+        const next = directJumps.filter((index) => index.id !== id);
         setDirectJumps(next);
         persistShortcuts(searchBangs, next);
     };
 
     const resetDirectJumps = () => {
         setShortcutFormError('');
-        const next = DEFAULT_DIRECT_JUMPS.map((j) => ({
-            ...j,
-            aliases: j.aliases ? [...j.aliases] : undefined,
+        const next = DEFAULT_DIRECT_JUMPS.map((index) => ({
+            ...index,
+            aliases: index.aliases ? [...index.aliases] : undefined,
         }));
         setDirectJumps(next);
         persistShortcuts(searchBangs, next);

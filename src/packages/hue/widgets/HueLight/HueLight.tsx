@@ -53,7 +53,7 @@ export const HueLight: React.FC<WidgetProps> = ({
             ),
     });
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const isOn = data?.on ?? false;
     const briPct = data?.bri ?? 80;
@@ -61,7 +61,7 @@ export const HueLight: React.FC<WidgetProps> = ({
     const showDemoBadge = Boolean(data && (isDemo || data.demo === true));
 
     const handleToggle = () => {
-        if (!data) return;
+        if (!data) {return;}
         const nextOn = !data.on;
         setData({ ...data, on: nextOn });
         void toggleHueSwitch({
@@ -79,7 +79,7 @@ export const HueLight: React.FC<WidgetProps> = ({
     };
 
     const handleBrightnessChange = (nextBri: number) => {
-        if (!data) return;
+        if (!data) {return;}
         setData({ ...data, on: true, bri: nextBri });
         if (dimTimerRef.current !== null) {
             window.clearTimeout(dimTimerRef.current);
@@ -111,7 +111,7 @@ export const HueLight: React.FC<WidgetProps> = ({
             onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
             style={{ order }}
             onClick={() => {
-                if (!arrangeMode && data) handleToggle();
+                if (!arrangeMode && data) {handleToggle();}
             }}
             onKeyDown={(e) => {
                 if (

@@ -33,14 +33,14 @@ export function createNewsRouter(): Router {
             });
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
             res.json(data);
-        } catch (err) {
-            if (err instanceof HttpApiError) {
-                res.status(err.statusCode).json({ error: err.message });
+        } catch (error) {
+            if (error instanceof HttpApiError) {
+                res.status(error.statusCode).json({ error: error.message });
                 return;
             }
             const message =
-                err instanceof Error && err.message
-                    ? err.message
+                error instanceof Error && error.message
+                    ? error.message
                     : 'RSS-Feed konnte nicht geladen werden';
             res.status(502).json({ error: message });
         }
@@ -62,9 +62,9 @@ export function createNewsRouter(): Router {
             });
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
             res.json(data);
-        } catch (err) {
-            if (err instanceof HttpApiError) {
-                res.status(err.statusCode).json({ error: err.message });
+        } catch (error) {
+            if (error instanceof HttpApiError) {
+                res.status(error.statusCode).json({ error: error.message });
                 return;
             }
             res.status(502).json({ error: 'Wikipedia-Artikel konnte nicht geladen werden' });
@@ -79,9 +79,9 @@ export function createNewsRouter(): Router {
             const { data, hit } = await getWikiPictureOfDay({ lang, forceRefresh });
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
             res.json(data);
-        } catch (err) {
-            if (err instanceof HttpApiError) {
-                res.status(err.statusCode).json({ error: err.message });
+        } catch (error) {
+            if (error instanceof HttpApiError) {
+                res.status(error.statusCode).json({ error: error.message });
                 return;
             }
             res.status(502).json({ error: 'Wikipedia Bild des Tages konnte nicht geladen werden' });
@@ -98,9 +98,9 @@ export function createNewsRouter(): Router {
             const { data, hit } = await getWikiOnThisDay({ lang, limit, forceRefresh });
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
             res.json(data);
-        } catch (err) {
-            if (err instanceof HttpApiError) {
-                res.status(err.statusCode).json({ error: err.message });
+        } catch (error) {
+            if (error instanceof HttpApiError) {
+                res.status(error.statusCode).json({ error: error.message });
                 return;
             }
             res.status(502).json({ error: 'Wikipedia Chronik konnte nicht geladen werden' });
@@ -117,9 +117,9 @@ export function createNewsRouter(): Router {
             const { data, hit } = await getWikiMostRead({ lang, limit, forceRefresh });
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
             res.json(data);
-        } catch (err) {
-            if (err instanceof HttpApiError) {
-                res.status(err.statusCode).json({ error: err.message });
+        } catch (error) {
+            if (error instanceof HttpApiError) {
+                res.status(error.statusCode).json({ error: error.message });
                 return;
             }
             res.status(502).json({ error: 'Meistgelesene Wikipedia-Artikel konnten nicht geladen werden' });
@@ -136,9 +136,9 @@ export function createNewsRouter(): Router {
             const { data, hit } = await getWikiInNews({ lang, limit, forceRefresh });
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
             res.json(data);
-        } catch (err) {
-            if (err instanceof HttpApiError) {
-                res.status(err.statusCode).json({ error: err.message });
+        } catch (error) {
+            if (error instanceof HttpApiError) {
+                res.status(error.statusCode).json({ error: error.message });
                 return;
             }
             res.status(502).json({ error: 'Aktuelle Wikipedia-Ereignisse konnten nicht geladen werden' });
@@ -168,9 +168,9 @@ export function createBibleRouter(): Router {
             });
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
             res.json(data);
-        } catch (err) {
-            if (err instanceof HttpApiError) {
-                res.status(err.statusCode).json({ error: err.message });
+        } catch (error) {
+            if (error instanceof HttpApiError) {
+                res.status(error.statusCode).json({ error: error.message });
                 return;
             }
             res.status(502).json({ error: 'Bibelvers konnte nicht geladen werden' });

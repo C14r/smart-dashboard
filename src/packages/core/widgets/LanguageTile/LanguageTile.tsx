@@ -18,7 +18,7 @@ export const LanguageTile: React.FC<WidgetProps> = ({
     onToggleLanguage,
 }) => {
     const { lang, t } = useI18n();
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const resolved = resolveWidgetText(widget, lang);
     const activeLabel = t('packages.core.languageTileActiveLabel');
@@ -34,7 +34,7 @@ export const LanguageTile: React.FC<WidgetProps> = ({
             onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
             style={{ order }}
             onClick={() => {
-                if (!arrangeMode) onToggleLanguage?.();
+                if (!arrangeMode) {onToggleLanguage?.();}
             }}
             className={`${spanClass} ${dragClass} tile-interactive bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-accent-400 dark:hover:border-accent-500 text-slate-800 dark:text-slate-100 rounded-2xl p-3 flex flex-col items-center justify-center text-center cursor-pointer`.trim()}
         >

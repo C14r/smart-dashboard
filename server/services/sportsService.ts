@@ -4,14 +4,14 @@ import {
     fetchOpenLigaAvailableTeams,
     fetchOpenLigaMatches,
     fetchOpenLigaTable,
-    fetchTheSportsDbLastEvents,
-    fetchTheSportsDbNextEvents,
-    searchTheSportsDbTeams,
+    fetchTheSportsDbLastEvents as fetchTheSportsDatabaseLastEvents,
+    fetchTheSportsDbNextEvents as fetchTheSportsDatabaseNextEvents,
+    searchTheSportsDbTeams as searchTheSportsDatabaseTeams,
     type OpenLigaMatch,
     type OpenLigaTableRow,
     type OpenLigaTeam,
-    type TheSportsDbEvent,
-    type TheSportsDbTeam,
+    type TheSportsDbEvent as TheSportsDatabaseEvent,
+    type TheSportsDbTeam as TheSportsDatabaseTeam,
 } from '../providers/sports.ts';
 import { sanitizeHttpUrl } from '../security.ts';
 
@@ -126,13 +126,13 @@ const TEAM_ALIASES: Record<string, string[]> = {
 
 function teamMatchesQuery(query: string, ...candidates: Array<string | undefined>): boolean {
     const qNorm = normalizeTeamText(query);
-    if (!qNorm) return false;
+    if (!qNorm) {return false;}
     const expandedQueries = [qNorm, ...(TEAM_ALIASES[qNorm] || [])];
 
     for (const candidate of candidates) {
-        if (!candidate) continue;
+        if (!candidate) {continue;}
         const cNorm = normalizeTeamText(candidate);
-        if (!cNorm) continue;
+        if (!cNorm) {continue;}
         for (const q of expandedQueries) {
             if (cNorm === q || cNorm.includes(q) || (cNorm.length >= 4 && q.includes(cNorm))) {
                 return true;
@@ -144,11 +144,11 @@ function teamMatchesQuery(query: string, ...candidates: Array<string | undefined
 
 function extractOpenLigaScore(match: OpenLigaMatch): { home: number | null; away: number | null } {
     const results = Array.isArray(match.matchResults) ? match.matchResults : [];
-    if (results.length === 0) return { home: null, away: null };
+    if (results.length === 0) {return { home: null, away: null };}
     const finalResult =
         results.find((r) => r.resultTypeID === 2) ||
-        results.reduce((best, cur) =>
-            (cur.resultOrderID || 0) >= (best.resultOrderID || 0) ? cur : best,
+        results.reduce((best, current) =>
+            (current.resultOrderID || 0) >= (best.resultOrderID || 0) ? current : best,
         );
     if (
         finalResult &&
@@ -166,8 +166,8 @@ function computeOutcome(
     isClubHome: boolean,
     isFinished: boolean,
 ): MatchOutcome | null {
-    if (!isFinished || homeScore === null || awayScore === null) return null;
-    if (homeScore === awayScore) return 'D';
+    if (!isFinished || homeScore === null || awayScore === null) {return null;}
+    if (homeScore === awayScore) {return 'D';}
     const clubWon = isClubHome ? homeScore > awayScore : awayScore > homeScore;
     return clubWon ? 'W' : 'L';
 }
@@ -193,7 +193,7 @@ async function getCachedOpenLigaLeagueMatches(
         },
         async () => {
             const current = await fetchOpenLigaMatches(league, season);
-            if (current.length > 0) return current;
+            if (current.length > 0) {return current;}
             return fetchOpenLigaMatches(league, season - 1);
         },
     );
@@ -272,20 +272,20 @@ async function loadOpenLigaClub(
 
     const primaryBucket =
         matchedEntries.find((e) => STANDING_LEAGUES.has(e.league)) || matchedEntries[0];
-    const primaryTeamObj = primaryBucket.isClubHome
+    const primaryTeamObject = primaryBucket.isClubHome
         ? primaryBucket.match.team1
         : primaryBucket.match.team2;
 
-    const canonicalTeamName = primaryTeamObj?.teamName || teamQuery;
-    const canonicalShort = primaryTeamObj?.shortName || canonicalTeamName;
-    const canonicalBadge = sanitizeHttpUrl(primaryTeamObj?.teamIconUrl);
+    const canonicalTeamName = primaryTeamObject?.teamName || teamQuery;
+    const canonicalShort = primaryTeamObject?.shortName || canonicalTeamName;
+    const canonicalBadge = sanitizeHttpUrl(primaryTeamObject?.teamIconUrl);
     const primaryLeagueName =
         primaryBucket.match.leagueName || primaryBucket.league.toUpperCase();
 
     const clubEntries = matchedEntries.filter((e) => {
         const clubSide = e.isClubHome ? e.match.team1 : e.match.team2;
-        if (primaryTeamObj?.teamId && clubSide?.teamId) {
-            return clubSide.teamId === primaryTeamObj.teamId;
+        if (primaryTeamObject?.teamId && clubSide?.teamId) {
+            return clubSide.teamId === primaryTeamObject.teamId;
         }
         return normalizeTeamText(clubSide?.teamName || '') === normalizeTeamText(canonicalTeamName);
     });
@@ -336,15 +336,15 @@ async function loadOpenLigaClub(
     if (STANDING_LEAGUES.has(primaryBucket.league)) {
         try {
             const rows = await getCachedOpenLigaTable(primaryBucket.league, season, forceRefresh);
-            const idx = rows.findIndex((r) =>
-                primaryTeamObj?.teamId
-                    ? r.teamInfoId === primaryTeamObj.teamId || r.teamId === primaryTeamObj.teamId
+            const index = rows.findIndex((r) =>
+                primaryTeamObject?.teamId
+                    ? r.teamInfoId === primaryTeamObject.teamId || r.teamId === primaryTeamObject.teamId
                     : teamMatchesQuery(canonicalTeamName, r.teamName, r.shortName),
             );
-            if (idx !== -1) {
-                const row = rows[idx];
+            if (index !== -1) {
+                const row = rows[index];
                 standing = {
-                    rank: idx + 1,
+                    rank: index + 1,
                     points: Number(row.points) || 0,
                     matches: Number(row.matches) || 0,
                     goalDiff: Number(row.goalDiff) || 0,
@@ -372,21 +372,21 @@ async function loadOpenLigaClub(
     };
 }
 
-function parseTheSportsDbEvent(
-    ev: TheSportsDbEvent,
+function parseTheSportsDatabaseEvent(
+    event: TheSportsDatabaseEvent,
     canonicalTeamName: string,
     finishedFallback: boolean,
 ): SportsMatchSummary {
-    const homeTeam = ev.strHomeTeam || 'Home';
-    const awayTeam = ev.strAwayTeam || 'Away';
+    const homeTeam = event.strHomeTeam || 'Home';
+    const awayTeam = event.strAwayTeam || 'Away';
     const isClubHome = teamMatchesQuery(canonicalTeamName, homeTeam);
     const homeScore =
-        ev.intHomeScore !== null && ev.intHomeScore !== undefined && ev.intHomeScore !== ''
-            ? Number(ev.intHomeScore)
+        event.intHomeScore !== null && event.intHomeScore !== undefined && event.intHomeScore !== ''
+            ? Number(event.intHomeScore)
             : null;
     const awayScore =
-        ev.intAwayScore !== null && ev.intAwayScore !== undefined && ev.intAwayScore !== ''
-            ? Number(ev.intAwayScore)
+        event.intAwayScore !== null && event.intAwayScore !== undefined && event.intAwayScore !== ''
+            ? Number(event.intAwayScore)
             : null;
     const hasScores =
         homeScore !== null &&
@@ -394,7 +394,7 @@ function parseTheSportsDbEvent(
         Number.isFinite(homeScore) &&
         Number.isFinite(awayScore);
 
-    const status = (ev.strStatus || '').toLowerCase();
+    const status = (event.strStatus || '').toLowerCase();
     const isFinished =
         finishedFallback ||
         status.includes('finished') ||
@@ -403,24 +403,24 @@ function parseTheSportsDbEvent(
         (hasScores && !status.includes('live'));
 
     const rawDate =
-        ev.strTimestamp ||
-        (ev.dateEvent ? `${ev.dateEvent}T${ev.strTime || '15:00:00'}Z` : '');
+        event.strTimestamp ||
+        (event.dateEvent ? `${event.dateEvent}T${event.strTime || '15:00:00'}Z` : '');
     const parsedMs = Date.parse(rawDate.endsWith('Z') ? rawDate : `${rawDate}Z`);
     const dateIso = Number.isFinite(parsedMs)
         ? new Date(parsedMs).toISOString()
         : new Date().toISOString();
 
     return {
-        id: String(ev.idEvent || `${dateIso}-${homeTeam}`),
-        league: ev.strLeague || '',
-        round: ev.intRound ? `Spieltag ${ev.intRound}` : '',
+        id: String(event.idEvent || `${dateIso}-${homeTeam}`),
+        league: event.strLeague || '',
+        round: event.intRound ? `Spieltag ${event.intRound}` : '',
         dateIso,
         homeTeam,
         awayTeam,
         homeShort: homeTeam,
         awayShort: awayTeam,
-        homeIcon: sanitizeHttpUrl(ev.strHomeTeamBadge),
-        awayIcon: sanitizeHttpUrl(ev.strAwayTeamBadge),
+        homeIcon: sanitizeHttpUrl(event.strHomeTeamBadge),
+        awayIcon: sanitizeHttpUrl(event.strAwayTeamBadge),
         homeScore: hasScores ? homeScore : null,
         awayScore: hasScores ? awayScore : null,
         isClubHome,
@@ -435,20 +435,20 @@ function parseTheSportsDbEvent(
     };
 }
 
-async function loadTheSportsDbClub(
+async function loadTheSportsDatabaseClub(
     teamQuery: string,
     leagueMode: SportsLeagueMode,
     forceRefresh?: boolean,
 ): Promise<SportsClubPayload | null> {
     const searchKey = `sports:tsdb:team:${normalizeTeamText(teamQuery)}`;
-    const { data: teams } = await serverCache.getOrLoad<TheSportsDbTeam[]>(
+    const { data: teams } = await serverCache.getOrLoad<TheSportsDatabaseTeam[]>(
         searchKey,
         {
             ttlMs: 15 * 60 * 1000,
             forceRefresh,
             shouldCache: (rows) => rows.length > 0,
         },
-        () => searchTheSportsDbTeams(teamQuery),
+        () => searchTheSportsDatabaseTeams(teamQuery),
     );
 
     const team = teams[0];
@@ -457,17 +457,17 @@ async function loadTheSportsDbClub(
     }
 
     const [lastEvents, nextEvents] = await Promise.all([
-        fetchTheSportsDbLastEvents(team.idTeam).catch(() => [] as TheSportsDbEvent[]),
-        fetchTheSportsDbNextEvents(team.idTeam).catch(() => [] as TheSportsDbEvent[]),
+        fetchTheSportsDatabaseLastEvents(team.idTeam).catch(() => [] as TheSportsDatabaseEvent[]),
+        fetchTheSportsDatabaseNextEvents(team.idTeam).catch(() => [] as TheSportsDatabaseEvent[]),
     ]);
 
     const recentMatches = lastEvents
-        .map((ev) => parseTheSportsDbEvent(ev, team.strTeam!, true))
+        .map((event) => parseTheSportsDatabaseEvent(event, team.strTeam!, true))
         .sort((a, b) => Date.parse(b.dateIso) - Date.parse(a.dateIso))
         .slice(0, 5);
 
     const nextMatches = nextEvents
-        .map((ev) => parseTheSportsDbEvent(ev, team.strTeam!, false))
+        .map((event) => parseTheSportsDatabaseEvent(event, team.strTeam!, false))
         .sort((a, b) => Date.parse(a.dateIso) - Date.parse(b.dateIso))
         .slice(0, 3);
 
@@ -487,30 +487,30 @@ async function loadTheSportsDbClub(
     };
 }
 
-export async function getClubSummary(params: {
+export async function getClubSummary(parameters: {
     team: string;
     league: SportsLeagueMode;
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<SportsClubPayload>> {
-    const cleanTeam = params.team.trim().slice(0, 80);
+    const cleanTeam = parameters.team.trim().slice(0, 80);
     if (!cleanTeam) {
         throw new HttpApiError(400, 'Bitte einen Vereinsnamen angeben.');
     }
 
-    const cacheKey = `sports:club:${params.league}:${normalizeTeamText(cleanTeam)}`;
+    const cacheKey = `sports:club:${parameters.league}:${normalizeTeamText(cleanTeam)}`;
     return serverCache.getOrLoad<SportsClubPayload>(
         cacheKey,
         {
             ttlMs: (payload) => (payload.liveMatch ? 60 * 1000 : 5 * 60 * 1000),
-            forceRefresh: params.forceRefresh,
+            forceRefresh: parameters.forceRefresh,
         },
         async () => {
             let payload: SportsClubPayload | null = null;
-            if (params.league !== 'intl') {
-                payload = await loadOpenLigaClub(cleanTeam, params.league, params.forceRefresh);
+            if (parameters.league !== 'intl') {
+                payload = await loadOpenLigaClub(cleanTeam, parameters.league, parameters.forceRefresh);
             }
-            if (!payload && (params.league === 'auto' || params.league === 'intl')) {
-                payload = await loadTheSportsDbClub(cleanTeam, params.league, params.forceRefresh);
+            if (!payload && (parameters.league === 'auto' || parameters.league === 'intl')) {
+                payload = await loadTheSportsDatabaseClub(cleanTeam, parameters.league, parameters.forceRefresh);
             }
             if (!payload) {
                 throw new HttpApiError(
@@ -523,11 +523,11 @@ export async function getClubSummary(params: {
     );
 }
 
-export async function getLeagueTeams(params: {
+export async function getLeagueTeams(parameters: {
     league: string;
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<{ teams: SportsTeamListItem[] }>> {
-    const rawLeague = params.league.trim().toLowerCase();
+    const rawLeague = parameters.league.trim().toLowerCase();
     const targetLeagues: Array<Exclude<SportsLeagueMode, 'auto' | 'intl'>> =
         rawLeague === 'auto' || rawLeague === 'intl'
             ? ['bl1', 'bl2']
@@ -540,7 +540,7 @@ export async function getLeagueTeams(params: {
         cacheKey,
         {
             ttlMs: 30 * 60 * 1000,
-            forceRefresh: params.forceRefresh,
+            forceRefresh: parameters.forceRefresh,
             shouldCache: (res) => res.teams.length > 0,
         },
         async () => {
@@ -552,7 +552,7 @@ export async function getLeagueTeams(params: {
                     try {
                         const list: OpenLigaTeam[] = await fetchOpenLigaAvailableTeams(lg, season);
                         for (const t of list) {
-                            if (!t.teamName) continue;
+                            if (!t.teamName) {continue;}
                             if (!teamsMap.has(t.teamName)) {
                                 teamsMap.set(t.teamName, {
                                     name: t.teamName,

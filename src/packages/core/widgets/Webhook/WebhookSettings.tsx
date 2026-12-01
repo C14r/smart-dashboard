@@ -54,7 +54,7 @@ export const WebhookSettings: React.FC<WidgetSettingsProps> = ({
     onUpdateWidget,
 }) => {
     const { t } = useI18n();
-    const cfg = resolveWebhookConfig(widget.config);
+    const config = resolveWebhookConfig(widget.config);
     const [showSecrets, setShowSecrets] = useState(false);
     const [testing, setTesting] = useState(false);
     const [testError, setTestError] = useState<string | null>(null);
@@ -63,16 +63,16 @@ export const WebhookSettings: React.FC<WidgetSettingsProps> = ({
     const updateConfig = (patch: Partial<WebhookConfig>) => {
         onUpdateWidget({
             config: {
-                ...cfg,
+                ...config,
                 ...patch,
             },
         });
     };
 
     const jsonError = (() => {
-        if (cfg.method === 'GET' || !cfg.payloadText.trim()) return null;
+        if (config.method === 'GET' || !config.payloadText.trim()) {return null;}
         try {
-            JSON.parse(cfg.payloadText);
+            JSON.parse(config.payloadText);
             return null;
         } catch {
             return t('packages.core.webhookPayloadInvalidJson');
@@ -80,21 +80,21 @@ export const WebhookSettings: React.FC<WidgetSettingsProps> = ({
     })();
 
     const handleTestTrigger = async () => {
-        if (!cfg.url.trim()) return;
+        if (!config.url.trim()) {return;}
         setTesting(true);
         setTestError(null);
         try {
             const res = await triggerWebhookAction({
-                url: cfg.url,
-                method: cfg.method,
-                headersText: cfg.headersText,
-                payloadText: cfg.payloadText,
+                url: config.url,
+                method: config.method,
+                headersText: config.headersText,
+                payloadText: config.payloadText,
             });
             setTestResult(res);
-        } catch (err) {
+        } catch (error) {
             setTestResult(null);
             setTestError(
-                err instanceof Error && err.message ? err.message : t('common.unknownError'),
+                error instanceof Error && error.message ? error.message : t('common.unknownError'),
             );
         } finally {
             setTesting(false);
@@ -131,7 +131,7 @@ export const WebhookSettings: React.FC<WidgetSettingsProps> = ({
                         {t('packages.core.httpMethodLabel')}
                     </label>
                     <select
-                        value={cfg.method}
+                        value={config.method}
                         onChange={(e) =>
                             updateConfig({ method: e.target.value as WebhookHttpMethod })
                         }
@@ -152,7 +152,7 @@ export const WebhookSettings: React.FC<WidgetSettingsProps> = ({
                     </label>
                     <input
                         type="url"
-                        value={cfg.url}
+                        value={config.url}
                         onChange={(e) => updateConfig({ url: e.target.value })}
                         placeholder="https://example.com/webhook"
                         className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono focus:outline-none focus:border-accent-500"
@@ -166,7 +166,7 @@ export const WebhookSettings: React.FC<WidgetSettingsProps> = ({
                 </label>
                 <input
                     type="text"
-                    value={cfg.actionLabel}
+                    value={config.actionLabel}
                     onChange={(e) => updateConfig({ actionLabel: e.target.value })}
                     placeholder={t('packages.core.webhookActionPlaceholder')}
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-accent-500"
@@ -187,16 +187,16 @@ export const WebhookSettings: React.FC<WidgetSettingsProps> = ({
                         type="button"
                         onClick={() =>
                             updateConfig({
-                                confirmBeforeTrigger: !cfg.confirmBeforeTrigger,
+                                confirmBeforeTrigger: !config.confirmBeforeTrigger,
                             })
                         }
                         className={`px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 ${
-                            cfg.confirmBeforeTrigger
+                            config.confirmBeforeTrigger
                                 ? 'bg-accent-600 text-accent-contrast'
                                 : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                         }`}
                     >
-                        {cfg.confirmBeforeTrigger ? t('common.on') : t('common.off')}
+                        {config.confirmBeforeTrigger ? t('common.on') : t('common.off')}
                     </button>
                 </div>
             </div>
@@ -219,7 +219,7 @@ export const WebhookSettings: React.FC<WidgetSettingsProps> = ({
                 {showSecrets ? (
                     <textarea
                         rows={2}
-                        value={cfg.headersText}
+                        value={config.headersText}
                         onChange={(e) => updateConfig({ headersText: e.target.value })}
                         placeholder={'Authorization: Bearer ...\nX-Webhook-Secret: ...'}
                         className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono focus:outline-none focus:border-accent-500"
@@ -230,9 +230,9 @@ export const WebhookSettings: React.FC<WidgetSettingsProps> = ({
                         onClick={() => setShowSecrets(true)}
                         className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-left text-xs text-slate-400 cursor-pointer hover:border-slate-300 dark:hover:border-slate-600"
                     >
-                        {cfg.headersText.trim()
+                        {config.headersText.trim()
                             ? t('packages.core.headersConfiguredMasked', {
-                                  count: cfg.headersText
+                                  count: config.headersText
                                       .split(/\r?\n/)
                                       .filter((l) => l.trim().includes(':')).length,
                               })
@@ -241,14 +241,14 @@ export const WebhookSettings: React.FC<WidgetSettingsProps> = ({
                 )}
             </div>
 
-            {cfg.method !== 'GET' && (
+            {config.method !== 'GET' && (
                 <div>
                     <label className="block text-xs font-medium text-slate-500 mb-1.5">
                         {t('packages.core.webhookPayloadLabel')}
                     </label>
                     <textarea
                         rows={3}
-                        value={cfg.payloadText}
+                        value={config.payloadText}
                         onChange={(e) => updateConfig({ payloadText: e.target.value })}
                         placeholder='{"action": "toggle"}'
                         className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono focus:outline-none focus:border-accent-500"
@@ -262,19 +262,19 @@ export const WebhookSettings: React.FC<WidgetSettingsProps> = ({
             )}
 
             <SecretReferencesPanel
-                headersText={cfg.headersText}
-                bodyOrPayloadText={cfg.payloadText}
+                headersText={config.headersText}
+                bodyOrPayloadText={config.payloadText}
                 bodyFieldKind="payload"
                 onInsertHeaderLine={(headerLine) => {
-                    const nextHeaders = cfg.headersText.trim()
-                        ? `${cfg.headersText.trimEnd()}\n${headerLine}`
+                    const nextHeaders = config.headersText.trim()
+                        ? `${config.headersText.trimEnd()}\n${headerLine}`
                         : headerLine;
                     setShowSecrets(true);
                     updateConfig({ headersText: nextHeaders });
                 }}
                 onInsertBodyPlaceholder={(placeholder) => {
-                    const nextPayload = cfg.payloadText.trim()
-                        ? `${cfg.payloadText}${placeholder}`
+                    const nextPayload = config.payloadText.trim()
+                        ? `${config.payloadText}${placeholder}`
                         : `{"secret": "${placeholder}"}`;
                     updateConfig({ payloadText: nextPayload });
                 }}
@@ -287,7 +287,7 @@ export const WebhookSettings: React.FC<WidgetSettingsProps> = ({
                     </span>
                     <button
                         type="button"
-                        disabled={testing || !cfg.url.trim()}
+                        disabled={testing || !config.url.trim()}
                         onClick={() => void handleTestTrigger()}
                         className="px-3 py-1.5 rounded-lg bg-accent-600 hover:bg-accent-700 disabled:opacity-40 text-accent-contrast text-xs font-medium cursor-pointer transition-colors flex items-center gap-1.5"
                     >

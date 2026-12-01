@@ -8,10 +8,10 @@ export class HttpApiError extends Error {
     }
 }
 
-export function isTimeoutError(err: unknown): boolean {
+export function isTimeoutError(error: unknown): boolean {
     return (
-        (err instanceof DOMException && (err.name === 'AbortError' || err.name === 'TimeoutError')) ||
-        (err instanceof Error && (err.name === 'AbortError' || err.name === 'TimeoutError'))
+        (error instanceof DOMException && (error.name === 'AbortError' || error.name === 'TimeoutError')) ||
+        (error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError'))
     );
 }
 
@@ -47,14 +47,14 @@ export async function fetchJson<T>(
         }
 
         return (await resp.json()) as T;
-    } catch (err) {
-        if (err instanceof HttpApiError) throw err;
-        if (isTimeoutError(err)) {
+    } catch (error) {
+        if (error instanceof HttpApiError) {throw error;}
+        if (isTimeoutError(error)) {
             throw new HttpApiError(504, 'Zeitüberschreitung bei externer API');
         }
         throw new HttpApiError(
             502,
-            err instanceof Error && err.message ? err.message : 'Externe API nicht erreichbar',
+            error instanceof Error && error.message ? error.message : 'Externe API nicht erreichbar',
         );
     } finally {
         clearTimeout(timer);

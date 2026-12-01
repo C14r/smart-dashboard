@@ -42,9 +42,9 @@ export interface UseWidgetQueryResult<T> {
 }
 
 function readCache<T>(cacheKey: string | undefined, maxAgeMs: number): CachedEntry<T> | null {
-    if (!cacheKey) return null;
+    if (!cacheKey) {return null;}
     const entry = memoryCache.get(cacheKey) as CachedEntry<T> | undefined;
-    if (!entry) return null;
+    if (!entry) {return null;}
     if (Date.now() - entry.timestamp > maxAgeMs) {
         memoryCache.delete(cacheKey);
         return null;
@@ -58,7 +58,7 @@ function writeCache<T>(
     isDemo: boolean,
     timestamp: number,
 ): void {
-    if (!cacheKey) return;
+    if (!cacheKey) {return;}
     memoryCache.set(cacheKey, { data, isDemo, timestamp });
 }
 
@@ -104,7 +104,7 @@ export function useWidgetQuery<T>(options: UseWidgetQueryOptions<T>): UseWidgetQ
     }, []);
 
     const executeFetch = useCallback(async () => {
-        if (!enabled) return;
+        if (!enabled) {return;}
 
         abortControllerRef.current?.abort();
         const controller = new AbortController();
@@ -118,7 +118,7 @@ export function useWidgetQuery<T>(options: UseWidgetQueryOptions<T>): UseWidgetQ
 
         try {
             const result = await fetcherRef.current(controller.signal);
-            if (!mountedRef.current || controller.signal.aborted) return;
+            if (!mountedRef.current || controller.signal.aborted) {return;}
 
             const now = Date.now();
             const demoFlag = isMockResultData(result);
@@ -127,13 +127,13 @@ export function useWidgetQuery<T>(options: UseWidgetQueryOptions<T>): UseWidgetQ
             setLastUpdated(now);
             setError(null);
             writeCache(cacheKey, result, demoFlag, now);
-        } catch (err) {
-            if (!mountedRef.current || controller.signal.aborted) return;
-            if (err instanceof DOMException && err.name === 'AbortError') return;
+        } catch (error_) {
+            if (!mountedRef.current || controller.signal.aborted) {return;}
+            if (error_ instanceof DOMException && error_.name === 'AbortError') {return;}
 
             const message =
-                err instanceof Error && err.message
-                    ? err.message
+                error_ instanceof Error && error_.message
+                    ? error_.message
                     : 'Daten konnten nicht geladen werden.';
             setError(message);
         } finally {
@@ -170,7 +170,7 @@ export function useWidgetQuery<T>(options: UseWidgetQueryOptions<T>): UseWidgetQ
 
     // Periodic background polling (paused when tab is hidden)
     useEffect(() => {
-        if (!enabled || !pollIntervalMs || pollIntervalMs <= 0) return;
+        if (!enabled || !pollIntervalMs || pollIntervalMs <= 0) {return;}
 
         const timer = window.setInterval(() => {
             if (document.visibilityState === 'visible') {
@@ -196,7 +196,7 @@ export function useWidgetQuery<T>(options: UseWidgetQueryOptions<T>): UseWidgetQ
 
     useEffect(() => {
         const onManualRefresh = (event: Event) => {
-            if (!enabled) return;
+            if (!enabled) {return;}
             const customEvent = event as CustomEvent<{ resetState?: boolean } | undefined>;
             if (customEvent.detail?.resetState) {
                 dataRef.current = null;

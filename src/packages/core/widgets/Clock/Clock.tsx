@@ -107,7 +107,7 @@ export const Clock: React.FC<WidgetProps> = ({
         ],
     );
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const clockIcon = normalizeIconClass(widget.icon || 'ph-duotone ph-clock');
     const rawIconColor = widget.iconColor || 'text-accent-400';
@@ -124,7 +124,7 @@ export const Clock: React.FC<WidgetProps> = ({
             onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
             style={{ order }}
             onClick={() => {
-                if (!arrangeMode) onToggleClockSeconds();
+                if (!arrangeMode) {onToggleClockSeconds();}
             }}
             className={`${spanClass} ${dragClass} tile-interactive bg-slate-900 text-white border border-slate-800 rounded-2xl p-4 flex flex-col justify-between text-left cursor-pointer hover:border-accent-500/60`.trim()}
         >

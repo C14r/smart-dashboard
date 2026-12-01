@@ -34,33 +34,33 @@ export const NewsWikiOnThisDay: React.FC<WidgetProps> = ({
         fetcher: (signal) => fetchWikiOnThisDay({ lang: effectiveLang, limit: 10 }, signal),
     });
 
-    const [activeIdx, setActiveIdx] = useState(0);
+    const [activeIndex, setActiveIndex] = useState(0);
 
     useEffect(() => {
-        setActiveIdx(0);
+        setActiveIndex(0);
     }, [effectiveLang, data?.dateLabel]);
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const items = data?.items || [];
-    const safeIdx = items.length > 0 ? activeIdx % items.length : 0;
-    const currentItem = items[safeIdx];
+    const safeIndex = items.length > 0 ? activeIndex % items.length : 0;
+    const currentItem = items[safeIndex];
     const secondaryItems = isTallLayout
         ? [1, 2]
-              .map((offset) => (items.length > offset ? items[(safeIdx + offset) % items.length] : null))
+              .map((offset) => (items.length > offset ? items[(safeIndex + offset) % items.length] : null))
               .filter((item): item is NonNullable<typeof item> => Boolean(item))
         : [];
 
     const handleStep = (delta: number, e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
-        if (arrangeMode || items.length <= 1) return;
-        setActiveIdx((prev) => (prev + delta + items.length) % items.length);
+        if (arrangeMode || items.length <= 1) {return;}
+        setActiveIndex((previous) => (previous + delta + items.length) % items.length);
     };
 
     const handleCardClick = () => {
-        if (arrangeMode || items.length <= 1) return;
-        setActiveIdx((prev) => (prev + 1) % items.length);
+        if (arrangeMode || items.length <= 1) {return;}
+        setActiveIndex((previous) => (previous + 1) % items.length);
     };
 
     return (
@@ -137,7 +137,7 @@ export const NewsWikiOnThisDay: React.FC<WidgetProps> = ({
                                         <i className="ph ph-caret-left text-xs"></i>
                                     </button>
                                     <span className="text-[11px] font-mono tabular-nums text-slate-400">
-                                        {`${safeIdx + 1}/${items.length}`}
+                                        {`${safeIndex + 1}/${items.length}`}
                                     </span>
                                     <button
                                         type="button"
@@ -178,16 +178,16 @@ export const NewsWikiOnThisDay: React.FC<WidgetProps> = ({
 
                                 {secondaryItems.length > 0 && (
                                     <div className="divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-slate-100 dark:border-slate-800 pt-1">
-                                        {secondaryItems.map((ev) => (
+                                        {secondaryItems.map((event_) => (
                                             <div
-                                                key={`${ev.year}-${ev.text.slice(0, 16)}`}
+                                                key={`${event_.year}-${event_.text.slice(0, 16)}`}
                                                 className="py-1.5 flex items-baseline gap-2 text-[11px]"
                                             >
                                                 <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-300 shrink-0">
-                                                    {ev.year}
+                                                    {event_.year}
                                                 </span>
                                                 <span className="text-slate-500 dark:text-slate-400 truncate">
-                                                    {ev.text}
+                                                    {event_.text}
                                                 </span>
                                             </div>
                                         ))}

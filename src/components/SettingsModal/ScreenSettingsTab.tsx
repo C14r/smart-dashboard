@@ -92,8 +92,8 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
     const screenTitle = resolveScreenTitle(activeSettingsScreen, lang);
     const screenDesc = resolveScreenDescription(activeSettingsScreen, lang);
     const selectedResolved = resolveWidgetText(selectedWidget, lang);
-    const selectedPkgSlug = getWidgetPackage(selectedWidget.type);
-    const selectedPkgLabel = getLocalizedPackageName(selectedPkgSlug, lang);
+    const selectedPackageSlug = getWidgetPackage(selectedWidget.type);
+    const selectedPackageLabel = getLocalizedPackageName(selectedPackageSlug, lang);
     const screenIconLabels = messages.screenIcons as Record<string, string>;
 
     return (
@@ -563,10 +563,10 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                         <div className="border border-slate-200 dark:border-slate-800 rounded-xl divide-y divide-slate-100 dark:divide-slate-800/80 max-h-[360px] overflow-y-auto custom-scrollbar">
                             {filteredSettingsWidgets.map((w) => {
                                 const wResolved = resolveWidgetText(w, lang);
-                                const wPkgSlug = getWidgetPackage(w.type);
-                                const wPkgLabel = getLocalizedPackageName(wPkgSlug, lang);
-                                const isPkgDisabled =
-                                    wPkgSlug !== 'core' && disabledPackages.includes(wPkgSlug);
+                                const wPackageSlug = getWidgetPackage(w.type);
+                                const wPackageLabel = getLocalizedPackageName(wPackageSlug, lang);
+                                const isPackageDisabled =
+                                    wPackageSlug !== 'core' && disabledPackages.includes(wPackageSlug);
                                 return (
                                     <button
                                         key={w.id}
@@ -585,12 +585,12 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                                     {wResolved.title}
                                                 </span>
                                                 <span className="block text-[11px] text-slate-400 truncate">
-                                                    {wPkgLabel} · {w.type}
+                                                    {wPackageLabel} · {w.type}
                                                 </span>
                                             </span>
                                         </span>
                                         <span className="flex items-center gap-1.5 shrink-0 text-[11px] tabular-nums text-slate-400">
-                                            {isPkgDisabled ? (
+                                            {isPackageDisabled ? (
                                                 <span className="text-amber-600 dark:text-amber-400 font-medium">
                                                     {t('screens.packageDisabledBadge')}
                                                 </span>
@@ -627,7 +627,7 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                                 {selectedResolved.title}
                                             </h5>
                                             <span className="text-[11px] text-slate-400 block truncate">
-                                                {selectedPkgLabel} · {selectedWidget.type}
+                                                {selectedPackageLabel} · {selectedWidget.type}
                                             </span>
                                         </div>
                                     </div>

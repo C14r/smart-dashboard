@@ -244,7 +244,7 @@ export interface PackageCommandDefinition {
     icon: string;
     iconColor?: string;
     keepsDropdownOpen?: boolean;
-    execute: (ctx: CommandActionContext, args: string) => void | Promise<void>;
+    execute: (context: CommandActionContext, arguments_: string) => void | Promise<void>;
 }
 
 export interface PackageSearchEntry {
@@ -271,7 +271,7 @@ export interface PackageSearchContext {
     todos: TodoItem[];
 }
 
-export type PackageSearchProvider = (ctx: PackageSearchContext) => PackageSearchEntry[];
+export type PackageSearchProvider = (context: PackageSearchContext) => PackageSearchEntry[];
 
 export interface TodoItem {
     id: string;
@@ -479,7 +479,7 @@ export interface WidgetProps {
     onToggleSlideshow?: (intervalSec?: number) => void;
     onFocusSearch?: (prefix?: string) => void;
     onOpenUrl: (url: string, newTab: boolean) => void;
-    onUpdateTodos: (updater: (prev: TodoItem[]) => TodoItem[]) => void;
+    onUpdateTodos: (updater: (previous: TodoItem[]) => TodoItem[]) => void;
     onUpdateWidget?: (tileId: string, patch: Partial<WidgetInstanceConfig>) => void;
 }
 
@@ -601,18 +601,18 @@ export interface WidgetSettingsProps {
     screenOrder?: ScreenKey[];
     todos?: TodoItem[];
     onUpdateWidget: (patch: Partial<WidgetInstanceConfig>) => void;
-    onUpdateSettings: (updater: (prev: DashboardSettings) => DashboardSettings) => void;
-    onUpdateTodos?: (updater: (prev: TodoItem[]) => TodoItem[]) => void;
+    onUpdateSettings: (updater: (previous: DashboardSettings) => DashboardSettings) => void;
+    onUpdateTodos?: (updater: (previous: TodoItem[]) => TodoItem[]) => void;
 }
 
 export interface PackageSettingsProps {
     settings: DashboardSettings;
     widgetTypes: string[];
-    onUpdateSettings: (updater: (prev: DashboardSettings) => DashboardSettings) => void;
+    onUpdateSettings: (updater: (previous: DashboardSettings) => DashboardSettings) => void;
     onOpenSearchSettings: () => void;
     onClockFormatChanged?: () => void;
     todos?: TodoItem[];
-    onUpdateTodos?: (updater: (prev: TodoItem[]) => TodoItem[]) => void;
+    onUpdateTodos?: (updater: (previous: TodoItem[]) => TodoItem[]) => void;
 }
 
 export interface DashboardPackageManifest {

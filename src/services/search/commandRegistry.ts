@@ -8,12 +8,12 @@ export function getRegisteredCommands(disabledPackages: string[] = []): PackageC
     const seenIds = new Set<string>();
 
     for (const manifest of REGISTERED_PACKAGE_LIST) {
-        if (disabled.has(manifest.slug)) continue;
-        if (!Array.isArray(manifest.commands)) continue;
-        for (const cmd of manifest.commands) {
-            if (!cmd || seenIds.has(cmd.id)) continue;
-            seenIds.add(cmd.id);
-            list.push(cmd);
+        if (disabled.has(manifest.slug)) {continue;}
+        if (!Array.isArray(manifest.commands)) {continue;}
+        for (const command of manifest.commands) {
+            if (!command || seenIds.has(command.id)) {continue;}
+            seenIds.add(command.id);
+            list.push(command);
         }
     }
 
@@ -21,13 +21,13 @@ export function getRegisteredCommands(disabledPackages: string[] = []): PackageC
 }
 
 export function getLocalizedCommandText(
-    cmd: PackageCommandDefinition,
+    command: PackageCommandDefinition,
     lang: AppLanguage,
 ): { title: string; description: string; category: string } {
     return {
-        title: cmd.titleKey ? translate(lang, cmd.titleKey) : cmd.title || cmd.trigger,
-        description: cmd.descriptionKey ? translate(lang, cmd.descriptionKey) : cmd.description || '',
-        category: cmd.categoryKey ? translate(lang, cmd.categoryKey) : cmd.category || cmd.package,
+        title: command.titleKey ? translate(lang, command.titleKey) : command.title || command.trigger,
+        description: command.descriptionKey ? translate(lang, command.descriptionKey) : command.description || '',
+        category: command.categoryKey ? translate(lang, command.categoryKey) : command.category || command.package,
     };
 }
 
@@ -36,23 +36,23 @@ export function resolveExactCommand(
     disabledPackages: string[] = [],
 ): { command: PackageCommandDefinition; args: string } | null {
     const trimmed = rawInput.trim();
-    if (!trimmed.startsWith('/')) return null;
+    if (!trimmed.startsWith('/')) {return null;}
 
     const afterSlash = trimmed.slice(1).trim();
-    if (!afterSlash) return null;
+    if (!afterSlash) {return null;}
 
-    const spaceIdx = afterSlash.indexOf(' ');
-    const triggerToken = (spaceIdx === -1 ? afterSlash : afterSlash.slice(0, spaceIdx)).toLowerCase();
-    const args = spaceIdx === -1 ? '' : afterSlash.slice(spaceIdx + 1).trim();
+    const spaceIndex = afterSlash.indexOf(' ');
+    const triggerToken = (spaceIndex === -1 ? afterSlash : afterSlash.slice(0, spaceIndex)).toLowerCase();
+    const arguments_ = spaceIndex === -1 ? '' : afterSlash.slice(spaceIndex + 1).trim();
 
     const commands = getRegisteredCommands(disabledPackages);
     const matched = commands.find(
-        (cmd) =>
-            cmd.trigger.toLowerCase() === triggerToken ||
-            (cmd.aliases || []).some((alias) => alias.toLowerCase() === triggerToken),
+        (command) =>
+            command.trigger.toLowerCase() === triggerToken ||
+            (command.aliases || []).some((alias) => alias.toLowerCase() === triggerToken),
     );
 
-    return matched ? { command: matched, args } : null;
+    return matched ? { command: matched, args: arguments_ } : null;
 }
 
 export function findMatchingCommands(
@@ -62,13 +62,13 @@ export function findMatchingCommands(
 ): PackageCommandDefinition[] {
     const clean = rawQuery.trim().replace(/^\/+/, '').toLowerCase();
     const commands = getRegisteredCommands(disabledPackages);
-    if (!clean) return commands;
+    if (!clean) {return commands;}
 
     const scored: Array<{ cmd: PackageCommandDefinition; score: number }> = [];
-    for (const cmd of commands) {
-        const trigger = cmd.trigger.toLowerCase();
-        const aliases = (cmd.aliases || []).map((a) => a.toLowerCase());
-        const localized = getLocalizedCommandText(cmd, lang);
+    for (const command of commands) {
+        const trigger = command.trigger.toLowerCase();
+        const aliases = (command.aliases || []).map((a) => a.toLowerCase());
+        const localized = getLocalizedCommandText(command, lang);
         const title = localized.title.toLowerCase();
         const desc = localized.description.toLowerCase();
         const category = localized.category.toLowerCase();
@@ -90,7 +90,7 @@ export function findMatchingCommands(
         }
 
         if (score > 0) {
-            scored.push({ cmd, score });
+            scored.push({ cmd: command, score });
         }
     }
 

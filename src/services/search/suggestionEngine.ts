@@ -36,7 +36,7 @@ export interface ParsedScopedChip {
 
 export function sanitizeExternalHttpUrl(raw: string): string | null {
     const trimmed = raw.trim();
-    if (!trimmed) return null;
+    if (!trimmed) {return null;}
     try {
         const parsed = new URL(trimmed);
         if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
@@ -50,7 +50,7 @@ export function sanitizeExternalHttpUrl(raw: string): string | null {
 
 export function looksLikeDirectUrl(raw: string): string | null {
     const trimmed = raw.trim();
-    if (!trimmed || /\s/.test(trimmed)) return null;
+    if (!trimmed || /\s/.test(trimmed)) {return null;}
 
     if (/^https?:\/\//i.test(trimmed)) {
         return sanitizeExternalHttpUrl(trimmed);
@@ -62,7 +62,7 @@ export function looksLikeDirectUrl(raw: string): string | null {
         /^\d{1,3}(\.\d{1,3}){3}(:\d+)?(\/.*)?$/.test(trimmed) ||
         /^[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?(\/.*)?$/i.test(trimmed);
 
-    if (!isDomainOrIp) return null;
+    if (!isDomainOrIp) {return null;}
 
     const hostOnly = trimmed.split(/[/?#]/)[0].toLowerCase();
     const isLocalHost =
@@ -85,7 +85,7 @@ export function buildWebSearchUrl(
 ): string {
     if (searchSettings.autoOpenUrls) {
         const direct = looksLikeDirectUrl(query);
-        if (direct) return direct;
+        if (direct) {return direct;}
     }
     if (searchSettings.engine === 'duckduckgo') {
         return `https://duckduckgo.com/?q=${encodeURIComponent(query)}`;
@@ -114,7 +114,7 @@ export function buildScopedSearchTargetUrl(bang: SearchBang, term: string): stri
     }
     if (bang.baseUrl) {
         const safeBase = sanitizeExternalHttpUrl(bang.baseUrl);
-        if (safeBase) return safeBase;
+        if (safeBase) {return safeBase;}
     }
     try {
         return new URL(bang.urlTemplate.replace(/\{query\}/g, 'test')).origin;
@@ -125,17 +125,17 @@ export function buildScopedSearchTargetUrl(bang: SearchBang, term: string): stri
 
 function bangMatchesToken(bang: SearchBang, rawToken: string): boolean {
     const clean = rawToken.trim().toLowerCase().replace(/^[?!]+/, '');
-    if (!clean) return false;
+    if (!clean) {return false;}
     const primary = bang.prefix.toLowerCase().replace(/^[?!]+/, '');
-    if (primary === clean) return true;
+    if (primary === clean) {return true;}
     return (bang.aliases || []).some((a) => a.trim().toLowerCase().replace(/^[?!]+/, '') === clean);
 }
 
 function jumpMatchesToken(jump: DirectJump, rawToken: string): boolean {
     const clean = rawToken.trim().toLowerCase().replace(/^[?!]+/, '');
-    if (!clean) return false;
+    if (!clean) {return false;}
     const primary = jump.prefix.toLowerCase().replace(/^[?!]+/, '');
-    if (primary === clean) return true;
+    if (primary === clean) {return true;}
     return (jump.aliases || []).some((a) => a.trim().toLowerCase().replace(/^[?!]+/, '') === clean);
 }
 
@@ -147,13 +147,13 @@ export function parseScopedChipInput(
     searchBangs: SearchBang[],
     enableBangs: boolean,
 ): ParsedScopedChip | null {
-    if (!enableBangs) return null;
+    if (!enableBangs) {return null;}
     const match = rawValue.match(/^\?\s*([^\s]+)\s+(.*)$/);
-    if (!match) return null;
+    if (!match) {return null;}
     const token = match[1];
     const remainingQuery = match[2];
     const matchedBang = searchBangs.find((b) => bangMatchesToken(b, token));
-    if (!matchedBang) return null;
+    if (!matchedBang) {return null;}
     return {
         bang: matchedBang,
         matchedToken: token,
@@ -192,7 +192,7 @@ export interface BuildSuggestionsParams {
     searchEngineLabel: string;
 }
 
-export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSuggestion[] {
+export function buildSearchSuggestions(parameters: BuildSuggestionsParams): SearchSuggestion[] {
     const {
         rawQuery,
         activeScopedBang,
@@ -210,7 +210,7 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
         clipboardHint,
         commandContext,
         searchEngineLabel,
-    } = params;
+    } = parameters;
 
     const trimmed = rawQuery.trim();
 
@@ -359,41 +359,41 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
     if (trimmed.startsWith('/')) {
         const afterSlash = trimmed.slice(1).trim();
 
-        const exactCmd = resolveExactCommand(trimmed, disabledPackages);
-        const matchedCommands = exactCmd
-            ? [exactCmd.command]
+        const exactCommand = resolveExactCommand(trimmed, disabledPackages);
+        const matchedCommands = exactCommand
+            ? [exactCommand.command]
             : findMatchingCommands(afterSlash, lang, disabledPackages);
 
-        return matchedCommands.map((cmd) => {
-            const loc = getLocalizedCommandText(cmd, lang);
+        return matchedCommands.map((command) => {
+            const loc = getLocalizedCommandText(command, lang);
             return {
-                key: `cmd-${cmd.id}`,
+                key: `cmd-${command.id}`,
                 kind: 'command',
                 group: 'commands',
                 typeLabel: translate(lang, 'search.types.command'),
                 originLabel: loc.category,
-                badgeToken: `/${cmd.trigger}`,
+                badgeToken: `/${command.trigger}`,
                 title: loc.title,
                 meta: loc.description,
-                icon: cmd.icon,
-                iconColor: cmd.iconColor || 'text-accent-600 dark:text-accent-400',
-                prefix: `/${cmd.trigger}`,
-                tabCompleteText: `/${cmd.trigger}`,
-                commandTrigger: `/${cmd.trigger}`,
-                commandQuery: exactCmd ? exactCmd.args : '',
-                onExecuteCommand: () => cmd.execute(commandContext, exactCmd ? exactCmd.args : ''),
+                icon: command.icon,
+                iconColor: command.iconColor || 'text-accent-600 dark:text-accent-400',
+                prefix: `/${command.trigger}`,
+                tabCompleteText: `/${command.trigger}`,
+                commandTrigger: `/${command.trigger}`,
+                commandQuery: exactCommand ? exactCommand.args : '',
+                onExecuteCommand: () => command.execute(commandContext, exactCommand ? exactCommand.args : ''),
                 historyPayload:
-                    cmd.trigger === 'clear' || cmd.trigger === 'history'
+                    command.trigger === 'clear' || command.trigger === 'history'
                         ? undefined
                         : {
-                              id: `cmd:${cmd.trigger}`,
+                              id: `cmd:${command.trigger}`,
                               kind: 'command',
                               title: loc.title,
-                              subtitle: `/${cmd.trigger}`,
-                              queryOrTarget: `/${cmd.trigger}`,
-                              commandTrigger: `/${cmd.trigger}`,
-                              icon: cmd.icon,
-                              iconColor: cmd.iconColor || 'text-accent-600 dark:text-accent-400',
+                              subtitle: `/${command.trigger}`,
+                              queryOrTarget: `/${command.trigger}`,
+                              commandTrigger: `/${command.trigger}`,
+                              icon: command.icon,
+                              iconColor: command.iconColor || 'text-accent-600 dark:text-accent-400',
                           },
             };
         });
@@ -445,7 +445,7 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
         const matchingBangs = exactBang
             ? [exactBang]
             : searchBangs.filter((b) => {
-                  if (!afterQ) return true;
+                  if (!afterQ) {return true;}
                   const primary = b.prefix.toLowerCase().replace(/^\?/, '');
                   const aliases = (b.aliases || []).map((a) => a.toLowerCase());
                   return (
@@ -495,71 +495,71 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
         const effectiveRaw = trimmed.slice(1).trim();
         const q = effectiveRaw.toLowerCase();
 
-        const matchingJumps = directJumps.filter((j) => {
-            if (!q) return true;
-            const primary = j.prefix.toLowerCase().replace(/^!/, '');
-            const aliases = (j.aliases || []).map((a) => a.toLowerCase());
+        const matchingJumps = directJumps.filter((index) => {
+            if (!q) {return true;}
+            const primary = index.prefix.toLowerCase().replace(/^!/, '');
+            const aliases = (index.aliases || []).map((a) => a.toLowerCase());
             return (
                 primary === q ||
                 primary.startsWith(q) ||
                 aliases.some((a) => a.startsWith(q)) ||
-                j.title.toLowerCase().includes(q)
+                index.title.toLowerCase().includes(q)
             );
         });
         matchingJumps.sort((a, b) =>
             jumpMatchesToken(a, q) ? -1 : jumpMatchesToken(b, q) ? 1 : 0,
         );
 
-        for (const j of matchingJumps) {
-            if (j.targetType === 'dashboard') {
-                const dashCfg = screensConfig[j.target];
-                const dashTitle = dashCfg ? resolveScreenTitle(dashCfg, lang) : j.target;
+        for (const index of matchingJumps) {
+            if (index.targetType === 'dashboard') {
+                const dashConfig = screensConfig[index.target];
+                const dashTitle = dashConfig ? resolveScreenTitle(dashConfig, lang) : index.target;
                 results.push({
-                    key: `jump-${j.id}`,
+                    key: `jump-${index.id}`,
                     kind: 'jump',
                     group: 'jumps',
-                    badgeToken: j.prefix,
+                    badgeToken: index.prefix,
                     typeLabel: translate(lang, 'search.types.jump'),
                     originLabel: dashTitle,
-                    screenKey: j.target,
-                    title: j.title,
+                    screenKey: index.target,
+                    title: index.title,
                     meta: translate(lang, 'search.suggestions.switchToDashboardNamed', {
                         title: dashTitle,
                     }),
-                    icon: `ph-duotone ${dashCfg?.icon || 'ph-squares-four'}`,
+                    icon: `ph-duotone ${dashConfig?.icon || 'ph-squares-four'}`,
                     iconColor: 'text-accent-600 dark:text-accent-400',
-                    tabCompleteText: j.prefix,
+                    tabCompleteText: index.prefix,
                     historyPayload: {
-                        id: `jump:${j.id}`,
+                        id: `jump:${index.id}`,
                         kind: 'jump',
-                        title: j.title,
-                        subtitle: j.prefix,
-                        queryOrTarget: j.prefix,
-                        screenKey: j.target,
-                        icon: `ph-duotone ${dashCfg?.icon || 'ph-squares-four'}`,
+                        title: index.title,
+                        subtitle: index.prefix,
+                        queryOrTarget: index.prefix,
+                        screenKey: index.target,
+                        icon: `ph-duotone ${dashConfig?.icon || 'ph-squares-four'}`,
                         iconColor: 'text-accent-600 dark:text-accent-400',
                     },
                 });
             } else {
-                const safeTarget = sanitizeExternalHttpUrl(j.target) || j.target;
+                const safeTarget = sanitizeExternalHttpUrl(index.target) || index.target;
                 results.push({
-                    key: `jump-${j.id}`,
+                    key: `jump-${index.id}`,
                     kind: 'jump',
                     group: 'jumps',
-                    badgeToken: j.prefix,
+                    badgeToken: index.prefix,
                     typeLabel: translate(lang, 'search.types.jump'),
-                    title: j.title,
+                    title: index.title,
                     meta: safeTarget,
                     icon: 'ph-duotone ph-lightning',
                     iconColor: 'text-amber-500',
                     url: safeTarget,
-                    tabCompleteText: j.prefix,
+                    tabCompleteText: index.prefix,
                     historyPayload: {
-                        id: `jump:${j.id}`,
+                        id: `jump:${index.id}`,
                         kind: 'jump',
-                        title: j.title,
-                        subtitle: j.prefix,
-                        queryOrTarget: j.prefix,
+                        title: index.title,
+                        subtitle: index.prefix,
+                        queryOrTarget: index.prefix,
                         url: safeTarget,
                         icon: 'ph-duotone ph-lightning',
                         iconColor: 'text-amber-500',
@@ -581,7 +581,7 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
                 continue;
             }
             // Skip if directJumps already has same `!prefix`
-            if (directJumps.some((j) => j.prefix.toLowerCase() === `!${primary}`)) continue;
+            if (directJumps.some((index) => index.prefix.toLowerCase() === `!${primary}`)) {continue;}
             const targetUrl = buildScopedSearchTargetUrl(b, '');
             results.push({
                 key: `jump-bang-${b.prefix}`,
@@ -611,9 +611,9 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
 
         if (searchSettings.includeLocalInDirectJumps) {
             for (const sk of screenOrder) {
-                const cfg = screensConfig[sk];
-                if (!cfg) continue;
-                const title = resolveScreenTitle(cfg, lang);
+                const config = screensConfig[sk];
+                if (!config) {continue;}
+                const title = resolveScreenTitle(config, lang);
                 if (!q || title.toLowerCase().includes(q) || sk.toLowerCase().includes(q)) {
                     results.push({
                         key: `jump-dash-${sk}`,
@@ -624,7 +624,7 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
                         originLabel: translate(lang, 'search.suggestions.switchToDashboard'),
                         title,
                         meta: formatTileCountLabel(visibleWidgetsCount(sk), lang),
-                        icon: `ph-duotone ${cfg.icon || 'ph-squares-four'}`,
+                        icon: `ph-duotone ${config.icon || 'ph-squares-four'}`,
                         iconColor: 'text-accent-600 dark:text-accent-400',
                         historyPayload: {
                             id: `dash:${sk}`,
@@ -633,7 +633,7 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
                             subtitle: translate(lang, 'search.types.dashboard'),
                             queryOrTarget: title,
                             screenKey: sk,
-                            icon: `ph-duotone ${cfg.icon || 'ph-squares-four'}`,
+                            icon: `ph-duotone ${config.icon || 'ph-squares-four'}`,
                             iconColor: 'text-accent-600 dark:text-accent-400',
                         },
                     });
@@ -650,10 +650,10 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
             });
             let widgetMatches = 0;
             for (const entry of entries) {
-                if (q && !entry.searchText.includes(q)) continue;
+                if (q && !entry.searchText.includes(q)) {continue;}
                 results.push(mapPackageEntryToSuggestion(entry, lang, q));
                 widgetMatches++;
-                if (widgetMatches >= (q ? 6 : 4)) break;
+                if (widgetMatches >= (q ? 6 : 4)) {break;}
             }
         }
 
@@ -742,18 +742,18 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
     // Priority 4a: Dashboards (exact / prefix matches ranked highest)
     const scoredDashboards: Array<{ score: number; suggestion: SearchSuggestion }> = [];
     for (const sk of screenOrder) {
-        const cfg = screensConfig[sk];
-        if (!cfg) continue;
-        const resolvedTitle = resolveScreenTitle(cfg, lang);
-        const resolvedDesc = resolveScreenDescription(cfg, lang);
+        const config = screensConfig[sk];
+        if (!config) {continue;}
+        const resolvedTitle = resolveScreenTitle(config, lang);
+        const resolvedDesc = resolveScreenDescription(config, lang);
         const tLower = resolvedTitle.toLowerCase();
         const kLower = sk.toLowerCase();
         const dLower = resolvedDesc.toLowerCase();
 
         let score = 0;
-        if (tLower === q || kLower === q) score = 100;
-        else if (tLower.startsWith(q) || kLower.startsWith(q)) score = 80;
-        else if (tLower.includes(q) || dLower.includes(q) || kLower.includes(q)) score = 50;
+        if (tLower === q || kLower === q) {score = 100;}
+        else if (tLower.startsWith(q) || kLower.startsWith(q)) {score = 80;}
+        else if (tLower.includes(q) || dLower.includes(q) || kLower.includes(q)) {score = 50;}
 
         if (score > 0) {
             scoredDashboards.push({
@@ -767,7 +767,7 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
                     originLabel: translate(lang, 'search.suggestions.switchToDashboard'),
                     title: resolvedTitle,
                     meta: `${formatTileCountLabel(visibleWidgetsCount(sk), lang)}${resolvedDesc ? ` · ${resolvedDesc}` : ''}`,
-                    icon: `ph-duotone ${cfg.icon || 'ph-squares-four'}`,
+                    icon: `ph-duotone ${config.icon || 'ph-squares-four'}`,
                     iconColor: 'text-accent-600 dark:text-accent-400',
                     historyPayload: {
                         id: `dash:${sk}`,
@@ -776,7 +776,7 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
                         subtitle: translate(lang, 'search.types.dashboard'),
                         queryOrTarget: resolvedTitle,
                         screenKey: sk,
-                        icon: `ph-duotone ${cfg.icon || 'ph-squares-four'}`,
+                        icon: `ph-duotone ${config.icon || 'ph-squares-four'}`,
                         iconColor: 'text-accent-600 dark:text-accent-400',
                     },
                 },
@@ -798,16 +798,16 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
     const scoredWidgets: Array<{ score: number; entry: PackageSearchEntry }> = [];
     for (const entry of widgetEntries) {
         const titleLower = entry.title.toLowerCase();
-        if (!entry.searchText.includes(q)) continue;
+        if (!entry.searchText.includes(q)) {continue;}
         let score = 40;
-        if (titleLower === q) score = 100;
-        else if (titleLower.startsWith(q)) score = 80;
+        if (titleLower === q) {score = 100;}
+        else if (titleLower.startsWith(q)) {score = 80;}
         else if (
             entry.searchableDetails?.some((d) => d.text.toLowerCase().includes(q))
         ) {
             score = 70;
-        } else if (titleLower.includes(q)) score = 60;
-        if (entry.kind === 'bookmark') score += 5;
+        } else if (titleLower.includes(q)) {score = 60;}
+        if (entry.kind === 'bookmark') {score += 5;}
         scoredWidgets.push({ score, entry });
     }
     scoredWidgets.sort((a, b) => b.score - a.score);
@@ -860,31 +860,31 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
 
     // Priority 4d: Fuzzy Quick Jumps, Scoped Sources, & Commands (without prefix)
     if (searchSettings.enableDirectJumps) {
-        for (const j of directJumps) {
-            const pLower = j.prefix.toLowerCase().replace(/^!/, '');
-            const aliasMatch = (j.aliases || []).some((a) => a.toLowerCase().includes(q));
-            if (!pLower.includes(q) && !j.title.toLowerCase().includes(q) && !aliasMatch) continue;
-            const targetUrl = j.targetType === 'url' ? sanitizeExternalHttpUrl(j.target) || j.target : undefined;
+        for (const index of directJumps) {
+            const pLower = index.prefix.toLowerCase().replace(/^!/, '');
+            const aliasMatch = (index.aliases || []).some((a) => a.toLowerCase().includes(q));
+            if (!pLower.includes(q) && !index.title.toLowerCase().includes(q) && !aliasMatch) {continue;}
+            const targetUrl = index.targetType === 'url' ? sanitizeExternalHttpUrl(index.target) || index.target : undefined;
             results.push({
-                key: `fuzzy-jump-${j.id}`,
+                key: `fuzzy-jump-${index.id}`,
                 kind: 'jump',
                 group: 'jumps',
-                badgeToken: j.prefix,
+                badgeToken: index.prefix,
                 typeLabel: translate(lang, 'search.types.jump'),
-                title: j.title,
-                meta: j.targetType === 'dashboard' ? `Dashboard: ${j.target}` : j.target,
+                title: index.title,
+                meta: index.targetType === 'dashboard' ? `Dashboard: ${index.target}` : index.target,
                 icon: 'ph-duotone ph-lightning',
                 iconColor: 'text-amber-500',
-                screenKey: j.targetType === 'dashboard' ? j.target : undefined,
+                screenKey: index.targetType === 'dashboard' ? index.target : undefined,
                 url: targetUrl,
-                tabCompleteText: j.prefix,
+                tabCompleteText: index.prefix,
                 historyPayload: {
-                    id: `jump:${j.id}`,
+                    id: `jump:${index.id}`,
                     kind: 'jump',
-                    title: j.title,
-                    subtitle: j.prefix,
-                    queryOrTarget: j.prefix,
-                    screenKey: j.targetType === 'dashboard' ? j.target : undefined,
+                    title: index.title,
+                    subtitle: index.prefix,
+                    queryOrTarget: index.prefix,
+                    screenKey: index.targetType === 'dashboard' ? index.target : undefined,
                     url: targetUrl,
                     icon: 'ph-duotone ph-lightning',
                     iconColor: 'text-amber-500',
@@ -897,7 +897,7 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
         for (const b of searchBangs) {
             const pLower = b.prefix.toLowerCase().replace(/^\?/, '');
             const aliasMatch = (b.aliases || []).some((a) => a.toLowerCase().includes(q));
-            if (!pLower.includes(q) && !b.name.toLowerCase().includes(q) && !aliasMatch) continue;
+            if (!pLower.includes(q) && !b.name.toLowerCase().includes(q) && !aliasMatch) {continue;}
             results.push({
                 key: `fuzzy-scoped-${b.prefix}`,
                 kind: 'scoped',
@@ -916,35 +916,35 @@ export function buildSearchSuggestions(params: BuildSuggestionsParams): SearchSu
     }
 
     const fuzzyCommands = findMatchingCommands(q, lang, disabledPackages).slice(0, 3);
-    for (const cmd of fuzzyCommands) {
-        const loc = getLocalizedCommandText(cmd, lang);
+    for (const command of fuzzyCommands) {
+        const loc = getLocalizedCommandText(command, lang);
         results.push({
-            key: `fuzzy-cmd-${cmd.id}`,
+            key: `fuzzy-cmd-${command.id}`,
             kind: 'command',
             group: 'commands',
-            badgeToken: `/${cmd.trigger}`,
+            badgeToken: `/${command.trigger}`,
             typeLabel: translate(lang, 'search.types.command'),
             originLabel: loc.category,
             title: loc.title,
             meta: loc.description,
-            icon: cmd.icon,
-            iconColor: cmd.iconColor || 'text-accent-600 dark:text-accent-400',
-            prefix: `/${cmd.trigger}`,
-            tabCompleteText: `/${cmd.trigger}`,
-            commandTrigger: `/${cmd.trigger}`,
-            onExecuteCommand: () => cmd.execute(commandContext, ''),
+            icon: command.icon,
+            iconColor: command.iconColor || 'text-accent-600 dark:text-accent-400',
+            prefix: `/${command.trigger}`,
+            tabCompleteText: `/${command.trigger}`,
+            commandTrigger: `/${command.trigger}`,
+            onExecuteCommand: () => command.execute(commandContext, ''),
             historyPayload:
-                cmd.trigger === 'clear' || cmd.trigger === 'history'
+                command.trigger === 'clear' || command.trigger === 'history'
                     ? undefined
                     : {
-                          id: `cmd:${cmd.trigger}`,
+                          id: `cmd:${command.trigger}`,
                           kind: 'command',
                           title: loc.title,
-                          subtitle: `/${cmd.trigger}`,
-                          queryOrTarget: `/${cmd.trigger}`,
-                          commandTrigger: `/${cmd.trigger}`,
-                          icon: cmd.icon,
-                          iconColor: cmd.iconColor || 'text-accent-600 dark:text-accent-400',
+                          subtitle: `/${command.trigger}`,
+                          queryOrTarget: `/${command.trigger}`,
+                          commandTrigger: `/${command.trigger}`,
+                          icon: command.icon,
+                          iconColor: command.iconColor || 'text-accent-600 dark:text-accent-400',
                       },
         });
     }

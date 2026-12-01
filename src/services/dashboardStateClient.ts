@@ -30,7 +30,6 @@ import type {
     ScreenKey,
     SearchBang,
     TileSize,
-    TodoItem,
     WidgetInstanceConfig,
 } from '@/types/dashboard';
 
@@ -80,18 +79,18 @@ function mergePackageConfigs(
 ): Record<string, Record<string, unknown>> {
     const merged: Record<string, Record<string, unknown>> = {};
     if (defaults) {
-        for (const [slug, cfg] of Object.entries(defaults)) {
-            if (isPlainRecord(cfg)) {
-                merged[slug] = { ...cfg };
+        for (const [slug, config] of Object.entries(defaults)) {
+            if (isPlainRecord(config)) {
+                merged[slug] = { ...config };
             }
         }
     }
     if (isPlainRecord(incoming)) {
-        for (const [slug, cfg] of Object.entries(incoming)) {
-            if (isPlainRecord(cfg)) {
+        for (const [slug, config] of Object.entries(incoming)) {
+            if (isPlainRecord(config)) {
                 merged[slug] = {
                     ...(merged[slug] || {}),
-                    ...cfg,
+                    ...config,
                 };
             }
         }
@@ -187,17 +186,17 @@ export function mergeSettingsWithDefaults(
 
 export function buildPresetDashboardState(profile: AppProfile): PersistedDashboardState {
     if (profile === 'prod') {
-        const prodWidgetIds = ['w-clock', 'w-weather', 'm-nav-settings'] as const;
-        const prodWidgetSet = new Set<string>(prodWidgetIds);
-        const prodWidgets = DEFAULT_WIDGET_INSTANCES.filter((w) => prodWidgetSet.has(w.id)).map(
+        const productionWidgetIds = ['w-clock', 'w-weather', 'm-nav-settings'] as const;
+        const productionWidgetSet = new Set<string>(productionWidgetIds);
+        const productionWidgets = DEFAULT_WIDGET_INSTANCES.filter((w) => productionWidgetSet.has(w.id)).map(
             (w) => ({
                 ...w,
                 availableSizes: [...w.availableSizes],
             }),
         );
-        const prodTileSizes: Record<string, TileSize> = {};
-        for (const w of prodWidgets) {
-            prodTileSizes[w.id] = w.size;
+        const productionTileSizes: Record<string, TileSize> = {};
+        for (const w of productionWidgets) {
+            productionTileSizes[w.id] = w.size;
         }
 
         return {
@@ -213,12 +212,12 @@ export function buildPresetDashboardState(profile: AppProfile): PersistedDashboa
             },
             settings: mergeSettingsWithDefaults(),
             tileOrders: {
-                main: prodWidgets.map((w) => w.id),
+                main: productionWidgets.map((w) => w.id),
             },
             tileSizes: {
-                main: prodTileSizes,
+                main: productionTileSizes,
             },
-            widgetInstances: prodWidgets,
+            widgetInstances: productionWidgets,
             todos: [],
             searchBangs: SEARCH_BANGS.map((b) => ({ ...b })),
             directJumps: [],
@@ -236,7 +235,7 @@ export function buildPresetDashboardState(profile: AppProfile): PersistedDashboa
         widgetInstances: createInitialWidgetInstances(),
         todos: DEFAULT_TODO_ITEMS.map((t) => ({ ...t })),
         searchBangs: SEARCH_BANGS.map((b) => ({ ...b })),
-        directJumps: DEFAULT_DIRECT_JUMPS.map((j) => ({ ...j })),
+        directJumps: DEFAULT_DIRECT_JUMPS.map((index) => ({ ...index })),
     };
 }
 
@@ -274,9 +273,9 @@ const LEGACY_CORE_DEFAULT_COLORS: Record<string, string[]> = {
 };
 
 function remapLegacyScreenTarget(target: string | undefined): string | undefined {
-    if (target === 'network') return 'homelab';
-    if (target === 'bookmarks') return 'core';
-    if (target === 'bible') return 'main';
+    if (target === 'network') {return 'homelab';}
+    if (target === 'bookmarks') {return 'core';}
+    if (target === 'bible') {return 'main';}
     return target;
 }
 
@@ -337,7 +336,7 @@ export function normalizeHydratedStateWithMeta(
             ? Object.fromEntries(
                   Object.entries(remote.screensConfig)
                       .filter(([key]) => !removedScreens.has(key))
-                      .map(([key, cfg]) => [key, { ...cfg }]),
+                      .map(([key, config]) => [key, { ...config }]),
               )
             : { ...fallback.screensConfig };
 
@@ -451,7 +450,7 @@ export function normalizeHydratedStateWithMeta(
 
         for (const { id, beforeIds } of coreDividers) {
             const def = WIDGET_DEFAULTS_MAP.get(id);
-            if (!def) continue;
+            if (!def) {continue;}
             if (!existingWidgetIds.has(id)) {
                 existingWidgetIds.add(id);
                 addedWidgets.push({
@@ -460,11 +459,11 @@ export function normalizeHydratedStateWithMeta(
                 });
             }
             if (!nextCoreOrder.includes(id)) {
-                const insertIdx = beforeIds
+                const insertIndex = beforeIds
                     .map((targetId) => nextCoreOrder.indexOf(targetId))
-                    .find((idx) => idx !== -1);
-                if (insertIdx !== undefined && insertIdx >= 0) {
-                    nextCoreOrder.splice(insertIdx, 0, id);
+                    .find((index) => index !== -1);
+                if (insertIndex !== undefined && insertIndex >= 0) {
+                    nextCoreOrder.splice(insertIndex, 0, id);
                 } else {
                     nextCoreOrder.push(id);
                 }
@@ -479,12 +478,12 @@ export function normalizeHydratedStateWithMeta(
     }
 
     if (shouldMigrateToV5) {
-        const legacyCoreIdx = existingWidgets.findIndex(
+        const legacyCoreIndex = existingWidgets.findIndex(
             (w) => w.id === 'pkg-core-daily-verse' && w.screen === 'core',
         );
-        const legacyCoreVerse = legacyCoreIdx !== -1 ? existingWidgets[legacyCoreIdx] : undefined;
-        if (legacyCoreIdx !== -1) {
-            existingWidgets.splice(legacyCoreIdx, 1);
+        const legacyCoreVerse = legacyCoreIndex !== -1 ? existingWidgets[legacyCoreIndex] : undefined;
+        if (legacyCoreIndex !== -1) {
+            existingWidgets.splice(legacyCoreIndex, 1);
             existingWidgetIds.delete('pkg-core-daily-verse');
         }
         if (Array.isArray(tileOrders.core)) {
@@ -538,14 +537,14 @@ export function normalizeHydratedStateWithMeta(
     }
 
     if (shouldMigrateToV6) {
-        for (let i = 0; i < existingWidgets.length; i += 1) {
-            const w = existingWidgets[i];
+        for (let index = 0; index < existingWidgets.length; index += 1) {
+            const w = existingWidgets[index];
             if (
                 w.type === 'news:wiki' &&
                 (w.id === 'm-wiki' || w.id === 'pkg-news-news-wiki') &&
                 (w.detailValue || '').trim() === 'Astrolabium'
             ) {
-                existingWidgets[i] = { ...w, detailValue: '' };
+                existingWidgets[index] = { ...w, detailValue: '' };
             }
         }
     }
@@ -557,7 +556,7 @@ export function normalizeHydratedStateWithMeta(
 
         for (const id of coreNewWidgets) {
             const def = WIDGET_DEFAULTS_MAP.get(id);
-            if (!def) continue;
+            if (!def) {continue;}
             if (!existingWidgetIds.has(id)) {
                 existingWidgetIds.add(id);
                 addedWidgets.push({
@@ -567,9 +566,9 @@ export function normalizeHydratedStateWithMeta(
                 });
             }
             if (!nextCoreOrder.includes(id)) {
-                const divIdx = nextCoreOrder.indexOf('pkg-core-div-system');
-                if (divIdx !== -1) {
-                    nextCoreOrder.splice(divIdx, 0, id);
+                const divIndex = nextCoreOrder.indexOf('pkg-core-div-system');
+                if (divIndex !== -1) {
+                    nextCoreOrder.splice(divIndex, 0, id);
                 } else {
                     nextCoreOrder.push(id);
                 }
@@ -584,14 +583,14 @@ export function normalizeHydratedStateWithMeta(
     }
 
     if (shouldMigrateToV8 && activeProfile === 'demo') {
-        for (let i = 0; i < existingWidgets.length; i += 1) {
-            const w = existingWidgets[i];
+        for (let index = 0; index < existingWidgets.length; index += 1) {
+            const w = existingWidgets[index];
             if (
                 w.id === 'm-bm-tagesschau' &&
                 w.type === 'bookmark' &&
                 w.config?.statusCheck === undefined
             ) {
-                existingWidgets[i] = {
+                existingWidgets[index] = {
                     ...w,
                     config: {
                         ...(w.config || {}),
@@ -623,9 +622,9 @@ export function normalizeHydratedStateWithMeta(
                 });
             }
             if (!nextCoreOrder.includes(hostInfoId)) {
-                const divIdx = nextCoreOrder.indexOf('pkg-core-div-layout');
-                if (divIdx !== -1) {
-                    nextCoreOrder.splice(divIdx, 0, hostInfoId);
+                const divIndex = nextCoreOrder.indexOf('pkg-core-div-layout');
+                if (divIndex !== -1) {
+                    nextCoreOrder.splice(divIndex, 0, hostInfoId);
                 } else {
                     nextCoreOrder.push(hostInfoId);
                 }
@@ -650,7 +649,7 @@ export function normalizeHydratedStateWithMeta(
 
         for (const id of newsWikiFeedIds) {
             const def = WIDGET_DEFAULTS_MAP.get(id);
-            if (!def) continue;
+            if (!def) {continue;}
             if (!existingWidgetIds.has(id)) {
                 existingWidgetIds.add(id);
                 addedWidgets.push({
@@ -660,9 +659,9 @@ export function normalizeHydratedStateWithMeta(
                 });
             }
             if (!nextNewsOrder.includes(id)) {
-                const verseIdx = nextNewsOrder.indexOf('pkg-news-daily-verse');
-                if (verseIdx !== -1) {
-                    nextNewsOrder.splice(verseIdx, 0, id);
+                const verseIndex = nextNewsOrder.indexOf('pkg-news-daily-verse');
+                if (verseIndex !== -1) {
+                    nextNewsOrder.splice(verseIndex, 0, id);
                 } else {
                     nextNewsOrder.push(id);
                 }
@@ -695,9 +694,9 @@ export function normalizeHydratedStateWithMeta(
     const defaultBangLookup = new Map(SEARCH_BANGS.map((b) => [b.prefix, b]));
     const searchBangs: SearchBang[] = Array.isArray(remote.searchBangs)
         ? remote.searchBangs.map((b) => {
-              if (!shouldMigrateToV9) return b;
+              if (!shouldMigrateToV9) {return b;}
               const def = defaultBangLookup.get(b.prefix);
-              if (!def) return b;
+              if (!def) {return b;}
               return {
                   ...b,
                   ...(b.aliases === undefined && def.aliases ? { aliases: [...def.aliases] } : {}),
@@ -706,16 +705,16 @@ export function normalizeHydratedStateWithMeta(
           })
         : fallback.searchBangs;
 
-    const defaultJumpLookup = new Map(DEFAULT_DIRECT_JUMPS.map((j) => [j.prefix, j]));
+    const defaultJumpLookup = new Map(DEFAULT_DIRECT_JUMPS.map((index) => [index.prefix, index]));
     const directJumps: DirectJump[] = Array.isArray(remote.directJumps)
-        ? remote.directJumps.map((j) => {
+        ? remote.directJumps.map((index) => {
               const remapped =
-                  shouldMigrateDemoV1ToV2 && j.targetType === 'dashboard'
-                      ? { ...j, target: remapLegacyScreenTarget(j.target) || j.target }
-                      : j;
-              if (!shouldMigrateToV9) return remapped;
+                  shouldMigrateDemoV1ToV2 && index.targetType === 'dashboard'
+                      ? { ...index, target: remapLegacyScreenTarget(index.target) || index.target }
+                      : index;
+              if (!shouldMigrateToV9) {return remapped;}
               const def = defaultJumpLookup.get(remapped.prefix);
-              if (!def) return remapped;
+              if (!def) {return remapped;}
               return {
                   ...remapped,
                   ...(remapped.aliases === undefined && def.aliases

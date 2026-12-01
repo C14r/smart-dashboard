@@ -12,18 +12,18 @@ import {
     updateHueSwitchState,
 } from '../services/hueService.ts';
 
-function readHeaderString(val: string | string[] | undefined): string | undefined {
-    if (typeof val === 'string') return val.trim() || undefined;
-    if (Array.isArray(val) && typeof val[0] === 'string') return val[0].trim() || undefined;
+function readHeaderString(value: string | string[] | undefined): string | undefined {
+    if (typeof value === 'string') {return value.trim() || undefined;}
+    if (Array.isArray(value) && typeof value[0] === 'string') {return value[0].trim() || undefined;}
     return undefined;
 }
 
-function handleHueError(res: express.Response, err: unknown, fallbackMessage: string): void {
-    if (err instanceof HttpApiError) {
-        res.status(err.statusCode).json({ error: err.message });
+function handleHueError(res: express.Response, error: unknown, fallbackMessage: string): void {
+    if (error instanceof HttpApiError) {
+        res.status(error.statusCode).json({ error: error.message });
         return;
     }
-    const message = err instanceof Error && err.message ? err.message : fallbackMessage;
+    const message = error instanceof Error && error.message ? error.message : fallbackMessage;
     res.status(502).json({ error: message });
 }
 
@@ -34,8 +34,8 @@ export function createHueRouter(): Router {
         try {
             const bridges = await discoverBridges();
             res.json({ bridges });
-        } catch (err) {
-            handleHueError(res, err, 'Hue Bridges konnten nicht gesucht werden.');
+        } catch (error) {
+            handleHueError(res, error, 'Hue Bridges konnten nicht gesucht werden.');
         }
     });
 
@@ -46,8 +46,8 @@ export function createHueRouter(): Router {
         try {
             const result = await linkHueBridge(bridgeIp);
             res.json(result);
-        } catch (err) {
-            handleHueError(res, err, 'Kopplung mit Hue Bridge fehlgeschlagen.');
+        } catch (error) {
+            handleHueError(res, error, 'Kopplung mit Hue Bridge fehlgeschlagen.');
         }
     });
 
@@ -64,8 +64,8 @@ export function createHueRouter(): Router {
             });
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
             res.json(data);
-        } catch (err) {
-            handleHueError(res, err, 'Hue-Geräte konnten nicht geladen werden.');
+        } catch (error) {
+            handleHueError(res, error, 'Hue-Geräte konnten nicht geladen werden.');
         }
     });
 
@@ -84,8 +84,8 @@ export function createHueRouter(): Router {
             });
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
             res.json(data);
-        } catch (err) {
-            handleHueError(res, err, 'Hue-Raumstatus konnte nicht geladen werden.');
+        } catch (error) {
+            handleHueError(res, error, 'Hue-Raumstatus konnte nicht geladen werden.');
         }
     });
 
@@ -109,8 +109,8 @@ export function createHueRouter(): Router {
                 headerApiUser,
             });
             res.json(data);
-        } catch (err) {
-            handleHueError(res, err, 'Hue-Raum konnte nicht geschaltet werden.');
+        } catch (error) {
+            handleHueError(res, error, 'Hue-Raum konnte nicht geschaltet werden.');
         }
     });
 
@@ -129,8 +129,8 @@ export function createHueRouter(): Router {
             });
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
             res.json(data);
-        } catch (err) {
-            handleHueError(res, err, 'Hue-Lampenstatus konnte nicht geladen werden.');
+        } catch (error) {
+            handleHueError(res, error, 'Hue-Lampenstatus konnte nicht geladen werden.');
         }
     });
 
@@ -154,8 +154,8 @@ export function createHueRouter(): Router {
                 headerApiUser,
             });
             res.json(data);
-        } catch (err) {
-            handleHueError(res, err, 'Hue-Lampe konnte nicht geschaltet werden.');
+        } catch (error) {
+            handleHueError(res, error, 'Hue-Lampe konnte nicht geschaltet werden.');
         }
     });
 
@@ -177,8 +177,8 @@ export function createHueRouter(): Router {
             });
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
             res.json(data);
-        } catch (err) {
-            handleHueError(res, err, 'Hue-Szenen konnten nicht geladen werden.');
+        } catch (error) {
+            handleHueError(res, error, 'Hue-Szenen konnten nicht geladen werden.');
         }
     });
 
@@ -202,8 +202,8 @@ export function createHueRouter(): Router {
                 headerApiUser,
             });
             res.json(data);
-        } catch (err) {
-            handleHueError(res, err, 'Hue-Szene konnte nicht aktiviert werden.');
+        } catch (error) {
+            handleHueError(res, error, 'Hue-Szene konnte nicht aktiviert werden.');
         }
     });
 

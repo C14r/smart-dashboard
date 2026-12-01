@@ -63,7 +63,7 @@ export const FinanceFx: React.FC<WidgetProps> = ({
         }
 
         const defaults = [settings.finance.defaultFxPair, ...MOCK_FX_PAIRS.map((p) => p.pair)].filter(
-            (pair, idx, arr) => Boolean(pair) && arr.indexOf(pair) === idx,
+            (pair, index, array) => Boolean(pair) && array.indexOf(pair) === index,
         );
         return { pairs: defaults, singleExplicit: false };
     }, [widget.detailValue, settings.finance.defaultFxPair]);
@@ -144,9 +144,9 @@ export const FinanceFx: React.FC<WidgetProps> = ({
                             onClick={() => {
                                 if (arrangeMode) {return;}
                                 if (configuredPairs.singleExplicit) {
-                                    setFlipped((prev) => !prev);
+                                    setFlipped((previous) => !previous);
                                 } else {
-                                    setPairIndex((prev) => (prev + 1) % configuredPairs.pairs.length);
+                                    setPairIndex((previous) => (previous + 1) % configuredPairs.pairs.length);
                                 }
                             }}
                             title={
@@ -174,7 +174,7 @@ export const FinanceFx: React.FC<WidgetProps> = ({
                             }}
                             onClick={() => {
                                 if (!arrangeMode) {
-                                    setAmountIndex((prev) => (prev + 1) % FX_AMOUNTS.length);
+                                    setAmountIndex((previous) => (previous + 1) % FX_AMOUNTS.length);
                                 }
                             }}
                             title={t('packages.finance.fxCycleAmountTitle')}

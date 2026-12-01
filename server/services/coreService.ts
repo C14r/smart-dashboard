@@ -63,11 +63,11 @@ function parseJsonPathTokens(rawPath: string): Array<string | number> {
         if (match[1] !== undefined) {
             tokens.push(match[1]);
         } else if (match[2] !== undefined) {
-            const bracketVal = match[2];
-            if (/^\d+$/.test(bracketVal)) {
-                tokens.push(Number(bracketVal));
+            const bracketValue = match[2];
+            if (/^\d+$/.test(bracketValue)) {
+                tokens.push(Number(bracketValue));
             } else {
-                tokens.push(bracketVal.slice(1, -1));
+                tokens.push(bracketValue.slice(1, -1));
             }
         }
     }
@@ -144,12 +144,12 @@ export function resolveTemplateOrPath(
     }
 
     let firstNumeric: number | null = null;
-    const rendered = cleanTemplate.replace(/\{\{\s*([^}]+?)\s*\}\}/g, (_full, expr: string) => {
-        const val = extractJsonValueByPath(json, expr);
+    const rendered = cleanTemplate.replace(/\{\{\s*([^}]+?)\s*\}\}/g, (_full, expression: string) => {
+        const value = extractJsonValueByPath(json, expression);
         if (firstNumeric === null) {
-            firstNumeric = toFiniteNumber(val);
+            firstNumeric = toFiniteNumber(value);
         }
-        return formatExtractedPrimitive(val);
+        return formatExtractedPrimitive(value);
     });
 
     return {
@@ -179,8 +179,8 @@ function collectSampleJsonPaths(
     }
 
     if (Array.isArray(value)) {
-        for (let i = 0; i < Math.min(value.length, 3); i += 1) {
-            collectSampleJsonPaths(value[i], `${prefix}[${i}]`, out, depth + 1);
+        for (let index = 0; index < Math.min(value.length, 3); index += 1) {
+            collectSampleJsonPaths(value[index], `${prefix}[${index}]`, out, depth + 1);
             if (out.length >= 16) {break;}
         }
         return out;
@@ -218,7 +218,7 @@ function evaluateThreshold(
     return 'normal';
 }
 
-export async function fetchCustomApiData(params: {
+export async function fetchCustomApiData(parameters: {
     url: string;
     method?: 'GET' | 'POST';
     headersText?: string;
@@ -232,24 +232,24 @@ export async function fetchCustomApiData(params: {
     includePaths?: boolean;
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<CustomApiResultPayload>> {
-    const method: 'GET' | 'POST' = params.method === 'POST' ? 'POST' : 'GET';
-    const resolvedHeadersText = await resolveSecretsInText(params.headersText || '');
+    const method: 'GET' | 'POST' = parameters.method === 'POST' ? 'POST' : 'GET';
+    const resolvedHeadersText = await resolveSecretsInText(parameters.headersText || '');
     const resolvedBodyText =
-        method === 'POST' && params.bodyText
-            ? await resolveSecretsInText(params.bodyText)
+        method === 'POST' && parameters.bodyText
+            ? await resolveSecretsInText(parameters.bodyText)
             : undefined;
     const cleanHeaders = sanitizeCustomHeaders(resolvedHeadersText);
-    const template = (params.template || '').trim().slice(0, 240);
-    const secondaryTemplate = (params.secondaryTemplate || '').trim().slice(0, 240);
-    const pollSec = Math.max(15, Math.min(3600, Math.round(params.pollSec ?? 60)));
+    const template = (parameters.template || '').trim().slice(0, 240);
+    const secondaryTemplate = (parameters.secondaryTemplate || '').trim().slice(0, 240);
+    const pollSec = Math.max(15, Math.min(3600, Math.round(parameters.pollSec ?? 60)));
     const thresholdMode: ThresholdMode =
-        params.thresholdMode === 'above' || params.thresholdMode === 'below'
-            ? params.thresholdMode
+        parameters.thresholdMode === 'above' || parameters.thresholdMode === 'below'
+            ? parameters.thresholdMode
             : 'none';
 
     const executeAndMap = async (): Promise<CustomApiResultPayload> => {
         const response = await executeTargetHttpRequest({
-            url: params.url,
+            url: parameters.url,
             method,
             headers: cleanHeaders,
             bodyText: method === 'POST' ? resolvedBodyText : undefined,
@@ -275,8 +275,8 @@ export async function fetchCustomApiData(params: {
         const thresholdState = evaluateThreshold(
             primary.numericValue,
             thresholdMode,
-            params.warnThreshold,
-            params.critThreshold,
+            parameters.warnThreshold,
+            parameters.critThreshold,
         );
 
         let host: string;
@@ -295,11 +295,11 @@ export async function fetchCustomApiData(params: {
             latencyMs: resp.latencyMs,
             fetchedAt: Date.now(),
             host,
-            ...(params.includePaths ? { availablePaths: collectSampleJsonPaths(parsedJson) } : {}),
+            ...(parameters.includePaths ? { availablePaths: collectSampleJsonPaths(parsedJson) } : {}),
         };
     };
 
-    if (method === 'POST' || params.includePaths) {
+    if (method === 'POST' || parameters.includePaths) {
         const data = await executeAndMap();
         return { data, hit: false };
     }
@@ -310,20 +310,20 @@ export async function fetchCustomApiData(params: {
         .digest('hex')
         .slice(0, 16);
 
-    const cacheKey = `core:custom-api:${params.url.trim()}:${headerDigest}:${template}:${secondaryTemplate}:${thresholdMode}:${params.warnThreshold ?? ''}:${params.critThreshold ?? ''}`;
+    const cacheKey = `core:custom-api:${parameters.url.trim()}:${headerDigest}:${template}:${secondaryTemplate}:${thresholdMode}:${parameters.warnThreshold ?? ''}:${parameters.critThreshold ?? ''}`;
     const ttlMs = Math.min(Math.max(pollSec, 15), 300) * 1000;
 
     return serverCache.getOrLoad<CustomApiResultPayload>(
         cacheKey,
         {
             ttlMs,
-            forceRefresh: params.forceRefresh,
+            forceRefresh: parameters.forceRefresh,
         },
         executeAndMap,
     );
 }
 
-export async function triggerWebhook(params: {
+export async function triggerWebhook(parameters: {
     url: string;
     method?: AllowedHttpMethod;
     headersText?: string;
@@ -331,16 +331,16 @@ export async function triggerWebhook(params: {
 }): Promise<WebhookTriggerResultPayload> {
     const allowedMethods = new Set<AllowedHttpMethod>(['POST', 'PUT', 'PATCH', 'GET']);
     const method: AllowedHttpMethod =
-        params.method && allowedMethods.has(params.method) ? params.method : 'POST';
-    const resolvedHeadersText = await resolveSecretsInText(params.headersText || '');
+        parameters.method && allowedMethods.has(parameters.method) ? parameters.method : 'POST';
+    const resolvedHeadersText = await resolveSecretsInText(parameters.headersText || '');
     const resolvedPayloadText =
-        method !== 'GET' && params.payloadText
-            ? await resolveSecretsInText(params.payloadText)
+        method !== 'GET' && parameters.payloadText
+            ? await resolveSecretsInText(parameters.payloadText)
             : undefined;
     const cleanHeaders = sanitizeCustomHeaders(resolvedHeadersText);
 
     const resp = await executeTargetHttpRequest({
-        url: params.url,
+        url: parameters.url,
         method,
         headers: cleanHeaders,
         bodyText: method !== 'GET' ? resolvedPayloadText : undefined,
@@ -371,15 +371,15 @@ function isLocalPolicyErrorMessage(message: string): boolean {
     return /nicht zulässig|blockiert|Nur HTTP\/HTTPS-URLs|Ungültige URL/i.test(message);
 }
 
-export async function checkBookmarkStatus(params: {
+export async function checkBookmarkStatus(parameters: {
     url: string;
     timeoutMs?: number;
     checkIntervalSec?: number;
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<BookmarkStatusResultPayload>> {
-    const cleanUrl = params.url.trim();
-    const timeoutMs = Math.max(1500, Math.min(6000, Math.round(params.timeoutMs ?? 3500)));
-    const intervalSec = Math.max(30, Math.min(300, Math.round(params.checkIntervalSec ?? 60)));
+    const cleanUrl = parameters.url.trim();
+    const timeoutMs = Math.max(1500, Math.min(6000, Math.round(parameters.timeoutMs ?? 3500)));
+    const intervalSec = Math.max(30, Math.min(300, Math.round(parameters.checkIntervalSec ?? 60)));
 
     let host = '';
     try {
@@ -434,10 +434,10 @@ export async function checkBookmarkStatus(params: {
                 checkedAt: Date.now(),
                 host: finalHost,
             };
-        } catch (err) {
+        } catch (error) {
             const latencyMs = Math.max(1, Math.round(performance.now() - start));
             const message =
-                err instanceof Error && err.message ? err.message : 'Ziel nicht erreichbar';
+                error instanceof Error && error.message ? error.message : 'Ziel nicht erreichbar';
             const status: BookmarkStatusState = isLocalPolicyErrorMessage(message)
                 ? 'blocked'
                 : 'down';
@@ -457,7 +457,7 @@ export async function checkBookmarkStatus(params: {
         cacheKey,
         {
             ttlMs: Math.min(intervalSec, 300) * 1000,
-            forceRefresh: params.forceRefresh,
+            forceRefresh: parameters.forceRefresh,
             shouldCache: (res) => res.status !== 'blocked',
         },
         probe,
@@ -515,16 +515,16 @@ function readCpuTickSample(): CpuTickSample {
 }
 
 async function measureCpuPercent(): Promise<number> {
-    let prev = lastCpuSample;
-    if (!prev) {
-        prev = readCpuTickSample();
+    let previous = lastCpuSample;
+    if (!previous) {
+        previous = readCpuTickSample();
         await new Promise((resolve) => setTimeout(resolve, 120));
     }
-    const curr = readCpuTickSample();
-    lastCpuSample = curr;
+    const current = readCpuTickSample();
+    lastCpuSample = current;
 
-    const totalDiff = curr.total - prev.total;
-    const idleDiff = curr.idle - prev.idle;
+    const totalDiff = current.total - previous.total;
+    const idleDiff = current.idle - previous.idle;
     if (totalDiff <= 0) {return 0;}
     const busyRatio = (totalDiff - idleDiff) / totalDiff;
     const clamped = Math.max(0, Math.min(1, busyRatio));
@@ -554,9 +554,9 @@ async function readLinuxCpuTemperatureC(): Promise<number | null> {
     for (const filePath of candidates) {
         try {
             const raw = (await fsPromises.readFile(filePath, 'utf8')).trim();
-            const num = Number(raw);
-            if (!Number.isFinite(num)) {continue;}
-            const celsius = num > 1000 ? num / 1000 : num;
+            const number_ = Number(raw);
+            if (!Number.isFinite(number_)) {continue;}
+            const celsius = number_ > 1000 ? number_ / 1000 : number_;
             if (celsius >= 5 && celsius <= 125) {
                 return Math.round(celsius);
             }
@@ -578,13 +578,13 @@ function normalizeDiskMountPath(rawPath?: string): string {
     return path.resolve(trimmed.slice(0, 240));
 }
 
-export async function getHostSystemStats(params: {
+export async function getHostSystemStats(parameters: {
     diskPath?: string;
     pollSec?: number;
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<HostSystemStatsPayload>> {
-    const diskPath = normalizeDiskMountPath(params.diskPath);
-    const pollSec = Math.max(5, Math.min(300, Math.round(params.pollSec ?? 15)));
+    const diskPath = normalizeDiskMountPath(parameters.diskPath);
+    const pollSec = Math.max(5, Math.min(300, Math.round(parameters.pollSec ?? 15)));
     const ttlMs = Math.min(Math.max(3, Math.floor(pollSec / 2)), 30) * 1000;
 
     const loadStats = async (): Promise<HostSystemStatsPayload> => {
@@ -595,9 +595,9 @@ export async function getHostSystemStats(params: {
             fsPromises
                 .statfs(diskPath)
                 .then((stat) => ({ ok: true as const, stat }))
-                .catch((err: unknown) => ({
+                .catch((error: unknown) => ({
                     ok: false as const,
-                    error: err instanceof Error ? err.message : 'Pfad nicht lesbar',
+                    error: error instanceof Error ? error.message : 'Pfad nicht lesbar',
                 })),
         ]);
 
@@ -666,7 +666,7 @@ export async function getHostSystemStats(params: {
         `core:host-info:${diskPath}`,
         {
             ttlMs,
-            forceRefresh: params.forceRefresh,
+            forceRefresh: parameters.forceRefresh,
         },
         loadStats,
     );

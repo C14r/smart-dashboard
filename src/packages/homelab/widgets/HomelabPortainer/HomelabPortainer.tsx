@@ -44,7 +44,7 @@ export const HomelabPortainer: React.FC<WidgetProps> = ({
             ),
     });
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const containers = data ?? [];
     const runningCount = containers.filter((c) => c.running).length;
@@ -53,21 +53,21 @@ export const HomelabPortainer: React.FC<WidgetProps> = ({
 
     const handleToggleContainer = (containerId: string) => {
         const target = containers.find((c) => c.id === containerId);
-        if (!target) return;
+        if (!target) {return;}
         const nextRunning = !target.running;
 
-        setData((prev) =>
-            prev
-                ? prev.map((c) => (c.id === containerId ? { ...c, running: nextRunning } : c))
-                : prev,
+        setData((previous) =>
+            previous
+                ? previous.map((c) => (c.id === containerId ? { ...c, running: nextRunning } : c))
+                : previous,
         );
         void togglePortainerContainer({ containerId, nextRunning }).catch(() => {
-            setData((prev) =>
-                prev
-                    ? prev.map((c) =>
+            setData((previous) =>
+                previous
+                    ? previous.map((c) =>
                           c.id === containerId ? { ...c, running: !nextRunning } : c,
                       )
-                    : prev,
+                    : previous,
             );
         });
     };
@@ -118,10 +118,10 @@ export const HomelabPortainer: React.FC<WidgetProps> = ({
                             key={c.id}
                             type="button"
                             onPointerDown={(e) => {
-                                if (!arrangeMode) e.stopPropagation();
+                                if (!arrangeMode) {e.stopPropagation();}
                             }}
                             onClick={() => {
-                                if (!arrangeMode) handleToggleContainer(c.id);
+                                if (!arrangeMode) {handleToggleContainer(c.id);}
                             }}
                             className="w-full py-2 flex items-center justify-between text-xs text-left hover:opacity-80 transition-opacity cursor-pointer"
                         >

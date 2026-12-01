@@ -43,7 +43,7 @@ export const NewsWiki: React.FC<WidgetProps> = ({
         setImageFailed(false);
     }, [data?.image]);
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     return (
         <a
@@ -56,7 +56,7 @@ export const NewsWiki: React.FC<WidgetProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => {
-                if (arrangeMode || !data) e.preventDefault();
+                if (arrangeMode || !data) {e.preventDefault();}
             }}
             className={`${spanClass} ${dragClass} tile-interactive bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600 rounded-2xl p-3.5 flex flex-col justify-between overflow-hidden group`.trim()}
         >

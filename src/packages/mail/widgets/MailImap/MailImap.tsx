@@ -45,7 +45,7 @@ export const MailImap: React.FC<WidgetProps> = ({
             ),
     });
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const mails = data ?? [];
     const unreadCount = mails.filter((m) => m.unread).length;
@@ -53,17 +53,17 @@ export const MailImap: React.FC<WidgetProps> = ({
 
     const handleToggleMailRead = (mailId: number) => {
         const target = mails.find((m) => m.id === mailId);
-        if (!target) return;
+        if (!target) {return;}
         const nextUnread = !target.unread;
 
-        setData((prev) =>
-            prev ? prev.map((m) => (m.id === mailId ? { ...m, unread: nextUnread } : m)) : prev,
+        setData((previous) =>
+            previous ? previous.map((m) => (m.id === mailId ? { ...m, unread: nextUnread } : m)) : previous,
         );
         void toggleMailReadStatus({ folder, mailId, unread: nextUnread }).catch(() => {
-            setData((prev) =>
-                prev
-                    ? prev.map((m) => (m.id === mailId ? { ...m, unread: !nextUnread } : m))
-                    : prev,
+            setData((previous) =>
+                previous
+                    ? previous.map((m) => (m.id === mailId ? { ...m, unread: !nextUnread } : m))
+                    : previous,
             );
         });
     };
@@ -117,10 +117,10 @@ export const MailImap: React.FC<WidgetProps> = ({
                             key={mail.id}
                             type="button"
                             onPointerDown={(e) => {
-                                if (!arrangeMode) e.stopPropagation();
+                                if (!arrangeMode) {e.stopPropagation();}
                             }}
                             onClick={() => {
-                                if (!arrangeMode) handleToggleMailRead(mail.id);
+                                if (!arrangeMode) {handleToggleMailRead(mail.id);}
                             }}
                             className="w-full py-2 text-left hover:opacity-80 transition-opacity cursor-pointer"
                         >

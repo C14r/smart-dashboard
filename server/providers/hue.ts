@@ -52,20 +52,20 @@ interface HueApiResponseItem {
 
 function isDisallowedLoopbackOrMetadata(host: string): boolean {
     const clean = host.trim().toLowerCase().replace(/^\[|\]$/g, '');
-    if (!clean) return true;
-    if (clean === 'localhost' || clean.endsWith('.localhost')) return true;
+    if (!clean) {return true;}
+    if (clean === 'localhost' || clean.endsWith('.localhost')) {return true;}
 
-    const ipVer = net.isIP(clean);
-    if (ipVer === 4) {
+    const ipVersion = net.isIP(clean);
+    if (ipVersion === 4) {
         const [a, b] = clean.split('.').map(Number);
-        if (a === 0 || a === 127) return true;
-        if (a === 169 && b === 254) return true; // Cloud metadata / link-local
-        if (a >= 224) return true;
+        if (a === 0 || a === 127) {return true;}
+        if (a === 169 && b === 254) {return true;} // Cloud metadata / link-local
+        if (a >= 224) {return true;}
         return false;
     }
-    if (ipVer === 6) {
-        if (clean === '::' || clean === '::1') return true;
-        if (clean.startsWith('fe80:')) return true;
+    if (ipVersion === 6) {
+        if (clean === '::' || clean === '::1') {return true;}
+        if (clean.startsWith('fe80:')) {return true;}
         return false;
     }
     return false;
@@ -154,21 +154,21 @@ async function hueBridgeFetch<T>(
         const data = (await resp.json()) as unknown;
 
         if (Array.isArray(data) && data.length > 0) {
-            const firstErr = (data as HueApiResponseItem[]).find((item) => item?.error)?.error;
-            if (firstErr) {
-                if (firstErr.type === 101) {
+            const firstError = (data as HueApiResponseItem[]).find((item) => item?.error)?.error;
+            if (firstError) {
+                if (firstError.type === 101) {
                     throw new HttpApiError(
                         409,
                         'Bitte zuerst den runden Link-Button auf der Hue Bridge drücken und innerhalb von 30 Sekunden erneut verbinden.',
                     );
                 }
-                if (firstErr.type === 1) {
+                if (firstError.type === 1) {
                     throw new HttpApiError(
                         401,
                         'Hue API-Token ungültig oder nicht autorisiert.',
                     );
                 }
-                if (firstErr.type === 3) {
+                if (firstError.type === 3) {
                     throw new HttpApiError(
                         404,
                         'Hue Ressource (Raum, Lampe oder Szene) auf der Bridge nicht gefunden.',
@@ -176,15 +176,15 @@ async function hueBridgeFetch<T>(
                 }
                 throw new HttpApiError(
                     400,
-                    firstErr.description || 'Hue Bridge hat die Anfrage abgelehnt.',
+                    firstError.description || 'Hue Bridge hat die Anfrage abgelehnt.',
                 );
             }
         }
 
         return data as T;
-    } catch (err) {
-        if (err instanceof HttpApiError) throw err;
-        if (isTimeoutError(err)) {
+    } catch (error) {
+        if (error instanceof HttpApiError) {throw error;}
+        if (isTimeoutError(error)) {
             throw new HttpApiError(
                 504,
                 'Hue Bridge im lokalen Netzwerk nicht rechtzeitig erreichbar (Zeitüberschreitung).',
@@ -208,7 +208,7 @@ export async function discoverHueBridges(): Promise<HueDiscoveredBridge[]> {
         },
     );
 
-    if (!Array.isArray(raw)) return [];
+    if (!Array.isArray(raw)) {return [];}
     return raw
         .filter(
             (b): b is { id?: string; internalipaddress: string; port?: number } =>

@@ -35,7 +35,7 @@ export const NewsWikiNews: React.FC<WidgetProps> = ({
             fetchWikiInNews({ lang: effectiveLang, limit: configuredLimit }, signal),
     });
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const items = data?.items || [];
 
@@ -95,7 +95,7 @@ export const NewsWikiNews: React.FC<WidgetProps> = ({
                                         rel="noopener noreferrer"
                                         onPointerDown={(e) => e.stopPropagation()}
                                         onClick={(e) => {
-                                            if (arrangeMode) e.preventDefault();
+                                            if (arrangeMode) {e.preventDefault();}
                                         }}
                                         className="py-1.5 flex items-start justify-between gap-2 text-xs hover:text-accent-600 dark:hover:text-accent-400 transition-colors group"
                                     >

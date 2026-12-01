@@ -74,8 +74,8 @@ function buildDemoMetrics(period: ShopifyPeriod, requestedDomain?: string): Shop
         { revenueAmount: 1211.5, ordersCount: 12 },
         { revenueAmount: 1284.5, ordersCount: 14 },
     ];
-    const dailyTrend: ShopifyDailyTrendPoint[] = dayKeys.map((date, idx) => {
-        const pt = demoSeries[idx] || { revenueAmount: 0, ordersCount: 0 };
+    const dailyTrend: ShopifyDailyTrendPoint[] = dayKeys.map((date, index) => {
+        const pt = demoSeries[index] || { revenueAmount: 0, ordersCount: 0 };
         return {
             date,
             revenueAmount: pt.revenueAmount,
@@ -140,11 +140,11 @@ function getConfiguredCredentials(requestedDomain?: string): {
     accessToken: string;
     apiVersion: string;
 } | null {
-    const envDomainRaw = process.env.SHOPIFY_STORE_DOMAIN?.trim() || '';
+    const environmentDomainRaw = process.env.SHOPIFY_STORE_DOMAIN?.trim() || '';
     const accessToken = process.env.SHOPIFY_ADMIN_TOKEN?.trim() || '';
     const apiVersion = resolveShopifyApiVersion(process.env.SHOPIFY_API_VERSION);
 
-    if (!envDomainRaw || !accessToken) {
+    if (!environmentDomainRaw || !accessToken) {
         if (isDemoFallbackAllowed()) {
             return null;
         }
@@ -154,7 +154,7 @@ function getConfiguredCredentials(requestedDomain?: string): {
         );
     }
 
-    const storeDomain = assertValidShopifyDomain(envDomainRaw);
+    const storeDomain = assertValidShopifyDomain(environmentDomainRaw);
     if (PLACEHOLDER_DOMAINS.has(storeDomain)) {
         if (isDemoFallbackAllowed()) {
             return null;
@@ -209,8 +209,8 @@ function getTimezoneParts(
     const parts = formatter.formatToParts(date);
     const read = (type: Intl.DateTimeFormatPartTypes) => {
         const raw = parts.find((p) => p.type === type)?.value || '0';
-        const val = Number.parseInt(raw, 10);
-        return Number.isFinite(val) ? val : 0;
+        const value = Number.parseInt(raw, 10);
+        return Number.isFinite(value) ? value : 0;
     };
 
     const rawHour = read('hour');
@@ -257,7 +257,7 @@ function getStartOfDayIsoInTimezone(timeZone: string, daysBack: number): string 
     const targetDay = targetUtcDate.getUTCDate();
 
     let guessMs = Date.UTC(targetYear, targetMonth - 1, targetDay, 0, 0, 0);
-    for (let i = 0; i < 2; i += 1) {
+    for (let index = 0; index < 2; index += 1) {
         const actual = getTimezoneParts(new Date(guessMs), validTz);
         const desiredAsUtc = Date.UTC(targetYear, targetMonth - 1, targetDay, 0, 0, 0);
         const actualAsUtc = Date.UTC(
@@ -293,41 +293,41 @@ function clampCacheTtl(pollMin?: number): number {
 }
 
 function parseOrderPrice(raw?: string): number {
-    if (!raw) return 0;
+    if (!raw) {return 0;}
     const parsed = Number.parseFloat(raw);
     return Number.isFinite(parsed) ? parsed : 0;
 }
 
-export async function getShopifyMetrics(params: {
+export async function getShopifyMetrics(parameters: {
     domain?: string;
     period?: ShopifyPeriod;
     pollMin?: number;
     forceRefresh?: boolean;
 }): Promise<{ data: ShopifyMetricsResponse; hit: boolean }> {
-    const period: ShopifyPeriod = params.period === 'week' ? 'week' : 'today';
-    const credentials = getConfiguredCredentials(params.domain);
+    const period: ShopifyPeriod = parameters.period === 'week' ? 'week' : 'today';
+    const credentials = getConfiguredCredentials(parameters.domain);
     if (!credentials) {
         return {
-            data: buildDemoMetrics(period, params.domain),
+            data: buildDemoMetrics(period, parameters.domain),
             hit: false,
         };
     }
 
     const { storeDomain, accessToken, apiVersion } = credentials;
-    const metricsTtlMs = clampCacheTtl(params.pollMin);
+    const metricsTtlMs = clampCacheTtl(parameters.pollMin);
 
     const { data: snapshot, hit } = await serverCache.getOrLoad(
         `shopify:orders7d:live:${storeDomain}`,
         {
             ttlMs: metricsTtlMs,
-            forceRefresh: params.forceRefresh,
+            forceRefresh: parameters.forceRefresh,
         },
         async () => {
             const { data: shopInfo } = await serverCache.getOrLoad<ShopifyShopInfo>(
                 `shopify:shop:${storeDomain}`,
                 {
                     ttlMs: SHOP_INFO_TTL_MS,
-                    forceRefresh: params.forceRefresh,
+                    forceRefresh: parameters.forceRefresh,
                 },
                 () =>
                     fetchShopifyShopInfo({
@@ -382,9 +382,9 @@ export async function getShopifyMetrics(params: {
     }
 
     for (const order of validOrders) {
-        if (!order.created_at) continue;
+        if (!order.created_at) {continue;}
         const orderDate = new Date(order.created_at);
-        if (Number.isNaN(orderDate.getTime())) continue;
+        if (Number.isNaN(orderDate.getTime())) {continue;}
         const key = getDateKeyInTimezone(orderDate, timeZone);
         const bucket = dailyAgg.get(key);
         if (bucket) {
@@ -408,9 +408,9 @@ export async function getShopifyMetrics(params: {
         period === 'week'
             ? validOrders
             : validOrders.filter((order) => {
-                  if (!order.created_at) return false;
+                  if (!order.created_at) {return false;}
                   const orderDate = new Date(order.created_at);
-                  if (Number.isNaN(orderDate.getTime())) return false;
+                  if (Number.isNaN(orderDate.getTime())) {return false;}
                   return getDateKeyInTimezone(orderDate, timeZone) === todayKey;
               });
 

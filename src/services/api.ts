@@ -114,7 +114,7 @@ export const DEFAULT_TODO_ITEMS: TodoItem[] = MOCK_TODO_ITEMS;
 
 export const DEFAULT_SCREEN_ORDER: ScreenKey[] = [
     'main',
-    ...WIDGET_PACKAGES.map((pkg) => pkg.slug),
+    ...WIDGET_PACKAGES.map((package_) => package_.slug),
 ];
 
 export const DEFAULT_SCREENS_CONFIG: Record<ScreenKey, ScreenConfig> = {
@@ -129,13 +129,13 @@ export const DEFAULT_SCREENS_CONFIG: Record<ScreenKey, ScreenConfig> = {
         backgroundDim: 25,
     },
     ...Object.fromEntries(
-        WIDGET_PACKAGES.map((pkg): [ScreenKey, ScreenConfig] => [
-            pkg.slug,
+        WIDGET_PACKAGES.map((package_): [ScreenKey, ScreenConfig] => [
+            package_.slug,
             {
-                key: pkg.slug,
-                title: pkg.name,
-                icon: pkg.icon.replace(/^ph\s+/, ''),
-                description: `Alle Widgets des Pakets ${pkg.name} im Überblick`,
+                key: package_.slug,
+                title: package_.name,
+                icon: package_.icon.replace(/^ph\s+/, ''),
+                description: `Alle Widgets des Pakets ${package_.name} im Überblick`,
                 tileSize: 116,
                 gridGap: 14,
                 backgroundImage: '',
@@ -627,12 +627,12 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
 function buildPackageDashboardWidgets(): WidgetInstanceConfig[] {
     const result: WidgetInstanceConfig[] = [];
 
-    for (const pkg of WIDGET_PACKAGES) {
-        if (pkg.slug !== 'core') {
+    for (const package_ of WIDGET_PACKAGES) {
+        if (package_.slug !== 'core') {
             result.push({
-                id: `pkg-${pkg.slug}-back`,
+                id: `pkg-${package_.slug}-back`,
                 type: 'back',
-                screen: pkg.slug,
+                screen: package_.slug,
                 title: 'Zurück',
                 icon: 'ph-bold ph-caret-left',
                 iconColor: 'text-slate-600 dark:text-slate-300',
@@ -642,11 +642,11 @@ function buildPackageDashboardWidgets(): WidgetInstanceConfig[] {
             });
         }
 
-        const pkgItems = WIDGET_CATALOG.filter(
-            (item) => item.pkg === pkg.slug && item.type !== 'section' && item.type !== 'divider',
+        const packageItems = WIDGET_CATALOG.filter(
+            (item) => item.pkg === package_.slug && item.type !== 'section' && item.type !== 'divider',
         );
 
-        if (pkg.slug === 'core') {
+        if (package_.slug === 'core') {
             result.push({
                 id: 'pkg-core-sec-productivity',
                 type: 'section',
@@ -661,8 +661,8 @@ function buildPackageDashboardWidgets(): WidgetInstanceConfig[] {
             });
         }
 
-        for (const item of pkgItems) {
-            if (pkg.slug === 'core' && item.type === 'bookmark') {
+        for (const item of packageItems) {
+            if (package_.slug === 'core' && item.type === 'bookmark') {
                 result.push({
                     id: 'pkg-core-sec-system',
                     type: 'section',
@@ -677,7 +677,7 @@ function buildPackageDashboardWidgets(): WidgetInstanceConfig[] {
                 });
             }
 
-            if (pkg.slug === 'core' && item.type === 'settings') {
+            if (package_.slug === 'core' && item.type === 'settings') {
                 result.push({
                     id: 'pkg-core-div-system',
                     type: 'divider',
@@ -692,7 +692,7 @@ function buildPackageDashboardWidgets(): WidgetInstanceConfig[] {
                 });
             }
 
-            if (pkg.slug === 'core' && item.type === 'empty') {
+            if (package_.slug === 'core' && item.type === 'empty') {
                 result.push({
                     id: 'pkg-core-div-layout',
                     type: 'divider',
@@ -713,9 +713,9 @@ function buildPackageDashboardWidgets(): WidgetInstanceConfig[] {
                     ? '2x2'
                     : item.defaultSize;
             result.push({
-                id: `pkg-${pkg.slug}-${safeTypeId}`,
+                id: `pkg-${package_.slug}-${safeTypeId}`,
                 type: item.type,
-                screen: pkg.slug,
+                screen: package_.slug,
                 title: item.type === 'dashboard' ? 'Smart Home' : item.title,
                 icon: item.icon,
                 iconColor: item.iconColor,

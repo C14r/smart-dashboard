@@ -8,7 +8,7 @@ import type {
     TileSize,
 } from '@/types/dashboard';
 
-interface UseTileDragResizeParams {
+interface UseTileDragResizeParameters {
     screen: ScreenKey;
     tileOrders: Record<ScreenKey, string[]>;
     setTileOrders: React.Dispatch<React.SetStateAction<Record<ScreenKey, string[]>>>;
@@ -34,7 +34,7 @@ export function useTileDragResize({
     getTileSize,
     setTileSize,
     onCloseScreenMenu,
-}: UseTileDragResizeParams) {
+}: UseTileDragResizeParameters) {
     const [arrangeMode, setArrangeMode] = useState<boolean>(false);
     const [draggingId, setDraggingId] = useState<string | null>(null);
     const [draggingScreen, setDraggingScreen] = useState<ScreenKey | null>(null);
@@ -54,7 +54,7 @@ export function useTileDragResize({
 
     const finishDrag = useCallback(() => {
         const session = dragSessionRef.current;
-        if (!session) return;
+        if (!session) {return;}
         if (session.started) {
             if (session.ghostEl && session.ghostEl.parentNode) {
                 session.ghostEl.parentNode.removeChild(session.ghostEl);
@@ -70,7 +70,7 @@ export function useTileDragResize({
     }, []);
 
     const finishResize = useCallback(() => {
-        if (!resizeSessionRef.current) return;
+        if (!resizeSessionRef.current) {return;}
         resizeSessionRef.current = null;
         setResizingId(null);
         setResizingScreen(null);
@@ -88,13 +88,13 @@ export function useTileDragResize({
     useEffect(() => {
         const handlePointerMove = (e: PointerEvent) => {
             const session = dragSessionRef.current;
-            if (!session || !arrangeModeRef.current) return;
+            if (!session || !arrangeModeRef.current) {return;}
 
             const dx = e.clientX - session.startX;
             const dy = e.clientY - session.startY;
 
             if (!session.started) {
-                if (Math.hypot(dx, dy) < 4) return;
+                if (Math.hypot(dx, dy) < 4) {return;}
 
                 session.started = true;
                 setDraggingId(session.tileId);
@@ -123,7 +123,7 @@ export function useTileDragResize({
                 document.body.classList.add('select-none', 'cursor-grabbing');
             }
 
-            if (e.cancelable) e.preventDefault();
+            if (e.cancelable) {e.preventDefault();}
 
             if (session.ghostEl) {
                 session.ghostEl.style.transform = `translate3d(${e.clientX - session.offsetX}px, ${e.clientY - session.offsetY}px, 0) scale(1.03)`;
@@ -131,8 +131,8 @@ export function useTileDragResize({
 
             const elements = document.elementsFromPoint(e.clientX, e.clientY);
             let hoveredTileId: string | null = null;
-            for (const el of elements) {
-                const tile = (el as HTMLElement).closest?.(
+            for (const element of elements) {
+                const tile = (element as HTMLElement).closest?.(
                     `[data-tile-id][data-screen="${session.screen}"]`,
                 ) as HTMLElement | null;
                 if (tile) {
@@ -151,11 +151,11 @@ export function useTileDragResize({
                 hoveredTileId !== session.blockedSwapId
             ) {
                 const currentList = [...(tileOrdersRef.current[session.screen] || [])];
-                const fromIdx = currentList.indexOf(session.tileId);
-                const toIdx = currentList.indexOf(hoveredTileId);
-                if (fromIdx !== -1 && toIdx !== -1 && fromIdx !== toIdx) {
-                    const [moved] = currentList.splice(fromIdx, 1);
-                    currentList.splice(toIdx, 0, moved);
+                const fromIndex = currentList.indexOf(session.tileId);
+                const toIndex = currentList.indexOf(hoveredTileId);
+                if (fromIndex !== -1 && toIndex !== -1 && fromIndex !== toIndex) {
+                    const [moved] = currentList.splice(fromIndex, 1);
+                    currentList.splice(toIndex, 0, moved);
                     const updated = { ...tileOrdersRef.current, [session.screen]: currentList };
                     setTileOrders(updated);
                     session.blockedSwapId = hoveredTileId;
@@ -165,8 +165,8 @@ export function useTileDragResize({
 
         const handleResizeMove = (e: PointerEvent) => {
             const session = resizeSessionRef.current;
-            if (!session || !arrangeModeRef.current) return;
-            if (e.cancelable) e.preventDefault();
+            if (!session || !arrangeModeRef.current) {return;}
+            if (e.cancelable) {e.preventDefault();}
 
             const dx = e.clientX - session.startX;
             const dy = e.clientY - session.startY;
@@ -175,13 +175,13 @@ export function useTileDragResize({
 
             const allowed = getAllowedSizesForTile(session.tileId);
             let bestSize = allowed[0];
-            let bestDist = Number.POSITIVE_INFINITY;
+            let bestDistribution = Number.POSITIVE_INFINITY;
 
             for (const candidate of allowed) {
                 const [c, r] = parseTileSize(candidate);
-                const dist = (c - targetCols) * (c - targetCols) + (r - targetRows) * (r - targetRows);
-                if (dist < bestDist) {
-                    bestDist = dist;
+                const distribution = (c - targetCols) * (c - targetCols) + (r - targetRows) * (r - targetRows);
+                if (distribution < bestDistribution) {
+                    bestDistribution = distribution;
                     bestSize = candidate;
                 }
             }
@@ -259,22 +259,22 @@ export function useTileDragResize({
             if (!arrangeMode || modalOpen || screen !== sk) {
                 return;
             }
-            if (event.pointerType === 'mouse' && event.button !== 0) return;
+            if (event.pointerType === 'mouse' && event.button !== 0) {return;}
 
-            const tileEl = event.currentTarget;
-            const targetEl = event.target as HTMLElement | null;
+            const tileElement = event.currentTarget;
+            const targetElement = event.target as HTMLElement | null;
             if (
-                targetEl &&
-                targetEl.closest('[data-resize-handle], [data-delete-tile], [data-edit-tile]')
+                targetElement &&
+                targetElement.closest('[data-resize-handle], [data-delete-tile], [data-edit-tile]')
             ) {
                 return;
             }
 
-            const rect = tileEl.getBoundingClientRect();
+            const rect = tileElement.getBoundingClientRect();
             dragSessionRef.current = {
                 screen: sk,
                 tileId,
-                tileEl,
+                tileEl: tileElement,
                 ghostEl: null,
                 startX: event.clientX,
                 startY: event.clientY,
@@ -289,17 +289,17 @@ export function useTileDragResize({
 
     const onResizePointerDown = useCallback(
         (event: React.PointerEvent<HTMLElement>, sk: ScreenKey, tileId: string) => {
-            if (!arrangeMode || modalOpen || screen !== sk) return;
-            if (event.pointerType === 'mouse' && event.button !== 0) return;
+            if (!arrangeMode || modalOpen || screen !== sk) {return;}
+            if (event.pointerType === 'mouse' && event.button !== 0) {return;}
 
             event.stopPropagation();
-            if (event.cancelable) event.preventDefault();
+            if (event.cancelable) {event.preventDefault();}
 
-            const handleEl = event.currentTarget;
-            const tileEl = handleEl.closest(`[data-tile-id="${tileId}"]`) as HTMLElement | null;
-            if (!tileEl) return;
+            const handleElement = event.currentTarget;
+            const tileElement = handleElement.closest(`[data-tile-id="${tileId}"]`) as HTMLElement | null;
+            if (!tileElement) {return;}
 
-            const rect = tileEl.getBoundingClientRect();
+            const rect = tileElement.getBoundingClientRect();
             const currentSize = getTileSize(sk, tileId);
             const [startCols, startRows] = parseTileSize(currentSize);
             const gap = screensConfig[sk]?.gridGap ?? 14;
@@ -330,7 +330,7 @@ export function useTileDragResize({
         (force?: boolean) => {
             onCloseScreenMenu?.();
             finishInteractions();
-            setArrangeMode((prev) => (typeof force === 'boolean' ? force : !prev));
+            setArrangeMode((previous) => (typeof force === 'boolean' ? force : !previous));
         },
         [finishInteractions, onCloseScreenMenu],
     );

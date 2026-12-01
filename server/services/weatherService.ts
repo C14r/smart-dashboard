@@ -97,12 +97,12 @@ function mapWmoCode(code: number): {
 
 function formatGermanWeekday(isoDate: string): string {
     const date = new Date(`${isoDate}T12:00:00Z`);
-    if (Number.isNaN(date.getTime())) return isoDate;
+    if (Number.isNaN(date.getTime())) {return isoDate;}
     return date.toLocaleDateString('de-DE', { weekday: 'long' });
 }
 
 function extractClockHm(isoDateTime?: string): string {
-    if (!isoDateTime) return '--:--';
+    if (!isoDateTime) {return '--:--';}
     const match = /T(\d{2}:\d{2})/.exec(isoDateTime);
     return match ? match[1] : '--:--';
 }
@@ -120,20 +120,20 @@ function normalizeForecastResponse(weatherJson: OpenMeteoForecastResponse) {
     const dailySunset = weatherJson.daily?.sunset ?? [];
 
     const forecast = [1, 2, 3]
-        .filter((idx) => dailyTimes[idx] !== undefined)
-        .map((idx) => {
-            const meta = mapWmoCode(dailyCodes[idx] ?? 2);
+        .filter((index) => dailyTimes[index] !== undefined)
+        .map((index) => {
+            const meta = mapWmoCode(dailyCodes[index] ?? 2);
             return {
-                day: formatGermanWeekday(dailyTimes[idx]),
+                day: formatGermanWeekday(dailyTimes[index]),
                 icon: meta.icon,
                 iconColorClass: meta.iconColorClass,
-                minC: Math.round(dailyMin[idx] ?? 0),
-                maxC: Math.round(dailyMax[idx] ?? 0),
-                rainPct: Math.round(dailyRain[idx] ?? 0),
+                minC: Math.round(dailyMin[index] ?? 0),
+                maxC: Math.round(dailyMax[index] ?? 0),
+                rainPct: Math.round(dailyRain[index] ?? 0),
             };
         });
 
-    const tempC = Math.round(weatherJson.current?.temperature_2m ?? 0);
+    const temporaryC = Math.round(weatherJson.current?.temperature_2m ?? 0);
     const feelsLikeC = Math.round(
         weatherJson.current?.apparent_temperature ?? weatherJson.current?.temperature_2m ?? 0,
     );
@@ -144,7 +144,7 @@ function normalizeForecastResponse(weatherJson: OpenMeteoForecastResponse) {
             condition: currentMeta.condition,
             icon: currentMeta.icon,
             iconColorClass: currentMeta.iconColorClass,
-            tempC,
+            tempC: temporaryC,
             feelsLikeC,
             minC: Math.round(dailyMin[0] ?? weatherJson.current?.temperature_2m ?? 0),
             maxC: Math.round(dailyMax[0] ?? weatherJson.current?.temperature_2m ?? 0),
@@ -159,20 +159,20 @@ function normalizeForecastResponse(weatherJson: OpenMeteoForecastResponse) {
     };
 }
 
-export async function getWeatherForecast(params: {
+export async function getWeatherForecast(parameters: {
     mode: 'auto' | 'manual';
     city: string;
     clientPublicIp: string | null;
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<WeatherForecastPayload>> {
-    let resolvedCity = params.city.trim().slice(0, 80) || 'Münster';
+    let resolvedCity = parameters.city.trim().slice(0, 80) || 'Münster';
     let latitude: number | null = null;
     let longitude: number | null = null;
     let locationSource: 'auto-ip' | 'manual' = 'manual';
 
-    if (params.mode === 'auto') {
-        const { data: geo } = await resolveGeoIp(params.clientPublicIp, {
-            forceRefresh: params.forceRefresh,
+    if (parameters.mode === 'auto') {
+        const { data: geo } = await resolveGeoIp(parameters.clientPublicIp, {
+            forceRefresh: parameters.forceRefresh,
         });
         if (geo.latitude !== null && geo.longitude !== null) {
             latitude = geo.latitude;
@@ -191,7 +191,7 @@ export async function getWeatherForecast(params: {
             placeKey,
             {
                 ttlMs: GEOCODE_TTL_MS,
-                forceRefresh: params.forceRefresh,
+                forceRefresh: parameters.forceRefresh,
             },
             () => fetchOpenMeteoPlace(resolvedCity),
         );
@@ -205,7 +205,7 @@ export async function getWeatherForecast(params: {
         coordKey,
         {
             ttlMs: FORECAST_TTL_MS,
-            forceRefresh: params.forceRefresh,
+            forceRefresh: parameters.forceRefresh,
         },
         async () => {
             const raw = await fetchOpenMeteoForecast(latitude, longitude);

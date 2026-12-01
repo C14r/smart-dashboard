@@ -34,10 +34,10 @@ const demoPlacedState = new Map<string, boolean>();
 
 export function inferWasteBinColor(binType: string): WasteBinColor {
     const lower = binType.toLowerCase();
-    if (/bio|kompost|grün|gruen|laub|garten|braun/.test(lower)) return 'emerald';
-    if (/gelb|wertstoff|plastik|kunststoff|lvp|verpackung/.test(lower)) return 'amber';
-    if (/papier|pappe|karton|blau|altpapier/.test(lower)) return 'blue';
-    if (/schadstoff|problem|sonder|elektro|altglas|glas/.test(lower)) return 'red';
+    if (/bio|kompost|grün|gruen|laub|garten|braun/.test(lower)) {return 'emerald';}
+    if (/gelb|wertstoff|plastik|kunststoff|lvp|verpackung/.test(lower)) {return 'amber';}
+    if (/papier|pappe|karton|blau|altpapier/.test(lower)) {return 'blue';}
+    if (/schadstoff|problem|sonder|elektro|altglas|glas/.test(lower)) {return 'red';}
     return 'slate';
 }
 
@@ -50,7 +50,7 @@ function toLocalIsoDate(d: Date): string {
 
 function parseIsoLocalMidnight(iso: string): Date | null {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-    if (!m) return null;
+    if (!m) {return null;}
     const y = Number(m[1]);
     const month = Number(m[2]);
     const day = Number(m[3]);
@@ -65,8 +65,8 @@ function formatWasteDateLabel(targetDate: Date, daysLeft: number): string {
     const wd = WEEKDAY_SHORT_DE[targetDate.getDay()];
     const dd = String(targetDate.getDate()).padStart(2, '0');
     const mm = String(targetDate.getMonth() + 1).padStart(2, '0');
-    if (daysLeft === 0) return `Heute, ${wd}`;
-    if (daysLeft === 1) return `Morgen, ${wd}`;
+    if (daysLeft === 0) {return `Heute, ${wd}`;}
+    if (daysLeft === 1) {return `Morgen, ${wd}`;}
     return `${wd}, ${dd}.${mm}.`;
 }
 
@@ -95,9 +95,9 @@ export function buildUpcomingWasteSchedule(records: WastePickupRecord[], limit =
     return records
         .map((rec) => {
             const parsed = parseIsoLocalMidnight(rec.date);
-            if (!parsed) return null;
+            if (!parsed) {return null;}
             const daysLeft = Math.round((parsed.getTime() - todayMidnight.getTime()) / dayMs);
-            if (daysLeft < 0) return null;
+            if (daysLeft < 0) {return null;}
             const color = rec.color || inferWasteBinColor(rec.type);
             return {
                 id: rec.id,
@@ -114,12 +114,12 @@ export function buildUpcomingWasteSchedule(records: WastePickupRecord[], limit =
         .slice(0, limit);
 }
 
-export async function getWasteScheduleForWidget(params: {
+export async function getWasteScheduleForWidget(parameters: {
     widgetId?: string;
     limit?: number;
 }): Promise<WasteScheduleItem[]> {
-    const cleanId = (params.widgetId || '').trim().slice(0, 96);
-    const limit = Math.max(1, Math.min(20, params.limit ?? 6));
+    const cleanId = (parameters.widgetId || '').trim().slice(0, 96);
+    const limit = Math.max(1, Math.min(20, parameters.limit ?? 6));
 
     if (cleanId) {
         try {

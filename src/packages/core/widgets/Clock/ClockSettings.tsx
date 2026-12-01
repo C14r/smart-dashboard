@@ -60,9 +60,9 @@ export const ClockSettings: React.FC<WidgetSettingsProps> = ({
                 <button
                     type="button"
                     onClick={() =>
-                        onUpdateSettings((prev) => ({
-                            ...prev,
-                            clock: { ...prev.clock, showSeconds: !prev.clock.showSeconds },
+                        onUpdateSettings((previous) => ({
+                            ...previous,
+                            clock: { ...previous.clock, showSeconds: !previous.clock.showSeconds },
                         }))
                     }
                     className={`px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 ${
@@ -80,9 +80,9 @@ export const ClockSettings: React.FC<WidgetSettingsProps> = ({
                 <button
                     type="button"
                     onClick={() =>
-                        onUpdateSettings((prev) => ({
-                            ...prev,
-                            clock: { ...prev.clock, format24h: !prev.clock.format24h },
+                        onUpdateSettings((previous) => ({
+                            ...previous,
+                            clock: { ...previous.clock, format24h: !previous.clock.format24h },
                         }))
                     }
                     className="px-3.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-medium tabular-nums cursor-pointer shrink-0"

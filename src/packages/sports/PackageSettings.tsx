@@ -39,9 +39,9 @@ export const SportsPackageSettings: React.FC<PackageSettingsProps> = ({
                         type="text"
                         value={settings.sports.defaultClub}
                         onChange={(e) =>
-                            onUpdateSettings((prev) => ({
-                                ...prev,
-                                sports: { ...prev.sports, defaultClub: e.target.value },
+                            onUpdateSettings((previous) => ({
+                                ...previous,
+                                sports: { ...previous.sports, defaultClub: e.target.value },
                             }))
                         }
                         placeholder={t('packages.sports.clubPlaceholder')}
@@ -59,10 +59,10 @@ export const SportsPackageSettings: React.FC<PackageSettingsProps> = ({
                     <select
                         value={settings.sports.defaultLeague}
                         onChange={(e) =>
-                            onUpdateSettings((prev) => ({
-                                ...prev,
+                            onUpdateSettings((previous) => ({
+                                ...previous,
                                 sports: {
-                                    ...prev.sports,
+                                    ...previous.sports,
                                     defaultLeague: e.target.value as SportsLeagueMode,
                                 },
                             }))
@@ -87,9 +87,9 @@ export const SportsPackageSettings: React.FC<PackageSettingsProps> = ({
                     <button
                         type="button"
                         onClick={() =>
-                            onUpdateSettings((prev) => ({
-                                ...prev,
-                                sports: { ...prev.sports, showForm: !prev.sports.showForm },
+                            onUpdateSettings((previous) => ({
+                                ...previous,
+                                sports: { ...previous.sports, showForm: !previous.sports.showForm },
                             }))
                         }
                         className={`${
@@ -107,14 +107,14 @@ export const SportsPackageSettings: React.FC<PackageSettingsProps> = ({
                     <button
                         type="button"
                         onClick={() =>
-                            onUpdateSettings((prev) => ({
-                                ...prev,
+                            onUpdateSettings((previous) => ({
+                                ...previous,
                                 sports: {
-                                    ...prev.sports,
+                                    ...previous.sports,
                                     pollMin:
-                                        prev.sports.pollMin === 5
+                                        previous.sports.pollMin === 5
                                             ? 15
-                                            : prev.sports.pollMin === 15
+                                            : previous.sports.pollMin === 15
                                               ? 30
                                               : 5,
                                 },

@@ -74,15 +74,15 @@ function extractRfcForwardedHost(rawHeader: string | undefined): string | null {
     return cleaned || null;
 }
 
-function extractTrustedForwardedProto(req: express.Request): 'http:' | 'https:' | null {
+function extractTrustedForwardedPrototype(req: express.Request): 'http:' | 'https:' | null {
     if (!isTrustedProxyRequest(req)) {
         return null;
     }
-    const forwardedProto = req.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
-    if (forwardedProto === 'https') {
+    const forwardedPrototype = req.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+    if (forwardedPrototype === 'https') {
         return 'https:';
     }
-    if (forwardedProto === 'http') {
+    if (forwardedPrototype === 'http') {
         return 'http:';
     }
     return null;
@@ -91,14 +91,14 @@ function extractTrustedForwardedProto(req: express.Request): 'http:' | 'https:' 
 function hostMatchesOrigin(
     candidateHost: string,
     originUrl: URL,
-    trustedProto: 'http:' | 'https:' | null,
+    trustedPrototype: 'http:' | 'https:' | null,
 ): boolean {
     const trimmedHost = candidateHost.trim();
     if (!trimmedHost || /[\s/\\@?]/.test(trimmedHost)) {
         return false;
     }
 
-    if (trustedProto === 'https:' && originUrl.protocol !== 'https:') {
+    if (trustedPrototype === 'https:' && originUrl.protocol !== 'https:') {
         return false;
     }
 
@@ -177,9 +177,9 @@ export function csrfOriginGuardMiddleware(): express.RequestHandler {
             return;
         }
 
-        const trustedProto = extractTrustedForwardedProto(req);
+        const trustedPrototype = extractTrustedForwardedPrototype(req);
         const matchesAnyHost = candidateHosts.some((candidateHost) =>
-            hostMatchesOrigin(candidateHost, originUrl, trustedProto),
+            hostMatchesOrigin(candidateHost, originUrl, trustedPrototype),
         );
 
         if (!matchesAnyHost) {
@@ -196,7 +196,7 @@ interface RateLimitBucket {
     windowStart: number;
 }
 
-function parsePositiveIntegerEnv(rawValue: string | undefined, fallback: number): number {
+function parsePositiveIntegerEnvironment(rawValue: string | undefined, fallback: number): number {
     if (!rawValue) {
         return fallback;
     }
@@ -213,11 +213,11 @@ export function createEndpointRateLimiter(options: {
     windowMsEnvName?: string;
     defaultWindowMs: number;
 }): express.RequestHandler {
-    const windowMs = parsePositiveIntegerEnv(
+    const windowMs = parsePositiveIntegerEnvironment(
         options.windowMsEnvName ? process.env[options.windowMsEnvName] : undefined,
         options.defaultWindowMs,
     );
-    const maxRequests = parsePositiveIntegerEnv(
+    const maxRequests = parsePositiveIntegerEnvironment(
         process.env[options.maxRequestsEnvName],
         options.defaultMaxRequests,
     );

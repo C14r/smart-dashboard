@@ -25,31 +25,31 @@ export interface NetworkIpPayload {
 }
 
 export function fetchProxmoxTelemetry(
-    params: { hostIp: string },
+    parameters: { hostIp: string },
     signal?: AbortSignal,
 ): Promise<ProxmoxTelemetryPayload> {
     return requestWidgetEndpoint<ProxmoxTelemetryPayload>({
         endpoint: '/api/homelab/proxmox',
-        query: { hostIp: params.hostIp },
+        query: { hostIp: parameters.hostIp },
         signal,
         requiresCredentials: true,
         mockDelayMs: 680,
         mockResolver: () => ({
-            hostIp: params.hostIp,
+            hostIp: parameters.hostIp,
             ...MOCK_PROXMOX_TELEMETRY,
         }),
     });
 }
 
 export function fetchPortainerContainers(
-    params: { endpointId: string; portainerUrl: string },
+    parameters: { endpointId: string; portainerUrl: string },
     signal?: AbortSignal,
 ): Promise<ContainerItem[]> {
     return requestWidgetEndpoint<ContainerItem[]>({
         endpoint: '/api/homelab/portainer/containers',
         query: {
-            endpointId: params.endpointId,
-            portainerUrl: params.portainerUrl,
+            endpointId: parameters.endpointId,
+            portainerUrl: parameters.portainerUrl,
         },
         signal,
         requiresCredentials: true,
@@ -59,25 +59,25 @@ export function fetchPortainerContainers(
 }
 
 export function togglePortainerContainer(
-    params: { containerId: string; nextRunning: boolean },
+    parameters: { containerId: string; nextRunning: boolean },
     signal?: AbortSignal,
 ): Promise<{ id: string; running: boolean }> {
-    return mutateWidgetEndpoint<{ id: string; running: boolean }, typeof params>({
-        endpoint: `/api/homelab/portainer/containers/${encodeURIComponent(params.containerId)}/toggle`,
+    return mutateWidgetEndpoint<{ id: string; running: boolean }, typeof parameters>({
+        endpoint: `/api/homelab/portainer/containers/${encodeURIComponent(parameters.containerId)}/toggle`,
         method: 'POST',
-        body: params,
+        body: parameters,
         signal,
         requiresCredentials: true,
         mockDelayMs: 180,
         mockResolver: () => ({
-            id: params.containerId,
-            running: params.nextRunning,
+            id: parameters.containerId,
+            running: parameters.nextRunning,
         }),
     });
 }
 
 export function fetchUptimeChecks(
-    params: {
+    parameters: {
         timeoutMs: number;
         widgetId?: string;
         targets?: Array<{ name: string; url: string }>;
@@ -85,12 +85,12 @@ export function fetchUptimeChecks(
     signal?: AbortSignal,
 ): Promise<ServiceCheck[]> {
     const customTargets =
-        params.targets && params.targets.length > 0 ? params.targets : undefined;
+        parameters.targets && parameters.targets.length > 0 ? parameters.targets : undefined;
     return requestWidgetEndpoint<ServiceCheck[]>({
         endpoint: '/api/homelab/uptime',
         query: {
-            timeoutMs: params.timeoutMs,
-            ...(params.widgetId ? { widgetId: params.widgetId } : {}),
+            timeoutMs: parameters.timeoutMs,
+            ...(parameters.widgetId ? { widgetId: parameters.widgetId } : {}),
             ...(customTargets ? { targets: JSON.stringify(customTargets) } : {}),
         },
         signal,
@@ -109,7 +109,7 @@ export function fetchUptimeChecks(
 }
 
 export function fetchNetworkIpInfo(
-    params: { fallbackLocalIp?: string },
+    parameters: { fallbackLocalIp?: string },
     signal?: AbortSignal,
 ): Promise<NetworkIpPayload> {
     return requestWidgetEndpoint<NetworkIpPayload>({
@@ -118,7 +118,7 @@ export function fetchNetworkIpInfo(
         preferBackend: true,
         mockDelayMs: 360,
         mockResolver: () => ({
-            localIp: params.fallbackLocalIp || MOCK_NETWORK_IP.fallbackLocalIp,
+            localIp: parameters.fallbackLocalIp || MOCK_NETWORK_IP.fallbackLocalIp,
             publicWanIp: MOCK_NETWORK_IP.publicWanIp,
             city: 'Münster',
             countryCode: 'DE',

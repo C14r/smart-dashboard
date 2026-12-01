@@ -153,25 +153,25 @@ function getStateFilePath(): string {
     return path.join(getDataDir(), 'dashboard-state.json');
 }
 
-async function ensureStorageDirs(): Promise<void> {
+async function ensureStorageDirectories(): Promise<void> {
     await fsPromises.mkdir(getDataDir(), { recursive: true });
     await fsPromises.mkdir(getUploadsDir(), { recursive: true });
 }
 
 function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
-    if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+    if (typeof value !== 'number' || !Number.isFinite(value)) {return fallback;}
     return Math.max(min, Math.min(max, Math.round(value)));
 }
 
-function cleanString(value: unknown, maxLen: number, fallback = ''): string {
-    if (typeof value !== 'string') return fallback;
-    return value.slice(0, maxLen);
+function cleanString(value: unknown, maxLength: number, fallback = ''): string {
+    if (typeof value !== 'string') {return fallback;}
+    return value.slice(0, maxLength);
 }
 
 function sanitizeImageOrUrl(value: unknown): string {
-    if (typeof value !== 'string') return '';
+    if (typeof value !== 'string') {return '';}
     const trimmed = value.trim();
-    if (!trimmed) return '';
+    if (!trimmed) {return '';}
     if (trimmed.startsWith('/')) {
         return trimmed.slice(0, 1024);
     }
@@ -190,9 +190,9 @@ function sanitizeImageOrUrl(value: unknown): string {
 }
 
 function sanitizeHttpTemplate(value: unknown): string {
-    if (typeof value !== 'string') return '';
+    if (typeof value !== 'string') {return '';}
     const trimmed = value.trim();
-    if (!trimmed) return '';
+    if (!trimmed) {return '';}
     try {
         const probe = trimmed.replace(/\{query\}/g, 'test');
         const parsed = new URL(probe);
@@ -206,9 +206,9 @@ function sanitizeHttpTemplate(value: unknown): string {
 }
 
 function sanitizeJumpTarget(targetType: 'url' | 'dashboard', rawTarget: unknown): string {
-    if (typeof rawTarget !== 'string') return '';
+    if (typeof rawTarget !== 'string') {return '';}
     const trimmed = rawTarget.trim();
-    if (!trimmed) return '';
+    if (!trimmed) {return '';}
     if (targetType === 'dashboard') {
         return trimmed.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
     }
@@ -240,49 +240,49 @@ const VALID_ACCENT_PRESETS = new Set([
     'slate',
 ]);
 
-function sanitizeJsonValue(val: unknown, depth = 0): unknown {
-    if (depth > 5) return undefined;
-    if (val === null || typeof val === 'boolean') return val;
-    if (typeof val === 'number') return Number.isFinite(val) ? val : undefined;
-    if (typeof val === 'string') return val.slice(0, 4000);
-    if (Array.isArray(val)) {
-        const cleanArr: unknown[] = [];
-        for (const item of val.slice(0, 100)) {
+function sanitizeJsonValue(value: unknown, depth = 0): unknown {
+    if (depth > 5) {return undefined;}
+    if (value === null || typeof value === 'boolean') {return value;}
+    if (typeof value === 'number') {return Number.isFinite(value) ? value : undefined;}
+    if (typeof value === 'string') {return value.slice(0, 4000);}
+    if (Array.isArray(value)) {
+        const cleanArray: unknown[] = [];
+        for (const item of value.slice(0, 100)) {
             const cleaned = sanitizeJsonValue(item, depth + 1);
-            if (cleaned !== undefined) cleanArr.push(cleaned);
+            if (cleaned !== undefined) {cleanArray.push(cleaned);}
         }
-        return cleanArr;
+        return cleanArray;
     }
-    if (isPlainRecord(val)) {
-        const cleanObj: Record<string, unknown> = {};
+    if (isPlainRecord(value)) {
+        const cleanObject: Record<string, unknown> = {};
         let count = 0;
-        for (const [k, v] of Object.entries(val)) {
-            if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
-            if (count >= 60) break;
+        for (const [k, v] of Object.entries(value)) {
+            if (k === '__proto__' || k === 'constructor' || k === 'prototype') {continue;}
+            if (count >= 60) {break;}
             const cleaned = sanitizeJsonValue(v, depth + 1);
             if (cleaned !== undefined) {
-                cleanObj[k.slice(0, 64)] = cleaned;
+                cleanObject[k.slice(0, 64)] = cleaned;
                 count++;
             }
         }
-        return cleanObj;
+        return cleanObject;
     }
     return undefined;
 }
 
 function sanitizePackageConfigsMap(raw: unknown): Record<string, Record<string, unknown>> {
-    if (!isPlainRecord(raw)) return {};
+    if (!isPlainRecord(raw)) {return {};}
     const clean: Record<string, Record<string, unknown>> = {};
-    let pkgCount = 0;
-    for (const [slug, cfg] of Object.entries(raw)) {
-        if (slug === '__proto__' || slug === 'constructor' || slug === 'prototype') continue;
-        if (!/^[a-z0-9][a-z0-9_-]{0,31}$/.test(slug)) continue;
-        if (pkgCount >= 50) break;
-        if (isPlainRecord(cfg)) {
-            const sanitized = sanitizeJsonValue(cfg, 1);
+    let packageCount = 0;
+    for (const [slug, config] of Object.entries(raw)) {
+        if (slug === '__proto__' || slug === 'constructor' || slug === 'prototype') {continue;}
+        if (!/^[a-z0-9][a-z0-9_-]{0,31}$/.test(slug)) {continue;}
+        if (packageCount >= 50) {break;}
+        if (isPlainRecord(config)) {
+            const sanitized = sanitizeJsonValue(config, 1);
             if (isPlainRecord(sanitized)) {
                 clean[slug] = sanitized;
-                pkgCount++;
+                packageCount++;
             }
         }
     }
@@ -294,23 +294,23 @@ function sanitizeSettingsObject(raw: unknown): Record<string, unknown> {
         throw new Error('Ungültige Einstellungen');
     }
     const clean: Record<string, unknown> = {};
-    for (const [key, val] of Object.entries(raw)) {
-        if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
+    for (const [key, value] of Object.entries(raw)) {
+        if (key === '__proto__' || key === 'constructor' || key === 'prototype') {continue;}
         if (key === 'language') {
             clean[key] =
-                typeof val === 'string' && VALID_LANGUAGES.has(val) ? val : 'de';
+                typeof value === 'string' && VALID_LANGUAGES.has(value) ? value : 'de';
             continue;
         }
         if (key === 'accentColor') {
             clean[key] =
-                typeof val === 'string' && VALID_ACCENT_PRESETS.has(val) ? val : 'blue';
+                typeof value === 'string' && VALID_ACCENT_PRESETS.has(value) ? value : 'blue';
             continue;
         }
         if (key === 'disabledPackages') {
-            clean[key] = Array.isArray(val)
+            clean[key] = Array.isArray(value)
                 ? Array.from(
                       new Set(
-                          val
+                          value
                               .filter((item): item is string => typeof item === 'string')
                               .map((item) => item.trim())
                               .filter((item) => item !== 'core' && /^[a-z0-9_-]{1,32}$/.test(item)),
@@ -320,24 +320,24 @@ function sanitizeSettingsObject(raw: unknown): Record<string, unknown> {
             continue;
         }
         if (key === 'packageConfigs') {
-            clean[key] = sanitizePackageConfigsMap(val);
+            clean[key] = sanitizePackageConfigsMap(value);
             continue;
         }
-        if (isPlainRecord(val)) {
+        if (isPlainRecord(value)) {
             const nested: Record<string, unknown> = {};
-            for (const [nKey, nVal] of Object.entries(val)) {
-                if (nKey === '__proto__' || nKey === 'constructor' || nKey === 'prototype') continue;
+            for (const [nKey, nValue] of Object.entries(value)) {
+                if (nKey === '__proto__' || nKey === 'constructor' || nKey === 'prototype') {continue;}
                 if (
-                    typeof nVal === 'string' ||
-                    typeof nVal === 'number' ||
-                    typeof nVal === 'boolean'
+                    typeof nValue === 'string' ||
+                    typeof nValue === 'number' ||
+                    typeof nValue === 'boolean'
                 ) {
-                    nested[nKey] = typeof nVal === 'string' ? nVal.slice(0, 512) : nVal;
+                    nested[nKey] = typeof nValue === 'string' ? nValue.slice(0, 512) : nValue;
                 }
             }
             clean[key] = nested;
-        } else if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') {
-            clean[key] = typeof val === 'string' ? val.slice(0, 512) : val;
+        } else if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+            clean[key] = typeof value === 'string' ? value.slice(0, 512) : value;
         }
     }
     return clean;
@@ -371,7 +371,7 @@ export function validateAndNormalizeState(raw: unknown): PersistedDashboardState
     const screensConfig: Record<string, PersistedScreenConfig> = {};
     for (const key of screenOrder) {
         const entry = raw.screensConfig[key];
-        if (!isPlainRecord(entry)) continue;
+        if (!isPlainRecord(entry)) {continue;}
         screensConfig[key] = {
             key,
             title: cleanString(entry.title, 80, key),
@@ -432,11 +432,11 @@ export function validateAndNormalizeState(raw: unknown): PersistedDashboardState
     }
     const widgetInstances: PersistedWidgetInstance[] = [];
     for (const item of raw.widgetInstances.slice(0, 400)) {
-        if (!isPlainRecord(item)) continue;
+        if (!isPlainRecord(item)) {continue;}
         const id = cleanString(item.id, 96).trim();
         const type = cleanString(item.type, 64).trim();
         const screen = cleanString(item.screen, 64).trim();
-        if (!id || !type || !validScreens.has(screen)) continue;
+        if (!id || !type || !validScreens.has(screen)) {continue;}
 
         const size = typeof item.size === 'string' && VALID_TILE_SIZES.has(item.size) ? item.size : '1x1';
         const availableSizes = Array.isArray(item.availableSizes)
@@ -457,10 +457,10 @@ export function validateAndNormalizeState(raw: unknown): PersistedDashboardState
             availableSizes: availableSizes.length > 0 ? availableSizes : [size],
         };
 
-        if (typeof item.accent === 'string') widget.accent = item.accent.slice(0, 120);
-        if (typeof item.subtitle === 'string') widget.subtitle = item.subtitle.slice(0, 240);
-        if (typeof item.detailLabel === 'string') widget.detailLabel = item.detailLabel.slice(0, 120);
-        if (typeof item.detailValue === 'string') widget.detailValue = item.detailValue.slice(0, 1024);
+        if (typeof item.accent === 'string') {widget.accent = item.accent.slice(0, 120);}
+        if (typeof item.subtitle === 'string') {widget.subtitle = item.subtitle.slice(0, 240);}
+        if (typeof item.detailLabel === 'string') {widget.detailLabel = item.detailLabel.slice(0, 120);}
+        if (typeof item.detailValue === 'string') {widget.detailValue = item.detailValue.slice(0, 1024);}
         if (typeof item.articleLimit === 'number' && Number.isFinite(item.articleLimit)) {
             widget.articleLimit = clampNumber(item.articleLimit, 1, 50, 5);
         }
@@ -502,7 +502,7 @@ export function validateAndNormalizeState(raw: unknown): PersistedDashboardState
         }
         if (typeof item.hueGroupId === 'string') {
             const cleanGroup = item.hueGroupId.trim().slice(0, 64);
-            if (cleanGroup) widget.hueGroupId = cleanGroup;
+            if (cleanGroup) {widget.hueGroupId = cleanGroup;}
         }
         if (Array.isArray(item.wasteEntries)) {
             const validColors = new Set(['slate', 'emerald', 'amber', 'blue', 'red']);
@@ -514,10 +514,10 @@ export function validateAndNormalizeState(raw: unknown): PersistedDashboardState
                         typeof e.type === 'string',
                 )
                 .slice(0, 300)
-                .map((e, idx) => {
+                .map((e, index) => {
                     const date = cleanString(e.date, 10).trim();
                     const type = cleanString(e.type, 80).trim();
-                    const id = cleanString(e.id, 64).trim() || `waste-${date}-${idx}`;
+                    const id = cleanString(e.id, 64).trim() || `waste-${date}-${index}`;
                     const color =
                         typeof e.color === 'string' && validColors.has(e.color)
                             ? (e.color as 'slate' | 'emerald' | 'amber' | 'blue' | 'red')
@@ -564,18 +564,18 @@ export function validateAndNormalizeState(raw: unknown): PersistedDashboardState
         : [];
 
     const sanitizeAliases = (rawAliases: unknown): string[] => {
-        if (!Array.isArray(rawAliases)) return [];
+        if (!Array.isArray(rawAliases)) {return [];}
         const seen = new Set<string>();
         const result: string[] = [];
         for (const entry of rawAliases.slice(0, 12)) {
-            if (typeof entry !== 'string') continue;
+            if (typeof entry !== 'string') {continue;}
             const cleaned = entry
                 .trim()
                 .toLowerCase()
                 .replace(/^[?!]+/, '')
                 .replace(/\s+/g, '')
                 .slice(0, 32);
-            if (!cleaned || seen.has(cleaned)) continue;
+            if (!cleaned || seen.has(cleaned)) {continue;}
             seen.add(cleaned);
             result.push(cleaned);
         }
@@ -583,9 +583,9 @@ export function validateAndNormalizeState(raw: unknown): PersistedDashboardState
     };
 
     const sanitizeOptionalBaseUrl = (rawUrl: unknown): string | undefined => {
-        if (typeof rawUrl !== 'string') return undefined;
+        if (typeof rawUrl !== 'string') {return undefined;}
         const trimmed = rawUrl.trim();
-        if (!trimmed) return undefined;
+        if (!trimmed) {return undefined;}
         try {
             const parsed = new URL(trimmed);
             if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
@@ -621,24 +621,24 @@ export function validateAndNormalizeState(raw: unknown): PersistedDashboardState
 
     const directJumps: PersistedDirectJump[] = Array.isArray(raw.directJumps)
         ? raw.directJumps
-              .filter((j): j is Record<string, unknown> => isPlainRecord(j))
+              .filter((index): index is Record<string, unknown> => isPlainRecord(index))
               .slice(0, 100)
-              .map((j, idx) => {
+              .map((index, index_) => {
                   const targetType: 'url' | 'dashboard' =
-                      j.targetType === 'dashboard' ? 'dashboard' : 'url';
-                  const prefix = cleanString(j.prefix, 32).trim().toLowerCase();
-                  const target = sanitizeJumpTarget(targetType, j.target);
-                  const aliases = sanitizeAliases(j.aliases);
+                      index.targetType === 'dashboard' ? 'dashboard' : 'url';
+                  const prefix = cleanString(index.prefix, 32).trim().toLowerCase();
+                  const target = sanitizeJumpTarget(targetType, index.target);
+                  const aliases = sanitizeAliases(index.aliases);
                   return {
-                      id: cleanString(j.id, 64, `dj-${idx}`),
+                      id: cleanString(index.id, 64, `dj-${index_}`),
                       prefix: prefix.startsWith('!') ? prefix : `!${prefix.replace(/^[?!]+/, '')}`,
-                      title: cleanString(j.title, 80, prefix),
+                      title: cleanString(index.title, 80, prefix),
                       targetType,
                       target,
                       ...(aliases.length > 0 ? { aliases } : {}),
                   };
               })
-              .filter((j) => j.prefix.length > 1 && j.target.length > 0)
+              .filter((index) => index.prefix.length > 1 && index.target.length > 0)
         : [];
 
     const activeProfile: AppProfile | undefined =
@@ -710,7 +710,7 @@ async function readValidatedStateFromDisk(): Promise<PersistedDashboardState | n
 }
 
 async function writeStateFileAtomically(nextState: PersistedDashboardState): Promise<void> {
-    await ensureStorageDirs();
+    await ensureStorageDirectories();
     const filePath = getStateFilePath();
     const temporaryPath = `${filePath}.${crypto.randomBytes(6).toString('hex')}.tmp`;
     await fsPromises.writeFile(temporaryPath, JSON.stringify(nextState, null, 2), 'utf8');
@@ -787,9 +787,9 @@ export async function clearPersistedState(): Promise<void> {
     await task;
 }
 
-function hasValidImageMagicBytes(buffer: Buffer, ext: string): boolean {
-    if (buffer.length < 12) return false;
-    if (ext === 'png') {
+function hasValidImageMagicBytes(buffer: Buffer, extension: string): boolean {
+    if (buffer.length < 12) {return false;}
+    if (extension === 'png') {
         return (
             buffer[0] === 0x89 &&
             buffer[1] === 0x50 &&
@@ -797,14 +797,14 @@ function hasValidImageMagicBytes(buffer: Buffer, ext: string): boolean {
             buffer[3] === 0x47
         );
     }
-    if (ext === 'jpg') {
+    if (extension === 'jpg') {
         return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
     }
-    if (ext === 'gif') {
+    if (extension === 'gif') {
         const header = buffer.subarray(0, 6).toString('ascii');
         return header === 'GIF87a' || header === 'GIF89a';
     }
-    if (ext === 'webp') {
+    if (extension === 'webp') {
         return (
             buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
             buffer.subarray(8, 12).toString('ascii') === 'WEBP'
@@ -818,19 +818,19 @@ export async function saveUploadedWallpaper(
     data: Buffer,
 ): Promise<{ filename: string; url: string }> {
     const normalizedMime = contentType.split(';')[0].trim().toLowerCase();
-    const ext = ALLOWED_WALLPAPER_TYPES[normalizedMime];
-    if (!ext) {
+    const extension = ALLOWED_WALLPAPER_TYPES[normalizedMime];
+    if (!extension) {
         throw new Error('Nur PNG-, JPG-, WebP- oder GIF-Bilder sind erlaubt.');
     }
     if (data.length === 0 || data.length > 6 * 1024 * 1024) {
         throw new Error('Bilddatei darf maximal 6 MB groß sein.');
     }
-    if (!hasValidImageMagicBytes(data, ext)) {
+    if (!hasValidImageMagicBytes(data, extension)) {
         throw new Error('Die hochgeladene Datei ist kein gültiges Bild.');
     }
 
-    await ensureStorageDirs();
-    const filename = `wallpaper-${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
+    await ensureStorageDirectories();
+    const filename = `wallpaper-${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${extension}`;
     const targetPath = path.join(getUploadsDir(), filename);
     await fsPromises.writeFile(targetPath, data);
 
@@ -884,8 +884,8 @@ export async function buildBackupBundle(
     let totalBytes = 0;
     const MAX_TOTAL_WALLPAPER_BYTES = 18 * 1024 * 1024;
 
-    for (const cfg of Object.values(sanitizedState.screensConfig)) {
-        const bg = cfg.backgroundImage || '';
+    for (const config of Object.values(sanitizedState.screensConfig)) {
+        const bg = config.backgroundImage || '';
         const match = /^\/api\/state\/uploads\/(wallpaper-\d+-[a-f0-9]+\.(png|jpg|webp|gif))$/.exec(bg);
         if (!match || embeddedWallpapers[bg]) {
             continue;
@@ -904,8 +904,8 @@ export async function buildBackupBundle(
             continue;
         }
 
-        const ext = match[2].toLowerCase();
-        const contentType = EXT_TO_MIME[ext];
+        const extension = match[2].toLowerCase();
+        const contentType = EXT_TO_MIME[extension];
         if (!contentType) {
             continue;
         }
@@ -963,7 +963,7 @@ export async function restoreBackupBundle(raw: unknown): Promise<{
             if (!/^\/api\/state\/uploads\/wallpaper-\d+-[a-f0-9]+\.(png|jpg|webp|gif)$/.test(origUrl)) {
                 continue;
             }
-            if (!isPlainRecord(entry)) continue;
+            if (!isPlainRecord(entry)) {continue;}
             if (typeof entry.contentType !== 'string' || typeof entry.dataBase64 !== 'string') {
                 continue;
             }
@@ -982,9 +982,9 @@ export async function restoreBackupBundle(raw: unknown): Promise<{
     }
 
     if (urlRewriteMap.size > 0) {
-        for (const cfg of Object.values(validatedCandidate.screensConfig)) {
-            if (cfg.backgroundImage && urlRewriteMap.has(cfg.backgroundImage)) {
-                cfg.backgroundImage = urlRewriteMap.get(cfg.backgroundImage);
+        for (const config of Object.values(validatedCandidate.screensConfig)) {
+            if (config.backgroundImage && urlRewriteMap.has(config.backgroundImage)) {
+                config.backgroundImage = urlRewriteMap.get(config.backgroundImage);
             }
         }
     }

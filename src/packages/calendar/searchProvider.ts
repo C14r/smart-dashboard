@@ -1,14 +1,14 @@
 import { resolveScreenTitle, resolveWidgetText, translate } from '@/i18n';
 import type { PackageSearchContext, PackageSearchEntry } from '@/types/dashboard';
 
-export function calendarSearchProvider(ctx: PackageSearchContext): PackageSearchEntry[] {
+export function calendarSearchProvider(context: PackageSearchContext): PackageSearchEntry[] {
     const entries: PackageSearchEntry[] = [];
-    const { lang, widgets, screensConfig } = ctx;
+    const { lang, widgets, screensConfig } = context;
 
     for (const w of widgets) {
-        if (!w.visible || !w.type.startsWith('calendar:')) continue;
-        const screenCfg = screensConfig[w.screen];
-        const screenTitle = screenCfg ? resolveScreenTitle(screenCfg, lang) : w.screen;
+        if (!w.visible || !w.type.startsWith('calendar:')) {continue;}
+        const screenConfig = screensConfig[w.screen];
+        const screenTitle = screenConfig ? resolveScreenTitle(screenConfig, lang) : w.screen;
         const resolved = resolveWidgetText(w, lang);
         const wasteKeywords = Array.isArray(w.wasteEntries)
             ? w.wasteEntries.map((e) => `${e.type} ${e.date}`).join(' ')

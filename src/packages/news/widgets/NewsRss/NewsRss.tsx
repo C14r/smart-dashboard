@@ -53,7 +53,7 @@ export const NewsRss: React.FC<WidgetProps> = ({
             ),
     });
 
-    if (!widget.visible) return null;
+    if (!widget.visible) {return null;}
 
     const articles = data ? data.slice(0, articleLimit) : [];
 
@@ -120,8 +120,8 @@ export const NewsRss: React.FC<WidgetProps> = ({
                                             loading="lazy"
                                             referrerPolicy="no-referrer"
                                             onError={() =>
-                                                setFailedImages((prev) => ({
-                                                    ...prev,
+                                                setFailedImages((previous) => ({
+                                                    ...previous,
                                                     [imgKey]: true,
                                                 }))
                                             }
