@@ -37,21 +37,41 @@ export const openTargetUrl = (url: string, newTab: boolean) => {
 };
 
 interface UseDashboardSearchParams {
-    initialBangs: SearchBang[];
-    initialJumps: DirectJump[];
+    initialBangs?: SearchBang[];
+    initialJumps?: DirectJump[];
     searchSettings: DashboardSettings['search'];
+    searchBangs?: SearchBang[];
+    setSearchBangs?: React.Dispatch<React.SetStateAction<SearchBang[]>>;
+    directJumps?: DirectJump[];
+    setDirectJumps?: React.Dispatch<React.SetStateAction<DirectJump[]>>;
+    searchSettingsTab?: 'general' | 'bangs' | 'jumps';
+    setSearchSettingsTab?: React.Dispatch<React.SetStateAction<'general' | 'bangs' | 'jumps'>>;
 }
 
 export function useDashboardSearch({
-    initialBangs,
-    initialJumps,
+    initialBangs = [],
+    initialJumps = [],
+    searchBangs: externalSearchBangs,
+    setSearchBangs: externalSetSearchBangs,
+    directJumps: externalDirectJumps,
+    setDirectJumps: externalSetDirectJumps,
+    searchSettingsTab: externalSearchSettingsTab,
+    setSearchSettingsTab: externalSetSearchSettingsTab,
 }: UseDashboardSearchParams) {
     const { t } = useI18n();
-    const [searchBangs, setSearchBangs] = useState<SearchBang[]>(initialBangs);
-    const [directJumps, setDirectJumps] = useState<DirectJump[]>(initialJumps);
-    const [searchSettingsTab, setSearchSettingsTab] = useState<'general' | 'bangs' | 'jumps'>(
-        'general',
-    );
+    const [internalSearchBangs, setInternalSearchBangs] = useState<SearchBang[]>(initialBangs);
+    const [internalDirectJumps, setInternalDirectJumps] = useState<DirectJump[]>(initialJumps);
+    const [internalSearchSettingsTab, setInternalSearchSettingsTab] = useState<
+        'general' | 'bangs' | 'jumps'
+    >('general');
+
+    const searchBangs = externalSearchBangs ?? internalSearchBangs;
+    const setSearchBangs = externalSetSearchBangs ?? setInternalSearchBangs;
+    const directJumps = externalDirectJumps ?? internalDirectJumps;
+    const setDirectJumps = externalSetDirectJumps ?? setInternalDirectJumps;
+    const searchSettingsTab = externalSearchSettingsTab ?? internalSearchSettingsTab;
+    const setSearchSettingsTab = externalSetSearchSettingsTab ?? setInternalSearchSettingsTab;
+
     const [newBangForm, setNewBangForm] = useState({
         prefix: '',
         name: '',

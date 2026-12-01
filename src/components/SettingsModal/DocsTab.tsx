@@ -3,13 +3,11 @@ import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { getLocalizedPackageName, resolveCatalogItemText, useI18n } from '@/i18n';
 import { DOC_ENTRIES, type DocEntry } from '@/services/docsLoader';
+import { useDashboardActions, useDashboardDerived } from '@/state/useDashboardContext';
 import type { WidgetCatalogItem, WidgetPackageMeta } from '@/types/dashboard';
 
 interface DocsTabProps {
-    packages: WidgetPackageMeta[];
-    catalogForPackage: (pkgSlug: string) => WidgetCatalogItem[];
     onBackToSettings: () => void;
-    onOpenPackageSettings: (slug: string) => void;
 }
 
 function resolveSafeDocHref(
@@ -40,13 +38,11 @@ function resolveSafeDocHref(
     return null;
 }
 
-export const DocsTab: React.FC<DocsTabProps> = ({
-    packages,
-    catalogForPackage,
-    onBackToSettings,
-    onOpenPackageSettings,
-}) => {
+export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
     const { t, lang, messages } = useI18n();
+    const { visiblePackages: packages, catalogForPackage } = useDashboardDerived();
+    const { setSettingsTab } = useDashboardActions();
+    const onOpenPackageSettings = (slug: string) => setSettingsTab(`pkg-${slug}`);
     const [searchQuery, setSearchQuery] = useState<string>('');
 
     const packageDocsBySlug = useMemo(() => {

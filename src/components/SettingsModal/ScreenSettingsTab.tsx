@@ -15,100 +15,80 @@ import {
     WIDGET_ICON_OPTIONS,
     getWidgetPackage,
 } from '@/services/api';
-import type { ScreenConfig, ScreenKey, TileSize, WidgetInstanceConfig } from '@/types/dashboard';
+import {
+    useDashboardActions,
+    useDashboardDerived,
+    useDashboardState,
+} from '@/state/useDashboardContext';
+import type { ScreenKey, WidgetInstanceConfig } from '@/types/dashboard';
 
 interface ScreenSettingsTabProps {
-    activeSettingsScreenKey: ScreenKey;
-    activeSettingsScreen: ScreenConfig;
-    screenOrder: ScreenKey[];
-    dashboardSettingsTab: 'general' | 'background' | 'widgets';
-    setDashboardSettingsTab: React.Dispatch<
-        React.SetStateAction<'general' | 'background' | 'widgets'>
-    >;
-    confirmDeleteScreenKey: ScreenKey | null;
-    setConfirmDeleteScreenKey: React.Dispatch<React.SetStateAction<ScreenKey | null>>;
-    bgUploadError: string;
-    bgImageLoadError: boolean;
-    setBgImageLoadError: React.Dispatch<React.SetStateAction<boolean>>;
-    glassMode: boolean;
-    onToggleGlassMode: () => void;
-    widgetSettingsSearch: string;
-    setWidgetSettingsSearch: React.Dispatch<React.SetStateAction<string>>;
-    selectedWidgetId: string;
-    setSelectedWidgetId: React.Dispatch<React.SetStateAction<string>>;
-    selectedWidget: WidgetInstanceConfig;
-    filteredSettingsWidgets: WidgetInstanceConfig[];
-    widgetsForScreen: (sk: ScreenKey) => WidgetInstanceConfig[];
-    visibleWidgetsCount: (sk: ScreenKey) => number;
-    hasCustomTileOrder: (sk: ScreenKey) => boolean;
-    getTileSize: (sk: ScreenKey, tileId: string) => TileSize;
-    onSetTileSize: (sk: ScreenKey, tileId: string, size: TileSize) => void;
     onOpenScreenAndArrange: (sk: ScreenKey) => void;
-    onOpenScreen: (sk: ScreenKey) => void;
-    onDeleteScreen: (sk: ScreenKey) => void;
-    onUpdateScreenTitle: (title: string) => void;
-    onUpdateScreenIcon: (icon: string) => void;
-    onAdjustTileSize: (sk: ScreenKey, delta: number) => void;
-    onAdjustGridGap: (sk: ScreenKey, delta: number) => void;
-    onResetTileOrder: (sk: ScreenKey) => void;
-    onApplyDemoBackground: (sk: ScreenKey) => void;
-    onClearDashboardBackground: (sk: ScreenKey) => void;
-    onBackgroundUrlInput: (sk: ScreenKey, url: string) => void;
-    onBackgroundFileUpload: (event: React.ChangeEvent<HTMLInputElement>, sk: ScreenKey) => void;
-    onSetDashboardBackgroundDim: (sk: ScreenKey, val: number) => void;
-    onOpenAddWidgetModal: (sk: ScreenKey) => void;
-    onUpdateWidget: (tileId: string, patch: Partial<WidgetInstanceConfig>) => void;
-    onDuplicateWidget: (sk: ScreenKey, tileId: string) => void;
-    onDeleteWidget: (sk: ScreenKey, tileId: string) => void;
     renderWidgetSettingsComponent: (widget: WidgetInstanceConfig) => React.ReactNode;
-    disabledPackages?: string[];
 }
 
 export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
-    activeSettingsScreenKey,
-    activeSettingsScreen,
-    screenOrder,
-    dashboardSettingsTab,
-    setDashboardSettingsTab,
-    confirmDeleteScreenKey,
-    setConfirmDeleteScreenKey,
-    bgUploadError,
-    bgImageLoadError,
-    setBgImageLoadError,
-    glassMode,
-    onToggleGlassMode,
-    widgetSettingsSearch,
-    setWidgetSettingsSearch,
-    selectedWidgetId,
-    setSelectedWidgetId,
-    selectedWidget,
-    filteredSettingsWidgets,
-    widgetsForScreen,
-    visibleWidgetsCount,
-    hasCustomTileOrder,
-    getTileSize,
-    onSetTileSize,
     onOpenScreenAndArrange,
-    onOpenScreen,
-    onDeleteScreen,
-    onUpdateScreenTitle,
-    onUpdateScreenIcon,
-    onAdjustTileSize,
-    onAdjustGridGap,
-    onResetTileOrder,
-    onApplyDemoBackground,
-    onClearDashboardBackground,
-    onBackgroundUrlInput,
-    onBackgroundFileUpload,
-    onSetDashboardBackgroundDim,
-    onOpenAddWidgetModal,
-    onUpdateWidget,
-    onDuplicateWidget,
-    onDeleteWidget,
     renderWidgetSettingsComponent,
-    disabledPackages = [],
 }) => {
     const { t, lang, messages } = useI18n();
+    const {
+        dashboardSettingsTab,
+        confirmDeleteScreenKey,
+        bgUploadError,
+        bgImageLoadError,
+        settings,
+        widgetSettingsSearch,
+        selectedWidgetId,
+    } = useDashboardState();
+    const {
+        activeSettingsScreenKey,
+        activeSettingsScreen,
+        visibleScreenOrder: screenOrder,
+        selectedWidget,
+        filteredSettingsWidgets,
+        widgetsForScreen,
+        visibleWidgetsCount,
+        hasCustomTileOrder,
+    } = useDashboardDerived();
+    const {
+        setDashboardSettingsTab,
+        setConfirmDeleteScreenKey,
+        setBgImageLoadError,
+        toggleGlassMode,
+        setWidgetSettingsSearch,
+        setSelectedWidgetId,
+        getTileSize,
+        setTileSize: onSetTileSize,
+        setScreen,
+        closeSettings,
+        deleteScreen: onDeleteScreen,
+        updateScreenTitle,
+        updateScreenIcon,
+        adjustTileSize: onAdjustTileSize,
+        adjustGridGap: onAdjustGridGap,
+        resetTileOrder: onResetTileOrder,
+        applyDemoBackground: onApplyDemoBackground,
+        clearDashboardBackground: onClearDashboardBackground,
+        onBackgroundUrlInput,
+        onBackgroundFileUpload,
+        setDashboardBackgroundDim: onSetDashboardBackgroundDim,
+        openAddWidgetModal: onOpenAddWidgetModal,
+        updateWidgetById: onUpdateWidget,
+        duplicateWidget: onDuplicateWidget,
+        deleteWidget: onDeleteWidget,
+    } = useDashboardActions();
+    const glassMode = settings.glassMode;
+    const disabledPackages = settings.disabledPackages || [];
+    const onToggleGlassMode = () => toggleGlassMode();
+    const onOpenScreen = (screenKey: ScreenKey) => {
+        setScreen(screenKey);
+        closeSettings();
+    };
+    const onUpdateScreenTitle = (title: string) =>
+        updateScreenTitle(activeSettingsScreenKey, title);
+    const onUpdateScreenIcon = (icon: string) =>
+        updateScreenIcon(activeSettingsScreenKey, icon);
     const screenTitle = resolveScreenTitle(activeSettingsScreen, lang);
     const screenDesc = resolveScreenDescription(activeSettingsScreen, lang);
     const selectedResolved = resolveWidgetText(selectedWidget, lang);

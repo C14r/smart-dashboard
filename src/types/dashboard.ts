@@ -633,3 +633,19 @@ export interface DashboardPackageManifest {
     widgetComponents: Record<string, React.ComponentType<WidgetProps>>;
     widgetSettingsComponents?: Record<string, React.ComponentType<WidgetSettingsProps>>;
 }
+
+export interface PersistedDashboardState {
+    version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+    revision?: number;
+    updatedAt?: number;
+    activeProfile?: AppProfile;
+    screenOrder: ScreenKey[];
+    screensConfig: Record<ScreenKey, ScreenConfig>;
+    settings: DashboardSettings;
+    tileOrders: Record<ScreenKey, string[]>;
+    tileSizes: Record<ScreenKey, Record<string, TileSize>>;
+    widgetInstances: WidgetInstanceConfig[];
+    todos: TodoItem[];
+    searchBangs: SearchBang[];
+    directJumps: DirectJump[];
+}

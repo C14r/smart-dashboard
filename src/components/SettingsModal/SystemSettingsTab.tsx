@@ -11,34 +11,28 @@ import {
     getMockModeState,
     setRuntimeMockMode,
 } from '@/services/widgetClient';
-import type { AppLanguage, AppProfile, DashboardSettings } from '@/types/dashboard';
+import { useDashboardActions, useDashboardState } from '@/state/useDashboardContext';
+import type { AppProfile } from '@/types/dashboard';
 
 interface SystemSettingsTabProps {
-    settings: DashboardSettings;
-    serverProfile: AppProfile;
-    activeProfile: AppProfile;
     authRequired?: boolean;
     onLogout?: () => Promise<void>;
-    onSetLanguage: (lang: AppLanguage) => void;
-    onUpdateSettings: React.Dispatch<React.SetStateAction<DashboardSettings>>;
     onApplyProfilePreset: (profile: AppProfile) => Promise<void>;
     onExportBackup: () => Promise<{ filename: string }>;
     onImportBackup: (rawPayload: unknown) => Promise<{ restoredWallpapers: number }>;
 }
 
 export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
-    settings,
-    serverProfile,
-    activeProfile,
     authRequired = false,
     onLogout,
-    onSetLanguage,
-    onUpdateSettings,
     onApplyProfilePreset,
     onExportBackup,
     onImportBackup,
 }) => {
     const { t, lang, formatDate } = useI18n();
+    const { settings, serverProfile, activeProfile } = useDashboardState();
+    const { setLanguage: onSetLanguage, setSettings: onUpdateSettings } =
+        useDashboardActions();
     const [loggingOut, setLoggingOut] = useState<boolean>(false);
     const [confirmPreset, setConfirmPreset] = useState<AppProfile | null>(null);
     const [isApplyingPreset, setIsApplyingPreset] = useState<boolean>(false);

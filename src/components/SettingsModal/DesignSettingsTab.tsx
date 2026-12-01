@@ -1,22 +1,17 @@
 import React from 'react';
 import { useI18n } from '@/i18n';
 import { ACCENT_PRESETS } from '@/services/api';
-import type { AccentPreset, DashboardSettings } from '@/types/dashboard';
+import { useDashboardActions, useDashboardState } from '@/state/useDashboardContext';
 
-interface DesignSettingsTabProps {
-    settings: DashboardSettings;
-    onSetThemeMode: (mode: 'system' | 'light' | 'dark') => void;
-    onSetAccentColor: (accent: AccentPreset) => void;
-    onToggleGlassMode: () => void;
-}
-
-export const DesignSettingsTab: React.FC<DesignSettingsTabProps> = ({
-    settings,
-    onSetThemeMode,
-    onSetAccentColor,
-    onToggleGlassMode,
-}) => {
+export const DesignSettingsTab: React.FC = () => {
     const { t } = useI18n();
+    const { settings } = useDashboardState();
+    const {
+        setThemeMode: onSetThemeMode,
+        setAccentColor: onSetAccentColor,
+        toggleGlassMode,
+    } = useDashboardActions();
+    const onToggleGlassMode = () => toggleGlassMode();
 
     return (
         <div className="space-y-6">

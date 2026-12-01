@@ -1,29 +1,30 @@
 import React, { useMemo, useState } from 'react';
 import { getLocalizedPackageDescription, getLocalizedPackageName, useI18n } from '@/i18n';
-import type { WidgetPackageMeta } from '@/types/dashboard';
+import {
+    useDashboardActions,
+    useDashboardDerived,
+    useDashboardState,
+} from '@/state/useDashboardContext';
 
-interface PackagesSettingsTabProps {
-    packages: WidgetPackageMeta[];
-    disabledPackages: string[];
-    packageCatalogCount: (slug: string) => number;
-    packagePlacedCount: (slug: string) => number;
-    onTogglePackage: (slug: string) => void;
-    onEnableAllPackages: () => void;
-    onDisableUnusedPackages: () => void;
-    onOpenPackageSettings: (slug: string) => void;
-}
-
-export const PackagesSettingsTab: React.FC<PackagesSettingsTabProps> = ({
-    packages,
-    disabledPackages,
-    packageCatalogCount,
-    packagePlacedCount,
-    onTogglePackage,
-    onEnableAllPackages,
-    onDisableUnusedPackages,
-    onOpenPackageSettings,
-}) => {
+export const PackagesSettingsTab: React.FC = () => {
     const { t, lang } = useI18n();
+    const { settings } = useDashboardState();
+    const {
+        togglePackageEnabled: onTogglePackage,
+        enableAllPackages: onEnableAllPackages,
+        disableUnusedPackages: onDisableUnusedPackages,
+        setSettingsTab,
+    } = useDashboardActions();
+    const {
+        profilePackages: packages,
+        packageCatalogCount,
+        packagePlacedCount,
+    } = useDashboardDerived();
+    const disabledPackages = useMemo(
+        () => settings.disabledPackages || [],
+        [settings.disabledPackages],
+    );
+    const onOpenPackageSettings = (slug: string) => setSettingsTab(`pkg-${slug}`);
     const [searchQuery, setSearchQuery] = useState<string>('');
 
     const disabledSet = useMemo(() => new Set(disabledPackages), [disabledPackages]);

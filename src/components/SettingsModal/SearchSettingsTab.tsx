@@ -2,23 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { parseAliasesInput } from '@/hooks/useDashboardSearch';
 import { resolveScreenTitle, resolveSearchPlaceholder, useI18n } from '@/i18n';
 import { normalizeBangPrefix, normalizeDirectJumpPrefix } from '@/services/api';
-import type {
-    DashboardSettings,
-    DirectJump,
-    ScreenConfig,
-    ScreenKey,
-    SearchBang,
-} from '@/types/dashboard';
+import {
+    useDashboardActions,
+    useDashboardDerived,
+    useDashboardState,
+} from '@/state/useDashboardContext';
+import type { DashboardSettings, DirectJump, SearchBang } from '@/types/dashboard';
 
 interface SearchSettingsTabProps {
-    settings: DashboardSettings;
-    onUpdateSettings: React.Dispatch<React.SetStateAction<DashboardSettings>>;
-    searchSettingsTab: 'general' | 'bangs' | 'jumps';
-    setSearchSettingsTab: React.Dispatch<React.SetStateAction<'general' | 'bangs' | 'jumps'>>;
-    searchBangs: SearchBang[];
-    setSearchBangs: React.Dispatch<React.SetStateAction<SearchBang[]>>;
-    directJumps: DirectJump[];
-    setDirectJumps: React.Dispatch<React.SetStateAction<DirectJump[]>>;
     newBangForm: {
         prefix: string;
         name: string;
@@ -55,10 +46,7 @@ interface SearchSettingsTabProps {
     >;
     shortcutFormError: string;
     setShortcutFormError: React.Dispatch<React.SetStateAction<string>>;
-    screensConfig: Record<ScreenKey, ScreenConfig>;
-    screenOrder: ScreenKey[];
     searchHistoryCount?: number;
-    onOpenHistoryModal?: () => void;
     onPersistShortcuts: (
         nextBangs: SearchBang[],
         nextJumps: DirectJump[],
@@ -73,24 +61,13 @@ interface SearchSettingsTabProps {
 }
 
 export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
-    settings,
-    onUpdateSettings,
-    searchSettingsTab,
-    setSearchSettingsTab,
-    searchBangs,
-    setSearchBangs,
-    directJumps,
-    setDirectJumps,
     newBangForm,
     setNewBangForm,
     newJumpForm,
     setNewJumpForm,
     shortcutFormError,
     setShortcutFormError,
-    screensConfig,
-    screenOrder,
     searchHistoryCount = 0,
-    onOpenHistoryModal,
     onPersistShortcuts,
     onAddSearchBang,
     onRemoveSearchBang,
@@ -100,6 +77,26 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
     onResetDirectJumps,
 }) => {
     const { t, lang } = useI18n();
+    const {
+        settings,
+        searchSettingsTab,
+        searchBangs,
+        directJumps,
+        screensConfig,
+    } = useDashboardState();
+    const { visibleScreenOrder: screenOrder } = useDashboardDerived();
+    const {
+        setSettings: onUpdateSettings,
+        setSearchSettingsTab,
+        setSearchBangs,
+        setDirectJumps,
+        closeSettings,
+        setHistoryModalOpen,
+    } = useDashboardActions();
+    const onOpenHistoryModal = () => {
+        closeSettings();
+        setHistoryModalOpen(true);
+    };
     const [clipboardNote, setClipboardNote] = useState<{
         tone: 'ok' | 'warn';
         message: string;
