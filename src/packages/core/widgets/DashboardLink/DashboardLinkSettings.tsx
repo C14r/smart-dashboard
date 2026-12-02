@@ -2,7 +2,11 @@ import React from 'react';
 import { ColorPicker } from '@/components/ColorPicker';
 import { IconPickerDropdown } from '@/components/IconPickerDropdown';
 import { resolveScreenTitle, useI18n } from '@/i18n';
-import { WIDGET_COLOR_OPTIONS, WIDGET_ICON_OPTIONS } from '@/services/constants';
+import {
+    WIDGET_COLOR_OPTIONS,
+    WIDGET_ICON_OPTIONS,
+    normalizeIconClass,
+} from '@/services/constants';
 import type { WidgetSettingsProps } from '@/types/dashboard';
 
 export const DashboardLinkSettings: React.FC<WidgetSettingsProps> = ({
@@ -14,6 +18,11 @@ export const DashboardLinkSettings: React.FC<WidgetSettingsProps> = ({
     const { t, lang } = useI18n();
     const keys =
         screenOrder && screenOrder.length > 0 ? screenOrder : Object.keys(screensConfig || {});
+    const targetScreenKey = (widget.detailValue || '').trim() || 'main';
+    const targetConfig = screensConfig?.[targetScreenKey];
+    const targetIcon = normalizeIconClass(
+        targetConfig?.icon || 'ph-duotone ph-squares-four',
+    );
 
     return (
         <div className="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 px-4">
@@ -60,6 +69,9 @@ export const DashboardLinkSettings: React.FC<WidgetSettingsProps> = ({
                     options={WIDGET_ICON_OPTIONS}
                     iconColorClass={widget.iconColor}
                     ariaLabel={t('packages.core.selectLinkIconAria')}
+                    allowEmpty
+                    emptyLabel={t('packages.core.dashboardLinkAutoIconOption')}
+                    emptyIconClass={targetIcon}
                     onChange={(icon) => onUpdateWidget({ icon })}
                 />
             </div>

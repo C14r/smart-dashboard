@@ -37,6 +37,9 @@ At startup, the container entrypoint automatically ensures `DATA_DIR` (`/app/dat
 | `WEBHOOK_RATE_LIMIT_MAX` | `30` | Max requests per IP per window for `POST /api/core/webhook/trigger` |
 | `API_RATE_LIMIT_WINDOW_MS` | `60000` | Window size (ms) for Custom API and Webhook rate limiters |
 | `ALLOW_PRIVATE_API_TARGETS` | `false` | Set to `true` when self-hosting on a private LAN (e.g., Raspberry Pi) so Bookmark status checks, Custom API tiles, and Webhooks can reach local hosts (`192.168.x.x`, `localhost`, `.local`, `.home.arpa`) |
+| `HUE_BRIDGE_IP` | *(unset)* | Optional Philips Hue Bridge LAN IP/host override (used unless a custom non-default Bridge IP is set in the UI) |
+| `HUE_API_USER` | *(unset)* | Optional existing Philips Hue API user/token override so you do not need to press the Bridge link button |
+| `HUE_DEVICE_TYPE` | `smart_dashboard#local` | Optional device identifier sent during Hue Bridge pairing (`DEVICE_TYPE` is also accepted as an alias, max 40 chars) |
 | `VITE_USE_BACKEND` | *(unset)* | Build-time flag (`true`, `false`, or unset for automatic integrated backend routing) |
 | `VITE_API_BASE_URL` | *(empty)* | Optional API origin override if hosted separately from the frontend |
 
@@ -49,7 +52,7 @@ Smart Dashboard supports optional password authentication without forcing it on 
 3. **Unconfigured in production (neither password nor `DASHBOARD_AUTH`)**: Logs a prominent startup warning pointing to `DASHBOARD_ACCESS_PASSWORD` and `DASHBOARD_AUTH=off`.
 4. **`DASHBOARD_AUTH=password` without `DASHBOARD_ACCESS_PASSWORD`**: Aborts startup so misconfigured deployments never start unprotected.
 
-Secrets (`hue.apiUser` and `{{secret:NAME}}` placeholders used in Custom API / Webhook widgets) are stored server-side in `DATA_DIR/secrets.json` (`0o600`) and are never returned via `/api/state` or JSON backups. When restoring a backup on a new host, the restore confirmation lists any required secret keys to re-enter.
+Secrets (`hue.apiUser` and `{{secret:NAME}}` placeholders used in Custom API / Webhook widgets) are stored server-side in `DATA_DIR/secrets.json` (`0o600`) and are never returned via `/api/state` or JSON backups. When restoring a backup on a new host, the restore confirmation lists any required secret keys to re-enter. For Philips Hue, you can also reuse an existing API token without pressing the Bridge link button either via *Settings → Philips Hue → Set token* or by setting `HUE_BRIDGE_IP`, `HUE_API_USER`, and optionally `HUE_DEVICE_TYPE` (or `DEVICE_TYPE`) in `.env`.
 
 ## Local Network Targets (Raspberry Pi / Homelab)
 

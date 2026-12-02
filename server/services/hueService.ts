@@ -8,6 +8,7 @@ import {
     fetchHueScenes,
     normalizeBridgeTarget,
     pairHueBridge,
+    resolveHueDeviceType,
     sanitizeHueId,
     setHueGroupAction,
     setHueLightState,
@@ -20,6 +21,7 @@ import { readPersistedState } from '../stateStore.ts';
 const HUE_STATE_TTL_MS = 3 * 1000;
 const HUE_CATALOG_TTL_MS = 30 * 1000;
 const DEMO_TOKEN = 'hue-demo-token';
+export const DEFAULT_HUE_BRIDGE_IP = '192.168.178.20';
 
 export interface HueSwitchStatePayload {
     targetId: string;
@@ -75,6 +77,9 @@ interface HueConnectionConfig {
     apiUser: string;
     transitionMs: number;
     demo: boolean;
+    apiUserSource: 'header' | 'secret' | 'legacy' | 'env' | 'none';
+    hasEnvironmentBridgeIp: boolean;
+    deviceType: string;
 }
 
 interface DemoRoomRecord {
@@ -176,14 +181,40 @@ async function resolveHueConfig(overrides?: {
             ? persistedUser
             : '';
 
+    const rawOverrideBridge = overrides?.bridgeIp?.trim() || '';
+    const explicitOverrideBridge =
+        rawOverrideBridge && rawOverrideBridge !== DEFAULT_HUE_BRIDGE_IP
+            ? rawOverrideBridge
+            : '';
+    const explicitPersistedBridge =
+        persistedBridge && persistedBridge !== DEFAULT_HUE_BRIDGE_IP
+            ? persistedBridge
+            : '';
+
     const bridgeIp =
-        overrides?.bridgeIp?.trim() || persistedBridge || environmentBridge || '192.168.178.20';
-    const apiUser =
-        explicitHeaderUser ||
-        storedSecretUser ||
-        legacyPersistedUser ||
-        environmentUser ||
-        DEMO_TOKEN;
+        explicitOverrideBridge ||
+        explicitPersistedBridge ||
+        environmentBridge ||
+        rawOverrideBridge ||
+        persistedBridge ||
+        DEFAULT_HUE_BRIDGE_IP;
+
+    let apiUserSource: HueConnectionConfig['apiUserSource'] = 'none';
+    let apiUser = DEMO_TOKEN;
+    if (explicitHeaderUser) {
+        apiUser = explicitHeaderUser;
+        apiUserSource = 'header';
+    } else if (storedSecretUser) {
+        apiUser = storedSecretUser;
+        apiUserSource = 'secret';
+    } else if (legacyPersistedUser) {
+        apiUser = legacyPersistedUser;
+        apiUserSource = 'legacy';
+    } else if (environmentUser) {
+        apiUser = environmentUser;
+        apiUserSource = 'env';
+    }
+
     const transitionMs =
         typeof overrides?.transitionMs === 'number' && Number.isFinite(overrides.transitionMs)
             ? Math.max(0, Math.min(5000, Math.round(overrides.transitionMs)))
@@ -196,6 +227,30 @@ async function resolveHueConfig(overrides?: {
         apiUser,
         transitionMs,
         demo,
+        apiUserSource,
+        hasEnvironmentBridgeIp: Boolean(environmentBridge),
+        deviceType: resolveHueDeviceType(),
+    };
+}
+
+export interface HueStatusPayload {
+    bridgeIp: string;
+    hasApiUser: boolean;
+    apiUserSource: 'secret' | 'legacy' | 'env' | 'none';
+    hasEnvironmentBridgeIp: boolean;
+    deviceType: string;
+}
+
+export async function getHueStatus(): Promise<HueStatusPayload> {
+    const config = await resolveHueConfig();
+    const apiUserSource =
+        config.apiUserSource === 'header' ? 'none' : config.apiUserSource;
+    return {
+        bridgeIp: config.bridgeIp,
+        hasApiUser: !config.demo,
+        apiUserSource,
+        hasEnvironmentBridgeIp: config.hasEnvironmentBridgeIp,
+        deviceType: config.deviceType,
     };
 }
 
@@ -210,16 +265,21 @@ export async function discoverBridges(): Promise<HueDiscoveredBridge[]> {
     return discoverHueBridges();
 }
 
-export async function linkHueBridge(bridgeIp: string): Promise<{
+export async function linkHueBridge(
+    bridgeIp: string,
+    deviceType?: string,
+): Promise<{
     bridgeIp: string;
     secretStored: boolean;
+    deviceType: string;
 }> {
-    const pairingResult = await pairHueBridge(bridgeIp);
+    const pairingResult = await pairHueBridge(bridgeIp, deviceType);
     await setSecret('hue.apiUser', pairingResult.username);
     serverCache.deleteByPrefix('hue:');
     return {
         bridgeIp: pairingResult.bridgeIp,
         secretStored: true,
+        deviceType: pairingResult.deviceType,
     };
 }
 

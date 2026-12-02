@@ -134,6 +134,21 @@ export function filterSettingsWidgetsForScreen(
     });
 }
 
+export function hasWidgetOwnSettings(
+    widget: Pick<WidgetInstanceConfig, 'type' | 'detailLabel'>,
+    widgetsWithSettingsComponent: ReadonlySet<string>,
+    widgetsWithCustomDetailUi: ReadonlySet<string>,
+): boolean {
+    if (widgetsWithSettingsComponent.has(widget.type)) {
+        return true;
+    }
+
+    return (
+        !widgetsWithCustomDetailUi.has(widget.type) &&
+        Boolean(widget.detailLabel && widget.detailLabel.trim().length > 0)
+    );
+}
+
 export function buildNewWidgetFromCatalog(parameters: {
     item: WidgetCatalogItem;
     targetScreen: ScreenKey;
@@ -183,6 +198,8 @@ export function buildNewWidgetFromCatalog(parameters: {
             ? screenOrder[0] || 'main'
             : item.detailValue;
 
+    const isDashboardLink = item.type === 'dashboard';
+
     return {
         id: `${targetScreen}-w-${sequence}`,
         type: item.type,
@@ -190,7 +207,9 @@ export function buildNewWidgetFromCatalog(parameters: {
         title:
             item.type === 'bookmark'
                 ? formatNewLinkTitle(sequence)
-                : resolvedCatalogText.title,
+                : isDashboardLink
+                  ? ''
+                  : resolvedCatalogText.title,
         subtitle: resolvedCatalogText.subtitle,
         detailLabel: resolvedCatalogText.detailLabel,
         detailValue: fallbackDetailValue,
@@ -198,7 +217,7 @@ export function buildNewWidgetFromCatalog(parameters: {
         ...(item.sportLeague ? { sportLeague: item.sportLeague } : {}),
         ...(item.noteContent !== undefined ? { noteContent: item.noteContent } : {}),
         ...(item.config ? { config: JSON.parse(JSON.stringify(item.config)) } : {}),
-        icon: item.icon,
+        icon: isDashboardLink ? '' : item.icon,
         iconColor: item.iconColor,
         visible: true,
         size: item.defaultSize,
@@ -226,12 +245,17 @@ export function buildDuplicatedWidget(parameters: {
     const sequence = getNextCustomWidgetSeq(widgetInstances, screenKey);
     const newId = `${screenKey}-w-${sequence}`;
     const isSpacer = sourceWidget.type === 'empty' || sourceWidget.type === 'recessed';
+    const isAutoDashboardLink =
+        sourceWidget.type === 'dashboard' && sourceWidget.title.trim().length === 0;
 
     return {
         ...sourceWidget,
         id: newId,
         screen: screenKey,
-        title: isSpacer ? sourceWidget.title : `${resolvedTitle}${copySuffix}`,
+        title:
+            isSpacer || isAutoDashboardLink
+                ? sourceWidget.title
+                : `${resolvedTitle}${copySuffix}`,
         visible: true,
         size: currentSize,
         availableSizes: [...sourceWidget.availableSizes],

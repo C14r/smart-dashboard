@@ -1,4 +1,9 @@
-import { resolveScreenTitle, resolveWidgetText, translate } from '@/i18n';
+import {
+    resolveLocalizedWidgetAppearance,
+    resolveScreenTitle,
+    resolveWidgetText,
+    translate,
+} from '@/i18n';
 import type { PackageSearchContext, PackageSearchEntry } from '@/types/dashboard';
 
 function normalizeUrl(rawUrl?: string): string | undefined {
@@ -175,24 +180,24 @@ export function coreSearchProvider(context: PackageSearchContext): PackageSearch
         }
 
         if (w.type === 'dashboard') {
-            const targetConfig = w.detailValue ? screensConfig[w.detailValue] : undefined;
-            const targetTitle = targetConfig ? resolveScreenTitle(targetConfig, lang) : w.detailValue || '';
+            const appearance = resolveLocalizedWidgetAppearance(w, screensConfig, lang);
+            const targetTitle = appearance.targetTitle || w.detailValue || '';
             entries.push({
                 id: `widget:${w.id}`,
                 widgetId: w.id,
                 widgetType: w.type,
                 kind: 'widget',
-                title: resolved.title,
+                title: appearance.title,
                 subtitle: targetTitle
                     ? translate(lang, 'packages.core.search.dashboardLinkSubtitle', {
                           title: targetTitle,
                       })
                     : resolved.subtitle || '',
-                searchText: `${resolved.title} ${w.title} ${targetTitle} ${w.detailValue || ''} ${screenTitle}`.toLowerCase(),
+                searchText: `${appearance.title} ${w.title} ${targetTitle} ${w.detailValue || ''} ${screenTitle}`.toLowerCase(),
                 screenKey: w.screen,
                 screenTitle,
                 originLabel: screenTitle,
-                icon: w.icon || 'ph-duotone ph-squares-four',
+                icon: appearance.icon,
                 iconColor: w.iconColor || 'text-accent-500',
                 searchableDetails: targetTitle
                     ? [

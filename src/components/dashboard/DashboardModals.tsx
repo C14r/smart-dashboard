@@ -141,6 +141,7 @@ export const DashboardModals: React.FC<DashboardModalsProps> = ({
             <QuickEditModal
                 open={Boolean(state.quickEditWidgetId)}
                 widget={derived.quickEditWidget}
+                screensConfig={state.screensConfig}
                 titleInputRef={actions.quickEditTitleInputRef}
                 getTileSize={actions.getTileSize}
                 onSetTileSize={actions.setTileSize}

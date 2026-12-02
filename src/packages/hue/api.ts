@@ -77,14 +77,42 @@ export function discoverHueBridges(
     });
 }
 
+export interface HueStatusPayload {
+    bridgeIp: string;
+    hasApiUser: boolean;
+    apiUserSource: 'secret' | 'legacy' | 'env' | 'none';
+    hasEnvironmentBridgeIp: boolean;
+    deviceType: string;
+}
+
+export function fetchHueStatus(
+    signal?: AbortSignal,
+): Promise<HueStatusPayload> {
+    return requestWidgetEndpoint<HueStatusPayload>({
+        endpoint: '/api/hue/status',
+        signal,
+        preferBackend: true,
+        requiresCredentials: true,
+        mockDelayMs: 120,
+        mockResolver: () => ({
+            bridgeIp: '192.168.178.20',
+            hasApiUser: false,
+            apiUserSource: 'none',
+            hasEnvironmentBridgeIp: false,
+            deviceType: 'smart_dashboard#local',
+        }),
+    });
+}
+
 export interface HuePairResult {
     bridgeIp: string;
     secretStored?: boolean;
     username?: string;
+    deviceType?: string;
 }
 
 export function pairHueBridge(
-    parameters: { bridgeIp: string },
+    parameters: { bridgeIp: string; deviceType?: string },
     signal?: AbortSignal,
 ): Promise<HuePairResult> {
     return mutateWidgetEndpoint<HuePairResult, typeof parameters>({

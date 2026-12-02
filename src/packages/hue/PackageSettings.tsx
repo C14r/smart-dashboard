@@ -1,17 +1,20 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { refreshAllWidgetQueries } from '@/hooks/useWidgetQuery';
 import { useI18n } from '@/i18n';
 import {
     discoverHueBridges,
     fetchHueCatalog,
+    fetchHueStatus,
     pairHueBridge,
     type HueDiscoveredBridge,
+    type HueStatusPayload,
 } from '@/packages/hue/api';
 import {
     deleteSecretValue,
     notifySecretsChanged,
     saveSecretValue,
     useSecretStatuses,
+    useSecretsVersion,
 } from '@/services/secretsClient';
 import type { PackageSettingsProps } from '@/types/dashboard';
 
@@ -27,8 +30,10 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
 }) => {
     const { t } = useI18n();
     const { statusMap, loading: loadingSecretStatus } = useSecretStatuses();
+    const secretsVersion = useSecretsVersion();
     const isSecretSet = statusMap.get(HUE_SECRET_KEY) === true;
 
+    const [hueServerStatus, setHueServerStatus] = useState<HueStatusPayload | null>(null);
     const [editingToken, setEditingToken] = useState(false);
     const [tokenInput, setTokenInput] = useState('');
     const [savingToken, setSavingToken] = useState(false);
@@ -40,6 +45,23 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
         tone: 'success' | 'info' | 'error';
         text: string;
     } | null>(null);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        fetchHueStatus(controller.signal)
+            .then((status) => {
+                if (!controller.signal.aborted) {
+                    setHueServerStatus(status);
+                }
+            })
+            .catch(() => undefined);
+        return () => {
+            controller.abort();
+        };
+    }, [secretsVersion]);
+
+    const isEnvironmentTokenActive = !isSecretSet && hueServerStatus?.apiUserSource === 'env';
+    const isEffectiveTokenConfigured = isSecretSet || isEnvironmentTokenActive;
 
     const handleDiscover = async () => {
         setDiscovering(true);
@@ -283,7 +305,7 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
                             </label>
                             <span
                                 className={`px-1.5 py-0.5 rounded-md text-[10px] font-medium border ${
-                                    isSecretSet
+                                    isEffectiveTokenConfigured
                                         ? 'border-green-300 dark:border-green-900 bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300'
                                         : 'border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
                                 }`}
@@ -292,7 +314,9 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
                                     ? '…'
                                     : isSecretSet
                                       ? t('packages.hue.secretStatusSet')
-                                      : t('packages.hue.secretStatusUnset')}
+                                      : isEnvironmentTokenActive
+                                        ? t('packages.hue.secretStatusEnv')
+                                        : t('packages.hue.secretStatusUnset')}
                             </span>
                         </div>
                     </div>
@@ -377,6 +401,17 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
                     <p className="text-[11px] text-slate-400 mt-1">
                         {t('packages.hue.pairHint')}
                     </p>
+                    {hueServerStatus &&
+                        (isEnvironmentTokenActive ||
+                            hueServerStatus.hasEnvironmentBridgeIp ||
+                            hueServerStatus.deviceType !== 'smart_dashboard#local') && (
+                            <p className="text-[11px] text-blue-600 dark:text-blue-400">
+                                {t('packages.hue.envConfigHint', {
+                                    bridgeIp: hueServerStatus.bridgeIp,
+                                    deviceType: hueServerStatus.deviceType,
+                                })}
+                            </p>
+                        )}
                 </div>
 
                 {statusMessage && (

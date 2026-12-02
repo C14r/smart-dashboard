@@ -122,6 +122,7 @@ export type DashboardAction =
           type: 'ADD_WIDGET';
           screenKey: ScreenKey;
           widget: WidgetInstanceConfig;
+          openQuickEdit?: boolean;
       }
     | {
           type: 'DUPLICATE_WIDGET';

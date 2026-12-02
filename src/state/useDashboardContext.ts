@@ -1,5 +1,10 @@
 import { useCallback, useContext, useMemo } from 'react';
-import { getLocalizedPackageName, resolveCatalogItemText, resolveWidgetText, useI18n } from '@/i18n';
+import {
+    getLocalizedPackageName,
+    resolveCatalogItemText,
+    resolveLocalizedWidgetAppearance,
+    useI18n,
+} from '@/i18n';
 import {
     COMPACT_SIZES,
     DEFAULT_TILE_ORDERS,
@@ -22,6 +27,7 @@ import {
     getTileOrderIndexFromMap,
     hasCustomTileOrderForScreen,
 } from '@/services/dashboardGridHelpers';
+import { getDefaultTileOrdersForProfile } from '@/services/productionPresetHelpers';
 import {
     DashboardActionsContext,
     DashboardStateContext,
@@ -146,6 +152,11 @@ export function useDashboardDerived() {
         [state.tileOrders],
     );
 
+    const profileDefaultTileOrders = useMemo(
+        () => getDefaultTileOrdersForProfile(state.activeProfile, DEFAULT_TILE_ORDERS),
+        [state.activeProfile],
+    );
+
     const hasCustomTileOrder = useCallback(
         (screenKey: ScreenKey): boolean =>
             hasCustomTileOrderForScreen(
@@ -153,10 +164,10 @@ export function useDashboardDerived() {
                 state.tileOrders,
                 state.tileSizes,
                 state.widgetInstances,
-                DEFAULT_TILE_ORDERS,
+                profileDefaultTileOrders,
                 WIDGET_DEFAULTS_MAP,
             ),
-        [state.tileOrders, state.tileSizes, state.widgetInstances],
+        [profileDefaultTileOrders, state.tileOrders, state.tileSizes, state.widgetInstances],
     );
 
     const profilePackages = useMemo(
@@ -252,10 +263,17 @@ export function useDashboardDerived() {
                     getWidgetPackage,
                     getWidgetPackageLabel,
                     getLocalizedPackageName: (slug) => getLocalizedPackageName(slug, lang),
-                    resolveWidgetText: (widget) => resolveWidgetText(widget, lang),
+                    resolveWidgetText: (widget) =>
+                        resolveLocalizedWidgetAppearance(widget, state.screensConfig, lang),
                 },
             ),
-        [activeSettingsScreenKey, lang, state.widgetSettingsSearch, widgetsForScreen],
+        [
+            activeSettingsScreenKey,
+            lang,
+            state.screensConfig,
+            state.widgetSettingsSearch,
+            widgetsForScreen,
+        ],
     );
 
     const selectedWidget = useMemo(

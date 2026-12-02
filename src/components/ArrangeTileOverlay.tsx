@@ -1,5 +1,6 @@
-import React from 'react';
-import { resolveWidgetText, useI18n } from '@/i18n';
+import React, { useContext } from 'react';
+import { resolveLocalizedWidgetAppearance, useI18n } from '@/i18n';
+import { DashboardStateContext } from '@/state/DashboardContext';
 import type { ScreenKey, TileSize, WidgetInstanceConfig } from '@/types/dashboard';
 
 interface ArrangeTileOverlayProps {
@@ -26,10 +27,15 @@ export const ArrangeTileOverlay: React.FC<ArrangeTileOverlayProps> = ({
     onResizePointerDown,
 }) => {
     const { t, lang } = useI18n();
+    const dashboardState = useContext(DashboardStateContext);
 
     if (!arrangeMode) {return null;}
 
-    const { title } = resolveWidgetText(widget, lang);
+    const appearance = resolveLocalizedWidgetAppearance(
+        widget,
+        dashboardState?.screensConfig,
+        lang,
+    );
 
     return (
         <span
@@ -82,9 +88,9 @@ export const ArrangeTileOverlay: React.FC<ArrangeTileOverlayProps> = ({
             >
                 <i className="ph-bold ph-x text-xs"></i>
             </span>
-            <i className={`text-xl mb-1 ${widget.icon} ${widget.iconColor}`}></i>
+            <i className={`text-xl mb-1 ${appearance.icon} ${widget.iconColor}`}></i>
             <span className="text-xs font-semibold leading-tight text-slate-900 dark:text-slate-100 line-clamp-2 max-w-full px-1">
-                {title}
+                {appearance.title}
             </span>
             <span className="text-[11px] font-medium tabular-nums text-slate-500 dark:text-slate-400 mt-0.5">
                 {tileSize}

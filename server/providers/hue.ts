@@ -223,17 +223,40 @@ export async function discoverHueBridges(): Promise<HueDiscoveredBridge[]> {
         }));
 }
 
-export async function pairHueBridge(rawBridgeIp: string): Promise<{
+export function resolveHueDeviceType(overrideDeviceType?: string): string {
+    const raw =
+        overrideDeviceType?.trim() ||
+        process.env.HUE_DEVICE_TYPE?.trim() ||
+        process.env.DEVICE_TYPE?.trim() ||
+        '';
+    const sanitized = raw
+        .split('')
+        .filter((character) => {
+            const code = character.charCodeAt(0);
+            return code >= 0x20 && code <= 0x7e;
+        })
+        .join('')
+        .trim()
+        .slice(0, 40);
+    return sanitized || 'smart_dashboard#local';
+}
+
+export async function pairHueBridge(
+    rawBridgeIp: string,
+    deviceType?: string,
+): Promise<{
     bridgeIp: string;
     username: string;
+    deviceType: string;
 }> {
     const { origin, hostLabel } = normalizeBridgeTarget(rawBridgeIp);
+    const resolvedDeviceType = resolveHueDeviceType(deviceType);
     const result = await hueBridgeFetch<HueApiResponseItem[]>(
         origin,
         '/api',
         {
             method: 'POST',
-            body: JSON.stringify({ devicetype: 'smart_dashboard#local' }),
+            body: JSON.stringify({ devicetype: resolvedDeviceType }),
         },
         5000,
     );
@@ -249,6 +272,7 @@ export async function pairHueBridge(rawBridgeIp: string): Promise<{
     return {
         bridgeIp: hostLabel,
         username: username.trim(),
+        deviceType: resolvedDeviceType,
     };
 }
 

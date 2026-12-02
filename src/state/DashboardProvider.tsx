@@ -9,6 +9,8 @@ import {
     DEFAULT_TILE_ORDERS,
     DEFAULT_WIDGET_INSTANCES,
     DEMO_WALLPAPER_URL,
+    WIDGETS_WITH_CUSTOM_DETAIL_UI,
+    WIDGETS_WITH_SETTINGS_COMPONENT,
     WIDGET_DEFAULTS_MAP,
     WIDGET_PACKAGES,
     getPackagesForProfile,
@@ -17,6 +19,7 @@ import {
 import {
     buildDuplicatedWidget,
     buildNewWidgetFromCatalog,
+    hasWidgetOwnSettings,
     resolveVisibleScreenOrder,
 } from '@/services/dashboardCatalogHelpers';
 import {
@@ -26,6 +29,7 @@ import {
 } from '@/services/dashboardGridHelpers';
 import { buildNewCustomScreenBundle } from '@/services/dashboardSnapshotHelpers';
 import { uploadDashboardWallpaper } from '@/services/dashboardStateClient';
+import { getDefaultTileOrdersForProfile } from '@/services/productionPresetHelpers';
 import {
     DashboardActionsContext,
     DashboardStateContext,
@@ -220,8 +224,12 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
             resetTileOrder: (screenKey) => {
                 finishInteractionsRef.current();
                 const current = stateRef.current;
+                const profileDefaultOrders = getDefaultTileOrdersForProfile(
+                    current.activeProfile,
+                    DEFAULT_TILE_ORDERS,
+                );
                 const defaultOrder =
-                    DEFAULT_TILE_ORDERS[screenKey] ||
+                    profileDefaultOrders[screenKey] ||
                     current.widgetInstances
                         .filter((widget) => widget.screen === screenKey)
                         .map((widget) => widget.id);
@@ -349,7 +357,27 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
                     formatNewLinkTitle: (sequence) =>
                         translate(activeLanguage, 'catalog.newLinkTitle', { seq: sequence }),
                 });
-                dispatch({ type: 'ADD_WIDGET', screenKey: targetScreen, widget: newWidget });
+                const shouldOpenQuickEdit =
+                    !current.settingsOpen &&
+                    hasWidgetOwnSettings(
+                        newWidget,
+                        WIDGETS_WITH_SETTINGS_COMPONENT,
+                        WIDGETS_WITH_CUSTOM_DETAIL_UI,
+                    );
+                if (shouldOpenQuickEdit) {
+                    finishInteractionsRef.current();
+                }
+                dispatch({
+                    type: 'ADD_WIDGET',
+                    screenKey: targetScreen,
+                    widget: newWidget,
+                    openQuickEdit: shouldOpenQuickEdit,
+                });
+                if (shouldOpenQuickEdit) {
+                    window.setTimeout(() => {
+                        quickEditTitleInputRef.current?.focus();
+                    }, 30);
+                }
             },
             duplicateWidget: (screenKey, tileId) => {
                 const current = stateRef.current;

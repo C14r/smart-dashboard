@@ -1,10 +1,15 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
 import deJson from '@/locales/de.json';
 import enJson from '@/locales/en.json';
+import {
+    resolveWidgetAppearance,
+    type WidgetAppearance,
+} from '@/services/dashboardLinkHelpers';
 import type {
     AppLanguage,
     DashboardPackageManifest,
     ScreenConfig,
+    ScreenKey,
     WidgetCatalogItem,
     WidgetInstanceConfig,
 } from '@/types/dashboard';
@@ -456,6 +461,17 @@ export function resolveWidgetText(
         subtitle: resolvedSubtitle,
         detailLabel: resolvedDetailLabel,
     };
+}
+
+export function resolveLocalizedWidgetAppearance(
+    widget: WidgetInstanceConfig,
+    screensConfig: Record<ScreenKey, ScreenConfig> | undefined,
+    lang: AppLanguage,
+): WidgetAppearance {
+    return resolveWidgetAppearance(widget, screensConfig, {
+        resolveScreenTitle: (screen) => resolveScreenTitle(screen, lang),
+        resolveWidgetText: (entry) => resolveWidgetText(entry, lang),
+    });
 }
 
 export function resolveCatalogItemText(

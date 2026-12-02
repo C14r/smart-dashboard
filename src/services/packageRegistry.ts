@@ -93,6 +93,14 @@ export const WIDGETS_WITH_CUSTOM_DETAIL_UI = new Set<string>(
     REGISTERED_PACKAGE_LIST.flatMap((manifest) => manifest.customDetailUiTypes || []),
 );
 
+export const WIDGETS_WITH_SETTINGS_COMPONENT = new Set<string>(
+    REGISTERED_PACKAGE_LIST.flatMap((manifest) =>
+        manifest.widgetSettingsComponents
+            ? Object.keys(manifest.widgetSettingsComponents)
+            : [],
+    ),
+);
+
 export function getPackageBySlug(slug: string): DashboardPackageManifest | undefined {
     return REGISTERED_PACKAGES[slug];
 }

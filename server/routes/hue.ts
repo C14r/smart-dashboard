@@ -7,6 +7,7 @@ import {
     activateHueSceneState,
     discoverBridges,
     getHueCatalog,
+    getHueStatus,
     getHueSceneState,
     getHueSwitchState,
     linkHueBridge,
@@ -32,6 +33,15 @@ function handleHueError(res: express.Response, error: unknown, fallbackMessage: 
 export function createHueRouter(): Router {
     const router = Router();
 
+    router.get('/status', async (_req, res) => {
+        try {
+            const status = await getHueStatus();
+            res.json(status);
+        } catch (error) {
+            handleHueError(res, error, 'Hue-Konfigurationsstatus konnte nicht geladen werden.');
+        }
+    });
+
     router.get('/discover', async (_req, res) => {
         try {
             const bridges = await discoverBridges();
@@ -42,11 +52,12 @@ export function createHueRouter(): Router {
     });
 
     router.post('/pair', async (req, res) => {
-        const body = (req.body || {}) as { bridgeIp?: unknown };
+        const body = (req.body || {}) as { bridgeIp?: unknown; deviceType?: unknown };
         const bridgeIp = typeof body.bridgeIp === 'string' ? body.bridgeIp : '';
+        const deviceType = typeof body.deviceType === 'string' ? body.deviceType : undefined;
 
         try {
-            const result = await linkHueBridge(bridgeIp);
+            const result = await linkHueBridge(bridgeIp, deviceType);
             res.json(result);
         } catch (error) {
             handleHueError(res, error, 'Kopplung mit Hue Bridge fehlgeschlagen.');

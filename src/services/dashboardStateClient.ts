@@ -18,6 +18,11 @@ import {
 } from '@/services/api';
 import { translate } from '@/i18n';
 import { handleUnauthorizedResponse } from '@/services/authClient';
+import {
+    PRODUCTION_MAIN_DESCRIPTION,
+    PRODUCTION_MAIN_TITLE,
+    buildProductionWidgets,
+} from '@/services/productionPresetHelpers';
 import { extractSecretPlaceholders } from '@/services/secretsClient';
 import type {
     AccentPreset,
@@ -186,17 +191,10 @@ export function mergeSettingsWithDefaults(
 
 export function buildPresetDashboardState(profile: AppProfile): PersistedDashboardState {
     if (profile === 'prod') {
-        const productionWidgetIds = ['w-clock', 'w-weather', 'm-nav-settings'] as const;
-        const productionWidgetSet = new Set<string>(productionWidgetIds);
-        const productionWidgets = DEFAULT_WIDGET_INSTANCES.filter((w) => productionWidgetSet.has(w.id)).map(
-            (w) => ({
-                ...w,
-                availableSizes: [...w.availableSizes],
-            }),
-        );
+        const productionWidgets = buildProductionWidgets(DEFAULT_WIDGET_INSTANCES);
         const productionTileSizes: Record<string, TileSize> = {};
-        for (const w of productionWidgets) {
-            productionTileSizes[w.id] = w.size;
+        for (const widget of productionWidgets) {
+            productionTileSizes[widget.id] = widget.size;
         }
 
         return {
@@ -206,20 +204,20 @@ export function buildPresetDashboardState(profile: AppProfile): PersistedDashboa
             screensConfig: {
                 main: {
                     ...DEFAULT_SCREENS_CONFIG.main,
-                    title: 'Dashboard',
-                    description: 'Persönliches Start-Dashboard mit Uhr, Suche und Wetter',
+                    title: PRODUCTION_MAIN_TITLE,
+                    description: PRODUCTION_MAIN_DESCRIPTION,
                 },
             },
             settings: mergeSettingsWithDefaults(),
             tileOrders: {
-                main: productionWidgets.map((w) => w.id),
+                main: productionWidgets.map((widget) => widget.id),
             },
             tileSizes: {
                 main: productionTileSizes,
             },
             widgetInstances: productionWidgets,
             todos: [],
-            searchBangs: SEARCH_BANGS.map((b) => ({ ...b })),
+            searchBangs: SEARCH_BANGS.map((bang) => ({ ...bang })),
             directJumps: [],
         };
     }

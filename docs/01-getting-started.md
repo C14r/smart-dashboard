@@ -15,7 +15,7 @@ When no saved configuration exists on the server, the initial workspace depends 
 
 | Profile | Default Environment | Initial Workspace | Widget Catalog |
 | --- | --- | --- | --- |
-| `prod` | `NODE_ENV=production` / Docker | Single **Dashboard** with Clock, Header Search, Weather, and Settings | Shows only production-ready live integrations |
+| `prod` | `NODE_ENV=production` / Docker | Single **Smart Home** dashboard with Clock, Tasks, Notes, Bookmarks, Host System, Settings, and Documentation | Shows only production-ready live integrations |
 | `demo` | `NODE_ENV=development` | Four demo dashboards (`Smart Home`, `Netzwerk`, `Bibel`, `Lesezeichen`) | Shows all packs including UI prototypes |
 
 You can switch between the **Minimal (Production)** preset and the **Demo** workspace at any time under **Settings → Design & System → Start-Vorlage & Profil**.

@@ -1,18 +1,29 @@
 import React from 'react';
 import { ColorPicker } from '@/components/ColorPicker';
 import { IconPickerDropdown } from '@/components/IconPickerDropdown';
-import { getLocalizedPackageName, resolveWidgetText, useI18n } from '@/i18n';
+import {
+    getLocalizedPackageName,
+    resolveLocalizedWidgetAppearance,
+    resolveWidgetText,
+    useI18n,
+} from '@/i18n';
 import {
     WIDGETS_WITH_CUSTOM_DETAIL_UI,
     WIDGET_COLOR_OPTIONS,
     WIDGET_ICON_OPTIONS,
     getWidgetPackage,
 } from '@/services/api';
-import type { ScreenKey, TileSize, WidgetInstanceConfig } from '@/types/dashboard';
+import type {
+    ScreenConfig,
+    ScreenKey,
+    TileSize,
+    WidgetInstanceConfig,
+} from '@/types/dashboard';
 
 interface QuickEditModalProps {
     open: boolean;
     widget: WidgetInstanceConfig;
+    screensConfig?: Record<ScreenKey, ScreenConfig>;
     titleInputRef: React.RefObject<HTMLInputElement | null>;
     getTileSize: (sk: ScreenKey, tileId: string) => TileSize;
     onSetTileSize: (sk: ScreenKey, tileId: string, size: TileSize) => void;
@@ -26,6 +37,7 @@ interface QuickEditModalProps {
 export const QuickEditModal: React.FC<QuickEditModalProps> = ({
     open,
     widget,
+    screensConfig,
     titleInputRef,
     getTileSize,
     onSetTileSize,
@@ -39,6 +51,15 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
     if (!open) {return null;}
 
     const resolved = resolveWidgetText(widget, lang);
+    const appearance = resolveLocalizedWidgetAppearance(widget, screensConfig, lang);
+    const isDashboardLink = widget.type === 'dashboard';
+    const titleInputValue = isDashboardLink && !widget.title.trim() ? '' : resolved.title;
+    const titleInputPlaceholder =
+        isDashboardLink && appearance.targetTitle
+            ? t('packages.core.dashboardLinkAutoTitlePlaceholder', {
+                  title: appearance.targetTitle,
+              })
+            : undefined;
     const packageSlug = getWidgetPackage(widget.type);
     const packageLabel = getLocalizedPackageName(packageSlug, lang);
 
@@ -57,10 +78,10 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
             >
                 <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
                     <div className="flex items-center gap-2.5 min-w-0">
-                        <i className={`text-xl shrink-0 ${widget.icon} ${widget.iconColor}`}></i>
+                        <i className={`text-xl shrink-0 ${appearance.icon} ${widget.iconColor}`}></i>
                         <div className="min-w-0">
                             <h2 className="font-display text-base font-bold truncate">
-                                {resolved.title || t('quickEdit.fallbackTitle')}
+                                {appearance.title || t('quickEdit.fallbackTitle')}
                             </h2>
                             <span className="block text-[11px] text-slate-400 truncate">
                                 {packageLabel} · {widget.type}
@@ -119,7 +140,8 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
                         <input
                             type="text"
                             ref={titleInputRef}
-                            value={resolved.title}
+                            value={titleInputValue}
+                            placeholder={titleInputPlaceholder}
                             onChange={(e) => onUpdateWidget(widget.id, { title: e.target.value })}
                             className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-accent-500"
                         />

@@ -231,7 +231,22 @@ describe('src/state/dashboardReducer', () => {
         });
         expect(afterAdd.tileOrders.main).toEqual(['w-1', 'main-w-1']);
         expect(afterAdd.selectedWidgetId).toBe('main-w-1');
+        expect(afterAdd.quickEditWidgetId).toBe('');
         expect(afterAdd.addWidgetOpen).toBe(false);
+
+        const quickEditAddedWidget = makeWidget('main-w-qe', { size: '2x1' });
+        const afterQuickEditAdd = dashboardReducer(
+            makeState({ isHydratingState: false, settingsOpen: false }),
+            {
+                type: 'ADD_WIDGET',
+                screenKey: 'main',
+                widget: quickEditAddedWidget,
+                openQuickEdit: true,
+            },
+        );
+        expect(afterQuickEditAdd.selectedWidgetId).toBe('main-w-qe');
+        expect(afterQuickEditAdd.quickEditWidgetId).toBe('main-w-qe');
+        expect(afterQuickEditAdd.addWidgetOpen).toBe(false);
 
         const copyWidget = makeWidget('main-w-2', { size: '1x1', title: 'Copy' });
         const afterDuplicate = dashboardReducer(afterAdd, {

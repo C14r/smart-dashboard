@@ -316,6 +316,9 @@ export function dashboardReducer(
                     },
                 },
                 selectedWidgetId: action.widget.id,
+                quickEditWidgetId: action.openQuickEdit
+                    ? action.widget.id
+                    : state.quickEditWidgetId,
                 addWidgetOpen: false,
             };
         }

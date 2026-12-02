@@ -11,6 +11,9 @@ interface IconPickerDropdownProps {
     iconColorClass?: string;
     ariaLabel?: string;
     placeholder?: string;
+    allowEmpty?: boolean;
+    emptyLabel?: string;
+    emptyIconClass?: string;
 }
 
 interface MenuCoords {
@@ -27,6 +30,9 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
     iconColorClass = 'text-accent-500',
     ariaLabel,
     placeholder,
+    allowEmpty = false,
+    emptyLabel,
+    emptyIconClass,
 }) => {
     const { t, messages } = useI18n();
     const [open, setOpen] = useState(false);
@@ -36,9 +42,16 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
     const menuRef = useRef<HTMLDivElement | null>(null);
     const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-    const normalizedValue = normalizeIconClass(value);
+    const isEmptySelected = allowEmpty && value.trim().length === 0;
+    const resolvedEmptyIcon = normalizeIconClass(
+        emptyIconClass || 'ph-duotone ph-squares-four',
+    );
+    const normalizedValue = isEmptySelected
+        ? resolvedEmptyIcon
+        : normalizeIconClass(value);
     const resolvedAriaLabel = ariaLabel || t('pickers.selectIconAria');
     const resolvedPlaceholder = placeholder || t('pickers.chooseIconPlaceholder');
+    const resolvedEmptyLabel = emptyLabel || resolvedPlaceholder;
 
     const getOptionLabel = useCallback(
         (opt: IconOption) => {
@@ -50,12 +63,15 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
     );
 
     const selectedOption = useMemo(() => {
+        if (isEmptySelected) {
+            return null;
+        }
         return (
             options.find((opt) => normalizeIconClass(opt.value) === normalizedValue) ||
             options.find((opt) => opt.value === value) ||
             null
         );
-    }, [normalizedValue, options, value]);
+    }, [isEmptySelected, normalizedValue, options, value]);
 
     const filteredOptions = useMemo(() => {
         const q = query.trim().toLowerCase();
@@ -65,6 +81,11 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
             return label.toLowerCase().includes(q) || opt.value.toLowerCase().includes(q);
         });
     }, [getOptionLabel, options, query]);
+
+    const showAutoEmptyOption =
+        allowEmpty &&
+        (!query.trim() ||
+            resolvedEmptyLabel.toLowerCase().includes(query.trim().toLowerCase()));
 
     useEffect(() => {
         if (!open) {return;}
@@ -155,7 +176,11 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
                         <i className={`${normalizedValue} ${iconColorClass} text-base`}></i>
                     </span>
                     <span className="font-medium truncate">
-                        {selectedOption ? getOptionLabel(selectedOption) : resolvedPlaceholder}
+                        {isEmptySelected
+                            ? resolvedEmptyLabel
+                            : selectedOption
+                              ? getOptionLabel(selectedOption)
+                              : resolvedPlaceholder}
                     </span>
                 </span>
                 <i
@@ -207,10 +232,40 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
                         </div>
 
                         <div className="p-1.5 max-h-60 overflow-y-auto custom-scrollbar grid grid-cols-1 sm:grid-cols-2 gap-1">
+                            {showAutoEmptyOption && (
+                                    <button
+                                        key="__auto_empty__"
+                                        type="button"
+                                        role="option"
+                                        aria-selected={isEmptySelected}
+                                        onClick={() => handleSelect('')}
+                                        className={`${
+                                            isEmptySelected
+                                                ? 'bg-accent-50 dark:bg-accent-950/50 text-accent-700 dark:text-accent-300 border-accent-200 dark:border-accent-800 font-semibold'
+                                                : 'border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200'
+                                        } col-span-full px-2.5 py-2 rounded-lg border text-xs flex items-center justify-between gap-2 text-left transition-colors cursor-pointer`}
+                                    >
+                                        <span className="flex items-center gap-2 min-w-0">
+                                            <i
+                                                className={`${resolvedEmptyIcon} ${
+                                                    isEmptySelected
+                                                        ? iconColorClass
+                                                        : 'text-slate-500 dark:text-slate-400'
+                                                } text-base shrink-0`}
+                                            ></i>
+                                            <span className="truncate">{resolvedEmptyLabel}</span>
+                                        </span>
+                                        {isEmptySelected && (
+                                            <i className="ph-bold ph-check text-[11px] text-accent-600 dark:text-accent-400 shrink-0"></i>
+                                        )}
+                                    </button>
+                                )}
+
                             {filteredOptions.map((opt) => {
                                 const isSelected =
-                                    normalizeIconClass(opt.value) === normalizedValue ||
-                                    opt.value === value;
+                                    !isEmptySelected &&
+                                    (normalizeIconClass(opt.value) === normalizedValue ||
+                                        opt.value === value);
                                 return (
                                     <button
                                         key={opt.value}
@@ -241,7 +296,7 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
                                 );
                             })}
 
-                            {filteredOptions.length === 0 && (
+                            {filteredOptions.length === 0 && !showAutoEmptyOption && (
                                 <div className="col-span-full py-4 text-center text-xs text-slate-400">
                                     {t('pickers.noIconFound')}
                                 </div>

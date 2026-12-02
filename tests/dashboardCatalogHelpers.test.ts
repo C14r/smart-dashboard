@@ -5,6 +5,7 @@ import {
     countCatalogItemsForPackage,
     filterSettingsWidgetsForScreen,
     filterWidgetCatalog,
+    hasWidgetOwnSettings,
     resolveVisibleScreenOrder,
 } from '../src/services/dashboardCatalogHelpers.ts';
 import type {
@@ -219,5 +220,46 @@ describe('src/services/dashboardCatalogHelpers', () => {
         expect(copy.title).toBe('Notizen (Kopie)');
         expect(copy.config).toEqual({ nested: { flag: true } });
         expect(copy.config).not.toBe(source.config);
+    });
+
+    it('detects whether a tile has its own settings', () => {
+        const withComponent = new Set(['clock', 'bookmark', 'dashboard']);
+        const withCustomDetailUi = new Set(['clock', 'bookmark', 'dashboard']);
+
+        expect(
+            hasWidgetOwnSettings(
+                { type: 'clock' },
+                withComponent,
+                withCustomDetailUi,
+            ),
+        ).toBe(true);
+        expect(
+            hasWidgetOwnSettings(
+                { type: 'search-trigger', detailLabel: 'Such-Präfix' },
+                withComponent,
+                withCustomDetailUi,
+            ),
+        ).toBe(true);
+        expect(
+            hasWidgetOwnSettings(
+                { type: 'empty' },
+                withComponent,
+                withCustomDetailUi,
+            ),
+        ).toBe(false);
+        expect(
+            hasWidgetOwnSettings(
+                { type: 'divider' },
+                withComponent,
+                withCustomDetailUi,
+            ),
+        ).toBe(false);
+        expect(
+            hasWidgetOwnSettings(
+                { type: 'refresh', detailLabel: '   ' },
+                withComponent,
+                withCustomDetailUi,
+            ),
+        ).toBe(false);
     });
 });

@@ -3,6 +3,7 @@ import { ColorPicker } from '@/components/ColorPicker';
 import { IconPickerDropdown } from '@/components/IconPickerDropdown';
 import {
     getLocalizedPackageName,
+    resolveLocalizedWidgetAppearance,
     resolveScreenDescription,
     resolveScreenTitle,
     resolveWidgetText,
@@ -38,6 +39,7 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
         bgUploadError,
         bgImageLoadError,
         settings,
+        screensConfig,
         widgetSettingsSearch,
         selectedWidgetId,
     } = useDashboardState();
@@ -92,6 +94,16 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
     const screenTitle = resolveScreenTitle(activeSettingsScreen, lang);
     const screenDesc = resolveScreenDescription(activeSettingsScreen, lang);
     const selectedResolved = resolveWidgetText(selectedWidget, lang);
+    const selectedAppearance = resolveLocalizedWidgetAppearance(selectedWidget, screensConfig, lang);
+    const isSelectedDashboardLink = selectedWidget.type === 'dashboard';
+    const selectedTitleInputValue =
+        isSelectedDashboardLink && !selectedWidget.title.trim() ? '' : selectedResolved.title;
+    const selectedTitleInputPlaceholder =
+        isSelectedDashboardLink && selectedAppearance.targetTitle
+            ? t('packages.core.dashboardLinkAutoTitlePlaceholder', {
+                  title: selectedAppearance.targetTitle,
+              })
+            : undefined;
     const selectedPackageSlug = getWidgetPackage(selectedWidget.type);
     const selectedPackageLabel = getLocalizedPackageName(selectedPackageSlug, lang);
     const screenIconLabels = messages.screenIcons as Record<string, string>;
@@ -562,7 +574,7 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                         {/* Left Widget List */}
                         <div className="border border-slate-200 dark:border-slate-800 rounded-xl divide-y divide-slate-100 dark:divide-slate-800/80 max-h-[360px] overflow-y-auto custom-scrollbar">
                             {filteredSettingsWidgets.map((w) => {
-                                const wResolved = resolveWidgetText(w, lang);
+                                const wAppearance = resolveLocalizedWidgetAppearance(w, screensConfig, lang);
                                 const wPackageSlug = getWidgetPackage(w.type);
                                 const wPackageLabel = getLocalizedPackageName(wPackageSlug, lang);
                                 const isPackageDisabled =
@@ -579,10 +591,10 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                         } w-full px-3 py-2.5 text-left transition-colors cursor-pointer flex items-center justify-between gap-2`}
                                     >
                                         <span className="flex items-center gap-2.5 min-w-0">
-                                            <i className={`text-base shrink-0 ${w.icon} ${w.iconColor}`}></i>
+                                            <i className={`text-base shrink-0 ${wAppearance.icon} ${w.iconColor}`}></i>
                                             <span className="min-w-0">
                                                 <span className="block text-xs font-semibold truncate">
-                                                    {wResolved.title}
+                                                    {wAppearance.title}
                                                 </span>
                                                 <span className="block text-[11px] text-slate-400 truncate">
                                                     {wPackageLabel} · {w.type}
@@ -620,11 +632,11 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="flex items-center gap-2.5 min-w-0">
                                         <i
-                                            className={`text-xl shrink-0 ${selectedWidget.icon} ${selectedWidget.iconColor}`}
+                                            className={`text-xl shrink-0 ${selectedAppearance.icon} ${selectedWidget.iconColor}`}
                                         ></i>
                                         <div className="min-w-0">
                                             <h5 className="font-semibold text-sm truncate">
-                                                {selectedResolved.title}
+                                                {selectedAppearance.title}
                                             </h5>
                                             <span className="text-[11px] text-slate-400 block truncate">
                                                 {selectedPackageLabel} · {selectedWidget.type}
@@ -688,7 +700,8 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                         </label>
                                         <input
                                             type="text"
-                                            value={selectedResolved.title}
+                                            value={selectedTitleInputValue}
+                                            placeholder={selectedTitleInputPlaceholder}
                                             onChange={(e) =>
                                                 onUpdateWidget(selectedWidget.id, {
                                                     title: e.target.value,
