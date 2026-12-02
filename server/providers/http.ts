@@ -32,7 +32,7 @@ export async function fetchJson<T>(
         const resp = await fetch(url, {
             headers: {
                 Accept: 'application/json',
-                'User-Agent': 'SmartLocalDashboard/1.0',
+                'User-Agent': 'SmartDashboard/1.0',
                 ...(options?.headers || {}),
             },
             signal: controller.signal,

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { refreshAllWidgetQueries } from '@/hooks/useWidgetQuery';
-import { normalizeAppLanguage } from '@/i18n';
+import { normalizeAppLanguage, translate } from '@/i18n';
 import { buildPersistedSnapshot } from '@/services/dashboardSnapshotHelpers';
 import {
     StateConflictError,
@@ -83,6 +83,8 @@ export function useDashboardPersistence(parameters: UseDashboardPersistenceParam
     }, [stateConflict]);
 
     const [isResolvingConflict, setIsResolvingConflict] = useState<boolean>(false);
+    const [saveError, setSaveError] = useState<string | null>(null);
+    const [isRetryingSave, setIsRetryingSave] = useState<boolean>(false);
 
     const hydrateCallbackRef = useRef(onHydrateSuccess);
     const hydrateErrorCallbackRef = useRef(onHydrateError);
@@ -98,7 +100,7 @@ export function useDashboardPersistence(parameters: UseDashboardPersistenceParam
         const controller = new AbortController();
 
         fetchDashboardState(controller.signal, languageRef.current)
-            .then(({ serverProfile: resolvedServerProfile, migrated, state }) => {
+            .then(({ serverProfile: resolvedServerProfile, migrated, storageWritable, storageError, state }) => {
                 if (controller.signal.aborted) {
                     return;
                 }
@@ -123,6 +125,14 @@ export function useDashboardPersistence(parameters: UseDashboardPersistenceParam
                 latestPersistedStateRef.current = snapshot;
                 isHydratedRef.current = true;
 
+                if (!storageWritable) {
+                    setSaveError(
+                        storageError || translate(languageRef.current, 'shell.stateSaveErrorFallback'),
+                    );
+                } else {
+                    setSaveError(null);
+                }
+
                 setRuntimeMockMode(state.settings.mockMode);
                 hydrateCallbackRef.current(resolvedServerProfile, snapshot);
 
@@ -138,6 +148,7 @@ export function useDashboardPersistence(parameters: UseDashboardPersistenceParam
                             if (typeof saveResult.revision === 'number') {
                                 serverRevisionRef.current = saveResult.revision;
                             }
+                            setSaveError(null);
                         })
                         .catch((error) => {
                             if (error instanceof StateConflictError) {
@@ -145,7 +156,14 @@ export function useDashboardPersistence(parameters: UseDashboardPersistenceParam
                                     serverState: error.serverState,
                                     currentRevision: error.currentRevision,
                                 });
+                                setSaveError(null);
+                                return;
                             }
+                            setSaveError(
+                                error instanceof Error
+                                    ? error.message
+                                    : translate(languageRef.current, 'shell.stateSaveErrorFallback'),
+                            );
                         });
                 }
             })
@@ -206,6 +224,7 @@ export function useDashboardPersistence(parameters: UseDashboardPersistenceParam
                     if (typeof saveResult.revision === 'number') {
                         serverRevisionRef.current = saveResult.revision;
                     }
+                    setSaveError(null);
                 })
                 .catch((error) => {
                     if (error instanceof StateConflictError) {
@@ -213,8 +232,14 @@ export function useDashboardPersistence(parameters: UseDashboardPersistenceParam
                             serverState: error.serverState,
                             currentRevision: error.currentRevision,
                         });
+                        setSaveError(null);
+                        return;
                     }
-                    // Keep state in UI and retry on next change
+                    setSaveError(
+                        error instanceof Error
+                            ? error.message
+                            : translate(languageRef.current, 'shell.stateSaveErrorFallback'),
+                    );
                 });
         }, 350);
 
@@ -322,6 +347,7 @@ export function useDashboardPersistence(parameters: UseDashboardPersistenceParam
             }
             lastSavedJsonRef.current = JSON.stringify(snapshot);
             latestPersistedStateRef.current = snapshot;
+            setSaveError(null);
         },
         [],
     );
@@ -380,22 +406,75 @@ export function useDashboardPersistence(parameters: UseDashboardPersistenceParam
             lastSavedJsonRef.current = JSON.stringify(localPayload);
             latestPersistedStateRef.current = localPayload;
             setStateConflict(null);
-        } catch {
+            setSaveError(null);
+        } catch (error) {
+            if (!(error instanceof StateConflictError)) {
+                setSaveError(
+                    error instanceof Error
+                        ? error.message
+                        : translate(languageRef.current, 'shell.stateSaveErrorFallback'),
+                );
+            }
             // Keep conflict banner visible so user can retry or load server state
         } finally {
             setIsResolvingConflict(false);
         }
     }, [getCurrentSnapshot, isResolvingConflict, stateConflict]);
 
+    const handleRetrySave = useCallback(async () => {
+        if (isRetryingSave || stateConflictRef.current !== null) {
+            return;
+        }
+        const snapshot = getCurrentSnapshot();
+        const serialized = JSON.stringify(snapshot);
+        setIsRetryingSave(true);
+        try {
+            const saveResult = await saveDashboardState(
+                { ...snapshot, revision: serverRevisionRef.current },
+                { lang: languageRef.current },
+            );
+            lastSavedJsonRef.current = serialized;
+            latestPersistedStateRef.current = snapshot;
+            if (typeof saveResult.revision === 'number') {
+                serverRevisionRef.current = saveResult.revision;
+            }
+            setSaveError(null);
+        } catch (error) {
+            if (error instanceof StateConflictError) {
+                setStateConflict({
+                    serverState: error.serverState,
+                    currentRevision: error.currentRevision,
+                });
+                setSaveError(null);
+            } else {
+                setSaveError(
+                    error instanceof Error
+                        ? error.message
+                        : translate(languageRef.current, 'shell.stateSaveErrorFallback'),
+                );
+            }
+        } finally {
+            setIsRetryingSave(false);
+        }
+    }, [getCurrentSnapshot, isRetryingSave]);
+
+    const handleDismissSaveError = useCallback(() => {
+        setSaveError(null);
+    }, []);
+
     return {
         stateConflict,
         setStateConflict,
         isResolvingConflict,
+        saveError,
+        isRetryingSave,
         getCurrentSnapshot,
         getServerRevision,
         setServerRevision,
         markSnapshotSynced,
         handleAcceptServerState,
         handleOverwriteServerState,
+        handleRetrySave,
+        handleDismissSaveError,
     };
 }

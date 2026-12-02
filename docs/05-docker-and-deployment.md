@@ -17,6 +17,8 @@ docker compose up -d --build
 
 The container exposes port `3000` (configurable via `HOST_PORT` in `.env`), mounts `./data:/app/data`, sets `APP_PROFILE=prod` and `NODE_ENV=production`, and verifies liveness via `/api/health`.
 
+At startup, the container entrypoint automatically ensures `DATA_DIR` (`/app/data` and `/app/data/uploads`) is owned by the unprivileged `node` user (`1000:1000`) before dropping privileges, preventing `EACCES: permission denied` errors on Linux/Raspberry Pi host bind mounts. If you mount an existing host directory under a custom UID/GID, ensure it is writable (`chown -R 1000:1000 ./data`).
+
 ## Environment Variables
 
 | Variable | Default | Description |
@@ -40,7 +42,7 @@ The container exposes port `3000` (configurable via `HOST_PORT` in `.env`), moun
 
 ## Authentication & Secrets
 
-SmartDashboard supports optional password authentication without forcing it on private LAN setups or reverse-proxy SSO environments:
+Smart Dashboard supports optional password authentication without forcing it on private LAN setups or reverse-proxy SSO environments:
 
 1. **Password enabled (`DASHBOARD_ACCESS_PASSWORD` set)**: All `/api/*` routes except `GET /api/health`, `GET /api/auth/status`, and `POST /api/auth/login` require an `HttpOnly` `dashboard_session` cookie (valid 30 days, brute-force protected after 5 failed attempts per IP).
 2. **Intentionally disabled (`DASHBOARD_AUTH=off`, no password)**: Disables the login screen and suppresses the production security warning—useful behind Authentik/Authelia/Caddy forward-auth or on an isolated LAN.

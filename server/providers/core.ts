@@ -379,7 +379,7 @@ export async function executeTargetHttpRequest(parameters: {
         for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop += 1) {
             const requestHeaders: Record<string, string> = {
                 Accept: 'application/json, text/plain;q=0.9, */*;q=0.5',
-                'User-Agent': 'SmartLocalDashboard/1.0',
+                'User-Agent': 'SmartDashboard/1.0',
                 ...(parameters.headers || {}),
             };
             if (

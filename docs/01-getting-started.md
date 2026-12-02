@@ -7,7 +7,7 @@ order: 1
 
 # Getting Started & Profiles
 
-Smart Local Dashboard organizes your services, bookmarks, and live widgets into customizable grid-based dashboards with server-side persistence.
+Smart Dashboard organizes your services, bookmarks, and live widgets into customizable grid-based dashboards with server-side persistence.
 
 ## Application Profiles (`prod` vs. `demo`)
 

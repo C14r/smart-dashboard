@@ -19,7 +19,7 @@ Open **Settings → Design & System → Datensicherung & Wiederherstellung**:
 
 ## Installing as a Progressive Web App (PWA)
 
-Smart Local Dashboard ships with a Web App Manifest (`SmartDash`) and service worker:
+Smart Dashboard ships with a Web App Manifest (`SmartDash`) and service worker:
 
 1. **Chromium / Edge / Android**: Click the **App installieren** button in the header or under **Settings → Design & System → App-Installation (PWA)**. Once launched in standalone mode, the install button hides automatically.
 2. **iPhone / iPad (Safari)**: Tap **Installieren / iOS-Anleitung** for step-by-step instructions (*Share → Add to Home Screen*).

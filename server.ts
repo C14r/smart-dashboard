@@ -26,11 +26,29 @@ import { createSportsRouter } from './server/routes/sports.ts';
 import { createStateRouter } from './server/routes/state.ts';
 import { createWeatherRouter } from './server/routes/weather.ts';
 import { mountExternalServerPlugins } from './server/pluginLoader.ts';
+import { checkStorageWritability } from './server/stateStore.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
 
 async function startServer() {
+    const storageStatus = await checkStorageWritability();
+    if (!storageStatus.writable) {
+        const uid = typeof process.getuid === 'function' ? process.getuid() : 'unknown';
+        const gid = typeof process.getgid === 'function' ? process.getgid() : 'unknown';
+        console.error(
+            [
+                '================================================================================',
+                `[STORAGE ERROR] DATA_DIR "${storageStatus.dataDirectory}" is NOT writable (uid=${uid}, gid=${gid}).`,
+                `Reason: ${storageStatus.error || 'Unknown filesystem error'}`,
+                'Dashboard changes, Hue pairing tokens, secrets, and uploads CANNOT be saved!',
+                'On Docker/Linux hosts, ensure the mounted data folder is writable by UID/GID 1000:1000',
+                '(e.g. `chown -R 1000:1000 ./data`) or rebuild with the latest Dockerfile.',
+                '================================================================================',
+            ].join('\n'),
+        );
+    }
+
     const authRuntime = await initializeAuthRuntime();
     const app = express();
     const httpServer = http.createServer(app);

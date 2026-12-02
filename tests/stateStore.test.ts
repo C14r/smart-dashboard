@@ -4,6 +4,8 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
     StateConflictError,
+    checkStorageWritability,
+    isStorageSystemError,
     readPersistedState,
     resolveUploadedWallpaperPath,
     restoreBackupBundle,
@@ -337,6 +339,32 @@ describe('server/stateStore', () => {
 
             const uploaded = await saveUploadedWallpaper('image/png', VALID_PNG_BYTES);
             expect(resolveUploadedWallpaperPath(uploaded.filename)).not.toBeNull();
+        });
+    });
+
+    describe('checkStorageWritability and isStorageSystemError', () => {
+        it('reports writable storage for an accessible DATA_DIR and detects failure when DATA_DIR is a file', async () => {
+            const writableResult = await checkStorageWritability();
+            expect(writableResult.writable).toBe(true);
+            expect(writableResult.dataDirectory).toBe(temporaryDataDirectory);
+            expect(writableResult.error).toBeUndefined();
+
+            const blockingFilePath = path.join(temporaryDataDirectory, 'not-a-directory');
+            fs.writeFileSync(blockingFilePath, 'file', 'utf8');
+            process.env.DATA_DIR = blockingFilePath;
+
+            const nonWritableResult = await checkStorageWritability();
+            expect(nonWritableResult.writable).toBe(false);
+            expect(nonWritableResult.dataDirectory).toBe(blockingFilePath);
+            expect(nonWritableResult.error).toBeTruthy();
+        });
+
+        it('identifies filesystem permission and IO error codes', () => {
+            expect(isStorageSystemError(Object.assign(new Error('denied'), { code: 'EACCES' }))).toBe(true);
+            expect(isStorageSystemError(Object.assign(new Error('readonly'), { code: 'EROFS' }))).toBe(true);
+            expect(isStorageSystemError(Object.assign(new Error('perm'), { code: 'EPERM' }))).toBe(true);
+            expect(isStorageSystemError(new Error('validation failed'))).toBe(false);
+            expect(isStorageSystemError(null)).toBe(false);
         });
     });
 });

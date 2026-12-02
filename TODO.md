@@ -2,6 +2,11 @@
 
 Diese Übersicht dokumentiert alle Widgets, die aktuell **ausschließlich Mock-Daten** verwenden und noch auf echte Backend-/API-Integrationen umgebaut werden müssen.
 
+- [ ] Core Widget - Bild
+- [ ] Core Widget - Gallery
+- [ ] Core Widget - Datei
+- [ ] Core Widget - Dateien
+
 ---
 
 ## 1. Umbau von Mock-Widgets auf Live-Daten

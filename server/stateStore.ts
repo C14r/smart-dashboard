@@ -158,6 +158,54 @@ async function ensureStorageDirectories(): Promise<void> {
     await fsPromises.mkdir(getUploadsDir(), { recursive: true });
 }
 
+export interface StorageWritabilityStatus {
+    writable: boolean;
+    dataDirectory: string;
+    error?: string;
+}
+
+const STORAGE_SYSTEM_ERROR_CODES = new Set(['EACCES', 'EPERM', 'EROFS', 'ENOSPC', 'ENOENT']);
+
+export function isStorageSystemError(error: unknown): boolean {
+    if (!error || typeof error !== 'object') {
+        return false;
+    }
+    const code = (error as { code?: unknown }).code;
+    return typeof code === 'string' && STORAGE_SYSTEM_ERROR_CODES.has(code);
+}
+
+export async function checkStorageWritability(): Promise<StorageWritabilityStatus> {
+    const dataDirectory = getDataDir();
+    const probeFilePath = path.join(
+        dataDirectory,
+        `.write-probe-${process.pid}-${crypto.randomBytes(4).toString('hex')}.tmp`,
+    );
+
+    try {
+        await ensureStorageDirectories();
+        await fsPromises.writeFile(probeFilePath, 'ok', 'utf8');
+        await fsPromises.unlink(probeFilePath);
+        return {
+            writable: true,
+            dataDirectory,
+        };
+    } catch (error: unknown) {
+        try {
+            if (fs.existsSync(probeFilePath)) {
+                await fsPromises.unlink(probeFilePath);
+            }
+        } catch {
+            // Ignore cleanup failure when storage is not writable
+        }
+        const message = error instanceof Error ? error.message : String(error);
+        return {
+            writable: false,
+            dataDirectory,
+            error: message,
+        };
+    }
+}
+
 function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
     if (typeof value !== 'number' || !Number.isFinite(value)) {return fallback;}
     return Math.max(min, Math.min(max, Math.round(value)));

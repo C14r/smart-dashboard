@@ -101,7 +101,12 @@
     "stateConflictTitle": "Save conflict detected",
     "stateConflictDescription": "The dashboard was modified in another tab or on another device. Choose which version to keep.",
     "stateConflictLoadServer": "Load server version",
-    "stateConflictKeepLocal": "Keep my changes"
+    "stateConflictKeepLocal": "Keep my changes",
+    "stateSaveErrorTitle": "Changes could not be saved on the server",
+    "stateSaveErrorDescription": "Edits only remain in browser memory and will be lost on reload until the server can write to its data directory.",
+    "stateSaveErrorRetry": "Retry save",
+    "stateSaveErrorDismiss": "Dismiss",
+    "stateSaveErrorFallback": "Unknown server storage error."
   },
   "design": {
     "title": "Design",
@@ -179,7 +184,7 @@
     "logoutButton": "Sign out"
   },
   "auth": {
-    "loginTitle": "SmartDashboard",
+    "loginTitle": "Smart Dashboard",
     "loginSubtitle": "Enter your access password to continue",
     "passwordLabel": "Password",
     "passwordPlaceholder": "Enter password",

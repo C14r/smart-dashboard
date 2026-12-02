@@ -8,8 +8,10 @@ import {
 import {
     StateConflictError,
     buildBackupBundle,
+    checkStorageWritability,
     clearPersistedState,
     getServerProfile,
+    isStorageSystemError,
     readPersistedState,
     resolveUploadedWallpaperPath,
     restoreBackupBundle,
@@ -66,10 +68,15 @@ export function createStateRouter(): Router {
 
     router.get('/', async (_req, res) => {
         try {
-            const state = await readPersistedState();
+            const [state, storageStatus] = await Promise.all([
+                readPersistedState(),
+                checkStorageWritability(),
+            ]);
             res.json({
                 serverProfile: getServerProfile(),
                 initialized: Boolean(state),
+                storageWritable: storageStatus.writable,
+                ...(storageStatus.error ? { storageError: storageStatus.error } : {}),
                 state,
             });
         } catch (error) {
@@ -119,9 +126,10 @@ export function createStateRouter(): Router {
                 });
                 return;
             }
+            const statusCode = isStorageSystemError(error) ? 500 : 400;
             const message =
                 error instanceof Error ? error.message : 'Dashboard-Zustand ist ungültig';
-            res.status(400).json({ error: message });
+            res.status(statusCode).json({ error: message });
         }
     });
 
@@ -156,9 +164,10 @@ export function createStateRouter(): Router {
                 restoredWallpapers: result.restoredWallpapers,
             });
         } catch (error) {
+            const statusCode = isStorageSystemError(error) ? 500 : 400;
             const message =
                 error instanceof Error ? error.message : 'Backup konnte nicht importiert werden.';
-            res.status(400).json({ error: message });
+            res.status(statusCode).json({ error: message });
         }
     });
 
@@ -186,9 +195,10 @@ export function createStateRouter(): Router {
                 const result = await saveUploadedWallpaper(contentType, req.body);
                 res.status(201).json(result);
             } catch (error) {
+                const statusCode = isStorageSystemError(error) ? 500 : 400;
                 const message =
                     error instanceof Error ? error.message : 'Wallpaper konnte nicht gespeichert werden';
-                res.status(400).json({ error: message });
+                res.status(statusCode).json({ error: message });
             }
         },
     );

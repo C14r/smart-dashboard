@@ -84,7 +84,7 @@ async function shopifyAdminRequest<T>(
             headers: {
                 Accept: 'application/json',
                 'X-Shopify-Access-Token': accessToken,
-                'User-Agent': 'SmartLocalDashboard/1.0',
+                'User-Agent': 'SmartDashboard/1.0',
             },
             signal: controller.signal,
         });

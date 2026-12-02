@@ -31,7 +31,7 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'Smart Local Dashboard',
+          name: 'Smart Dashboard',
           short_name: 'SmartDash',
           description:
             'Modulares lokales Startseiten- und Homelab-Dashboard mit Widgets, Suche und Server-Persistenz.',

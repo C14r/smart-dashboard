@@ -765,6 +765,8 @@ export async function fetchDashboardState(
     serverProfile: AppProfile;
     initialized: boolean;
     migrated: boolean;
+    storageWritable: boolean;
+    storageError?: string;
     state: PersistedDashboardState;
 }> {
     const response = await fetch(stateUrl(), {
@@ -780,15 +782,24 @@ export async function fetchDashboardState(
     const payload = (await response.json()) as {
         serverProfile?: string;
         initialized?: boolean;
+        storageWritable?: boolean;
+        storageError?: string;
         state?: Partial<PersistedDashboardState> | null;
     };
     const serverProfile: AppProfile = payload.serverProfile === 'prod' ? 'prod' : 'demo';
+    const storageWritable = payload.storageWritable !== false;
+    const storageError =
+        typeof payload.storageError === 'string' && payload.storageError.trim()
+            ? payload.storageError.trim()
+            : undefined;
     const initialized = Boolean(payload.initialized && payload.state);
     if (!initialized) {
         return {
             serverProfile,
             initialized: false,
             migrated: false,
+            storageWritable,
+            ...(storageError ? { storageError } : {}),
             state: buildPresetDashboardState(serverProfile),
         };
     }
@@ -798,6 +809,8 @@ export async function fetchDashboardState(
         serverProfile,
         initialized: true,
         migrated,
+        storageWritable,
+        ...(storageError ? { storageError } : {}),
         state,
     };
 }

@@ -7,6 +7,7 @@ import { DashboardBackground } from '@/components/dashboard/DashboardBackground'
 import { DashboardGrid } from '@/components/dashboard/DashboardGrid';
 import { DashboardModals } from '@/components/dashboard/DashboardModals';
 import { StateConflictBanner } from '@/components/dashboard/StateConflictBanner';
+import { StateSaveErrorBanner } from '@/components/dashboard/StateSaveErrorBanner';
 import { useBackupRestore } from '@/hooks/useBackupRestore';
 import { useDashboardKeyboard } from '@/hooks/useDashboardKeyboard';
 import { useDashboardPersistence } from '@/hooks/useDashboardPersistence';
@@ -170,12 +171,16 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
         stateConflict,
         setStateConflict,
         isResolvingConflict,
+        saveError,
+        isRetryingSave,
         getCurrentSnapshot,
         getServerRevision,
         setServerRevision,
         markSnapshotSynced,
         handleAcceptServerState,
         handleOverwriteServerState,
+        handleRetrySave,
+        handleDismissSaveError,
     } = useDashboardPersistence({
         language: lang,
         activeProfile: state.activeProfile,
@@ -292,6 +297,13 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
                     isResolvingConflict={isResolvingConflict}
                     onAcceptServerState={handleAcceptServerState}
                     onOverwriteServerState={handleOverwriteServerState}
+                />
+
+                <StateSaveErrorBanner
+                    saveError={saveError}
+                    isRetryingSave={isRetryingSave}
+                    onRetrySave={handleRetrySave}
+                    onDismiss={handleDismissSaveError}
                 />
 
                 <DashboardGrid

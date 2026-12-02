@@ -7,6 +7,7 @@ import {
     setSecret,
     validateSecretKey,
 } from '../secretStore.ts';
+import { isStorageSystemError } from '../stateStore.ts';
 
 function invalidateDependentCaches(secretKey: string): void {
     if (secretKey === 'hue.apiUser') {
@@ -45,9 +46,10 @@ export function createSecretsRouter(): Router {
                 res.status(error.statusCode).json({ error: error.message });
                 return;
             }
+            const statusCode = isStorageSystemError(error) ? 500 : 400;
             const message =
                 error instanceof Error ? error.message : 'Secret konnte nicht gespeichert werden';
-            res.status(400).json({ error: message });
+            res.status(statusCode).json({ error: message });
         }
     });
 
@@ -62,9 +64,10 @@ export function createSecretsRouter(): Router {
                 res.status(error.statusCode).json({ error: error.message });
                 return;
             }
+            const statusCode = isStorageSystemError(error) ? 500 : 400;
             const message =
                 error instanceof Error ? error.message : 'Secret konnte nicht gelöscht werden';
-            res.status(400).json({ error: message });
+            res.status(statusCode).json({ error: message });
         }
     });
 

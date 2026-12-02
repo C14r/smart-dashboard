@@ -1,4 +1,4 @@
-# Smart Local Dashboard
+# Smart Dashboard
 
 ![Built with Google AI Studio](https://img.shields.io/badge/Built%20with-Google%20AI%20Studio-4285F4?style=flat&logo=google&logoColor=white)
 

@@ -2,6 +2,7 @@ import type express from 'express';
 import { Router } from 'express';
 import { parseForceRefresh } from '../cache.ts';
 import { HttpApiError } from '../providers/http.ts';
+import { isStorageSystemError } from '../stateStore.ts';
 import {
     activateHueSceneState,
     discoverBridges,
@@ -23,8 +24,9 @@ function handleHueError(res: express.Response, error: unknown, fallbackMessage: 
         res.status(error.statusCode).json({ error: error.message });
         return;
     }
+    const statusCode = isStorageSystemError(error) ? 500 : 502;
     const message = error instanceof Error && error.message ? error.message : fallbackMessage;
-    res.status(502).json({ error: message });
+    res.status(statusCode).json({ error: message });
 }
 
 export function createHueRouter(): Router {

@@ -21,11 +21,11 @@ export const AuthGate: React.FC<AuthGateProps> = ({ children }) => {
     const [loading, setLoading] = useState<boolean>(true);
     const [authRequired, setAuthRequired] = useState<boolean>(false);
     const [authenticated, setAuthenticated] = useState<boolean>(false);
-    const [statusError, setStatusError] = useState<string>('');
+    const [hasStatusError, setHasStatusError] = useState<boolean>(false);
 
     const loadAuthStatus = useCallback(async (signal?: AbortSignal) => {
         setLoading(true);
-        setStatusError('');
+        setHasStatusError(false);
         try {
             const status = await fetchAuthStatus(signal);
             if (signal?.aborted) {
@@ -35,14 +35,14 @@ export const AuthGate: React.FC<AuthGateProps> = ({ children }) => {
             setAuthenticated(status.authenticated);
         } catch {
             if (!signal?.aborted) {
-                setStatusError(t('auth.statusCheckFailed'));
+                setHasStatusError(true);
             }
         } finally {
             if (!signal?.aborted) {
                 setLoading(false);
             }
         }
-    }, [t]);
+    }, []);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -77,11 +77,13 @@ export const AuthGate: React.FC<AuthGateProps> = ({ children }) => {
         );
     }
 
-    if (statusError) {
+    if (hasStatusError) {
         return (
             <div className="min-h-screen flex items-center justify-center bg-neutral-100 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 px-4">
                 <div className="w-full max-w-sm rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm p-6 space-y-4 text-center">
-                    <div className="text-sm text-red-600 dark:text-red-400">{statusError}</div>
+                    <div className="text-sm text-red-600 dark:text-red-400">
+                        {t('auth.statusCheckFailed')}
+                    </div>
                     <button
                         type="button"
                         onClick={() => void loadAuthStatus()}

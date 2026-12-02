@@ -101,7 +101,12 @@
     "stateConflictTitle": "Speicherkonflikt erkannt",
     "stateConflictDescription": "Das Dashboard wurde zwischenzeitlich in einem anderen Tab oder auf einem anderen Gerät geändert. Wähle, welcher Stand übernommen werden soll.",
     "stateConflictLoadServer": "Server-Stand laden",
-    "stateConflictKeepLocal": "Meine Änderungen behalten"
+    "stateConflictKeepLocal": "Meine Änderungen behalten",
+    "stateSaveErrorTitle": "Änderungen konnten nicht auf dem Server gespeichert werden",
+    "stateSaveErrorDescription": "Änderungen bleiben nur im Browser-Speicher und gehen beim Neuladen verloren, bis der Server wieder schreiben kann.",
+    "stateSaveErrorRetry": "Erneut speichern",
+    "stateSaveErrorDismiss": "Ausblenden",
+    "stateSaveErrorFallback": "Unbekannter Speicherfehler auf dem Server."
   },
   "design": {
     "title": "Design",
@@ -179,7 +184,7 @@
     "logoutButton": "Abmelden"
   },
   "auth": {
-    "loginTitle": "SmartDashboard",
+    "loginTitle": "Smart Dashboard",
     "loginSubtitle": "Bitte Zugangs-Passwort eingeben",
     "passwordLabel": "Passwort",
     "passwordPlaceholder": "Passwort eingeben",
