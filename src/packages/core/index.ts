@@ -49,6 +49,7 @@ import { Webhook } from '@/packages/core/widgets/Webhook/Webhook';
 import { WebhookSettings } from '@/packages/core/widgets/Webhook/WebhookSettings';
 import {
     BAR_SIZES,
+    CLOCK_SIZES,
     COMPACT_SIZES,
     CUSTOM_API_SIZES,
     LAYOUT_SPACER_SIZES,
@@ -87,7 +88,7 @@ export const corePackageManifest: DashboardPackageManifest = {
             icon: 'ph-duotone ph-clock',
             iconColor: 'text-accent-500',
             defaultSize: '2x1',
-            availableSizes: BAR_SIZES,
+            availableSizes: CLOCK_SIZES,
             detailLabel: 'Zeitzone',
             detailValue: 'Europe/Berlin',
             prodReady: true,

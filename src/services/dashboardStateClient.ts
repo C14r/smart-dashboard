@@ -13,7 +13,7 @@ import {
     createInitialScreensConfig,
     createInitialWidgetInstances,
 } from '@/services/api';
-import { CURRENT_STATE_VERSION } from '@/services/constants';
+import { CLOCK_SIZES, CURRENT_STATE_VERSION } from '@/services/constants';
 import { translate } from '@/i18n';
 import { handleUnauthorizedResponse } from '@/services/authClient';
 import {
@@ -314,6 +314,8 @@ export function normalizeHydratedStateWithMeta(
                   .map((widget) => ({
                       ...widget,
                       type: widget.type === 'bible:daily' ? 'daily-verse' : widget.type,
+                      availableSizes:
+                          widget.type === 'clock' ? [...CLOCK_SIZES] : widget.availableSizes,
                       size: tileSizes[widget.screen]?.[widget.id] || widget.size,
                   }))
             : [...fallback.widgetInstances];

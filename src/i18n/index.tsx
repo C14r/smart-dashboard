@@ -199,10 +199,14 @@ const LEGACY_WIDGET_TITLES_BY_TYPE: Record<string, string[]> = {
     theme: ['Hell / Dunkel Kachel', 'Light / Dark Tile'],
 };
 
-function matchesAnyLocaleValue(value: string | undefined, candidates: Array<string | undefined>): boolean {
-    if (typeof value !== 'string') {return false;}
-    const trimmed = value.trim();
-    return candidates.some((c) => typeof c === 'string' && c.trim() === trimmed);
+function matchesAnyLocaleValue(
+    value: string | undefined,
+    candidates: Array<string | undefined>,
+): boolean {
+    if (typeof value !== 'string') {
+        return false;
+    }
+    return candidates.some((candidate) => typeof candidate === 'string' && candidate === value);
 }
 
 export function resolveScreenTitle(
@@ -228,9 +232,7 @@ export function resolveScreenTitle(
         }
     }
 
-    const customMatch = /^(?:Neues Dashboard|New Dashboard)(?:\s+(\d+))?$/.exec(
-        screen.title.trim(),
-    );
+    const customMatch = /^(?:Neues Dashboard|New Dashboard)(?:\s+(\d+))?$/.exec(screen.title);
     if (customMatch) {
         return customMatch[1]
             ? interpolate(messages.screens.customDefaultTitleWithSeq, { seq: customMatch[1] })
@@ -372,7 +374,7 @@ export function resolveWidgetText(
     ) {
         resolvedTitle = messageCat.title;
     } else if (widget.type === 'bookmark') {
-        const linkMatch = /^(?:Neuer Link|New Link)\s+(\d+)$/.exec(widget.title.trim());
+        const linkMatch = /^(?:Neuer Link|New Link)\s+(\d+)$/.exec(widget.title);
         if (linkMatch) {
             resolvedTitle = interpolate(messages.catalog.newLinkTitle, { seq: linkMatch[1] });
         }

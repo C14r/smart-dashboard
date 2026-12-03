@@ -1061,6 +1061,8 @@
       "timezone": "Time zone",
       "timezoneTileDesc": "Time zone for this clock tile",
       "selectTimezoneAria": "Select time zone",
+      "clockDayProgressLabel": "Day progress",
+      "clockCalendarWeekPrefix": "W",
       "targetUrl": "Target URL",
       "targetUrlPlaceholder": "https://... or nas.home.arpa:5000",
       "resolvedAs": "Resolved as: {url}",

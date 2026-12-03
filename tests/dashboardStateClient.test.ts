@@ -8,8 +8,11 @@ import {
     readPersistedState,
     writePersistedState,
 } from '../server/stateStore.ts';
-import { translate } from '../src/i18n/index.tsx';
-import { CURRENT_STATE_VERSION as CLIENT_CURRENT_STATE_VERSION } from '../src/services/constants.ts';
+import { resolveWidgetText, translate } from '../src/i18n/index.tsx';
+import {
+    CLOCK_SIZES,
+    CURRENT_STATE_VERSION as CLIENT_CURRENT_STATE_VERSION,
+} from '../src/services/constants.ts';
 import { buildPersistedSnapshot } from '../src/services/dashboardSnapshotHelpers.ts';
 import {
     buildPresetDashboardState,
@@ -140,5 +143,41 @@ describe('state version alignment & client normalization regression', () => {
         expect(() => parseBackupFileText(rawOldStateText, 'en')).toThrow(
             translate('en', 'errors.backupUnsupportedVersion'),
         );
+    });
+
+    it('preserves trailing whitespace when editing localized widget titles', () => {
+        const untouchedClock = { id: 'w-clock', type: 'clock', title: 'Uhrzeit & Datum' };
+        expect(resolveWidgetText(untouchedClock, 'de').title).toBe('Uhrzeit & Datum');
+        expect(resolveWidgetText(untouchedClock, 'en').title).toBe('Clock & Date');
+
+        const editingWithSpace = { id: 'w-clock', type: 'clock', title: 'Uhrzeit & Datum ' };
+        expect(resolveWidgetText(editingWithSpace, 'de').title).toBe('Uhrzeit & Datum ');
+        expect(resolveWidgetText(editingWithSpace, 'en').title).toBe('Uhrzeit & Datum ');
+
+        const customSuffix = { id: 'w-clock', type: 'clock', title: 'Uhrzeit & Datum 2x1' };
+        expect(resolveWidgetText(customSuffix, 'de').title).toBe('Uhrzeit & Datum 2x1');
+
+        const untouchedBookmark = { id: 'bm-1', type: 'bookmark', title: 'Neuer Link 1' };
+        expect(resolveWidgetText(untouchedBookmark, 'en').title).toBe('New Link 1');
+        const editingBookmarkSpace = { id: 'bm-1', type: 'bookmark', title: 'Neuer Link 1 ' };
+        expect(resolveWidgetText(editingBookmarkSpace, 'de').title).toBe('Neuer Link 1 ');
+    });
+
+    it('equips persisted clock widgets with CLOCK_SIZES including 1x1 during hydration', () => {
+        const demoPreset = buildPresetDashboardState('demo');
+        const legacyClockWidgets = demoPreset.widgetInstances.map((widget) =>
+            widget.type === 'clock'
+                ? { ...widget, availableSizes: ['2x1', '3x1', '2x2', '3x2'] as typeof widget.availableSizes }
+                : widget,
+        );
+
+        const hydrated = normalizeHydratedStateWithMeta(
+            { ...demoPreset, widgetInstances: legacyClockWidgets },
+            'demo',
+        );
+        const hydratedClock = hydrated.state.widgetInstances.find((widget) => widget.id === 'w-clock');
+        expect(hydratedClock?.availableSizes).toEqual(CLOCK_SIZES);
+        expect(hydratedClock?.availableSizes).toContain('1x1');
+        expect(hydrated.migrated).toBe(false);
     });
 });

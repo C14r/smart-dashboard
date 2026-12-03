@@ -18,6 +18,7 @@ export const DEFAULT_DASHBOARD_BACKGROUNDS: Record<
 };
 
 export const COMPACT_SIZES: TileSize[] = ['1x1', '2x1', '1x2', '2x2'];
+export const CLOCK_SIZES: TileSize[] = ['1x1', '2x1', '3x1', '2x2', '3x2'];
 export const BAR_SIZES: TileSize[] = ['2x1', '3x1', '2x2', '3x2'];
 export const WIDE_BAR_SIZES: TileSize[] = ['2x1', '3x1', '2x2', '3x2'];
 export const CARD_SIZES: TileSize[] = ['2x2', '3x2', '2x3', '3x3'];

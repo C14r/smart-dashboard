@@ -1061,6 +1061,8 @@
       "timezone": "Zeitzone",
       "timezoneTileDesc": "Zeitzone für diese Uhr-Kachel",
       "selectTimezoneAria": "Zeitzone auswählen",
+      "clockDayProgressLabel": "Tagesverlauf",
+      "clockCalendarWeekPrefix": "KW",
       "targetUrl": "Ziel-URL",
       "targetUrlPlaceholder": "https://... oder nas.home.arpa:5000",
       "resolvedAs": "Aufgelöst als: {url}",
