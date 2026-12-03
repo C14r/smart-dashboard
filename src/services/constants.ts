@@ -6,6 +6,8 @@ import type {
     TimezoneOption,
 } from '@/types/dashboard';
 
+export const CURRENT_STATE_VERSION = 11 as const;
+
 export const DEMO_WALLPAPER_URL = '/src/assets/images/dashboard_demo_wallpaper_1795070321503.jpg';
 
 export const DEFAULT_DASHBOARD_BACKGROUNDS: Record<

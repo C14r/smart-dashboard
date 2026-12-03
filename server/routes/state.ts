@@ -7,6 +7,7 @@ import {
 } from '../searchHistoryStore.ts';
 import {
     StateConflictError,
+    StateVersionTooNewError,
     buildBackupBundle,
     checkStorageWritability,
     clearPersistedState,
@@ -126,7 +127,10 @@ export function createStateRouter(): Router {
                 });
                 return;
             }
-            const statusCode = isStorageSystemError(error) ? 500 : 400;
+            const statusCode =
+                isStorageSystemError(error) || error instanceof StateVersionTooNewError
+                    ? 500
+                    : 400;
             const message =
                 error instanceof Error ? error.message : 'Dashboard-Zustand ist ungültig';
             res.status(statusCode).json({ error: message });

@@ -1,9 +1,16 @@
 import fs from 'node:fs';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import express from 'express';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createStateRouter } from '../server/routes/state.ts';
+import type { StateMigration } from '../server/state/stateMigrations.ts';
 import {
+    CURRENT_STATE_VERSION,
     StateConflictError,
+    StateVersionTooNewError,
     checkStorageWritability,
     isStorageSystemError,
     readPersistedState,
@@ -108,9 +115,26 @@ describe('server/stateStore', () => {
             ).toThrow();
         });
 
-        it('normalizes legacy v1 state formats and drops invalid entries', () => {
-            const legacyRaw = {
-                version: 1,
+        it('rejects unsupported or missing state versions', () => {
+            expect(() =>
+                validateAndNormalizeState(createMinimalRawState({ version: undefined })),
+            ).toThrow();
+            expect(() =>
+                validateAndNormalizeState(createMinimalRawState({ version: 1 })),
+            ).toThrow();
+            expect(() =>
+                validateAndNormalizeState(createMinimalRawState({ version: 9 })),
+            ).toThrow();
+            expect(() =>
+                validateAndNormalizeState(
+                    createMinimalRawState({ version: CURRENT_STATE_VERSION + 1 }),
+                ),
+            ).toThrow();
+        });
+
+        it('normalizes state formats and drops invalid entries', () => {
+            const rawState = {
+                version: CURRENT_STATE_VERSION,
                 screenOrder: ['main', 'missing-screen', 'main'],
                 screensConfig: {
                     main: {
@@ -170,9 +194,9 @@ describe('server/stateStore', () => {
                 ],
             };
 
-            const normalized = validateAndNormalizeState(legacyRaw);
+            const normalized = validateAndNormalizeState(rawState);
 
-            expect(normalized.version).toBe(1);
+            expect(normalized.version).toBe(CURRENT_STATE_VERSION);
             expect(normalized.revision).toBe(1);
             expect(normalized.screenOrder).toEqual(['main']);
             expect(normalized.screensConfig.main.tileSize).toBe(164);
@@ -261,6 +285,163 @@ describe('server/stateStore', () => {
             const fromDisk = await readPersistedState();
             expect(fromDisk?.revision).toBe(2);
         });
+
+        it('rejects writing a state whose version does not match CURRENT_STATE_VERSION with HTTP 400', async () => {
+            await expect(
+                writePersistedState(createMinimalRawState({ version: 9 })),
+            ).rejects.toThrow();
+
+            const app = express();
+            app.use('/api/state', createStateRouter());
+            const server = http.createServer(app);
+            await new Promise<void>((resolve) => {
+                server.listen(0, '127.0.0.1', () => resolve());
+            });
+            const address = server.address() as AddressInfo;
+
+            try {
+                const wrongVersionResponse = await fetch(
+                    `http://127.0.0.1:${address.port}/api/state`,
+                    {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(createMinimalRawState({ version: 9 })),
+                    },
+                );
+                expect(wrongVersionResponse.status).toBe(400);
+
+                const tooNewWriteResponse = await fetch(
+                    `http://127.0.0.1:${address.port}/api/state`,
+                    {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(
+                            createMinimalRawState({ version: CURRENT_STATE_VERSION + 1 }),
+                        ),
+                    },
+                );
+                expect(tooNewWriteResponse.status).toBe(400);
+            } finally {
+                await new Promise<void>((resolve, reject) => {
+                    server.close((error) => {
+                        if (error) {
+                            reject(error);
+                            return;
+                        }
+                        resolve();
+                    });
+                });
+            }
+        });
+    });
+
+    describe('readPersistedState version migration integration', () => {
+        it('renames discarded legacy states to a backup file and returns null', async () => {
+            const stateFilePath = path.join(temporaryDataDirectory, 'dashboard-state.json');
+            const legacyContent = JSON.stringify(createMinimalRawState({ version: 9 }), null, 2);
+            fs.writeFileSync(stateFilePath, legacyContent, 'utf8');
+
+            const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+            const result = await readPersistedState();
+
+            expect(result).toBeNull();
+            expect(fs.existsSync(stateFilePath)).toBe(false);
+            expect(warnSpy).toHaveBeenCalledOnce();
+
+            const directoryEntries = fs.readdirSync(temporaryDataDirectory);
+            const backupFiles = directoryEntries.filter((name) =>
+                name.startsWith('dashboard-state.json.bak-v9-'),
+            );
+            expect(backupFiles).toHaveLength(1);
+            expect(
+                fs.readFileSync(path.join(temporaryDataDirectory, backupFiles[0]), 'utf8'),
+            ).toBe(legacyContent);
+        });
+
+        it('leaves too-new state files untouched and refuses overwriting them', async () => {
+            const stateFilePath = path.join(temporaryDataDirectory, 'dashboard-state.json');
+            const newerContent = JSON.stringify(
+                createMinimalRawState({ version: CURRENT_STATE_VERSION + 5 }),
+                null,
+                2,
+            );
+            fs.writeFileSync(stateFilePath, newerContent, 'utf8');
+
+            const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+            await expect(readPersistedState()).rejects.toBeInstanceOf(StateVersionTooNewError);
+            expect(errorSpy).toHaveBeenCalled();
+            expect(fs.readFileSync(stateFilePath, 'utf8')).toBe(newerContent);
+
+            const backupFiles = fs
+                .readdirSync(temporaryDataDirectory)
+                .filter((name) => name.includes('.bak-'));
+            expect(backupFiles).toHaveLength(0);
+
+            await expect(writePersistedState(createMinimalRawState())).rejects.toBeInstanceOf(
+                StateVersionTooNewError,
+            );
+            expect(fs.readFileSync(stateFilePath, 'utf8')).toBe(newerContent);
+        });
+
+        it('creates a backup and writes migrated state atomically when a migration runs', async () => {
+            const stateFilePath = path.join(temporaryDataDirectory, 'dashboard-state.json');
+            const originalContent = JSON.stringify(
+                createMinimalRawState({ version: CURRENT_STATE_VERSION }),
+                null,
+                2,
+            );
+            fs.writeFileSync(stateFilePath, originalContent, 'utf8');
+
+            const nextVersion = CURRENT_STATE_VERSION + 1;
+            const testMigrations: StateMigration[] = [
+                {
+                    fromVersion: CURRENT_STATE_VERSION,
+                    toVersion: nextVersion,
+                    migrate: (rawState) => {
+                        const todos = Array.isArray(rawState.todos) ? rawState.todos : [];
+                        return {
+                            ...rawState,
+                            version: nextVersion,
+                            todos: [
+                                ...todos,
+                                { id: 'migrated-todo', text: 'Migrated item', done: false },
+                            ],
+                        };
+                    },
+                },
+            ];
+
+            const migrated = await readPersistedState({
+                migrations: testMigrations,
+                currentVersion: nextVersion,
+                oldestMigratableVersion: CURRENT_STATE_VERSION,
+            });
+
+            expect(migrated).not.toBeNull();
+            expect(migrated?.version).toBe(nextVersion);
+            expect(migrated?.todos).toEqual([
+                { id: 'migrated-todo', text: 'Migrated item', done: false },
+            ]);
+
+            const backupFiles = fs
+                .readdirSync(temporaryDataDirectory)
+                .filter((name) =>
+                    name.startsWith(`dashboard-state.json.bak-v${CURRENT_STATE_VERSION}-`),
+                );
+            expect(backupFiles).toHaveLength(1);
+            expect(
+                fs.readFileSync(path.join(temporaryDataDirectory, backupFiles[0]), 'utf8'),
+            ).toBe(originalContent);
+
+            const writtenOnDisk = JSON.parse(fs.readFileSync(stateFilePath, 'utf8')) as {
+                version: number;
+                todos: Array<{ id: string }>;
+            };
+            expect(writtenOnDisk.version).toBe(nextVersion);
+            expect(writtenOnDisk.todos).toHaveLength(1);
+            expect(writtenOnDisk.todos[0].id).toBe('migrated-todo');
+        });
     });
 
     describe('restoreBackupBundle and upload path safety', () => {
@@ -274,6 +455,13 @@ describe('server/stateStore', () => {
                 }),
             ).rejects.toThrow();
             await expect(restoreBackupBundle({ random: 'object' })).rejects.toThrow();
+            await expect(
+                restoreBackupBundle({
+                    format: 'smart-local-dashboard-backup',
+                    backupVersion: 1,
+                    state: createMinimalRawState({ version: 9 }),
+                }),
+            ).rejects.toThrow();
         });
 
         it('blocks path traversal in embeddedWallpapers and resolveUploadedWallpaperPath while restoring valid PNGs', async () => {

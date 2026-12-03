@@ -1,4 +1,5 @@
 import type React from 'react';
+import type { CURRENT_STATE_VERSION } from '@/services/constants';
 
 export type ScreenKey = string;
 
@@ -658,7 +659,7 @@ export interface DashboardPackageManifest {
 }
 
 export interface PersistedDashboardState {
-    version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+    version: typeof CURRENT_STATE_VERSION;
     revision?: number;
     updatedAt?: number;
     activeProfile?: AppProfile;
@@ -672,3 +673,9 @@ export interface PersistedDashboardState {
     searchBangs: SearchBang[];
     directJumps: DirectJump[];
 }
+
+export type UnvalidatedDashboardState = Partial<
+    Omit<PersistedDashboardState, 'version'>
+> & {
+    version?: number;
+};

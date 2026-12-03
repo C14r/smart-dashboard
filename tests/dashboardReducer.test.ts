@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CURRENT_STATE_VERSION } from '../src/services/constants.ts';
 import { dashboardReducer } from '../src/state/dashboardReducer.ts';
 import type { DashboardState } from '../src/state/dashboardTypes.ts';
 import type {
@@ -149,7 +150,7 @@ function makeState(overrides: Partial<DashboardState> = {}): DashboardState {
 describe('src/state/dashboardReducer', () => {
     it('hydrates state and stops loading indicator', () => {
         const snapshot: PersistedDashboardState = {
-            version: 9,
+            version: CURRENT_STATE_VERSION,
             activeProfile: 'prod',
             screenOrder: ['main'],
             screensConfig: {

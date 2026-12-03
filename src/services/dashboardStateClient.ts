@@ -3,19 +3,17 @@ import {
     DEFAULT_SCREENS_CONFIG,
     DEFAULT_SCREEN_ORDER,
     DEFAULT_SETTINGS,
-    DEFAULT_TILE_ORDERS,
     DEFAULT_TODO_ITEMS,
     DEFAULT_WIDGET_INSTANCES,
     SEARCH_BANGS,
     VALID_ACCENT_PRESETS,
-    WIDGET_DEFAULTS_MAP,
     WIDGET_PACKAGES,
-    buildDefaultSizesForScreen,
     cloneDefaultOrders,
     cloneDefaultTileSizes,
     createInitialScreensConfig,
     createInitialWidgetInstances,
 } from '@/services/api';
+import { CURRENT_STATE_VERSION } from '@/services/constants';
 import { translate } from '@/i18n';
 import { handleUnauthorizedResponse } from '@/services/authClient';
 import {
@@ -35,10 +33,12 @@ import type {
     ScreenKey,
     SearchBang,
     TileSize,
+    UnvalidatedDashboardState,
     WidgetInstanceConfig,
 } from '@/types/dashboard';
 
-export type { PersistedDashboardState };
+export { CURRENT_STATE_VERSION };
+export type { PersistedDashboardState, UnvalidatedDashboardState };
 
 export class StateConflictError extends Error {
     readonly currentRevision: number;
@@ -198,7 +198,7 @@ export function buildPresetDashboardState(profile: AppProfile): PersistedDashboa
         }
 
         return {
-            version: 11,
+            version: CURRENT_STATE_VERSION,
             activeProfile: 'prod',
             screenOrder: ['main'],
             screensConfig: {
@@ -223,7 +223,7 @@ export function buildPresetDashboardState(profile: AppProfile): PersistedDashboa
     }
 
     return {
-        version: 11,
+        version: CURRENT_STATE_VERSION,
         activeProfile: 'demo',
         screenOrder: [...DEFAULT_SCREEN_ORDER],
         screensConfig: createInitialScreensConfig(),
@@ -243,42 +243,10 @@ export function buildDefaultDashboardState(
     return buildPresetDashboardState(profile);
 }
 
-const LEGACY_REMOVED_SCREENS_V2 = new Set<string>(['bible', 'network', 'bookmarks']);
-
-const LEGACY_CORE_DEFAULT_COLORS: Record<string, string[]> = {
-    'w-clock': ['text-blue-500'],
-    'm-stopwatch': ['text-blue-500'],
-    'm-countdown': ['text-violet-500'],
-    'm-todo': ['text-emerald-500'],
-    'm-notes': ['text-amber-500'],
-    'm-nav-network': ['text-blue-500', 'text-sky-500'],
-    'm-nav-bookmarks': ['text-amber-500', 'text-indigo-500'],
-    'm-nav-settings': ['text-slate-500'],
-    'm-bm-tagesschau': ['text-blue-600 dark:text-blue-400', 'text-blue-500'],
-    'm-darkmode': ['text-amber-500', 'text-slate-600 dark:text-slate-300'],
-    'm-verse': ['text-amber-500'],
-    'pkg-core-clock': ['text-blue-500'],
-    'pkg-core-stopwatch': ['text-blue-500'],
-    'pkg-core-countdown': ['text-violet-500'],
-    'pkg-core-todo': ['text-emerald-500'],
-    'pkg-core-notes': ['text-amber-500'],
-    'pkg-core-bookmark': ['text-blue-600 dark:text-blue-400', 'text-blue-500'],
-    'pkg-core-dashboard': ['text-indigo-500', 'text-blue-500'],
-    'pkg-core-daily-verse': ['text-amber-500'],
-    'pkg-news-daily-verse': ['text-amber-500'],
-    'pkg-core-settings': ['text-slate-500'],
-    'pkg-core-theme': ['text-amber-500'],
-};
-
-function remapLegacyScreenTarget(target: string | undefined): string | undefined {
-    if (target === 'network') {return 'homelab';}
-    if (target === 'bookmarks') {return 'core';}
-    if (target === 'bible') {return 'main';}
-    return target;
-}
+const REMOVED_LEGACY_SCREENS = new Set<string>(['bible']);
 
 export function normalizeHydratedStateWithMeta(
-    remote: Partial<PersistedDashboardState> | null | undefined,
+    remote: UnvalidatedDashboardState | null | undefined,
     fallbackProfile: AppProfile = 'demo',
 ): { state: PersistedDashboardState; migrated: boolean } {
     const fallback = buildPresetDashboardState(fallbackProfile);
@@ -291,84 +259,31 @@ export function normalizeHydratedStateWithMeta(
             ? remote.activeProfile
             : fallbackProfile;
 
-    const remoteVersion =
-        remote.version === 11
-            ? 11
-            : remote.version === 10
-              ? 10
-              : remote.version === 9
-                ? 9
-                : remote.version === 8
-                  ? 8
-                  : remote.version === 7
-                    ? 7
-                    : remote.version === 6
-                      ? 6
-                      : remote.version === 5
-                        ? 5
-                        : remote.version === 4
-                          ? 4
-                          : remote.version === 3
-                            ? 3
-                            : remote.version === 2
-                              ? 2
-                              : 1;
-    const shouldMigrateDemoV1ToV2 = remoteVersion < 2 && activeProfile === 'demo';
-    const shouldMigrateToV3 = remoteVersion < 3;
-    const shouldMigrateToV4 = remoteVersion < 4;
-    const shouldMigrateToV5 = remoteVersion < 5;
-    const shouldMigrateToV6 = remoteVersion < 6;
-    const shouldMigrateToV7 = remoteVersion < 7;
-    const shouldMigrateToV8 = remoteVersion < 8;
-    const shouldMigrateToV9 = remoteVersion < 9;
-    const shouldMigrateToV10 = remoteVersion < 10;
-    const shouldMigrateToV11 = remoteVersion < 11;
-    const shouldBumpVersion = remoteVersion < 11;
-
-    const removedScreens = shouldMigrateDemoV1ToV2
-        ? LEGACY_REMOVED_SCREENS_V2
-        : new Set<string>(['bible']);
-
     const screensConfig: Record<ScreenKey, ScreenConfig> =
         remote.screensConfig && Object.keys(remote.screensConfig).length > 0
             ? Object.fromEntries(
                   Object.entries(remote.screensConfig)
-                      .filter(([key]) => !removedScreens.has(key))
+                      .filter(([key]) => !REMOVED_LEGACY_SCREENS.has(key))
                       .map(([key, config]) => [key, { ...config }]),
               )
             : { ...fallback.screensConfig };
 
-    const addedScreenKeys: ScreenKey[] = [];
-    if (shouldMigrateDemoV1ToV2) {
-        for (const defaultKey of DEFAULT_SCREEN_ORDER) {
-            if (!screensConfig[defaultKey] && DEFAULT_SCREENS_CONFIG[defaultKey]) {
-                screensConfig[defaultKey] = { ...DEFAULT_SCREENS_CONFIG[defaultKey] };
-                addedScreenKeys.push(defaultKey);
-            }
-        }
-    }
-
-    const baseScreenOrder =
+    const screenOrder =
         Array.isArray(remote.screenOrder) && remote.screenOrder.length > 0
-            ? remote.screenOrder.filter((k) => !removedScreens.has(k) && Boolean(screensConfig[k]))
+            ? remote.screenOrder.filter(
+                  (screenKey) =>
+                      !REMOVED_LEGACY_SCREENS.has(screenKey) && Boolean(screensConfig[screenKey]),
+              )
             : [...fallback.screenOrder];
 
-    const screenOrder = [...baseScreenOrder];
-    if (shouldMigrateDemoV1ToV2) {
-        for (const defaultKey of DEFAULT_SCREEN_ORDER) {
-            if (screensConfig[defaultKey] && !screenOrder.includes(defaultKey)) {
-                screenOrder.push(defaultKey);
-            }
-        }
-    }
-
-    const effectiveScreenOrder = screenOrder.length > 0 ? screenOrder : Object.keys(screensConfig);
+    const effectiveScreenOrder =
+        screenOrder.length > 0 ? screenOrder : Object.keys(screensConfig);
 
     const tileOrders: Record<ScreenKey, string[]> =
         remote.tileOrders && typeof remote.tileOrders === 'object'
             ? Object.fromEntries(
                   Object.entries(remote.tileOrders)
-                      .filter(([key]) => !removedScreens.has(key))
+                      .filter(([key]) => !REMOVED_LEGACY_SCREENS.has(key))
                       .map(([key, list]) => [key, Array.isArray(list) ? [...list] : []]),
               )
             : { ...fallback.tileOrders };
@@ -377,349 +292,40 @@ export function normalizeHydratedStateWithMeta(
         remote.tileSizes && typeof remote.tileSizes === 'object'
             ? Object.fromEntries(
                   Object.entries(remote.tileSizes)
-                      .filter(([key]) => !removedScreens.has(key))
-                      .map(([key, map]) => [key, map && typeof map === 'object' ? { ...map } : {}]),
+                      .filter(([key]) => !REMOVED_LEGACY_SCREENS.has(key))
+                      .map(([key, sizeMap]) => [
+                          key,
+                          sizeMap && typeof sizeMap === 'object' ? { ...sizeMap } : {},
+                      ]),
               )
             : { ...fallback.tileSizes };
 
-    for (const addedKey of addedScreenKeys) {
-        tileOrders[addedKey] = [...(DEFAULT_TILE_ORDERS[addedKey] || [])];
-        tileSizes[addedKey] = buildDefaultSizesForScreen(addedKey);
-    }
-
-    const existingWidgets: WidgetInstanceConfig[] =
+    const widgetInstances: WidgetInstanceConfig[] =
         Array.isArray(remote.widgetInstances) && remote.widgetInstances.length > 0
             ? remote.widgetInstances
                   .filter(
-                      (w) =>
-                          !removedScreens.has(w.screen) &&
-                          w.id !== 'm-nav-bible' &&
-                          w.type !== 'bible:filter' &&
-                          w.type !== 'bible:verse' &&
-                          w.type !== 'bible:book',
+                      (widget) =>
+                          !REMOVED_LEGACY_SCREENS.has(widget.screen) &&
+                          widget.id !== 'm-nav-bible' &&
+                          widget.type !== 'bible:filter' &&
+                          widget.type !== 'bible:verse' &&
+                          widget.type !== 'bible:book',
                   )
-                  .map((w) => {
-                      const nextDetailValue =
-                          shouldMigrateDemoV1ToV2 && w.type === 'dashboard'
-                              ? remapLegacyScreenTarget(w.detailValue)
-                              : w.detailValue;
-                      const legacyColors = shouldMigrateToV3
-                          ? LEGACY_CORE_DEFAULT_COLORS[w.id]
-                          : undefined;
-                      const defaultColor = WIDGET_DEFAULTS_MAP.get(w.id)?.iconColor;
-                      const nextIconColor =
-                          legacyColors &&
-                          defaultColor &&
-                          legacyColors.includes((w.iconColor || '').trim())
-                              ? defaultColor
-                              : w.iconColor;
-                      return {
-                          ...w,
-                          type: w.type === 'bible:daily' ? 'daily-verse' : w.type,
-                          iconColor: nextIconColor,
-                          ...(nextDetailValue !== undefined ? { detailValue: nextDetailValue } : {}),
-                          size: tileSizes[w.screen]?.[w.id] || w.size,
-                      };
-                  })
+                  .map((widget) => ({
+                      ...widget,
+                      type: widget.type === 'bible:daily' ? 'daily-verse' : widget.type,
+                      size: tileSizes[widget.screen]?.[widget.id] || widget.size,
+                  }))
             : [...fallback.widgetInstances];
 
-    const existingWidgetIds = new Set(existingWidgets.map((w) => w.id));
-    const addedWidgets: WidgetInstanceConfig[] = [];
-    if (addedScreenKeys.length > 0) {
-        const addedScreenSet = new Set(addedScreenKeys);
-        for (const def of DEFAULT_WIDGET_INSTANCES) {
-            if (addedScreenSet.has(def.screen) && !existingWidgetIds.has(def.id)) {
-                existingWidgetIds.add(def.id);
-                addedWidgets.push({
-                    ...def,
-                    availableSizes: [...def.availableSizes],
-                });
-            }
-        }
-    }
-
-    if (shouldMigrateToV4 && activeProfile === 'demo' && screensConfig.core) {
-        const coreDividers: Array<{ id: string; beforeIds: string[] }> = [
-            { id: 'pkg-core-div-system', beforeIds: ['pkg-core-settings', 'pkg-core-theme'] },
-            { id: 'pkg-core-div-layout', beforeIds: ['pkg-core-empty', 'pkg-core-recessed'] },
-        ];
-        const nextCoreOrder = [...(tileOrders.core || [])];
-        const nextCoreSizes: Record<string, TileSize> = { ...(tileSizes.core || {}) };
-
-        for (const { id, beforeIds } of coreDividers) {
-            const def = WIDGET_DEFAULTS_MAP.get(id);
-            if (!def) {continue;}
-            if (!existingWidgetIds.has(id)) {
-                existingWidgetIds.add(id);
-                addedWidgets.push({
-                    ...def,
-                    availableSizes: [...def.availableSizes],
-                });
-            }
-            if (!nextCoreOrder.includes(id)) {
-                const insertIndex = beforeIds
-                    .map((targetId) => nextCoreOrder.indexOf(targetId))
-                    .find((index) => index !== -1);
-                if (insertIndex !== undefined && insertIndex >= 0) {
-                    nextCoreOrder.splice(insertIndex, 0, id);
-                } else {
-                    nextCoreOrder.push(id);
-                }
-            }
-            if (!nextCoreSizes[id]) {
-                nextCoreSizes[id] = def.size;
-            }
-        }
-
-        tileOrders.core = nextCoreOrder;
-        tileSizes.core = nextCoreSizes;
-    }
-
-    if (shouldMigrateToV5) {
-        const legacyCoreIndex = existingWidgets.findIndex(
-            (w) => w.id === 'pkg-core-daily-verse' && w.screen === 'core',
-        );
-        const legacyCoreVerse = legacyCoreIndex !== -1 ? existingWidgets[legacyCoreIndex] : undefined;
-        if (legacyCoreIndex !== -1) {
-            existingWidgets.splice(legacyCoreIndex, 1);
-            existingWidgetIds.delete('pkg-core-daily-verse');
-        }
-        if (Array.isArray(tileOrders.core)) {
-            tileOrders.core = tileOrders.core.filter((id) => id !== 'pkg-core-daily-verse');
-        }
-        if (tileSizes.core && 'pkg-core-daily-verse' in tileSizes.core) {
-            const nextCoreSizes = { ...tileSizes.core };
-            delete nextCoreSizes['pkg-core-daily-verse'];
-            tileSizes.core = nextCoreSizes;
-        }
-
-        const newsVerseId = 'pkg-news-daily-verse';
-        const newsVerseDef = WIDGET_DEFAULTS_MAP.get(newsVerseId);
-        if (activeProfile === 'demo' && screensConfig.news && newsVerseDef) {
-            if (!existingWidgetIds.has(newsVerseId)) {
-                existingWidgetIds.add(newsVerseId);
-                addedWidgets.push({
-                    ...newsVerseDef,
-                    availableSizes: [...newsVerseDef.availableSizes],
-                    ...(legacyCoreVerse
-                        ? {
-                              title: legacyCoreVerse.title,
-                              icon: legacyCoreVerse.icon,
-                              iconColor: legacyCoreVerse.iconColor,
-                              visible: legacyCoreVerse.visible,
-                              size: legacyCoreVerse.size,
-                              ...(legacyCoreVerse.detailLabel
-                                  ? { detailLabel: legacyCoreVerse.detailLabel }
-                                  : {}),
-                              ...(legacyCoreVerse.detailValue
-                                  ? { detailValue: legacyCoreVerse.detailValue }
-                                  : {}),
-                              ...(legacyCoreVerse.config
-                                  ? { config: { ...legacyCoreVerse.config } }
-                                  : {}),
-                          }
-                        : {}),
-                });
-            }
-            const nextNewsOrder = [...(tileOrders.news || [])];
-            if (!nextNewsOrder.includes(newsVerseId)) {
-                nextNewsOrder.push(newsVerseId);
-            }
-            tileOrders.news = nextNewsOrder;
-            const nextNewsSizes: Record<string, TileSize> = { ...(tileSizes.news || {}) };
-            if (!nextNewsSizes[newsVerseId]) {
-                nextNewsSizes[newsVerseId] = legacyCoreVerse?.size || newsVerseDef.size;
-            }
-            tileSizes.news = nextNewsSizes;
-        }
-    }
-
-    if (shouldMigrateToV6) {
-        for (let index = 0; index < existingWidgets.length; index += 1) {
-            const w = existingWidgets[index];
-            if (
-                w.type === 'news:wiki' &&
-                (w.id === 'm-wiki' || w.id === 'pkg-news-news-wiki') &&
-                (w.detailValue || '').trim() === 'Astrolabium'
-            ) {
-                existingWidgets[index] = { ...w, detailValue: '' };
-            }
-        }
-    }
-
-    if (shouldMigrateToV7 && activeProfile === 'demo' && screensConfig.core) {
-        const coreNewWidgets = ['pkg-core-custom-api', 'pkg-core-webhook'] as const;
-        const nextCoreOrder = [...(tileOrders.core || [])];
-        const nextCoreSizes: Record<string, TileSize> = { ...(tileSizes.core || {}) };
-
-        for (const id of coreNewWidgets) {
-            const def = WIDGET_DEFAULTS_MAP.get(id);
-            if (!def) {continue;}
-            if (!existingWidgetIds.has(id)) {
-                existingWidgetIds.add(id);
-                addedWidgets.push({
-                    ...def,
-                    availableSizes: [...def.availableSizes],
-                    ...(def.config ? { config: JSON.parse(JSON.stringify(def.config)) } : {}),
-                });
-            }
-            if (!nextCoreOrder.includes(id)) {
-                const divIndex = nextCoreOrder.indexOf('pkg-core-div-system');
-                if (divIndex !== -1) {
-                    nextCoreOrder.splice(divIndex, 0, id);
-                } else {
-                    nextCoreOrder.push(id);
-                }
-            }
-            if (!nextCoreSizes[id]) {
-                nextCoreSizes[id] = def.size;
-            }
-        }
-
-        tileOrders.core = nextCoreOrder;
-        tileSizes.core = nextCoreSizes;
-    }
-
-    if (shouldMigrateToV8 && activeProfile === 'demo') {
-        for (let index = 0; index < existingWidgets.length; index += 1) {
-            const w = existingWidgets[index];
-            if (
-                w.id === 'm-bm-tagesschau' &&
-                w.type === 'bookmark' &&
-                w.config?.statusCheck === undefined
-            ) {
-                existingWidgets[index] = {
-                    ...w,
-                    config: {
-                        ...(w.config || {}),
-                        statusCheck: true,
-                        checkIntervalSec:
-                            typeof w.config?.checkIntervalSec === 'number'
-                                ? w.config.checkIntervalSec
-                                : 60,
-                    },
-                };
-            }
-        }
-    }
-
-    if (shouldMigrateToV10 && activeProfile === 'demo' && screensConfig.core) {
-        const hostInfoId = 'pkg-core-host-info';
-        const hostInfoDef = WIDGET_DEFAULTS_MAP.get(hostInfoId);
-        if (hostInfoDef) {
-            const nextCoreOrder = [...(tileOrders.core || [])];
-            const nextCoreSizes: Record<string, TileSize> = { ...(tileSizes.core || {}) };
-            if (!existingWidgetIds.has(hostInfoId)) {
-                existingWidgetIds.add(hostInfoId);
-                addedWidgets.push({
-                    ...hostInfoDef,
-                    availableSizes: [...hostInfoDef.availableSizes],
-                    ...(hostInfoDef.config
-                        ? { config: JSON.parse(JSON.stringify(hostInfoDef.config)) }
-                        : {}),
-                });
-            }
-            if (!nextCoreOrder.includes(hostInfoId)) {
-                const divIndex = nextCoreOrder.indexOf('pkg-core-div-layout');
-                if (divIndex !== -1) {
-                    nextCoreOrder.splice(divIndex, 0, hostInfoId);
-                } else {
-                    nextCoreOrder.push(hostInfoId);
-                }
-            }
-            if (!nextCoreSizes[hostInfoId]) {
-                nextCoreSizes[hostInfoId] = hostInfoDef.size;
-            }
-            tileOrders.core = nextCoreOrder;
-            tileSizes.core = nextCoreSizes;
-        }
-    }
-
-    if (shouldMigrateToV11 && activeProfile === 'demo' && screensConfig.news) {
-        const newsWikiFeedIds = [
-            'pkg-news-news-wiki-potd',
-            'pkg-news-news-wiki-onthisday',
-            'pkg-news-news-wiki-mostread',
-            'pkg-news-news-wiki-news',
-        ] as const;
-        const nextNewsOrder = [...(tileOrders.news || [])];
-        const nextNewsSizes: Record<string, TileSize> = { ...(tileSizes.news || {}) };
-
-        for (const id of newsWikiFeedIds) {
-            const def = WIDGET_DEFAULTS_MAP.get(id);
-            if (!def) {continue;}
-            if (!existingWidgetIds.has(id)) {
-                existingWidgetIds.add(id);
-                addedWidgets.push({
-                    ...def,
-                    availableSizes: [...def.availableSizes],
-                    ...(def.config ? { config: JSON.parse(JSON.stringify(def.config)) } : {}),
-                });
-            }
-            if (!nextNewsOrder.includes(id)) {
-                const verseIndex = nextNewsOrder.indexOf('pkg-news-daily-verse');
-                if (verseIndex !== -1) {
-                    nextNewsOrder.splice(verseIndex, 0, id);
-                } else {
-                    nextNewsOrder.push(id);
-                }
-            }
-            if (!nextNewsSizes[id]) {
-                nextNewsSizes[id] = def.size;
-            }
-        }
-
-        tileOrders.news = nextNewsOrder;
-        tileSizes.news = nextNewsSizes;
-    }
-
-    const widgetInstances = [...existingWidgets, ...addedWidgets];
-
     const mergedSettings = mergeSettingsWithDefaults(remote.settings);
-    if (shouldMigrateToV9) {
-        const legacyPlaceholders = new Set([
-            'Suche, ?Bang oder !Direktaufruf...',
-            'Search, ?Bang or !Shortcut...',
-        ]);
-        if (legacyPlaceholders.has((mergedSettings.search.placeholder || '').trim())) {
-            mergedSettings.search = {
-                ...mergedSettings.search,
-                placeholder: DEFAULT_SETTINGS.search.placeholder,
-            };
-        }
-    }
 
-    const defaultBangLookup = new Map(SEARCH_BANGS.map((b) => [b.prefix, b]));
     const searchBangs: SearchBang[] = Array.isArray(remote.searchBangs)
-        ? remote.searchBangs.map((b) => {
-              if (!shouldMigrateToV9) {return b;}
-              const def = defaultBangLookup.get(b.prefix);
-              if (!def) {return b;}
-              return {
-                  ...b,
-                  ...(b.aliases === undefined && def.aliases ? { aliases: [...def.aliases] } : {}),
-                  ...(b.baseUrl === undefined && def.baseUrl ? { baseUrl: def.baseUrl } : {}),
-              };
-          })
+        ? remote.searchBangs.map((bang) => ({ ...bang }))
         : fallback.searchBangs;
 
-    const defaultJumpLookup = new Map(DEFAULT_DIRECT_JUMPS.map((index) => [index.prefix, index]));
     const directJumps: DirectJump[] = Array.isArray(remote.directJumps)
-        ? remote.directJumps.map((index) => {
-              const remapped =
-                  shouldMigrateDemoV1ToV2 && index.targetType === 'dashboard'
-                      ? { ...index, target: remapLegacyScreenTarget(index.target) || index.target }
-                      : index;
-              if (!shouldMigrateToV9) {return remapped;}
-              const def = defaultJumpLookup.get(remapped.prefix);
-              if (!def) {return remapped;}
-              return {
-                  ...remapped,
-                  ...(remapped.aliases === undefined && def.aliases
-                      ? { aliases: [...def.aliases] }
-                      : {}),
-              };
-          })
+        ? remote.directJumps.map((jump) => ({ ...jump }))
         : fallback.directJumps;
 
     const revision =
@@ -730,9 +336,9 @@ export function normalizeHydratedStateWithMeta(
             : undefined;
 
     return {
-        migrated: shouldBumpVersion || addedScreenKeys.length > 0,
+        migrated: false,
         state: {
-            version: 11,
+            version: CURRENT_STATE_VERSION,
             ...(revision !== undefined ? { revision } : {}),
             updatedAt: remote.updatedAt,
             activeProfile,
@@ -750,7 +356,7 @@ export function normalizeHydratedStateWithMeta(
 }
 
 export function normalizeHydratedState(
-    remote: Partial<PersistedDashboardState> | null | undefined,
+    remote: UnvalidatedDashboardState | null | undefined,
     fallbackProfile: AppProfile = 'demo',
 ): PersistedDashboardState {
     return normalizeHydratedStateWithMeta(remote, fallbackProfile).state;
@@ -782,7 +388,7 @@ export async function fetchDashboardState(
         initialized?: boolean;
         storageWritable?: boolean;
         storageError?: string;
-        state?: Partial<PersistedDashboardState> | null;
+        state?: UnvalidatedDashboardState | null;
     };
     const serverProfile: AppProfile = payload.serverProfile === 'prod' ? 'prod' : 'demo';
     const storageWritable = payload.storageWritable !== false;
@@ -845,7 +451,7 @@ export async function saveDashboardState(
             const conflictBody = (await response.json()) as {
                 error?: string;
                 currentRevision?: number;
-                state?: Partial<PersistedDashboardState>;
+                state?: UnvalidatedDashboardState;
             };
             if (conflictBody?.error) {
                 conflictMessage = conflictBody.error;
@@ -1060,6 +666,10 @@ export function parseBackupFileText(
         throw new Error(translate(lang, 'errors.backupNoDashboardData'));
     }
 
+    if (candidateState.version !== CURRENT_STATE_VERSION) {
+        throw new Error(translate(lang, 'errors.backupUnsupportedVersion'));
+    }
+
     const activeProfile =
         candidateState.activeProfile === 'prod' || candidateState.activeProfile === 'demo'
             ? candidateState.activeProfile
@@ -1158,7 +768,7 @@ export async function importDashboardBackup(
     }
 
     const data = (await response.json()) as {
-        state?: Partial<PersistedDashboardState>;
+        state?: UnvalidatedDashboardState;
         restoredWallpapers?: number;
     };
     if (!data?.state) {

@@ -1,4 +1,4 @@
-import { COMPACT_SIZES } from '@/services/constants';
+import { COMPACT_SIZES, CURRENT_STATE_VERSION } from '@/services/constants';
 import { getNextCustomScreenSeq } from '@/services/dashboardSequenceHelpers';
 import type {
     AppLanguage,
@@ -31,7 +31,7 @@ export function buildPersistedSnapshot(
     inputs: PersistedSnapshotInputs,
 ): PersistedDashboardState {
     return {
-        version: 9,
+        version: CURRENT_STATE_VERSION,
         activeProfile: inputs.activeProfile,
         screenOrder: inputs.screenOrder,
         screensConfig: inputs.screensConfig,

@@ -10,6 +10,10 @@ export default defineConfig({
             '@': path.resolve(__dirname, 'src'),
             '@smart-dashboard/sdk/server': path.resolve(__dirname, 'src/sdk/server.ts'),
             '@smart-dashboard/sdk': path.resolve(__dirname, 'src/sdk/index.ts'),
+            'virtual:dashboard-plugins': path.resolve(
+                __dirname,
+                'tests/stubs/virtualDashboardPlugins.ts',
+            ),
         },
     },
     test: {

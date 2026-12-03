@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CURRENT_STATE_VERSION } from '../src/services/constants.ts';
 import {
     buildNewCustomScreenBundle,
     buildPersistedSnapshot,
@@ -73,7 +74,7 @@ const TEST_SETTINGS: DashboardSettings = {
 };
 
 describe('src/services/dashboardSnapshotHelpers', () => {
-    it('builds persisted snapshot with version 9', () => {
+    it('builds persisted snapshot with CURRENT_STATE_VERSION', () => {
         const snapshot = buildPersistedSnapshot({
             activeProfile: 'demo',
             screenOrder: ['main'],
@@ -96,7 +97,7 @@ describe('src/services/dashboardSnapshotHelpers', () => {
             directJumps: [],
         });
 
-        expect(snapshot.version).toBe(9);
+        expect(snapshot.version).toBe(CURRENT_STATE_VERSION);
         expect(snapshot.activeProfile).toBe('demo');
         expect(snapshot.screenOrder).toEqual(['main']);
     });

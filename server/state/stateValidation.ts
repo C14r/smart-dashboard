@@ -1,0 +1,415 @@
+import {
+    clampNumber,
+    cleanString,
+    isPlainRecord,
+    sanitizeAliases,
+    sanitizeHttpTemplate,
+    sanitizeImageOrUrl,
+    sanitizeJsonValue,
+    sanitizeJumpTarget,
+    sanitizeOptionalBaseUrl,
+    sanitizeSettingsObject,
+} from './sanitizers.ts';
+import { CURRENT_STATE_VERSION } from './stateMigrations.ts';
+import type {
+    PersistedDashboardState,
+    PersistedDirectJump,
+    PersistedScreenConfig,
+    PersistedSearchBang,
+    PersistedTodoItem,
+    PersistedWidgetInstance,
+} from './stateTypes.ts';
+import type { AppProfile } from './storagePaths.ts';
+
+const VALID_TILE_SIZES = new Set([
+    '1x1',
+    '1x2',
+    '2x1',
+    '2x2',
+    '2x3',
+    '2x4',
+    '3x1',
+    '3x2',
+    '3x3',
+    '3x4',
+]);
+
+const VALID_WASTE_COLORS = new Set(['slate', 'emerald', 'amber', 'blue', 'red']);
+
+function validateScreensSection(raw: Record<string, unknown>): {
+    screenOrder: string[];
+    screensConfig: Record<string, PersistedScreenConfig>;
+    validScreens: Set<string>;
+} {
+    if (!Array.isArray(raw.screenOrder) || raw.screenOrder.length === 0) {
+        throw new Error('screenOrder darf nicht leer sein');
+    }
+
+    const screenOrder = Array.from(
+        new Set(
+            raw.screenOrder
+                .filter((screenKey): screenKey is string => typeof screenKey === 'string')
+                .map((screenKey) => screenKey.trim())
+                .filter((screenKey) => /^[a-zA-Z0-9_-]{1,64}$/.test(screenKey)),
+        ),
+    ).slice(0, 30);
+
+    if (screenOrder.length === 0) {
+        throw new Error('Mindestens ein gültiges Dashboard erforderlich');
+    }
+
+    if (!isPlainRecord(raw.screensConfig)) {
+        throw new Error('Ungültige screensConfig');
+    }
+
+    const screensConfig: Record<string, PersistedScreenConfig> = {};
+    for (const key of screenOrder) {
+        const entry = raw.screensConfig[key];
+        if (!isPlainRecord(entry)) {
+            continue;
+        }
+        screensConfig[key] = {
+            key,
+            title: cleanString(entry.title, 80, key),
+            icon: cleanString(entry.icon, 64, 'ph-squares-four'),
+            description: cleanString(entry.description, 240, ''),
+            tileSize: clampNumber(entry.tileSize, 88, 164, 112),
+            gridGap: clampNumber(entry.gridGap, 8, 28, 14),
+            backgroundImage: sanitizeImageOrUrl(entry.backgroundImage),
+            backgroundDim: clampNumber(entry.backgroundDim, 0, 80, 35),
+        };
+    }
+
+    const validScreens = new Set(Object.keys(screensConfig));
+    const filteredScreenOrder = screenOrder.filter((screenKey) => validScreens.has(screenKey));
+    if (filteredScreenOrder.length === 0) {
+        throw new Error('Keine gültige Dashboard-Konfiguration gefunden');
+    }
+
+    return {
+        screenOrder: filteredScreenOrder,
+        screensConfig,
+        validScreens,
+    };
+}
+
+function validateTileLayoutSection(
+    raw: Record<string, unknown>,
+    filteredScreenOrder: string[],
+): {
+    tileOrders: Record<string, string[]>;
+    tileSizes: Record<string, Record<string, string>>;
+} {
+    const tileOrders: Record<string, string[]> = {};
+    if (isPlainRecord(raw.tileOrders)) {
+        for (const screenKey of filteredScreenOrder) {
+            const list = raw.tileOrders[screenKey];
+            tileOrders[screenKey] = Array.isArray(list)
+                ? list
+                      .filter((id): id is string => typeof id === 'string')
+                      .map((id) => id.trim())
+                      .filter((id) => id.length > 0 && id.length <= 96)
+                      .slice(0, 300)
+                : [];
+        }
+    }
+
+    const tileSizes: Record<string, Record<string, string>> = {};
+    if (isPlainRecord(raw.tileSizes)) {
+        for (const screenKey of filteredScreenOrder) {
+            const screenSizesRaw = raw.tileSizes[screenKey];
+            const cleanSizes: Record<string, string> = {};
+            if (isPlainRecord(screenSizesRaw)) {
+                for (const [id, sizeValue] of Object.entries(screenSizesRaw)) {
+                    if (
+                        id.length > 0 &&
+                        id.length <= 96 &&
+                        typeof sizeValue === 'string' &&
+                        VALID_TILE_SIZES.has(sizeValue)
+                    ) {
+                        cleanSizes[id] = sizeValue;
+                    }
+                }
+            }
+            tileSizes[screenKey] = cleanSizes;
+        }
+    }
+
+    return { tileOrders, tileSizes };
+}
+
+function sanitizeWidgetWasteEntries(
+    rawEntries: unknown[],
+): NonNullable<PersistedWidgetInstance['wasteEntries']> {
+    return rawEntries
+        .filter(
+            (entry): entry is Record<string, unknown> =>
+                isPlainRecord(entry) &&
+                typeof entry.date === 'string' &&
+                typeof entry.type === 'string',
+        )
+        .slice(0, 300)
+        .map((entry, index) => {
+            const date = cleanString(entry.date, 10).trim();
+            const type = cleanString(entry.type, 80).trim();
+            const id = cleanString(entry.id, 64).trim() || `waste-${date}-${index}`;
+            const color =
+                typeof entry.color === 'string' && VALID_WASTE_COLORS.has(entry.color)
+                    ? (entry.color as 'slate' | 'emerald' | 'amber' | 'blue' | 'red')
+                    : undefined;
+            return {
+                id,
+                date,
+                type,
+                ...(color ? { color } : {}),
+                ...(typeof entry.placedOut === 'boolean'
+                    ? { placedOut: entry.placedOut }
+                    : {}),
+            };
+        })
+        .filter((entry) => /^\d{4}-\d{2}-\d{2}$/.test(entry.date) && entry.type.length > 0);
+}
+
+function validateSingleWidget(
+    item: unknown,
+    validScreens: Set<string>,
+): PersistedWidgetInstance | null {
+    if (!isPlainRecord(item)) {
+        return null;
+    }
+    const id = cleanString(item.id, 96).trim();
+    const type = cleanString(item.type, 64).trim();
+    const screen = cleanString(item.screen, 64).trim();
+    if (!id || !type || !validScreens.has(screen)) {
+        return null;
+    }
+
+    const size =
+        typeof item.size === 'string' && VALID_TILE_SIZES.has(item.size) ? item.size : '1x1';
+    const availableSizes = Array.isArray(item.availableSizes)
+        ? item.availableSizes.filter(
+              (candidate): candidate is string =>
+                  typeof candidate === 'string' && VALID_TILE_SIZES.has(candidate),
+          )
+        : [size];
+
+    const widget: PersistedWidgetInstance = {
+        id,
+        type,
+        screen,
+        title: cleanString(item.title, 120, ''),
+        icon: cleanString(item.icon, 96, 'ph ph-square'),
+        iconColor: cleanString(item.iconColor, 120, 'text-slate-500'),
+        visible: typeof item.visible === 'boolean' ? item.visible : true,
+        size,
+        availableSizes: availableSizes.length > 0 ? availableSizes : [size],
+    };
+
+    if (typeof item.accent === 'string') {
+        widget.accent = item.accent.slice(0, 120);
+    }
+    if (typeof item.subtitle === 'string') {
+        widget.subtitle = item.subtitle.slice(0, 240);
+    }
+    if (typeof item.detailLabel === 'string') {
+        widget.detailLabel = item.detailLabel.slice(0, 120);
+    }
+    if (typeof item.detailValue === 'string') {
+        widget.detailValue = item.detailValue.slice(0, 1024);
+    }
+    if (typeof item.articleLimit === 'number' && Number.isFinite(item.articleLimit)) {
+        widget.articleLimit = clampNumber(item.articleLimit, 1, 50, 5);
+    }
+    if (
+        item.sportLeague === 'auto' ||
+        item.sportLeague === 'bl1' ||
+        item.sportLeague === 'bl2' ||
+        item.sportLeague === 'bl3' ||
+        item.sportLeague === 'dfb' ||
+        item.sportLeague === 'intl'
+    ) {
+        widget.sportLeague = item.sportLeague;
+    }
+    if (typeof item.noteContent === 'string') {
+        widget.noteContent = item.noteContent.slice(0, 4000);
+    }
+    if (typeof item.showImages === 'boolean') {
+        widget.showImages = item.showImages;
+    }
+    if (item.wikiLang === 'de' || item.wikiLang === 'en') {
+        widget.wikiLang = item.wikiLang;
+    }
+    if (typeof item.countdownMin === 'number' && Number.isFinite(item.countdownMin)) {
+        widget.countdownMin = clampNumber(item.countdownMin, 1, 180, 5);
+    }
+    if (Array.isArray(item.uptimeTargets)) {
+        widget.uptimeTargets = item.uptimeTargets
+            .filter(
+                (target): target is Record<string, unknown> =>
+                    isPlainRecord(target) &&
+                    typeof target.name === 'string' &&
+                    typeof target.url === 'string',
+            )
+            .slice(0, 8)
+            .map((target) => ({
+                name: cleanString(target.name, 60).trim(),
+                url: cleanString(target.url, 256).trim(),
+            }))
+            .filter((target) => target.name.length > 0 && target.url.length > 0);
+    }
+    if (typeof item.hueGroupId === 'string') {
+        const cleanGroup = item.hueGroupId.trim().slice(0, 64);
+        if (cleanGroup) {
+            widget.hueGroupId = cleanGroup;
+        }
+    }
+    if (Array.isArray(item.wasteEntries)) {
+        widget.wasteEntries = sanitizeWidgetWasteEntries(item.wasteEntries);
+    }
+    if (isPlainRecord(item.config)) {
+        const sanitizedConfig = sanitizeJsonValue(item.config, 1);
+        if (isPlainRecord(sanitizedConfig)) {
+            widget.config = sanitizedConfig;
+        }
+    }
+
+    return widget;
+}
+
+function validateWidgetsSection(
+    raw: Record<string, unknown>,
+    validScreens: Set<string>,
+): PersistedWidgetInstance[] {
+    if (!Array.isArray(raw.widgetInstances)) {
+        throw new Error('Ungültige widgetInstances');
+    }
+
+    const widgetInstances: PersistedWidgetInstance[] = [];
+    for (const item of raw.widgetInstances.slice(0, 400)) {
+        const widget = validateSingleWidget(item, validScreens);
+        if (widget) {
+            widgetInstances.push(widget);
+        }
+    }
+    return widgetInstances;
+}
+
+function validateTodosSection(rawTodos: unknown): PersistedTodoItem[] {
+    if (!Array.isArray(rawTodos)) {
+        return [];
+    }
+    return rawTodos
+        .filter(
+            (todo): todo is Record<string, unknown> =>
+                isPlainRecord(todo) && typeof todo.id === 'string' && typeof todo.text === 'string',
+        )
+        .slice(0, 200)
+        .map((todo) => ({
+            id: cleanString(todo.id, 64),
+            text: cleanString(todo.text, 240),
+            done: Boolean(todo.done),
+        }))
+        .filter((todo) => todo.id.length > 0 && todo.text.trim().length > 0);
+}
+
+function validateSearchBangsSection(rawSearchBangs: unknown): PersistedSearchBang[] {
+    if (!Array.isArray(rawSearchBangs)) {
+        return [];
+    }
+    return rawSearchBangs
+        .filter((bang): bang is Record<string, unknown> => isPlainRecord(bang))
+        .slice(0, 100)
+        .map((bang) => {
+            const prefix = cleanString(bang.prefix, 32).trim().toLowerCase();
+            const urlTemplate = sanitizeHttpTemplate(bang.urlTemplate);
+            const aliases = sanitizeAliases(bang.aliases);
+            const baseUrl = sanitizeOptionalBaseUrl(bang.baseUrl);
+            return {
+                prefix: prefix.startsWith('?') ? prefix : `?${prefix.replace(/^[?!]+/, '')}`,
+                name: cleanString(bang.name, 80, prefix),
+                icon: cleanString(bang.icon, 64, 'ph ph-magnifying-glass'),
+                urlTemplate,
+                hint: cleanString(bang.hint, 120, 'Zielsuche'),
+                ...(aliases.length > 0 ? { aliases } : {}),
+                ...(baseUrl ? { baseUrl } : {}),
+            };
+        })
+        .filter((bang) => bang.prefix.length > 1 && bang.urlTemplate.length > 0);
+}
+
+function validateDirectJumpsSection(rawDirectJumps: unknown): PersistedDirectJump[] {
+    if (!Array.isArray(rawDirectJumps)) {
+        return [];
+    }
+    return rawDirectJumps
+        .filter((jump): jump is Record<string, unknown> => isPlainRecord(jump))
+        .slice(0, 100)
+        .map((jump, index) => {
+            const targetType: 'url' | 'dashboard' =
+                jump.targetType === 'dashboard' ? 'dashboard' : 'url';
+            const prefix = cleanString(jump.prefix, 32).trim().toLowerCase();
+            const target = sanitizeJumpTarget(targetType, jump.target);
+            const aliases = sanitizeAliases(jump.aliases);
+            return {
+                id: cleanString(jump.id, 64, `dj-${index}`),
+                prefix: prefix.startsWith('!') ? prefix : `!${prefix.replace(/^[?!]+/, '')}`,
+                title: cleanString(jump.title, 80, prefix),
+                targetType,
+                target,
+                ...(aliases.length > 0 ? { aliases } : {}),
+            };
+        })
+        .filter((jump) => jump.prefix.length > 1 && jump.target.length > 0);
+}
+
+export function validateAndNormalizeState(
+    raw: unknown,
+    expectedVersion: number = CURRENT_STATE_VERSION,
+): PersistedDashboardState {
+    if (!isPlainRecord(raw)) {
+        throw new Error('Ungültiger Dashboard-Status');
+    }
+
+    const { screenOrder, screensConfig, validScreens } = validateScreensSection(raw);
+    const settings = sanitizeSettingsObject(raw.settings);
+    const { tileOrders, tileSizes } = validateTileLayoutSection(raw, screenOrder);
+    const widgetInstances = validateWidgetsSection(raw, validScreens);
+    const todos = validateTodosSection(raw.todos);
+    const searchBangs = validateSearchBangsSection(raw.searchBangs);
+    const directJumps = validateDirectJumpsSection(raw.directJumps);
+
+    const activeProfile: AppProfile | undefined =
+        raw.activeProfile === 'demo' || raw.activeProfile === 'prod'
+            ? raw.activeProfile
+            : undefined;
+
+    if (raw.version !== expectedVersion) {
+        throw new Error(
+            `Nicht unterstützte State-Version: erwartet ${expectedVersion}, erhalten ${String(raw.version)}`,
+        );
+    }
+    const version = expectedVersion as typeof CURRENT_STATE_VERSION;
+
+    const revision =
+        typeof raw.revision === 'number' &&
+        Number.isInteger(raw.revision) &&
+        raw.revision >= 1
+            ? raw.revision
+            : 1;
+
+    return {
+        version,
+        revision,
+        updatedAt: Date.now(),
+        ...(activeProfile ? { activeProfile } : {}),
+        screenOrder,
+        screensConfig,
+        settings,
+        tileOrders,
+        tileSizes,
+        widgetInstances,
+        todos,
+        searchBangs,
+        directJumps,
+    };
+}
