@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { openTargetUrl } from '@/hooks/useDashboardSearch';
+import { useSearchSuggestions } from '@/hooks/useSearchSuggestions';
 import { resolveSearchPlaceholder, useI18n } from '@/i18n';
 import { resolveExactCommand } from '@/services/search/commandRegistry';
 import {
-    buildSearchSuggestions,
     buildScopedSearchTargetUrl,
     buildWebSearchUrl,
     looksLikeDirectUrl,
@@ -86,7 +86,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
     const [searchQuery, setSearchQuery] = useState<string>('');
     const [activeScopedBang, setActiveScopedBang] = useState<SearchBang | null>(null);
     const [searchDropdownOpen, setSearchDropdownOpen] = useState<boolean>(false);
-    const [searchActiveIndex, setSearchActiveIndex] = useState<number>(0);
+    const [activeSuggestionKey, setActiveSuggestionKey] = useState<string | null>(null);
     const [isSearchFloating, setIsSearchFloating] = useState<boolean>(false);
     const [clipboardHint, setClipboardHint] = useState<ClipboardHint | null>(null);
     const [copiedItemKey, setCopiedItemKey] = useState<string | null>(null);
@@ -97,7 +97,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
     const searchSlotRef = useRef<HTMLDivElement | null>(null);
     const searchContainerRef = useRef<HTMLDivElement | null>(null);
     const headerSearchInputRef = useRef<HTMLInputElement | null>(null);
-    const optionRefs = useRef<Array<HTMLDivElement | null>>([]);
+    const optionRefs = useRef<Map<string, HTMLDivElement>>(new Map());
     const copiedTimerRef = useRef<number | null>(null);
     const noticeTimerRef = useRef<number | null>(null);
     const lastClipboardCheckRef = useRef<number>(0);
@@ -173,7 +173,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
             input.select();
             if (openZeroState || searchQuery.trim().length > 0 || activeScopedBang) {
                 setSearchDropdownOpen(true);
-                setSearchActiveIndex(0);
+                setActiveSuggestionKey(null);
             }
             if (!searchQuery.trim() && !activeScopedBang) {
                 void inspectClipboardOnFocus();
@@ -187,7 +187,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
             setActiveScopedBang(null);
             setSearchQuery(prefix);
             setSearchDropdownOpen(true);
-            setSearchActiveIndex(0);
+            setActiveSuggestionKey(null);
             requestAnimationFrame(() => {
                 const input = headerSearchInputRef.current;
                 if (!input) {return;}
@@ -199,7 +199,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
         setActiveScopedBang(null);
         setSearchQuery('');
         setSearchDropdownOpen(true);
-        setSearchActiveIndex(0);
+        setActiveSuggestionKey(null);
         void inspectClipboardOnFocus();
         requestAnimationFrame(() => {
             headerSearchInputRef.current?.focus();
@@ -217,7 +217,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
 
     const closeSearchDropdown = useCallback((blurInput = false) => {
         setSearchDropdownOpen(false);
-        setSearchActiveIndex(0);
+        setActiveSuggestionKey(null);
         if (blurInput) {
             headerSearchInputRef.current?.blur();
         }
@@ -248,7 +248,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                 !searchContainerRef.current.contains(target)
             ) {
                 setSearchDropdownOpen(false);
-                setSearchActiveIndex(0);
+                setActiveSuggestionKey(null);
             }
         };
         document.addEventListener('mousedown', onDocumentPointerDown);
@@ -285,7 +285,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                 setSearchQuery('');
                 setActiveScopedBang(null);
                 setSearchDropdownOpen(true);
-                setSearchActiveIndex(0);
+                setActiveSuggestionKey(null);
                 void inspectClipboardOnFocus();
                 requestAnimationFrame(() => {
                     headerSearchInputRef.current?.focus();
@@ -350,58 +350,52 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
         ],
     );
 
-    const searchSuggestions = useMemo<SearchSuggestion[]>(
-        () =>
-            buildSearchSuggestions({
-                rawQuery: searchQuery,
-                activeScopedBang,
-                lang,
-                searchSettings,
-                searchBangs,
-                directJumps,
-                screenOrder,
-                screensConfig,
-                visibleWidgetsCount,
-                widgetInstances,
-                todos,
-                disabledPackages,
-                historyEntries,
-                clipboardHint,
-                commandContext,
-                searchEngineLabel: currentSearchEngineLabel,
-            }),
-        [
-            activeScopedBang,
-            clipboardHint,
-            commandContext,
-            currentSearchEngineLabel,
-            directJumps,
-            disabledPackages,
-            historyEntries,
-            lang,
-            screenOrder,
-            screensConfig,
-            searchBangs,
-            searchQuery,
-            searchSettings,
-            todos,
-            visibleWidgetsCount,
-            widgetInstances,
-        ],
-    );
+    const { suggestions: searchSuggestions, isLoadingAsync } = useSearchSuggestions({
+        rawQuery: searchQuery,
+        activeScopedBang,
+        lang,
+        searchSettings,
+        searchBangs,
+        directJumps,
+        screenOrder,
+        screensConfig,
+        visibleWidgetsCount,
+        widgetInstances,
+        todos,
+        disabledPackages,
+        historyEntries,
+        clipboardHint,
+        commandContext,
+        searchEngineLabel: currentSearchEngineLabel,
+    });
 
-    useEffect(() => {
-        if (searchActiveIndex >= searchSuggestions.length) {
-            setSearchActiveIndex(0);
+    const searchActiveIndex = useMemo(() => {
+        if (searchSuggestions.length === 0) {
+            return -1;
         }
-    }, [searchActiveIndex, searchSuggestions.length]);
+        if (activeSuggestionKey) {
+            const matchedIndex = searchSuggestions.findIndex(
+                (item) => item.key === activeSuggestionKey,
+            );
+            if (matchedIndex !== -1) {
+                return matchedIndex;
+            }
+        }
+        return 0;
+    }, [activeSuggestionKey, searchSuggestions]);
+
+    const activeItem = searchActiveIndex >= 0 ? searchSuggestions[searchActiveIndex] : undefined;
+    const activeItemKey = activeItem?.key ?? null;
 
     useEffect(() => {
-        const activeElement = optionRefs.current[searchActiveIndex];
-        if (activeElement && searchDropdownOpen) {
+        if (!activeItemKey || !searchDropdownOpen) {
+            return;
+        }
+        const activeElement = optionRefs.current.get(activeItemKey);
+        if (activeElement) {
             activeElement.scrollIntoView({ block: 'nearest' });
         }
-    }, [searchActiveIndex, searchDropdownOpen]);
+    }, [activeItemKey, searchDropdownOpen]);
 
     const groupedSections = useMemo(() => {
         const groupLabelMap: Record<SearchGroupId, string> = {
@@ -413,6 +407,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
             jumps: t('search.groupJumps'),
             scoped: t('search.groupScoped'),
             commands: t('search.groupCommands'),
+            package: t('search.groupPackage'),
             url: t('search.groupUrl'),
             web: t('search.groupWeb'),
         };
@@ -444,29 +439,30 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                 setActiveScopedBang(parsedChip.bang);
                 setSearchQuery(parsedChip.remainingQuery);
                 setSearchDropdownOpen(true);
-                setSearchActiveIndex(0);
+                setActiveSuggestionKey(null);
                 return;
             }
         }
         setSearchQuery(value);
         setSearchDropdownOpen(true);
-        setSearchActiveIndex(0);
+        setActiveSuggestionKey(null);
     };
 
     const moveSearchSelection = (delta: number) => {
         if (searchSuggestions.length === 0) {return;}
         if (!searchDropdownOpen) {
             setSearchDropdownOpen(true);
-            setSearchActiveIndex(0);
+            setActiveSuggestionKey(searchSuggestions[0].key);
             return;
         }
-        setSearchActiveIndex(
-            (previous) => (previous + delta + searchSuggestions.length) % searchSuggestions.length,
-        );
+        const currentIndex = searchActiveIndex >= 0 ? searchActiveIndex : 0;
+        const nextIndex =
+            (currentIndex + delta + searchSuggestions.length) % searchSuggestions.length;
+        setActiveSuggestionKey(searchSuggestions[nextIndex].key);
     };
 
     const handleTabCompletion = (event: React.KeyboardEvent<HTMLInputElement>) => {
-        const item = searchSuggestions[searchActiveIndex];
+        const item = activeItem;
         if (!item) {return;}
 
         if (item.tabCompleteText) {
@@ -481,13 +477,13 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                     setActiveScopedBang(parsed.bang);
                     setSearchQuery(parsed.remainingQuery);
                     setSearchDropdownOpen(true);
-                    setSearchActiveIndex(0);
+                    setActiveSuggestionKey(null);
                     return;
                 }
             }
             setSearchQuery(item.tabCompleteText);
             setSearchDropdownOpen(true);
-            setSearchActiveIndex(0);
+            setActiveSuggestionKey(null);
         }
     };
 
@@ -503,7 +499,12 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
     };
 
     const executeSearchSuggestion = async (item: SearchSuggestion, forceNewTab = false) => {
-        if (item.copyValue && (item.kind === 'calculator' || item.kind === 'converter')) {
+        if (
+            item.copyValue &&
+            (item.kind === 'calculator' ||
+                item.kind === 'converter' ||
+                (item.kind === 'package' && !item.url && !item.screenKey && !item.onExecuteCommand))
+        ) {
             await copyTextWithFeedback(item.key, item.copyValue);
             return;
         }
@@ -523,7 +524,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
             }
         }
 
-        if (item.kind === 'command' && item.onExecuteCommand) {
+        if ((item.kind === 'command' || item.kind === 'package') && item.onExecuteCommand) {
             setSearchQuery('');
             setActiveScopedBang(null);
             closeSearchDropdown(true);
@@ -531,7 +532,14 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
             return;
         }
 
-        if ((item.kind === 'dashboard' || item.kind === 'widget' || (item.kind === 'jump' && item.screenKey) || (item.kind === 'history' && item.screenKey && !item.url)) && item.screenKey) {
+        if (
+            (item.kind === 'dashboard' ||
+                item.kind === 'widget' ||
+                (item.kind === 'jump' && item.screenKey) ||
+                (item.kind === 'package' && item.screenKey && !item.url) ||
+                (item.kind === 'history' && item.screenKey && !item.url)) &&
+            item.screenKey
+        ) {
             if ((item.kind === 'widget' || (item.kind === 'history' && item.widgetId)) && item.widgetId && onJumpToWidget) {
                 onJumpToWidget(item.screenKey, item.widgetId);
             } else {
@@ -553,7 +561,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                 setActiveScopedBang(parsed.bang);
                 setSearchQuery('');
                 setSearchDropdownOpen(true);
-                setSearchActiveIndex(0);
+                setActiveSuggestionKey(null);
                 headerSearchInputRef.current?.focus();
             }
             return;
@@ -602,7 +610,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
         if (!raw) {return;}
 
         if (searchDropdownOpen && searchSuggestions.length > 0) {
-            const active = searchSuggestions[searchActiveIndex] || searchSuggestions[0];
+            const active = activeItem || searchSuggestions[0];
             if (active) {
                 void executeSearchSuggestion(active, forceNewTab);
                 return;
@@ -647,8 +655,6 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
         closeSearchDropdown(true);
         openTargetUrl(targetUrl, forceNewTab || searchSettings.openNewTab);
     };
-
-    const activeItem = searchSuggestions[searchActiveIndex];
 
     return (
         <div ref={searchSlotRef} className="w-full md:flex-1 md:max-w-2xl h-10 relative">
@@ -761,7 +767,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                                 onClick={() => {
                                     setSearchQuery('');
                                     setActiveScopedBang(null);
-                                    setSearchActiveIndex(0);
+                                    setActiveSuggestionKey(null);
                                     setSearchDropdownOpen(true);
                                     void inspectClipboardOnFocus(true);
                                     headerSearchInputRef.current?.focus();
@@ -787,6 +793,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                     <div
                         role="listbox"
                         aria-label={t('shell.searchSuggestionsAria')}
+                        aria-busy={isLoadingAsync || undefined}
                         className="absolute left-0 right-0 top-full mt-2 z-40 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden max-h-[26rem] flex flex-col"
                     >
                         <div className="overflow-y-auto custom-scrollbar divide-y divide-slate-100 dark:divide-slate-800/80">
@@ -815,11 +822,15 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                                                 <div
                                                     key={item.key}
                                                     ref={(element) => {
-                                                        optionRefs.current[flatIndex] = element;
+                                                        if (element) {
+                                                            optionRefs.current.set(item.key, element);
+                                                        } else {
+                                                            optionRefs.current.delete(item.key);
+                                                        }
                                                     }}
                                                     role="option"
                                                     aria-selected={isActive}
-                                                    onMouseEnter={() => setSearchActiveIndex(flatIndex)}
+                                                    onMouseEnter={() => setActiveSuggestionKey(item.key)}
                                                     className={`group/row ${
                                                         isActive
                                                             ? 'bg-accent-50/80 dark:bg-accent-950/40 text-slate-900 dark:text-slate-50'

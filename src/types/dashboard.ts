@@ -170,6 +170,7 @@ export type SearchSuggestionKind =
     | 'converter'
     | 'clipboard'
     | 'history'
+    | 'package'
     | 'url'
     | 'web';
 
@@ -182,6 +183,7 @@ export type SearchGroupId =
     | 'jumps'
     | 'scoped'
     | 'commands'
+    | 'package'
     | 'url'
     | 'web';
 
@@ -272,6 +274,26 @@ export interface PackageSearchContext {
 }
 
 export type PackageSearchProvider = (context: PackageSearchContext) => PackageSearchEntry[];
+
+export interface PackageSuggestionContext {
+    query: string;
+    lang: AppLanguage;
+    searchSettings: DashboardSettings['search'];
+    disabledPackages: string[];
+    signal: AbortSignal;
+}
+
+export interface PackageSuggestionProvider {
+    id: string;
+    priority: number;
+    execution: 'sync' | 'async';
+    minimumQueryLength?: number;
+    debounceMilliseconds?: number;
+    timeoutMilliseconds?: number;
+    provide: (
+        context: PackageSuggestionContext,
+    ) => SearchSuggestion[] | Promise<SearchSuggestion[]>;
+}
 
 export interface TodoItem {
     id: string;
@@ -629,6 +651,7 @@ export interface DashboardPackageManifest {
     customDetailUiTypes?: string[];
     commands?: PackageCommandDefinition[];
     searchProvider?: PackageSearchProvider;
+    suggestionProviders?: PackageSuggestionProvider[];
     PackageSettings?: React.ComponentType<PackageSettingsProps>;
     widgetComponents: Record<string, React.ComponentType<WidgetProps>>;
     widgetSettingsComponents?: Record<string, React.ComponentType<WidgetSettingsProps>>;

@@ -50,3 +50,47 @@ The following packs are available in `demo` mode for UI preview and future backe
 - **Proxmox & Portainer** (`homelab:proxmox`, `homelab:portainer`)
 - **Calendar & Waste Collection** (`calendar`)
 - **IMAP Mail** (`mail`) and **Shopify** (`shop`)
+
+## Search Suggestion Providers (`suggestionProviders`)
+
+Packages can extend normal header search (without `/`, `?`, or `!` prefixes) by declaring `suggestionProviders` on `DashboardPackageManifest`:
+
+- **`execution: 'sync'`**: Runs immediately in Phase 1 (e.g. `core.live-tools` for calculator/unit/color/timestamp evaluation).
+- **`execution: 'async'`**: Runs in Phase 2 after debouncing (`debounceMilliseconds`, default `200`) with per-query `AbortSignal` cancellation, per-provider timeout (`timeoutMilliseconds`, default `1500`), and error isolation (`Promise.allSettled`). Async providers should call their package's `api.ts` client and forward `context.signal` so mock fallbacks and request cancellation work automatically.
+
+```ts
+import { fetchRssFeed } from '@/packages/news/api';
+import type { PackageSuggestionProvider } from '@/types/dashboard';
+
+export const newsSuggestionProviders: PackageSuggestionProvider[] = [
+    {
+        id: 'news.article-lookup',
+        priority: 40,
+        execution: 'async',
+        minimumQueryLength: 3,
+        debounceMilliseconds: 250,
+        timeoutMilliseconds: 1500,
+        provide: async (context) => {
+            const articles = await fetchRssFeed(
+                { feedUrl: 'https://www.heise.de/rss/heise-atom.xml', limit: 5 },
+                context.signal,
+            );
+            const lowerQuery = context.query.toLowerCase();
+            return articles
+                .filter((article) => article.title.toLowerCase().includes(lowerQuery))
+                .map((article) => ({
+                    key: `news-async-${article.id}`,
+                    kind: 'package',
+                    group: 'package',
+                    title: article.title,
+                    meta: article.category,
+                    typeLabel: 'News',
+                    icon: 'ph-duotone ph-newspaper',
+                    iconColor: 'text-sky-500',
+                    url: article.url,
+                }));
+        },
+    },
+];
+```
+

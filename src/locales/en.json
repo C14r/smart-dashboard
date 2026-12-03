@@ -382,6 +382,7 @@
     "groupJumps": "Quick Jumps",
     "groupScoped": "Scoped Search",
     "groupCommands": "Commands",
+    "groupPackage": "Packages",
     "groupUrl": "Direct URL",
     "groupWeb": "Web Search",
     "clearScopedChipAria": "Clear scoped search",
@@ -403,6 +404,7 @@
       "history": "History",
       "calculator": "Calculator",
       "converter": "Converter",
+      "package": "Package",
       "url": "Direct URL",
       "web": "Web Search"
     },

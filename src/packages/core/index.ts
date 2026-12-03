@@ -5,6 +5,7 @@ import {
 } from '@/packages/core/api';
 import { coreCommands } from '@/packages/core/commands';
 import { coreSearchProvider } from '@/packages/core/searchProvider';
+import { coreSuggestionProviders } from '@/packages/core/suggestions';
 import { CorePackageSettings } from '@/packages/core/PackageSettings';
 import { AddTile } from '@/packages/core/widgets/AddTile/AddTile';
 import { ArrangeTile } from '@/packages/core/widgets/ArrangeTile/ArrangeTile';
@@ -73,6 +74,7 @@ export const corePackageManifest: DashboardPackageManifest = {
     customDetailUiTypes: ['clock', 'dashboard', 'bookmark', 'custom-api', 'webhook', 'host-info'],
     commands: coreCommands,
     searchProvider: coreSearchProvider,
+    suggestionProviders: coreSuggestionProviders,
     widgets: [
         {
             key: 'cat-clock',

@@ -382,6 +382,7 @@
     "groupJumps": "Schnellsprünge",
     "groupScoped": "Zielsuche",
     "groupCommands": "Befehle",
+    "groupPackage": "Pakete",
     "groupUrl": "Direktadresse",
     "groupWeb": "Websuche",
     "clearScopedChipAria": "Zielsuche aufheben",
@@ -403,6 +404,7 @@
       "history": "Verlauf",
       "calculator": "Rechner",
       "converter": "Konverter",
+      "package": "Paket",
       "url": "Direktadresse",
       "web": "Websuche"
     },

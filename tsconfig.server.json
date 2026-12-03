@@ -13,5 +13,11 @@
     "dashboard.plugins.ts",
     "tests/**/*.ts"
   ],
-  "exclude": ["dist", "dev-dist", "node_modules"]
+  "exclude": [
+    "dist",
+    "dev-dist",
+    "node_modules",
+    "tests/suggestionEngine.test.ts",
+    "tests/asyncSuggestions.test.ts"
+  ]
 }
