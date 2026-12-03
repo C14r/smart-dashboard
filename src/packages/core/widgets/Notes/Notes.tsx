@@ -4,43 +4,13 @@ import remarkGfm from 'remark-gfm';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import type { WidgetProps } from '@/types/dashboard';
-
-function stripMarkdownPreview(raw: string): string {
-    return raw
-        .replace(/```[\s\S]*?```/g, (block) => block.replace(/```[^\n]*\n?|```/g, ' '))
-        .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
-        .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-        .replace(/^(\s*)(?:[-*+]|\d+[.)])\s+\[([ xX])\]\s*/gm, (_, indent: string, state: string) => {
-            return `${indent}${state.toLowerCase() === 'x' ? '☑' : '☐'} `;
-        })
-        .replace(/^\s{0,3}(?:#{1,6}|>)\s+/gm, '')
-        .replace(/^\s*(?:[-*+]|\d+[.)])\s+/gm, '')
-        .replace(/(\*\*|__|~~|`|\*|_)/g, '')
-        .replace(/\s+/g, ' ')
-        .trim();
-}
-
-function resolveSafeNoteHref(href?: string): string | null {
-    const raw = (href || '').trim();
-    if (!raw) {return null;}
-    if (/^(https?:\/\/|mailto:)/i.test(raw)) {return raw;}
-    if (/^www\.[^\s/$.?#].[^\s]*$/i.test(raw)) {return `https://${raw}`;}
-    return null;
-}
-
-function toggleTaskCheckboxAtLine(content: string, lineNumber?: number): string | null {
-    if (!lineNumber || lineNumber < 1) {return null;}
-    const lines = content.split(/\r?\n/);
-    const index = lineNumber - 1;
-    if (index < 0 || index >= lines.length) {return null;}
-    const line = lines[index];
-    const match = line.match(/^((?:\s*>\s*)*\s*(?:[-*+]|\d+[.)])\s+\[)([ xX])(\].*)$/);
-    if (!match) {return null;}
-    const nextState = match[2] === ' ' ? 'x' : ' ';
-    lines[index] = `${match[1]}${nextState}${match[3]}`;
-    const lineBreak = content.includes('\r\n') ? '\r\n' : '\n';
-    return lines.join(lineBreak);
-}
+import {
+    isExternalNoteHref,
+    resolveSafeNoteHref,
+    stripMarkdownPreview,
+    toggleTaskCheckboxAtLine,
+    transformNoteUrl,
+} from './noteMarkdownHelpers';
 
 const TaskLineContext = React.createContext<number | undefined>(undefined);
 
@@ -55,20 +25,28 @@ const MarkdownTaskCheckbox: React.FC<{
             type="checkbox"
             checked={checked}
             disabled={disabled}
-            onPointerDown={(e) => {
-                if (!disabled) {e.stopPropagation();}
+            onPointerDown={(event) => {
+                if (!disabled) {
+                    event.stopPropagation();
+                }
             }}
-            onClick={(e) => {
-                if (!disabled) {e.stopPropagation();}
+            onClick={(event) => {
+                if (!disabled) {
+                    event.stopPropagation();
+                }
             }}
-            onFocus={(e) => {
-                if (!disabled) {e.stopPropagation();}
+            onFocus={(event) => {
+                if (!disabled) {
+                    event.stopPropagation();
+                }
             }}
-            onDoubleClick={(e) => e.stopPropagation()}
+            onDoubleClick={(event) => event.stopPropagation()}
             onChange={() => {
-                if (!disabled) {onToggle(lineNumber);}
+                if (!disabled) {
+                    onToggle(lineNumber);
+                }
             }}
-            className="mt-1 h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 accent-accent-600 cursor-pointer shrink-0"
+            className="absolute left-0 top-[3px] h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 accent-accent-600 cursor-pointer"
         />
     );
 };
@@ -97,6 +75,7 @@ export const Notes: React.FC<WidgetProps> = ({
     );
     const textareaRef = React.useRef<HTMLTextAreaElement>(null);
     const shouldFocusRef = React.useRef(false);
+    const suppressFocusEditRef = React.useRef(false);
 
     React.useEffect(() => {
         if (!markdownEnabled) {
@@ -126,9 +105,22 @@ export const Notes: React.FC<WidgetProps> = ({
         }
     }, [isEditing]);
 
+    const markPointerInteractionInPreview = React.useCallback(() => {
+        suppressFocusEditRef.current = true;
+        const clearSuppression = () => {
+            window.setTimeout(() => {
+                suppressFocusEditRef.current = false;
+            }, 50);
+        };
+        window.addEventListener('pointerup', clearSuppression, { once: true });
+        window.addEventListener('pointercancel', clearSuppression, { once: true });
+    }, []);
+
     const handleToggleCheckbox = React.useCallback(
         (lineNumber?: number) => {
-            if (arrangeMode) {return;}
+            if (arrangeMode) {
+                return;
+            }
             const updated = toggleTaskCheckboxAtLine(noteContent, lineNumber);
             if (updated !== null) {
                 onUpdateWidget?.(widget.id, { noteContent: updated });
@@ -191,7 +183,7 @@ export const Notes: React.FC<WidgetProps> = ({
                         <li
                             className={
                                 isTaskItem
-                                    ? 'flex items-start gap-1.5 leading-relaxed'
+                                    ? 'relative pl-5 leading-relaxed break-words'
                                     : 'leading-relaxed break-words'
                             }
                         >
@@ -201,7 +193,9 @@ export const Notes: React.FC<WidgetProps> = ({
                 );
             },
             input: ({ type, checked }) => {
-                if (type !== 'checkbox') {return null;}
+                if (type !== 'checkbox') {
+                    return null;
+                }
                 return (
                     <MarkdownTaskCheckbox
                         checked={Boolean(checked)}
@@ -263,32 +257,48 @@ export const Notes: React.FC<WidgetProps> = ({
                 if (!safeHref) {
                     return <span>{children}</span>;
                 }
+                const isExternal = isExternalNoteHref(safeHref);
                 return (
                     <a
                         href={safeHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onPointerDown={(e) => {
-                            if (!arrangeMode) {e.stopPropagation();}
+                        target={isExternal ? '_blank' : undefined}
+                        rel={isExternal ? 'noopener noreferrer' : undefined}
+                        draggable={false}
+                        onPointerDown={(event) => {
+                            if (!arrangeMode) {
+                                markPointerInteractionInPreview();
+                                event.stopPropagation();
+                            }
                         }}
-                        onClick={(e) => {
-                            if (!arrangeMode) {e.stopPropagation();}
+                        onClick={(event) => {
+                            if (arrangeMode) {
+                                event.preventDefault();
+                                return;
+                            }
+                            if (safeHref === '#') {
+                                event.preventDefault();
+                            }
+                            event.stopPropagation();
                         }}
-                        onFocus={(e) => {
-                            if (!arrangeMode) {e.stopPropagation();}
+                        onFocus={(event) => {
+                            if (!arrangeMode) {
+                                event.stopPropagation();
+                            }
                         }}
-                        onDoubleClick={(e) => e.stopPropagation()}
-                        className="text-accent-600 dark:text-accent-400 hover:underline font-medium break-all"
+                        onDoubleClick={(event) => event.stopPropagation()}
+                        className="text-accent-600 dark:text-accent-400 underline decoration-accent-500/60 underline-offset-2 hover:decoration-accent-600 dark:hover:decoration-accent-400 font-medium cursor-pointer break-words [overflow-wrap:anywhere]"
                     >
                         {children}
                     </a>
                 );
             },
         }),
-        [arrangeMode, handleToggleCheckbox],
+        [arrangeMode, handleToggleCheckbox, markPointerInteractionInPreview],
     );
 
-    if (!widget.visible) {return null;}
+    if (!widget.visible) {
+        return null;
+    }
 
     const resolved = resolveWidgetText(widget, lang);
     const lineCount = trimmed ? trimmed.split(/\r?\n/).length : 0;
@@ -296,7 +306,9 @@ export const Notes: React.FC<WidgetProps> = ({
     const showPreview = markdownEnabled && !isEditing && trimmed.length > 0 && !arrangeMode;
 
     const enterEditMode = () => {
-        if (arrangeMode) {return;}
+        if (arrangeMode) {
+            return;
+        }
         shouldFocusRef.current = true;
         setIsEditing(true);
     };
@@ -306,18 +318,22 @@ export const Notes: React.FC<WidgetProps> = ({
             data-screen={screen}
             data-tile-id={widget.id}
             data-tile-surface="default"
-            onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
+            onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
             style={{ order }}
             className={`${spanClass} ${dragClass} bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 flex flex-col justify-between text-left`.trim()}
         >
             {tileSize === '1x1' ? (
                 <button
                     type="button"
-                    onPointerDown={(e) => {
-                        if (!arrangeMode) {e.stopPropagation();}
+                    onPointerDown={(event) => {
+                        if (!arrangeMode) {
+                            event.stopPropagation();
+                        }
                     }}
                     onClick={() => {
-                        if (arrangeMode) {return;}
+                        if (arrangeMode) {
+                            return;
+                        }
                         onEdit(screen, widget.id);
                     }}
                     className="flex flex-col justify-between w-full h-full text-left cursor-pointer"
@@ -354,12 +370,16 @@ export const Notes: React.FC<WidgetProps> = ({
                             {noteContent.length > 0 && (
                                 <button
                                     type="button"
-                                    onPointerDown={(e) => {
-                                        if (!arrangeMode) {e.stopPropagation();}
+                                    onPointerDown={(event) => {
+                                        if (!arrangeMode) {
+                                            event.stopPropagation();
+                                        }
                                     }}
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        if (arrangeMode) {return;}
+                                    onClick={(event) => {
+                                        event.stopPropagation();
+                                        if (arrangeMode) {
+                                            return;
+                                        }
                                         onUpdateWidget?.(widget.id, { noteContent: '' });
                                     }}
                                     title={t('packages.core.notesClearTitle')}
@@ -377,28 +397,63 @@ export const Notes: React.FC<WidgetProps> = ({
                     {showPreview || (markdownEnabled && arrangeMode && trimmed.length > 0) ? (
                         <div
                             tabIndex={!arrangeMode ? 0 : undefined}
-                            onPointerDown={(e) => {
-                                if (!arrangeMode) {e.stopPropagation();}
+                            onPointerDownCapture={() => {
+                                if (!arrangeMode) {
+                                    markPointerInteractionInPreview();
+                                }
                             }}
-                            onClick={(e) => {
-                                if (arrangeMode) {return;}
-                                const target = e.target as HTMLElement | null;
+                            onPointerDown={(event) => {
+                                if (!arrangeMode) {
+                                    event.stopPropagation();
+                                }
+                            }}
+                            onClick={(event) => {
+                                if (arrangeMode) {
+                                    return;
+                                }
+                                const target = event.target as HTMLElement | null;
                                 if (target?.closest('input[type="checkbox"], a, button, label')) {
                                     return;
                                 }
-                                e.stopPropagation();
+                                const selection = window.getSelection();
+                                if (
+                                    selection &&
+                                    !selection.isCollapsed &&
+                                    selection.toString().length > 0 &&
+                                    event.currentTarget.contains(selection.anchorNode)
+                                ) {
+                                    return;
+                                }
+                                event.stopPropagation();
                                 enterEditMode();
                             }}
-                            onFocus={(e) => {
-                                if (arrangeMode) {return;}
-                                if (e.target !== e.currentTarget) {return;}
+                            onFocus={(event) => {
+                                if (arrangeMode || suppressFocusEditRef.current) {
+                                    return;
+                                }
+                                if (event.target !== event.currentTarget) {
+                                    return;
+                                }
                                 enterEditMode();
+                            }}
+                            onKeyDown={(event) => {
+                                if (arrangeMode) {
+                                    return;
+                                }
+                                if (event.target !== event.currentTarget) {
+                                    return;
+                                }
+                                if (event.key === 'Enter' || event.key === ' ') {
+                                    event.preventDefault();
+                                    enterEditMode();
+                                }
                             }}
                             title={!arrangeMode ? t('packages.core.notesPreviewHint') : undefined}
                             className="flex-1 min-h-0 w-full overflow-y-auto custom-scrollbar rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/70 px-3 py-2 cursor-text focus:outline-none focus:border-accent-500 dark:focus:border-accent-400"
                         >
                             <ReactMarkdown
                                 remarkPlugins={[remarkGfm]}
+                                urlTransform={transformNoteUrl}
                                 components={markdownComponents}
                             >
                                 {noteContent}
@@ -410,31 +465,37 @@ export const Notes: React.FC<WidgetProps> = ({
                             value={noteContent}
                             maxLength={4000}
                             readOnly={arrangeMode}
-                            onPointerDown={(e) => {
-                                if (!arrangeMode) {e.stopPropagation();}
+                            onPointerDown={(event) => {
+                                if (!arrangeMode) {
+                                    event.stopPropagation();
+                                }
                             }}
-                            onClick={(e) => {
-                                if (!arrangeMode) {e.stopPropagation();}
+                            onClick={(event) => {
+                                if (!arrangeMode) {
+                                    event.stopPropagation();
+                                }
                             }}
                             onBlur={() => {
                                 if (markdownEnabled && trimmed.length > 0) {
                                     setIsEditing(false);
                                 }
                             }}
-                            onKeyDown={(e) => {
+                            onKeyDown={(event) => {
                                 if (
                                     markdownEnabled &&
                                     trimmed.length > 0 &&
-                                    (e.key === 'Escape' ||
-                                        ((e.metaKey || e.ctrlKey) && e.key === 'Enter'))
+                                    (event.key === 'Escape' ||
+                                        ((event.metaKey || event.ctrlKey) && event.key === 'Enter'))
                                 ) {
-                                    e.preventDefault();
-                                    e.currentTarget.blur();
+                                    event.preventDefault();
+                                    event.currentTarget.blur();
                                 }
                             }}
-                            onChange={(e) => {
-                                if (arrangeMode) {return;}
-                                onUpdateWidget?.(widget.id, { noteContent: e.target.value });
+                            onChange={(event) => {
+                                if (arrangeMode) {
+                                    return;
+                                }
+                                onUpdateWidget?.(widget.id, { noteContent: event.target.value });
                             }}
                             placeholder={
                                 markdownEnabled
@@ -460,4 +521,3 @@ export const Notes: React.FC<WidgetProps> = ({
         </div>
     );
 };
-

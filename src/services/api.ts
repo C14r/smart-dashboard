@@ -332,7 +332,7 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
         visible: true,
         size: '2x2',
         availableSizes: NOTE_SIZES,
-        noteContent: '• Backup-Zeitplan prüfen\n• SSL-Zertifikat am Wochenende erneuern',
+        noteContent: '- Backup-Zeitplan prüfen\n- SSL-Zertifikat am Wochenende erneuern',
     },
     {
         id: 'm-nav-network',
@@ -735,7 +735,7 @@ function buildPackageDashboardWidgets(): WidgetInstanceConfig[] {
                 ...(item.sportLeague ? { sportLeague: item.sportLeague } : {}),
                 ...(item.config ? { config: JSON.parse(JSON.stringify(item.config)) } : {}),
                 ...(item.type === 'notes'
-                    ? { noteContent: '• Beispiel-Notiz im Kern-Paket' }
+                    ? { noteContent: '- Beispiel-Notiz im Kern-Paket' }
                     : {}),
             });
         }

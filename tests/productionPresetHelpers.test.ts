@@ -47,7 +47,7 @@ describe('src/services/productionPresetHelpers', () => {
             makeWidget('pkg-core-todo', 'todo', 'core', { size: '2x2' }),
             makeWidget('pkg-core-notes', 'notes', 'core', {
                 size: '2x2',
-                noteContent: '• Beispiel-Notiz im Kern-Paket',
+                noteContent: '- Beispiel-Notiz im Kern-Paket',
             }),
             makeWidget('pkg-core-sec-system', 'section', 'core', {
                 title: 'Navigation & System',
