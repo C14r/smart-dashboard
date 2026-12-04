@@ -4,6 +4,8 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { describe, expect, it } from 'vitest';
 import {
+    applyMarkdownFormatAction,
+    countMarkdownTasks,
     resolveSafeNoteHref,
     stripMarkdownPreview,
     toggleTaskCheckboxAtLine,
@@ -126,6 +128,53 @@ describe('noteMarkdownHelpers and default demo notes', () => {
             expect(stripMarkdownPreview('- [ ] Check [Docs](https://example.com)')).toBe(
                 '☐ Check Docs',
             );
+        });
+    });
+
+    describe('countMarkdownTasks & applyMarkdownFormatAction', () => {
+        it('counts completed and total GFM task items accurately', () => {
+            expect(countMarkdownTasks('')).toEqual({ total: 0, completed: 0 });
+            expect(
+                countMarkdownTasks(
+                    ['# Tasks', '- [ ] Open item', '- [x] Done item', '* [X] Also done', '- Normal'].join(
+                        '\n',
+                    ),
+                ),
+            ).toEqual({ total: 3, completed: 2 });
+        });
+
+        it('applies markdown formatting actions at cursor and selection without exceeding max length', () => {
+            const heading = applyMarkdownFormatAction('Hello', 2, 2, 'heading');
+            expect(heading.nextContent).toBe('# Hello');
+            expect(heading.nextSelectionStart).toBe(4);
+
+            const task = applyMarkdownFormatAction('Buy milk', 8, 8, 'taskList');
+            expect(task.nextContent).toBe('- [ ] Buy milk');
+
+            const boldEmpty = applyMarkdownFormatAction('ab', 1, 1, 'bold');
+            expect(boldEmpty.nextContent).toBe('a****b');
+            expect(boldEmpty.nextSelectionStart).toBe(3);
+
+            const boldSelected = applyMarkdownFormatAction('hello world', 6, 11, 'bold');
+            expect(boldSelected.nextContent).toBe('hello **world**');
+            expect(
+                boldSelected.nextContent.slice(
+                    boldSelected.nextSelectionStart,
+                    boldSelected.nextSelectionEnd,
+                ),
+            ).toBe('world');
+
+            const linkSelected = applyMarkdownFormatAction('See Docs', 4, 8, 'link');
+            expect(linkSelected.nextContent).toBe('See [Docs](https://)');
+            expect(
+                linkSelected.nextContent.slice(
+                    linkSelected.nextSelectionStart,
+                    linkSelected.nextSelectionEnd,
+                ),
+            ).toBe('https://');
+
+            const codeInline = applyMarkdownFormatAction('run test', 4, 8, 'code');
+            expect(codeInline.nextContent).toBe('run `test`');
         });
     });
 });

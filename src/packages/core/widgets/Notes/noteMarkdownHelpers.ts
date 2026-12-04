@@ -80,3 +80,144 @@ export function toggleTaskCheckboxAtLine(content: string, lineNumber?: number): 
     const lineBreak = content.includes('\r\n') ? '\r\n' : '\n';
     return lines.join(lineBreak);
 }
+
+export type NoteFormatAction = 'heading' | 'bold' | 'bulletList' | 'taskList' | 'link' | 'code';
+
+export interface MarkdownTaskStats {
+    total: number;
+    completed: number;
+}
+
+export interface MarkdownFormatResult {
+    nextContent: string;
+    nextSelectionStart: number;
+    nextSelectionEnd: number;
+}
+
+const MAX_NOTE_CONTENT_LENGTH = 4000;
+const TASK_LINE_PATTERN = /^\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+\[([ xX])\]/;
+
+export function countMarkdownTasks(content: string): MarkdownTaskStats {
+    if (!content) {
+        return { total: 0, completed: 0 };
+    }
+    let total = 0;
+    let completed = 0;
+    const lines = content.split(/\r?\n/);
+
+    for (const line of lines) {
+        const match = line.match(TASK_LINE_PATTERN);
+        if (!match) {
+            continue;
+        }
+        total += 1;
+        if (match[1].toLowerCase() === 'x') {
+            completed += 1;
+        }
+    }
+
+    return { total, completed };
+}
+
+function prefixLineAtCursor(
+    content: string,
+    selectionStart: number,
+    selectionEnd: number,
+    prefix: string,
+): MarkdownFormatResult {
+    const safeStart = Math.max(0, Math.min(selectionStart, content.length));
+    const safeEnd = Math.max(safeStart, Math.min(selectionEnd, content.length));
+    const previousNewlineIndex = content.lastIndexOf('\n', Math.max(0, safeStart - 1));
+    const lineStartIndex = previousNewlineIndex === -1 ? 0 : previousNewlineIndex + 1;
+    const nextRawContent =
+        content.slice(0, lineStartIndex) + prefix + content.slice(lineStartIndex);
+    const nextContent = nextRawContent.slice(0, MAX_NOTE_CONTENT_LENGTH);
+    const shiftAmount = prefix.length;
+
+    return {
+        nextContent,
+        nextSelectionStart: Math.min(safeStart + shiftAmount, nextContent.length),
+        nextSelectionEnd: Math.min(safeEnd + shiftAmount, nextContent.length),
+    };
+}
+
+function wrapSelectionWithTokens(
+    content: string,
+    selectionStart: number,
+    selectionEnd: number,
+    openingToken: string,
+    closingToken: string,
+): MarkdownFormatResult {
+    const safeStart = Math.max(0, Math.min(selectionStart, content.length));
+    const safeEnd = Math.max(safeStart, Math.min(selectionEnd, content.length));
+    const selectedText = content.slice(safeStart, safeEnd);
+    const wrappedText = `${openingToken}${selectedText}${closingToken}`;
+    const nextRawContent =
+        content.slice(0, safeStart) + wrappedText + content.slice(safeEnd);
+    const nextContent = nextRawContent.slice(0, MAX_NOTE_CONTENT_LENGTH);
+
+    if (selectedText.length === 0) {
+        const cursorPosition = Math.min(safeStart + openingToken.length, nextContent.length);
+        return {
+            nextContent,
+            nextSelectionStart: cursorPosition,
+            nextSelectionEnd: cursorPosition,
+        };
+    }
+
+    const selectionOffsetStart = Math.min(safeStart + openingToken.length, nextContent.length);
+    const selectionOffsetEnd = Math.min(
+        selectionOffsetStart + selectedText.length,
+        nextContent.length,
+    );
+    return {
+        nextContent,
+        nextSelectionStart: selectionOffsetStart,
+        nextSelectionEnd: selectionOffsetEnd,
+    };
+}
+
+export function applyMarkdownFormatAction(
+    content: string,
+    selectionStart: number,
+    selectionEnd: number,
+    action: NoteFormatAction,
+): MarkdownFormatResult {
+    const safeStart = Math.max(0, Math.min(selectionStart, content.length));
+    const safeEnd = Math.max(safeStart, Math.min(selectionEnd, content.length));
+
+    if (action === 'heading') {
+        return prefixLineAtCursor(content, safeStart, safeEnd, '# ');
+    }
+    if (action === 'bulletList') {
+        return prefixLineAtCursor(content, safeStart, safeEnd, '- ');
+    }
+    if (action === 'taskList') {
+        return prefixLineAtCursor(content, safeStart, safeEnd, '- [ ] ');
+    }
+    if (action === 'bold') {
+        return wrapSelectionWithTokens(content, safeStart, safeEnd, '**', '**');
+    }
+    if (action === 'code') {
+        const selectedText = content.slice(safeStart, safeEnd);
+        if (selectedText.includes('\n')) {
+            return wrapSelectionWithTokens(content, safeStart, safeEnd, '```\n', '\n```');
+        }
+        return wrapSelectionWithTokens(content, safeStart, safeEnd, '`', '`');
+    }
+
+    const selectedText = content.slice(safeStart, safeEnd);
+    const linkLabel = selectedText || 'Link';
+    const inserted = `[${linkLabel}](https://)`;
+    const nextRawContent = content.slice(0, safeStart) + inserted + content.slice(safeEnd);
+    const nextContent = nextRawContent.slice(0, MAX_NOTE_CONTENT_LENGTH);
+    const urlStart = Math.min(safeStart + linkLabel.length + 3, nextContent.length);
+    const urlEnd = Math.min(urlStart + 'https://'.length, nextContent.length);
+
+    return {
+        nextContent,
+        nextSelectionStart: urlStart,
+        nextSelectionEnd: urlEnd,
+    };
+}
+

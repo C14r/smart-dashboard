@@ -12,6 +12,7 @@ import { resolveWidgetText, translate } from '../src/i18n/index.tsx';
 import {
     CLOCK_SIZES,
     CURRENT_STATE_VERSION as CLIENT_CURRENT_STATE_VERSION,
+    NOTE_SIZES,
 } from '../src/services/constants.ts';
 import { buildPersistedSnapshot } from '../src/services/dashboardSnapshotHelpers.ts';
 import {
@@ -178,6 +179,10 @@ describe('state version alignment & client normalization regression', () => {
         const hydratedClock = hydrated.state.widgetInstances.find((widget) => widget.id === 'w-clock');
         expect(hydratedClock?.availableSizes).toEqual(CLOCK_SIZES);
         expect(hydratedClock?.availableSizes).toContain('1x1');
+
+        const hydratedNote = hydrated.state.widgetInstances.find((widget) => widget.type === 'notes');
+        expect(hydratedNote?.availableSizes).toEqual(NOTE_SIZES);
+        expect(hydratedNote?.availableSizes).not.toContain('1x1');
         expect(hydrated.migrated).toBe(false);
     });
 });

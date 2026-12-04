@@ -3,13 +3,17 @@ import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import { resolveWidgetText, useI18n } from '@/i18n';
+import { normalizeIconClass } from '@/services/constants';
 import type { WidgetProps } from '@/types/dashboard';
 import {
+    applyMarkdownFormatAction,
+    countMarkdownTasks,
     isExternalNoteHref,
     resolveSafeNoteHref,
     stripMarkdownPreview,
     toggleTaskCheckboxAtLine,
     transformNoteUrl,
+    type NoteFormatAction,
 } from './noteMarkdownHelpers';
 
 const TaskLineContext = React.createContext<number | undefined>(undefined);
@@ -51,6 +55,50 @@ const MarkdownTaskCheckbox: React.FC<{
     );
 };
 
+interface FormatButtonDescriptor {
+    action: NoteFormatAction;
+    iconClass: string;
+    ariaLabel: string;
+}
+
+interface NotesFormatToolbarProps {
+    arrangeMode: boolean;
+    buttons: FormatButtonDescriptor[];
+    onApplyFormat: (action: NoteFormatAction) => void;
+}
+
+const NotesFormatToolbar: React.FC<NotesFormatToolbarProps> = ({
+    arrangeMode,
+    buttons,
+    onApplyFormat,
+}) => (
+    <div className="flex items-center gap-1 overflow-x-auto custom-scrollbar shrink-0 pb-0.5">
+        {buttons.map((button) => (
+            <button
+                key={button.action}
+                type="button"
+                onPointerDown={(event) => {
+                    if (!arrangeMode) {
+                        event.stopPropagation();
+                    }
+                }}
+                onMouseDown={(event) => {
+                    event.preventDefault();
+                }}
+                onClick={(event) => {
+                    event.stopPropagation();
+                    onApplyFormat(button.action);
+                }}
+                aria-label={button.ariaLabel}
+                title={button.ariaLabel}
+                className="h-7 px-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-slate-100 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+            >
+                <i className={`${button.iconClass} text-xs`}></i>
+            </button>
+        ))}
+    </div>
+);
+
 export const Notes: React.FC<WidgetProps> = ({
     widget,
     screen,
@@ -70,12 +118,37 @@ export const Notes: React.FC<WidgetProps> = ({
     const noteContent = widget.noteContent ?? '';
     const trimmed = noteContent.trim();
 
+    const isLargeNote =
+        tileSize === '3x1' || tileSize === '3x2' || tileSize === '2x3' || tileSize === '3x3';
+    const isTallLargeNote = tileSize === '3x2' || tileSize === '2x3' || tileSize === '3x3';
+    const isWideLargeNote = tileSize === '3x1' || tileSize === '3x2' || tileSize === '3x3';
+    const supportsSplitView =
+        markdownEnabled && (tileSize === '3x2' || tileSize === '3x3');
+    const showMaxLengthCounter = tileSize === '3x2' || tileSize === '3x3';
+
     const [isEditing, setIsEditing] = React.useState<boolean>(
         () => !markdownEnabled || trimmed.length === 0,
     );
+    const [isSplitView, setIsSplitView] = React.useState<boolean>(false);
+    const [copiedRecently, setCopiedRecently] = React.useState<boolean>(false);
     const textareaRef = React.useRef<HTMLTextAreaElement>(null);
     const shouldFocusRef = React.useRef(false);
     const suppressFocusEditRef = React.useRef(false);
+    const copyTimeoutRef = React.useRef<number | null>(null);
+
+    React.useEffect(() => {
+        if (!supportsSplitView) {
+            setIsSplitView(false);
+        }
+    }, [supportsSplitView]);
+
+    React.useEffect(() => {
+        return () => {
+            if (copyTimeoutRef.current !== null) {
+                window.clearTimeout(copyTimeoutRef.current);
+            }
+        };
+    }, []);
 
     React.useEffect(() => {
         if (!markdownEnabled) {
@@ -94,16 +167,16 @@ export const Notes: React.FC<WidgetProps> = ({
     }, [markdownEnabled, arrangeMode, trimmed.length]);
 
     React.useEffect(() => {
-        if (isEditing && shouldFocusRef.current) {
+        if ((isEditing || isSplitView) && shouldFocusRef.current) {
             shouldFocusRef.current = false;
             const element = textareaRef.current;
             if (element) {
                 element.focus();
-                const length_ = element.value.length;
-                element.setSelectionRange(length_, length_);
+                const contentLength = element.value.length;
+                element.setSelectionRange(contentLength, contentLength);
             }
         }
-    }, [isEditing]);
+    }, [isEditing, isSplitView]);
 
     const markPointerInteractionInPreview = React.useCallback(() => {
         suppressFocusEditRef.current = true;
@@ -296,14 +369,24 @@ export const Notes: React.FC<WidgetProps> = ({
         [arrangeMode, handleToggleCheckbox, markPointerInteractionInPreview],
     );
 
+    const taskStats = React.useMemo(
+        () => (markdownEnabled ? countMarkdownTasks(noteContent) : { total: 0, completed: 0 }),
+        [markdownEnabled, noteContent],
+    );
+
     if (!widget.visible) {
         return null;
     }
 
     const resolved = resolveWidgetText(widget, lang);
+    const noteIconClass = normalizeIconClass(widget.icon || 'ph-duotone ph-note-pencil');
+    const noteIconColor = widget.iconColor || 'text-accent-500';
     const lineCount = trimmed ? trimmed.split(/\r?\n/).length : 0;
     const compactPreview = markdownEnabled ? stripMarkdownPreview(trimmed) : trimmed;
     const showPreview = markdownEnabled && !isEditing && trimmed.length > 0 && !arrangeMode;
+    const activeSplitView = supportsSplitView && isSplitView && !arrangeMode;
+    const showFormatToolbar =
+        isTallLargeNote && markdownEnabled && !arrangeMode && (isEditing || activeSplitView);
 
     const enterEditMode = () => {
         if (arrangeMode) {
@@ -313,6 +396,210 @@ export const Notes: React.FC<WidgetProps> = ({
         setIsEditing(true);
     };
 
+    const handleCopyContent = async () => {
+        if (arrangeMode || noteContent.length === 0) {
+            return;
+        }
+        try {
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                await navigator.clipboard.writeText(noteContent);
+            }
+            setCopiedRecently(true);
+            if (copyTimeoutRef.current !== null) {
+                window.clearTimeout(copyTimeoutRef.current);
+            }
+            copyTimeoutRef.current = window.setTimeout(() => {
+                setCopiedRecently(false);
+                copyTimeoutRef.current = null;
+            }, 1500);
+        } catch {
+            // Ignore clipboard permission errors
+        }
+    };
+
+    const handleApplyFormatAction = (action: NoteFormatAction) => {
+        if (arrangeMode) {
+            return;
+        }
+        const element = textareaRef.current;
+        const selectionStart = element ? element.selectionStart : noteContent.length;
+        const selectionEnd = element ? element.selectionEnd : noteContent.length;
+        const result = applyMarkdownFormatAction(
+            noteContent,
+            selectionStart,
+            selectionEnd,
+            action,
+        );
+        onUpdateWidget?.(widget.id, { noteContent: result.nextContent });
+        window.requestAnimationFrame(() => {
+            const currentElement = textareaRef.current;
+            if (currentElement) {
+                currentElement.focus();
+                currentElement.setSelectionRange(
+                    result.nextSelectionStart,
+                    result.nextSelectionEnd,
+                );
+            }
+        });
+    };
+
+    const formatToolbarButtons: FormatButtonDescriptor[] = [
+        {
+            action: 'heading',
+            iconClass: 'ph ph-text-h-one',
+            ariaLabel: t('packages.core.notesFormatHeadingAria'),
+        },
+        {
+            action: 'bold',
+            iconClass: 'ph ph-text-b',
+            ariaLabel: t('packages.core.notesFormatBoldAria'),
+        },
+        {
+            action: 'bulletList',
+            iconClass: 'ph ph-list-bullets',
+            ariaLabel: t('packages.core.notesFormatListAria'),
+        },
+        {
+            action: 'taskList',
+            iconClass: 'ph ph-check-square',
+            ariaLabel: t('packages.core.notesFormatTaskAria'),
+        },
+        {
+            action: 'link',
+            iconClass: 'ph ph-link',
+            ariaLabel: t('packages.core.notesFormatLinkAria'),
+        },
+        {
+            action: 'code',
+            iconClass: 'ph ph-code',
+            ariaLabel: t('packages.core.notesFormatCodeAria'),
+        },
+    ];
+
+    const renderMarkdownPreviewBox = (extraClassName = '') => (
+        <div
+            tabIndex={!arrangeMode && !activeSplitView ? 0 : undefined}
+            onPointerDownCapture={() => {
+                if (!arrangeMode && !activeSplitView) {
+                    markPointerInteractionInPreview();
+                }
+            }}
+            onPointerDown={(event) => {
+                if (!arrangeMode) {
+                    event.stopPropagation();
+                }
+            }}
+            onClick={(event) => {
+                if (arrangeMode || activeSplitView) {
+                    return;
+                }
+                const target = event.target as HTMLElement | null;
+                if (target?.closest('input[type="checkbox"], a, button, label')) {
+                    return;
+                }
+                const selection = window.getSelection();
+                if (
+                    selection &&
+                    !selection.isCollapsed &&
+                    selection.toString().length > 0 &&
+                    event.currentTarget.contains(selection.anchorNode)
+                ) {
+                    return;
+                }
+                event.stopPropagation();
+                enterEditMode();
+            }}
+            onFocus={(event) => {
+                if (arrangeMode || activeSplitView || suppressFocusEditRef.current) {
+                    return;
+                }
+                if (event.target !== event.currentTarget) {
+                    return;
+                }
+                enterEditMode();
+            }}
+            onKeyDown={(event) => {
+                if (arrangeMode || activeSplitView) {
+                    return;
+                }
+                if (event.target !== event.currentTarget) {
+                    return;
+                }
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    enterEditMode();
+                }
+            }}
+            title={!arrangeMode && !activeSplitView ? t('packages.core.notesPreviewHint') : undefined}
+            className={`flex-1 min-h-0 w-full overflow-y-auto custom-scrollbar rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/70 px-3 py-2 ${
+                activeSplitView ? '' : 'cursor-text'
+            } focus:outline-none focus:border-accent-500 dark:focus:border-accent-400 ${extraClassName}`.trim()}
+        >
+            {trimmed.length > 0 ? (
+                <ReactMarkdown
+                    remarkPlugins={[remarkGfm]}
+                    urlTransform={transformNoteUrl}
+                    components={markdownComponents}
+                >
+                    {noteContent}
+                </ReactMarkdown>
+            ) : (
+                <span className="text-xs text-slate-400">
+                    {t('packages.core.notesAddPlaceholder')}
+                </span>
+            )}
+        </div>
+    );
+
+    const renderNoteEditorBox = () => (
+        <textarea
+            ref={textareaRef}
+            value={noteContent}
+            maxLength={4000}
+            readOnly={arrangeMode}
+            onPointerDown={(event) => {
+                if (!arrangeMode) {
+                    event.stopPropagation();
+                }
+            }}
+            onClick={(event) => {
+                if (!arrangeMode) {
+                    event.stopPropagation();
+                }
+            }}
+            onBlur={() => {
+                if (!activeSplitView && markdownEnabled && trimmed.length > 0) {
+                    setIsEditing(false);
+                }
+            }}
+            onKeyDown={(event) => {
+                if (
+                    !activeSplitView &&
+                    markdownEnabled &&
+                    trimmed.length > 0 &&
+                    (event.key === 'Escape' ||
+                        ((event.metaKey || event.ctrlKey) && event.key === 'Enter'))
+                ) {
+                    event.preventDefault();
+                    event.currentTarget.blur();
+                }
+            }}
+            onChange={(event) => {
+                if (arrangeMode) {
+                    return;
+                }
+                onUpdateWidget?.(widget.id, { noteContent: event.target.value });
+            }}
+            placeholder={
+                markdownEnabled
+                    ? t('packages.core.notesFullPlaceholder')
+                    : t('packages.core.notesPlainPlaceholder')
+            }
+            aria-label={t('packages.core.notesTextAreaAria', { title: resolved.title })}
+            className="flex-1 min-h-0 w-full resize-none rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/70 px-2.5 py-2 text-xs leading-relaxed text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-accent-500 dark:focus:border-accent-400 custom-scrollbar"
+        />
+    );
+
     return (
         <div
             data-screen={screen}
@@ -320,7 +607,7 @@ export const Notes: React.FC<WidgetProps> = ({
             data-tile-surface="default"
             onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
             style={{ order }}
-            className={`${spanClass} ${dragClass} bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 flex flex-col justify-between text-left`.trim()}
+            className={`relative overflow-hidden ${spanClass} ${dragClass} bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 flex flex-col justify-between text-left`.trim()}
         >
             {tileSize === '1x1' ? (
                 <button
@@ -339,10 +626,10 @@ export const Notes: React.FC<WidgetProps> = ({
                     className="flex flex-col justify-between w-full h-full text-left cursor-pointer"
                 >
                     <div className="flex items-center justify-between w-full gap-1.5">
-                        <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                        <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate whitespace-pre">
                             {resolved.title}
                         </span>
-                        <i className={`${widget.icon || 'ph-duotone ph-note-pencil'} text-base ${widget.iconColor || 'text-accent-500'} shrink-0`}></i>
+                        <i className={`${noteIconClass} text-base ${noteIconColor} shrink-0`}></i>
                     </div>
                     <div className="min-w-0">
                         <div className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2 leading-snug">
@@ -359,14 +646,150 @@ export const Notes: React.FC<WidgetProps> = ({
                 </button>
             ) : (
                 <div className="flex flex-col h-full min-h-0 gap-2">
-                    <div className="flex items-center justify-between gap-2 shrink-0">
+                    <div className="flex items-center justify-between gap-2 shrink-0 min-w-0">
                         <div className="flex items-center gap-1.5 min-w-0">
-                            <i className={`${widget.icon || 'ph-duotone ph-note-pencil'} text-base ${widget.iconColor || 'text-accent-500'} shrink-0`}></i>
-                            <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                            <i className={`${noteIconClass} text-base ${noteIconColor} shrink-0`}></i>
+                            <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate whitespace-pre">
                                 {resolved.title}
                             </span>
+                            {isLargeNote && markdownEnabled && taskStats.total > 0 && (
+                                <span
+                                    className={`text-[11px] tabular-nums shrink-0 ${
+                                        taskStats.completed === taskStats.total
+                                            ? 'text-emerald-600 dark:text-emerald-400 font-medium'
+                                            : 'text-slate-400 dark:text-slate-500'
+                                    }`}
+                                >
+                                    ·{' '}
+                                    {tileSize === '3x3'
+                                        ? t('packages.core.notesTasksDone', {
+                                              done: taskStats.completed,
+                                              total: taskStats.total,
+                                          })
+                                        : `${taskStats.completed}/${taskStats.total}`}
+                                </span>
+                            )}
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
+                            {supportsSplitView && !arrangeMode && (
+                                <button
+                                    type="button"
+                                    onPointerDown={(event) => {
+                                        if (!arrangeMode) {
+                                            event.stopPropagation();
+                                        }
+                                    }}
+                                    onMouseDown={(event) => {
+                                        event.preventDefault();
+                                    }}
+                                    onClick={(event) => {
+                                        event.stopPropagation();
+                                        setIsSplitView((previous) => {
+                                            const nextSplit = !previous;
+                                            if (nextSplit) {
+                                                shouldFocusRef.current = true;
+                                            }
+                                            return nextSplit;
+                                        });
+                                    }}
+                                    title={t('packages.core.notesSplitAria')}
+                                    aria-label={t('packages.core.notesSplitAria')}
+                                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                                        activeSplitView
+                                            ? 'bg-accent-600 text-accent-contrast'
+                                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                    }`}
+                                >
+                                    <i className="ph ph-columns text-xs"></i>
+                                    <span>{t('packages.core.notesSplitBtn')}</span>
+                                </button>
+                            )}
+                            {isLargeNote &&
+                                markdownEnabled &&
+                                trimmed.length > 0 &&
+                                !activeSplitView &&
+                                !arrangeMode && (
+                                    <button
+                                        type="button"
+                                        onPointerDown={(event) => {
+                                            if (!arrangeMode) {
+                                                event.stopPropagation();
+                                            }
+                                        }}
+                                        onMouseDown={(event) => {
+                                            if (isEditing) {
+                                                event.preventDefault();
+                                            }
+                                        }}
+                                        onClick={(event) => {
+                                            event.stopPropagation();
+                                            if (isEditing) {
+                                                textareaRef.current?.blur();
+                                                setIsEditing(false);
+                                            } else {
+                                                enterEditMode();
+                                            }
+                                        }}
+                                        title={
+                                            isEditing
+                                                ? t('packages.core.notesPreviewAria')
+                                                : t('packages.core.notesEditAria')
+                                        }
+                                        aria-label={
+                                            isEditing
+                                                ? t('packages.core.notesPreviewAria')
+                                                : t('packages.core.notesEditAria')
+                                        }
+                                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap transition-colors cursor-pointer"
+                                    >
+                                        <i
+                                            className={`ph text-xs ${
+                                                isEditing ? 'ph-eye' : 'ph-pencil-simple'
+                                            }`}
+                                        ></i>
+                                        {isWideLargeNote && !supportsSplitView && (
+                                            <span className="hidden sm:inline">
+                                                {isEditing
+                                                    ? t('packages.core.notesPreviewBtn')
+                                                    : t('packages.core.notesEditBtn')}
+                                            </span>
+                                        )}
+                                    </button>
+                                )}
+                            {isLargeNote && noteContent.length > 0 && !arrangeMode && (
+                                <button
+                                    type="button"
+                                    onPointerDown={(event) => {
+                                        if (!arrangeMode) {
+                                            event.stopPropagation();
+                                        }
+                                    }}
+                                    onMouseDown={(event) => {
+                                        event.preventDefault();
+                                    }}
+                                    onClick={(event) => {
+                                        event.stopPropagation();
+                                        void handleCopyContent();
+                                    }}
+                                    title={
+                                        copiedRecently
+                                            ? t('common.copied')
+                                            : t('packages.core.notesCopyAria')
+                                    }
+                                    aria-label={t('packages.core.notesCopyAria')}
+                                    className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded-md text-[11px] whitespace-nowrap transition-colors cursor-pointer ${
+                                        copiedRecently
+                                            ? 'text-emerald-600 dark:text-emerald-400 font-medium'
+                                            : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                    }`}
+                                >
+                                    <i
+                                        className={`ph text-xs ${
+                                            copiedRecently ? 'ph-check' : 'ph-copy'
+                                        }`}
+                                    ></i>
+                                </button>
+                            )}
                             {noteContent.length > 0 && (
                                 <button
                                     type="button"
@@ -383,128 +806,36 @@ export const Notes: React.FC<WidgetProps> = ({
                                         onUpdateWidget?.(widget.id, { noteContent: '' });
                                     }}
                                     title={t('packages.core.notesClearTitle')}
-                                    className="text-[11px] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer px-1"
+                                    className="text-[11px] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer px-1 whitespace-nowrap"
                                 >
                                     {t('packages.core.notesClearBtn')}
                                 </button>
                             )}
-                            <span className="text-[11px] tabular-nums text-slate-400">
-                                {noteContent.length}
+                            <span className="text-[11px] tabular-nums text-slate-400 whitespace-nowrap">
+                                {showMaxLengthCounter
+                                    ? `${noteContent.length}/4000`
+                                    : noteContent.length}
                             </span>
                         </div>
                     </div>
 
-                    {showPreview || (markdownEnabled && arrangeMode && trimmed.length > 0) ? (
-                        <div
-                            tabIndex={!arrangeMode ? 0 : undefined}
-                            onPointerDownCapture={() => {
-                                if (!arrangeMode) {
-                                    markPointerInteractionInPreview();
-                                }
-                            }}
-                            onPointerDown={(event) => {
-                                if (!arrangeMode) {
-                                    event.stopPropagation();
-                                }
-                            }}
-                            onClick={(event) => {
-                                if (arrangeMode) {
-                                    return;
-                                }
-                                const target = event.target as HTMLElement | null;
-                                if (target?.closest('input[type="checkbox"], a, button, label')) {
-                                    return;
-                                }
-                                const selection = window.getSelection();
-                                if (
-                                    selection &&
-                                    !selection.isCollapsed &&
-                                    selection.toString().length > 0 &&
-                                    event.currentTarget.contains(selection.anchorNode)
-                                ) {
-                                    return;
-                                }
-                                event.stopPropagation();
-                                enterEditMode();
-                            }}
-                            onFocus={(event) => {
-                                if (arrangeMode || suppressFocusEditRef.current) {
-                                    return;
-                                }
-                                if (event.target !== event.currentTarget) {
-                                    return;
-                                }
-                                enterEditMode();
-                            }}
-                            onKeyDown={(event) => {
-                                if (arrangeMode) {
-                                    return;
-                                }
-                                if (event.target !== event.currentTarget) {
-                                    return;
-                                }
-                                if (event.key === 'Enter' || event.key === ' ') {
-                                    event.preventDefault();
-                                    enterEditMode();
-                                }
-                            }}
-                            title={!arrangeMode ? t('packages.core.notesPreviewHint') : undefined}
-                            className="flex-1 min-h-0 w-full overflow-y-auto custom-scrollbar rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/70 px-3 py-2 cursor-text focus:outline-none focus:border-accent-500 dark:focus:border-accent-400"
-                        >
-                            <ReactMarkdown
-                                remarkPlugins={[remarkGfm]}
-                                urlTransform={transformNoteUrl}
-                                components={markdownComponents}
-                            >
-                                {noteContent}
-                            </ReactMarkdown>
-                        </div>
-                    ) : (
-                        <textarea
-                            ref={textareaRef}
-                            value={noteContent}
-                            maxLength={4000}
-                            readOnly={arrangeMode}
-                            onPointerDown={(event) => {
-                                if (!arrangeMode) {
-                                    event.stopPropagation();
-                                }
-                            }}
-                            onClick={(event) => {
-                                if (!arrangeMode) {
-                                    event.stopPropagation();
-                                }
-                            }}
-                            onBlur={() => {
-                                if (markdownEnabled && trimmed.length > 0) {
-                                    setIsEditing(false);
-                                }
-                            }}
-                            onKeyDown={(event) => {
-                                if (
-                                    markdownEnabled &&
-                                    trimmed.length > 0 &&
-                                    (event.key === 'Escape' ||
-                                        ((event.metaKey || event.ctrlKey) && event.key === 'Enter'))
-                                ) {
-                                    event.preventDefault();
-                                    event.currentTarget.blur();
-                                }
-                            }}
-                            onChange={(event) => {
-                                if (arrangeMode) {
-                                    return;
-                                }
-                                onUpdateWidget?.(widget.id, { noteContent: event.target.value });
-                            }}
-                            placeholder={
-                                markdownEnabled
-                                    ? t('packages.core.notesFullPlaceholder')
-                                    : t('packages.core.notesPlainPlaceholder')
-                            }
-                            aria-label={t('packages.core.notesTextAreaAria', { title: resolved.title })}
-                            className="flex-1 min-h-0 w-full resize-none rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/70 px-2.5 py-2 text-xs leading-relaxed text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-accent-500 dark:focus:border-accent-400 custom-scrollbar"
+                    {showFormatToolbar && (
+                        <NotesFormatToolbar
+                            arrangeMode={arrangeMode}
+                            buttons={formatToolbarButtons}
+                            onApplyFormat={handleApplyFormatAction}
                         />
+                    )}
+
+                    {activeSplitView ? (
+                        <div className="flex-1 min-h-0 grid grid-cols-2 gap-2.5">
+                            {renderNoteEditorBox()}
+                            {renderMarkdownPreviewBox()}
+                        </div>
+                    ) : showPreview || (markdownEnabled && arrangeMode && trimmed.length > 0) ? (
+                        renderMarkdownPreviewBox()
+                    ) : (
+                        renderNoteEditorBox()
                     )}
                 </div>
             )}
