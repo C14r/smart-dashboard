@@ -54,6 +54,7 @@ import {
     CUSTOM_API_SIZES,
     LAYOUT_SPACER_SIZES,
     NOTE_SIZES,
+    TODO_SIZES,
     WIDE_BOOKMARK_SIZES,
 } from '@/services/constants';
 import type { DashboardPackageManifest } from '@/types/dashboard';
@@ -132,7 +133,7 @@ export const corePackageManifest: DashboardPackageManifest = {
             icon: 'ph-duotone ph-check-square',
             iconColor: 'text-accent-500',
             defaultSize: '2x2',
-            availableSizes: COMPACT_SIZES,
+            availableSizes: TODO_SIZES,
             subtitle: 'Checkliste',
             prodReady: true,
         },

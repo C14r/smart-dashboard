@@ -13,6 +13,7 @@ import {
     CLOCK_SIZES,
     CURRENT_STATE_VERSION as CLIENT_CURRENT_STATE_VERSION,
     NOTE_SIZES,
+    TODO_SIZES,
 } from '../src/services/constants.ts';
 import { buildPersistedSnapshot } from '../src/services/dashboardSnapshotHelpers.ts';
 import {
@@ -183,6 +184,12 @@ describe('state version alignment & client normalization regression', () => {
         const hydratedNote = hydrated.state.widgetInstances.find((widget) => widget.type === 'notes');
         expect(hydratedNote?.availableSizes).toEqual(NOTE_SIZES);
         expect(hydratedNote?.availableSizes).not.toContain('1x1');
+
+        const hydratedTodo = hydrated.state.widgetInstances.find((widget) => widget.type === 'todo');
+        expect(hydratedTodo?.availableSizes).toEqual(TODO_SIZES);
+        expect(hydratedTodo?.availableSizes).not.toContain('1x1');
+        expect(hydratedTodo?.availableSizes).not.toContain('2x1');
+        expect(hydratedTodo?.availableSizes).not.toContain('1x2');
         expect(hydrated.migrated).toBe(false);
     });
 });

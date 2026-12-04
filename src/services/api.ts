@@ -18,6 +18,7 @@ import {
     NOTE_SIZES,
     RSS_SIZES,
     SCREEN_ICON_OPTIONS,
+    TODO_SIZES,
     VALID_ACCENT_PRESETS,
     WIDE_BAR_SIZES,
     WIDE_BOOKMARK_SIZES,
@@ -321,7 +322,7 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
         iconColor: 'text-accent-500',
         visible: true,
         size: '2x2',
-        availableSizes: COMPACT_SIZES,
+        availableSizes: TODO_SIZES,
         subtitle: 'Checkliste',
     },
     {

@@ -13,7 +13,12 @@ import {
     createInitialScreensConfig,
     createInitialWidgetInstances,
 } from '@/services/api';
-import { CLOCK_SIZES, CURRENT_STATE_VERSION, NOTE_SIZES } from '@/services/constants';
+import {
+    CLOCK_SIZES,
+    CURRENT_STATE_VERSION,
+    NOTE_SIZES,
+    TODO_SIZES,
+} from '@/services/constants';
 import { translate } from '@/i18n';
 import { handleUnauthorizedResponse } from '@/services/authClient';
 import {
@@ -319,7 +324,9 @@ export function normalizeHydratedStateWithMeta(
                               ? [...CLOCK_SIZES]
                               : widget.type === 'notes'
                                 ? [...NOTE_SIZES]
-                                : widget.availableSizes,
+                                : widget.type === 'todo'
+                                  ? [...TODO_SIZES]
+                                  : widget.availableSizes,
                       size: tileSizes[widget.screen]?.[widget.id] || widget.size,
                   }))
             : [...fallback.widgetInstances];
