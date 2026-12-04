@@ -214,7 +214,7 @@ export const FritzDevices: React.FC<WidgetProps> = ({
                     <span>{t('packages.fritzbox.devicesEmpty')}</span>
                 </div>
             ) : (
-                <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 pr-0.5">
+                <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar divide-y divide-slate-100 dark:divide-slate-800 pr-0.5">
                     {filteredDevices.map((device) => (
                         <div
                             key={device.identifier}
