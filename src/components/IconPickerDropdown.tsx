@@ -2,6 +2,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import { useI18n } from '@/i18n';
 import { normalizeIconClass } from '@/services/constants';
+import {
+    ALL_PHOSPHOR_ICON_SLUGS,
+    buildPhosphorIconValue,
+    extractPhosphorSlug,
+    formatPhosphorIconLabel,
+} from '@/services/phosphorIcons';
 import type { IconOption } from '@/types/dashboard';
 
 interface IconPickerDropdownProps {
@@ -14,6 +20,7 @@ interface IconPickerDropdownProps {
     allowEmpty?: boolean;
     emptyLabel?: string;
     emptyIconClass?: string;
+    valueFormat?: 'widget' | 'screen';
 }
 
 interface MenuCoords {
@@ -21,6 +28,16 @@ interface MenuCoords {
     left: number;
     width: number;
     openUpward: boolean;
+}
+
+const CATALOG_BATCH_SIZE = 80;
+
+function matchesTokens(tokens: string[], ...candidates: string[]): boolean {
+    if (tokens.length === 0) {
+        return true;
+    }
+    const haystack = candidates.join(' ').toLowerCase();
+    return tokens.every((token) => haystack.includes(token));
 }
 
 export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
@@ -33,14 +50,19 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
     allowEmpty = false,
     emptyLabel,
     emptyIconClass,
+    valueFormat,
 }) => {
     const { t, messages } = useI18n();
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
+    const [visibleCatalogLimit, setVisibleCatalogLimit] = useState(CATALOG_BATCH_SIZE);
     const [coords, setCoords] = useState<MenuCoords | null>(null);
     const triggerRef = useRef<HTMLButtonElement | null>(null);
     const menuRef = useRef<HTMLDivElement | null>(null);
     const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+    const resolvedFormat: 'widget' | 'screen' =
+        valueFormat || (options[0]?.value.includes(' ') ? 'widget' : 'screen');
 
     const isEmptySelected = allowEmpty && value.trim().length === 0;
     const resolvedEmptyIcon = normalizeIconClass(
@@ -49,6 +71,7 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
     const normalizedValue = isEmptySelected
         ? resolvedEmptyIcon
         : normalizeIconClass(value);
+    const currentSlug = isEmptySelected ? '' : extractPhosphorSlug(value);
     const resolvedAriaLabel = ariaLabel || t('pickers.selectIconAria');
     const resolvedPlaceholder = placeholder || t('pickers.chooseIconPlaceholder');
     const resolvedEmptyLabel = emptyLabel || resolvedPlaceholder;
@@ -73,31 +96,71 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
         );
     }, [isEmptySelected, normalizedValue, options, value]);
 
-    const filteredOptions = useMemo(() => {
-        const q = query.trim().toLowerCase();
-        if (!q) {return options;}
+    const searchTokens = useMemo(
+        () => query.trim().toLowerCase().split(/\s+/).filter(Boolean),
+        [query],
+    );
+    const isSearching = searchTokens.length > 0;
+
+    const filteredFavorites = useMemo(() => {
+        if (!isSearching) {
+            return options;
+        }
         return options.filter((opt) => {
             const label = getOptionLabel(opt);
-            return label.toLowerCase().includes(q) || opt.value.toLowerCase().includes(q);
+            const slug = extractPhosphorSlug(opt.value);
+            return matchesTokens(searchTokens, label, opt.value, slug);
         });
-    }, [getOptionLabel, options, query]);
+    }, [getOptionLabel, isSearching, options, searchTokens]);
+
+    const catalogMatches = useMemo(() => {
+        if (!isSearching) {
+            return [];
+        }
+        const matchedFavoriteSlugs = new Set(
+            filteredFavorites.map((opt) => extractPhosphorSlug(opt.value)),
+        );
+        const matches: IconOption[] = [];
+        for (const slug of ALL_PHOSPHOR_ICON_SLUGS) {
+            if (matchedFavoriteSlugs.has(slug)) {
+                continue;
+            }
+            const formatted = formatPhosphorIconLabel(slug);
+            if (matchesTokens(searchTokens, slug, formatted, `ph-${slug}`)) {
+                matches.push({
+                    value: buildPhosphorIconValue(slug, resolvedFormat),
+                    label: formatted,
+                });
+            }
+        }
+        return matches;
+    }, [filteredFavorites, isSearching, resolvedFormat, searchTokens]);
+
+    const visibleCatalogMatches = useMemo(
+        () => catalogMatches.slice(0, visibleCatalogLimit),
+        [catalogMatches, visibleCatalogLimit],
+    );
+    const remainingCatalogCount = Math.max(0, catalogMatches.length - visibleCatalogMatches.length);
 
     const showAutoEmptyOption =
         allowEmpty &&
-        (!query.trim() ||
-            resolvedEmptyLabel.toLowerCase().includes(query.trim().toLowerCase()));
+        (!isSearching || matchesTokens(searchTokens, resolvedEmptyLabel));
 
     useEffect(() => {
-        if (!open) {return;}
+        if (!open) {
+            return;
+        }
 
         const updatePosition = () => {
             const button = triggerRef.current;
-            if (!button) {return;}
+            if (!button) {
+                return;
+            }
             const rect = button.getBoundingClientRect();
             const spaceBelow = window.innerHeight - rect.bottom;
-            const estimatedHeight = 280;
+            const estimatedHeight = 320;
             const openUpward = spaceBelow < estimatedHeight && rect.top > spaceBelow;
-            const width = Math.max(rect.width, 260);
+            const width = Math.min(window.innerWidth - 24, Math.max(rect.width, 280));
             const maxLeft = Math.max(12, window.innerWidth - width - 12);
             const left = Math.min(Math.max(12, rect.left), maxLeft);
             const top = openUpward
@@ -117,11 +180,15 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
 
         const handlePointerDown = (event: MouseEvent) => {
             const target = event.target as Node | null;
-            if (!target) {return;}
+            if (!target) {
+                return;
+            }
             if (triggerRef.current?.contains(target) || menuRef.current?.contains(target)) {
                 return;
             }
             setOpen(false);
+            setQuery('');
+            setVisibleCatalogLimit(CATALOG_BATCH_SIZE);
         };
 
         const handleKeyDown = (event: KeyboardEvent) => {
@@ -129,6 +196,8 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 setOpen(false);
+                setQuery('');
+                setVisibleCatalogLimit(CATALOG_BATCH_SIZE);
                 triggerRef.current?.focus();
             }
         };
@@ -148,17 +217,34 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
     const handleToggle = () => {
         setOpen((previous) => {
             const next = !previous;
-            if (!next) {setQuery('');}
+            if (!next) {
+                setQuery('');
+                setVisibleCatalogLimit(CATALOG_BATCH_SIZE);
+            }
             return next;
         });
+    };
+
+    const handleQueryChange = (nextQuery: string) => {
+        setQuery(nextQuery);
+        setVisibleCatalogLimit(CATALOG_BATCH_SIZE);
     };
 
     const handleSelect = (optionValue: string) => {
         onChange(optionValue);
         setOpen(false);
         setQuery('');
+        setVisibleCatalogLimit(CATALOG_BATCH_SIZE);
         triggerRef.current?.focus();
     };
+
+    const triggerLabel = isEmptySelected
+        ? resolvedEmptyLabel
+        : selectedOption
+          ? getOptionLabel(selectedOption)
+          : value.trim()
+            ? formatPhosphorIconLabel(value)
+            : resolvedPlaceholder;
 
     return (
         <div className="relative w-full">
@@ -175,13 +261,7 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
                     <span className="w-6 h-6 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center shrink-0">
                         <i className={`${normalizedValue} ${iconColorClass} text-base`}></i>
                     </span>
-                    <span className="font-medium truncate">
-                        {isEmptySelected
-                            ? resolvedEmptyLabel
-                            : selectedOption
-                              ? getOptionLabel(selectedOption)
-                              : resolvedPlaceholder}
-                    </span>
+                    <span className="font-medium truncate">{triggerLabel}</span>
                 </span>
                 <i
                     className={`ph ph-caret-down text-xs text-slate-400 transition-transform shrink-0 ${
@@ -213,7 +293,7 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
                                     ref={searchInputRef}
                                     type="text"
                                     value={query}
-                                    onChange={(e) => setQuery(e.target.value)}
+                                    onChange={(event) => handleQueryChange(event.target.value)}
                                     placeholder={t('pickers.filterIconPlaceholder')}
                                     aria-label={t('pickers.searchIconAria')}
                                     className="w-full h-8 pl-7 pr-7 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-accent-500"
@@ -221,7 +301,7 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
                                 {query && (
                                     <button
                                         type="button"
-                                        onClick={() => setQuery('')}
+                                        onClick={() => handleQueryChange('')}
                                         aria-label={t('pickers.clearIconFilterAria')}
                                         className="absolute right-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                                     >
@@ -231,37 +311,37 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
                             </div>
                         </div>
 
-                        <div className="p-1.5 max-h-60 overflow-y-auto custom-scrollbar grid grid-cols-1 sm:grid-cols-2 gap-1">
+                        <div className="p-1.5 max-h-64 overflow-y-auto custom-scrollbar grid grid-cols-1 sm:grid-cols-2 gap-1">
                             {showAutoEmptyOption && (
-                                    <button
-                                        key="__auto_empty__"
-                                        type="button"
-                                        role="option"
-                                        aria-selected={isEmptySelected}
-                                        onClick={() => handleSelect('')}
-                                        className={`${
-                                            isEmptySelected
-                                                ? 'bg-accent-50 dark:bg-accent-950/50 text-accent-700 dark:text-accent-300 border-accent-200 dark:border-accent-800 font-semibold'
-                                                : 'border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200'
-                                        } col-span-full px-2.5 py-2 rounded-lg border text-xs flex items-center justify-between gap-2 text-left transition-colors cursor-pointer`}
-                                    >
-                                        <span className="flex items-center gap-2 min-w-0">
-                                            <i
-                                                className={`${resolvedEmptyIcon} ${
-                                                    isEmptySelected
-                                                        ? iconColorClass
-                                                        : 'text-slate-500 dark:text-slate-400'
-                                                } text-base shrink-0`}
-                                            ></i>
-                                            <span className="truncate">{resolvedEmptyLabel}</span>
-                                        </span>
-                                        {isEmptySelected && (
-                                            <i className="ph-bold ph-check text-[11px] text-accent-600 dark:text-accent-400 shrink-0"></i>
-                                        )}
-                                    </button>
-                                )}
+                                <button
+                                    key="__auto_empty__"
+                                    type="button"
+                                    role="option"
+                                    aria-selected={isEmptySelected}
+                                    onClick={() => handleSelect('')}
+                                    className={`${
+                                        isEmptySelected
+                                            ? 'bg-accent-50 dark:bg-accent-950/50 text-accent-700 dark:text-accent-300 border-accent-200 dark:border-accent-800 font-semibold'
+                                            : 'border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200'
+                                    } col-span-full px-2.5 py-2 rounded-lg border text-xs flex items-center justify-between gap-2 text-left transition-colors cursor-pointer`}
+                                >
+                                    <span className="flex items-center gap-2 min-w-0">
+                                        <i
+                                            className={`${resolvedEmptyIcon} ${
+                                                isEmptySelected
+                                                    ? iconColorClass
+                                                    : 'text-slate-500 dark:text-slate-400'
+                                            } text-base shrink-0`}
+                                        ></i>
+                                        <span className="truncate">{resolvedEmptyLabel}</span>
+                                    </span>
+                                    {isEmptySelected && (
+                                        <i className="ph-bold ph-check text-[11px] text-accent-600 dark:text-accent-400 shrink-0"></i>
+                                    )}
+                                </button>
+                            )}
 
-                            {filteredOptions.map((opt) => {
+                            {filteredFavorites.map((opt) => {
                                 const isSelected =
                                     !isEmptySelected &&
                                     (normalizeIconClass(opt.value) === normalizedValue ||
@@ -296,11 +376,72 @@ export const IconPickerDropdown: React.FC<IconPickerDropdownProps> = ({
                                 );
                             })}
 
-                            {filteredOptions.length === 0 && !showAutoEmptyOption && (
-                                <div className="col-span-full py-4 text-center text-xs text-slate-400">
-                                    {t('pickers.noIconFound')}
-                                </div>
+                            {isSearching && visibleCatalogMatches.length > 0 && (
+                                <>
+                                    <div className="col-span-full px-2 pt-2 pb-1 text-[11px] font-medium text-slate-400 dark:text-slate-500 border-t border-slate-100 dark:border-slate-800 mt-1">
+                                        {t('pickers.allIconsSection', {
+                                            count: catalogMatches.length,
+                                        })}
+                                    </div>
+                                    {visibleCatalogMatches.map((opt) => {
+                                        const optSlug = extractPhosphorSlug(opt.value);
+                                        const isSelected =
+                                            !isEmptySelected && currentSlug === optSlug;
+                                        return (
+                                            <button
+                                                key={opt.value}
+                                                type="button"
+                                                role="option"
+                                                aria-selected={isSelected}
+                                                onClick={() => handleSelect(opt.value)}
+                                                className={`${
+                                                    isSelected
+                                                        ? 'bg-accent-50 dark:bg-accent-950/50 text-accent-700 dark:text-accent-300 border-accent-200 dark:border-accent-800 font-semibold'
+                                                        : 'border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200'
+                                                } px-2.5 py-2 rounded-lg border text-xs flex items-center justify-between gap-2 text-left transition-colors cursor-pointer`}
+                                            >
+                                                <span className="flex items-center gap-2 min-w-0">
+                                                    <i
+                                                        className={`${normalizeIconClass(opt.value)} ${
+                                                            isSelected
+                                                                ? iconColorClass
+                                                                : 'text-slate-500 dark:text-slate-400'
+                                                        } text-base shrink-0`}
+                                                    ></i>
+                                                    <span className="truncate">{opt.label}</span>
+                                                </span>
+                                                {isSelected && (
+                                                    <i className="ph-bold ph-check text-[11px] text-accent-600 dark:text-accent-400 shrink-0"></i>
+                                                )}
+                                            </button>
+                                        );
+                                    })}
+                                </>
                             )}
+
+                            {remainingCatalogCount > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setVisibleCatalogLimit(
+                                            (previous) => previous + CATALOG_BATCH_SIZE,
+                                        )
+                                    }
+                                    className="col-span-full mt-1 py-1.5 px-2.5 rounded-lg text-xs font-medium text-accent-600 dark:text-accent-400 hover:bg-accent-50 dark:hover:bg-accent-950/40 transition-colors cursor-pointer text-center"
+                                >
+                                    {t('pickers.showMoreIcons', {
+                                        count: remainingCatalogCount,
+                                    })}
+                                </button>
+                            )}
+
+                            {filteredFavorites.length === 0 &&
+                                catalogMatches.length === 0 &&
+                                !showAutoEmptyOption && (
+                                    <div className="col-span-full py-4 text-center text-xs text-slate-400">
+                                        {t('pickers.noIconFound')}
+                                    </div>
+                                )}
                         </div>
                     </div>,
                     document.body,

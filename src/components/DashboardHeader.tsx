@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { HeaderSearchBar } from '@/components/HeaderSearchBar';
 import { PWAInstallButton } from '@/components/PWAInstallButton';
 import { resolveScreenTitle, useI18n } from '@/i18n';
+import { normalizeScreenIconClass } from '@/services/phosphorIcons';
 import type {
     DashboardSettings,
     DirectJump,
@@ -135,7 +136,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                         } min-h-[40px] px-2.5 py-1.5 rounded-xl border font-display text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0 flex items-center gap-2 transition-colors cursor-pointer`}
                     >
                         <i
-                            className={`ph-duotone text-xl text-accent-600 dark:text-accent-400 shrink-0 ${activeScreenConfig.icon}`}
+                            className={`${normalizeScreenIconClass(activeScreenConfig.icon, 'ph-duotone')} text-xl text-accent-600 dark:text-accent-400 shrink-0`}
                         ></i>
                         <span>{activeScreenTitle}</span>
                         <i
@@ -173,7 +174,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                                     >
                                         <span className="flex items-center gap-2.5 min-w-0">
                                             <i
-                                                className={`ph-duotone text-base shrink-0 ${config.icon} ${
+                                                className={`${normalizeScreenIconClass(config.icon, 'ph-duotone')} text-base shrink-0 ${
                                                     active
                                                         ? 'text-accent-600 dark:text-accent-400'
                                                         : 'text-slate-500 dark:text-slate-400'

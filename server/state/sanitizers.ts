@@ -1,14 +1,32 @@
 const VALID_LANGUAGES = new Set(['de', 'en']);
 
 const VALID_ACCENT_PRESETS = new Set([
-    'blue',
-    'indigo',
+    'red',
+    'orange',
+    'amber',
+    'yellow',
+    'lime',
+    'green',
     'emerald',
     'teal',
+    'cyan',
     'sky',
+    'blue',
+    'indigo',
     'violet',
-    'amber',
+    'purple',
+    'fuchsia',
+    'pink',
+    'rose',
     'slate',
+    'gray',
+    'zinc',
+    'neutral',
+    'stone',
+    'mauve',
+    'olive',
+    'mist',
+    'taupe',
 ]);
 
 export function isPlainRecord(value: unknown): value is Record<string, unknown> {

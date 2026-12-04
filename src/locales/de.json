@@ -119,6 +119,8 @@
     "accentColorTitle": "Akzentfarbe",
     "accentColorSubtitle": "Globale Akzentfarbe für Navigation, Fokus, aktive UI-Buttons und das Kern-Paket",
     "accentGroupAria": "Globale Akzentfarbe auswählen",
+    "moreAccentsButton": "Weitere Tailwind-Farben",
+    "tailwindAccentsTitle": "Alle Tailwind-Akzentfarben",
     "glassModeTitle": "Glas-Modus (Frosted Blur)",
     "glassModeSubtitle": "Steuert alle Kachel-Oberflächen zentral mit weichem Blur über dem Hintergrundbild",
     "glassModeActive": "Aktiv",
@@ -624,7 +626,13 @@
     "filterIconPlaceholder": "Icon filtern…",
     "searchIconAria": "Icon suchen",
     "clearIconFilterAria": "Icon-Filter leeren",
-    "noIconFound": "Kein passendes Icon gefunden."
+    "noIconFound": "Kein passendes Icon gefunden.",
+    "allIconsSection": "Alle Phosphor-Icons ({count})",
+    "showMoreIcons": "Weitere {count} Icons anzeigen",
+    "moreTailwindColorsAria": "Alle Tailwind-Farben öffnen",
+    "moreTailwindColorsTitle": "Alle Tailwind-Farben",
+    "filterColorPlaceholder": "Farbfamilie filtern…",
+    "noColorFound": "Keine passende Farbe gefunden."
   },
   "accents": {
     "blue": "Ozeanblau",

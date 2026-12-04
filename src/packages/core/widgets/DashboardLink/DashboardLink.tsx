@@ -26,10 +26,13 @@ export const DashboardLink: React.FC<WidgetProps> = ({
     const targetScreen = appearance.targetScreenKey || 'main';
     const isHighlightedTile = widget.accent === 'solid';
     const resolvedIcon = appearance.icon;
-    const resolvedColorOption = resolveWidgetColorOption(widget.iconColor);
+    const resolvedColorOption = resolveWidgetColorOption(widget.iconColor, lang);
     const iconColorClass = widget.iconColor || resolvedColorOption.value;
 
     const isGlobalAccent = !widget.iconColor || widget.iconColor.includes('accent-');
+    const solidTextClass = isGlobalAccent
+        ? 'text-accent-contrast'
+        : resolvedColorOption.solidTextClass || 'text-white';
 
     if (isHighlightedTile) {
         return (
@@ -43,7 +46,7 @@ export const DashboardLink: React.FC<WidgetProps> = ({
                 onClick={() => {
                     if (!arrangeMode) {onNavigateScreen(targetScreen);}
                 }}
-                className={`${spanClass} ${dragClass} tile-interactive ${resolvedColorOption.solidCardClass} border ${isGlobalAccent ? 'text-accent-contrast' : 'text-white'} rounded-2xl p-3 flex flex-col items-center justify-center text-center cursor-pointer`.trim()}
+                className={`${spanClass} ${dragClass} tile-interactive ${resolvedColorOption.solidCardClass} border ${solidTextClass} rounded-2xl p-3 flex flex-col items-center justify-center text-center cursor-pointer`.trim()}
             >
                 <i className={`text-2xl mb-1.5 ${resolvedIcon}`}></i>
                 <span className="text-xs font-semibold leading-tight">{appearance.title}</span>

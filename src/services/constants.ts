@@ -1,3 +1,9 @@
+import {
+    VALID_TAILWIND_COLOR_FAMILIES,
+    getSolidCardClassesForColor,
+    getTailwindColorLabel,
+    parseTailwindTextClass,
+} from '@/services/tailwindColors';
 import type {
     AccentPreset,
     ColorOption,
@@ -112,7 +118,7 @@ export const ACCENT_PRESETS: AccentPresetOption[] = [
     { key: 'slate', label: 'Schiefer', swatchHex: '#334155' },
 ];
 
-export const VALID_ACCENT_PRESETS = new Set<AccentPreset>(ACCENT_PRESETS.map((p) => p.key));
+export const VALID_ACCENT_PRESETS = VALID_TAILWIND_COLOR_FAMILIES;
 
 export const WIDGET_COLOR_OPTIONS: ColorOption[] = [
     {
@@ -219,21 +225,35 @@ export function normalizeIconClass(rawIcon?: string): string {
     return `ph-duotone ${clean}`;
 }
 
-export function resolveWidgetColorOption(iconColor?: string): ColorOption {
+export function resolveWidgetColorOption(
+    iconColor?: string,
+    lang: 'de' | 'en' = 'de',
+): ColorOption {
     const clean = (iconColor || '').trim();
     const exact = WIDGET_COLOR_OPTIONS.find((opt) => opt.value === clean);
-    if (exact) {return exact;}
+    if (exact) {
+        return exact;
+    }
 
     if (clean.includes('accent-')) {
         return WIDGET_COLOR_OPTIONS[0];
     }
 
-    const familyMatch = clean.match(/text-(blue|indigo|violet|sky|emerald|teal|amber|orange|rose|red|slate)-/);
-    if (familyMatch) {
-        const family = familyMatch[1] === 'red' ? 'rose' : familyMatch[1];
-        const byFamily = WIDGET_COLOR_OPTIONS.find((opt) => opt.value.includes(`text-${family}-`));
-        if (byFamily) {return byFamily;}
+    const parsed = parseTailwindTextClass(clean);
+    if (parsed) {
+        const { solidCardClass, solidTextClass } = getSolidCardClassesForColor(
+            parsed.family,
+            parsed.shade,
+        );
+        return {
+            value: `text-${parsed.family}-${parsed.shade}`,
+            label: getTailwindColorLabel(parsed.family, lang, parsed.shade),
+            swatchClass: `bg-${parsed.family}-${parsed.shade}`,
+            solidCardClass,
+            solidTextClass,
+        };
     }
+
     return WIDGET_COLOR_OPTIONS[0];
 }
 

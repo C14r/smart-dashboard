@@ -14,6 +14,7 @@ import {
     useI18n,
 } from '@/i18n';
 import { REGISTERED_PACKAGES } from '@/services/packageRegistry';
+import { normalizeScreenIconClass } from '@/services/phosphorIcons';
 import {
     useDashboardActions,
     useDashboardDerived,
@@ -253,7 +254,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                         >
                                             <span className="flex items-center gap-2.5 min-w-0">
                                                 <i
-                                                    className={`ph text-base shrink-0 ${screenConfig.icon}`}
+                                                    className={`${normalizeScreenIconClass(screenConfig.icon, 'ph')} text-base shrink-0`}
                                                 ></i>
                                                 <span className="truncate">
                                                     {resolveScreenTitle(screenConfig, lang)}

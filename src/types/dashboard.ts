@@ -1,6 +1,8 @@
 import type React from 'react';
 import type { CURRENT_STATE_VERSION } from '@/services/constants';
 
+import type { TailwindColorFamily } from '@/services/tailwindColors';
+
 export type ScreenKey = string;
 
 export type AppProfile = 'demo' | 'prod';
@@ -391,15 +393,7 @@ export interface SportsSettings {
 
 export type AppLanguage = 'de' | 'en';
 
-export type AccentPreset =
-    | 'blue'
-    | 'indigo'
-    | 'emerald'
-    | 'teal'
-    | 'sky'
-    | 'violet'
-    | 'amber'
-    | 'slate';
+export type AccentPreset = TailwindColorFamily;
 
 export interface DashboardSettings {
     language: AppLanguage;
@@ -433,6 +427,7 @@ export interface ColorOption {
     label: string;
     swatchClass: string;
     solidCardClass: string;
+    solidTextClass?: string;
 }
 
 export interface TimezoneOption {

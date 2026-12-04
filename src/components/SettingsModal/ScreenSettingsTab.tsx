@@ -16,6 +16,7 @@ import {
     WIDGET_ICON_OPTIONS,
     getWidgetPackage,
 } from '@/services/api';
+import { normalizeScreenIconClass } from '@/services/phosphorIcons';
 import {
     useDashboardActions,
     useDashboardDerived,
@@ -32,7 +33,7 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
     onOpenScreenAndArrange,
     renderWidgetSettingsComponent,
 }) => {
-    const { t, lang, messages } = useI18n();
+    const { t, lang } = useI18n();
     const {
         dashboardSettingsTab,
         confirmDeleteScreenKey,
@@ -106,7 +107,6 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
             : undefined;
     const selectedPackageSlug = getWidgetPackage(selectedWidget.type);
     const selectedPackageLabel = getLocalizedPackageName(selectedPackageSlug, lang);
-    const screenIconLabels = messages.screenIcons as Record<string, string>;
 
     return (
         <div className="space-y-5">
@@ -114,7 +114,7 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                 <div className="min-w-0">
                     <h3 className="font-display text-base font-bold flex items-center gap-2">
                         <i
-                            className={`ph-duotone text-lg text-accent-600 dark:text-accent-400 shrink-0 ${activeSettingsScreen.icon}`}
+                            className={`${normalizeScreenIconClass(activeSettingsScreen.icon, 'ph-duotone')} text-lg text-accent-600 dark:text-accent-400 shrink-0`}
                         ></i>
                         <span className="truncate">{screenTitle}</span>
                     </h3>
@@ -236,23 +236,14 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                             <label className="block text-xs font-medium text-slate-500 mb-1.5">
                                 {t('screens.screenIconLabel')}
                             </label>
-                            <div className="flex flex-wrap gap-1.5">
-                                {SCREEN_ICON_OPTIONS.map((opt) => (
-                                    <button
-                                        key={opt.value}
-                                        type="button"
-                                        onClick={() => onUpdateScreenIcon(opt.value)}
-                                        title={screenIconLabels[opt.value] || opt.label}
-                                        className={`${
-                                            activeSettingsScreen.icon === opt.value
-                                                ? 'bg-accent-600 text-accent-contrast border-accent-600'
-                                                : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
-                                        } w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer transition-colors`}
-                                    >
-                                        <i className={`ph text-base ${opt.value}`}></i>
-                                    </button>
-                                ))}
-                            </div>
+                            <IconPickerDropdown
+                                value={activeSettingsScreen.icon}
+                                options={SCREEN_ICON_OPTIONS}
+                                valueFormat="screen"
+                                iconColorClass="text-accent-600 dark:text-accent-400"
+                                ariaLabel={t('screens.screenIconLabel')}
+                                onChange={(icon) => onUpdateScreenIcon(icon)}
+                            />
                         </div>
                     </div>
 

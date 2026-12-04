@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { buildAccentCssVariables } from '@/services/tailwindColors';
 import { setRuntimeMockMode } from '@/services/widgetClient';
 import type { DashboardSettings } from '@/types/dashboard';
 
@@ -44,8 +45,34 @@ export function useThemeAndClock({ settings, intlLocale }: UseThemeAndClockParam
     }, [settings.glassMode]);
 
     useEffect(() => {
-        document.documentElement.dataset.accent = settings.accentColor || 'blue';
-    }, [settings.accentColor]);
+        const accent = settings.accentColor || 'blue';
+        const root = document.documentElement;
+        root.dataset.accent = accent;
+        const dynamicVars = buildAccentCssVariables(accent, darkMode);
+        const accentVarNames = [
+            '--accent-50',
+            '--accent-100',
+            '--accent-200',
+            '--accent-300',
+            '--accent-400',
+            '--accent-500',
+            '--accent-600',
+            '--accent-700',
+            '--accent-800',
+            '--accent-900',
+            '--accent-950',
+            '--accent-contrast',
+        ];
+        if (dynamicVars) {
+            for (const [key, value] of Object.entries(dynamicVars)) {
+                root.style.setProperty(key, value);
+            }
+        } else {
+            for (const key of accentVarNames) {
+                root.style.removeProperty(key);
+            }
+        }
+    }, [darkMode, settings.accentColor]);
 
     const updateClock = useCallback(() => {
         const now = new Date();
