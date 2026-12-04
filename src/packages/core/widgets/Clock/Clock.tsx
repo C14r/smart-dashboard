@@ -148,7 +148,6 @@ const ClockCompactOneByOne: React.FC<ClockSizeContentProps> = ({
     title,
     iconClass,
     iconColorClass,
-    format24h,
     timezoneTooltip,
     snapshot,
 }) => (
