@@ -1,4 +1,5 @@
 import { HuePackageSettings } from '@/packages/hue/PackageSettings';
+import { hueCommands, hueSuggestionProviders } from '@/packages/hue/commands';
 import { HueLight } from '@/packages/hue/widgets/HueLight/HueLight';
 import { HueLightSettings } from '@/packages/hue/widgets/HueLight/HueLightSettings';
 import { HueRoom } from '@/packages/hue/widgets/HueRoom/HueRoom';
@@ -23,6 +24,8 @@ export const huePackageManifest: DashboardPackageManifest = {
         },
     },
     customDetailUiTypes: ['hue:room', 'hue:light', 'hue:scene'],
+    commands: hueCommands,
+    suggestionProviders: hueSuggestionProviders,
     widgets: [
         {
             key: 'cat-hue-room',

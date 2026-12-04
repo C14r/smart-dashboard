@@ -15,12 +15,14 @@ import type {
     CommandActionContext,
     DashboardSettings,
     DirectJump,
+    HueSettings,
     ScreenConfig,
     ScreenKey,
     SearchBang,
     SearchGroupId,
     SearchHistoryEntry,
     SearchSuggestion,
+    ToastTone,
     TodoItem,
     WidgetInstanceConfig,
 } from '@/types/dashboard';
@@ -34,6 +36,7 @@ interface HeaderSearchBarProps {
     todos: TodoItem[];
     disabledPackages: string[];
     searchSettings: DashboardSettings['search'];
+    hueSettings?: HueSettings;
     openLinksNewTab: boolean;
     searchBangs: SearchBang[];
     directJumps: DirectJump[];
@@ -52,6 +55,7 @@ interface HeaderSearchBarProps {
     onToggleFullscreen: () => void;
     onRefreshDashboard: () => void;
     onOpenSettings: (tab?: string, searchSubTab?: 'general' | 'bangs' | 'jumps') => void;
+    onNotify?: (message: string, tone?: ToastTone) => void;
 }
 
 export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
@@ -63,6 +67,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
     todos,
     disabledPackages,
     searchSettings,
+    hueSettings,
     openLinksNewTab,
     searchBangs,
     directJumps,
@@ -81,6 +86,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
     onToggleFullscreen,
     onRefreshDashboard,
     onOpenSettings,
+    onNotify,
 }) => {
     const { t, lang } = useI18n();
     const [searchQuery, setSearchQuery] = useState<string>('');
@@ -316,24 +322,33 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
             screensConfig,
             darkMode,
             arrangeMode,
+            hueSettings,
+            widgetInstances,
             onSelectScreen,
             onOpenSettings,
             onOpenHistoryModal,
             onClearHistory: async () => {
                 await onClearHistory();
-                showBriefNotice(t('search.historyClearedNotice'));
+                if (onNotify) {
+                    onNotify(t('search.historyClearedNotice'), 'info');
+                } else {
+                    showBriefNotice(t('search.historyClearedNotice'));
+                }
             },
             onToggleDarkMode,
             onToggleArrangeMode,
             onToggleFullscreen,
             onRefreshDashboard,
             onFocusSearch: setFocusWithPrefix,
+            onNotify,
         }),
         [
             arrangeMode,
             darkMode,
+            hueSettings,
             lang,
             onClearHistory,
+            onNotify,
             onOpenHistoryModal,
             onOpenSettings,
             onRefreshDashboard,
@@ -347,6 +362,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
             setFocusWithPrefix,
             showBriefNotice,
             t,
+            widgetInstances,
         ],
     );
 
@@ -525,6 +541,10 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
         }
 
         if ((item.kind === 'command' || item.kind === 'package') && item.onExecuteCommand) {
+            if (item.keepsDropdownOpen) {
+                await item.onExecuteCommand();
+                return;
+            }
             setSearchQuery('');
             setActiveScopedBang(null);
             closeSearchDropdown(true);
@@ -620,6 +640,10 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
         if (raw.startsWith('/')) {
             const exactCommand = resolveExactCommand(raw, disabledPackages);
             if (exactCommand) {
+                if (exactCommand.command.keepsDropdownOpen && !exactCommand.args.trim()) {
+                    void exactCommand.command.execute(commandContext, exactCommand.args);
+                    return;
+                }
                 setSearchQuery('');
                 closeSearchDropdown(true);
                 void exactCommand.command.execute(commandContext, exactCommand.args);
@@ -906,7 +930,8 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                                                                 <span>
                                                                     {item.copyValue
                                                                         ? t('search.actionCopy')
-                                                                        : item.tabCompleteText && !item.url && !item.onExecuteCommand && !item.screenKey
+                                                                        : item.keepsDropdownOpen ||
+                                                                            (item.tabCompleteText && !item.url && !item.onExecuteCommand && !item.screenKey)
                                                                           ? t('shell.suggestionActionTab')
                                                                           : t('shell.suggestionActionOpen')}
                                                                 </span>
@@ -914,7 +939,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                                                                     className={`ph-bold text-[10px] ${
                                                                         item.copyValue
                                                                             ? 'ph-copy'
-                                                                            : item.screenKey
+                                                                            : item.screenKey || item.keepsDropdownOpen
                                                                               ? 'ph-arrow-right'
                                                                               : 'ph-arrow-up-right'
                                                                     }`}

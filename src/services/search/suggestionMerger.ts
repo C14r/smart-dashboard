@@ -14,22 +14,30 @@ export function mergeSuggestions(
     }
 
     const dedupedSync: SearchSuggestion[] = [];
-    const seenKeys = new Set<string>();
+    const indexByKey = new Map<string, number>();
 
     for (const item of syncList) {
-        if (!item || !item.key || seenKeys.has(item.key)) {
+        if (!item || !item.key || indexByKey.has(item.key)) {
             continue;
         }
-        seenKeys.add(item.key);
+        indexByKey.set(item.key, dedupedSync.length);
         dedupedSync.push(item);
     }
 
     const asyncByGroup = new Map<SearchGroupId, SearchSuggestion[]>();
+    const seenAsyncKeys = new Set<string>();
     for (const asyncItem of asyncList) {
-        if (!asyncItem || !asyncItem.key || seenKeys.has(asyncItem.key)) {
+        if (!asyncItem || !asyncItem.key || seenAsyncKeys.has(asyncItem.key)) {
             continue;
         }
-        seenKeys.add(asyncItem.key);
+        seenAsyncKeys.add(asyncItem.key);
+        const existingSyncIndex = indexByKey.get(asyncItem.key);
+        if (existingSyncIndex !== undefined) {
+            if (asyncItem.replaceExisting) {
+                dedupedSync[existingSyncIndex] = asyncItem;
+            }
+            continue;
+        }
         const bucket = asyncByGroup.get(asyncItem.group);
         if (bucket) {
             bucket.push(asyncItem);

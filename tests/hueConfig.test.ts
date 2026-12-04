@@ -6,7 +6,10 @@ import { resolveHueDeviceType } from '../server/providers/hue.ts';
 import {
     DEFAULT_HUE_BRIDGE_IP,
     getHueCatalog,
+    getHueSceneState,
     getHueStatus,
+    turnOffAllHueLights,
+    updateHueSwitchState,
 } from '../server/services/hueService.ts';
 import { setSecret } from '../server/secretStore.ts';
 import { writePersistedState } from '../server/stateStore.ts';
@@ -159,6 +162,39 @@ describe('Hue environment configuration', () => {
             expect(status.hasApiUser).toBe(true);
             expect(status.apiUserSource).toBe('secret');
             expect(status.hasEnvironmentBridgeIp).toBe(true);
+        });
+    });
+
+    describe('turnOffAllHueLights', () => {
+        it('turns off all demo rooms and lights and resets active scene to Aus', async () => {
+            await updateHueSwitchState({
+                bridgeIp: DEFAULT_HUE_BRIDGE_IP,
+                kind: 'light',
+                targetId: 'light-4',
+                on: true,
+            });
+
+            const result = await turnOffAllHueLights({
+                bridgeIp: DEFAULT_HUE_BRIDGE_IP,
+            });
+
+            expect(result).toMatchObject({
+                turnedOff: true,
+                demo: true,
+            });
+            expect(result.roomsUpdated).toBeGreaterThanOrEqual(3);
+            expect(result.lightsUpdated).toBeGreaterThanOrEqual(3);
+
+            const catalog = await getHueCatalog({
+                bridgeIp: DEFAULT_HUE_BRIDGE_IP,
+            });
+            expect(catalog.data.rooms.every((room) => room.on === false)).toBe(true);
+            expect(catalog.data.lights.every((light) => light.on === false)).toBe(true);
+
+            const sceneState = await getHueSceneState({
+                bridgeIp: DEFAULT_HUE_BRIDGE_IP,
+            });
+            expect(sceneState.data.activeScene).toBe('Aus');
         });
     });
 });

@@ -72,6 +72,13 @@ export interface HueSceneStatePayload {
     demo: boolean;
 }
 
+export interface HueAllOffPayload {
+    turnedOff: boolean;
+    roomsUpdated?: number;
+    lightsUpdated?: number;
+    demo: boolean;
+}
+
 interface HueConnectionConfig {
     bridgeIp: string;
     apiUser: string;
@@ -700,6 +707,7 @@ export async function activateHueSceneState(parameters: {
                 if (rm) {rm.on = false;}
             } else {
                 for (const rm of demoStore.rooms.values()) {rm.on = false;}
+                for (const light of demoStore.lights.values()) {light.on = false;}
             }
             demoStore.activeScenes.set(scopeKey, 'Aus');
             return { activeScene: 'Aus', demo: true };
@@ -767,4 +775,51 @@ export async function activateHueSceneState(parameters: {
     const activeLabel = matchedScene?.name?.trim() || requestedName;
     liveActiveSceneByBridge.set(`${hostLabel}:${cleanGroupId || '0'}`, activeLabel);
     return { activeScene: activeLabel, demo: false };
+}
+
+export async function turnOffAllHueLights(parameters: {
+    bridgeIp?: string;
+    headerApiUser?: string;
+    transitionMs?: number;
+}): Promise<HueAllOffPayload> {
+    const config = await resolveHueConfig({
+        bridgeIp: parameters.bridgeIp,
+        headerApiUser: parameters.headerApiUser,
+        transitionMs: parameters.transitionMs,
+    });
+
+    if (config.demo) {
+        for (const room of demoStore.rooms.values()) {
+            room.on = false;
+        }
+        for (const light of demoStore.lights.values()) {
+            light.on = false;
+        }
+        for (const key of demoStore.activeScenes.keys()) {
+            demoStore.activeScenes.set(key, 'Aus');
+        }
+        demoStore.activeScenes.set('__all__', 'Aus');
+
+        return {
+            turnedOff: true,
+            roomsUpdated: demoStore.rooms.size,
+            lightsUpdated: demoStore.lights.size,
+            demo: true,
+        };
+    }
+
+    const { origin, hostLabel } = normalizeBridgeTarget(config.bridgeIp);
+    const transitiontime = Math.max(0, Math.round(config.transitionMs / 100));
+
+    await setHueGroupAction(origin, config.apiUser, '0', {
+        on: false,
+        transitiontime,
+    });
+    invalidateHueCaches(hostLabel);
+    liveActiveSceneByBridge.set(`${hostLabel}:0`, 'Aus');
+
+    return {
+        turnedOff: true,
+        demo: false,
+    };
 }

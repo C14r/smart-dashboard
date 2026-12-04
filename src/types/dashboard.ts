@@ -211,11 +211,15 @@ export interface SearchSuggestion {
     tabCompleteText?: string;
     commandTrigger?: string;
     commandQuery?: string;
+    keepsDropdownOpen?: boolean;
+    replaceExisting?: boolean;
     historyId?: string;
     historyOriginalKind?: SearchHistoryKind;
     historyPayload?: Omit<SearchHistoryEntry, 'count' | 'lastUsed'>;
     onExecuteCommand?: () => void | Promise<void>;
 }
+
+export type ToastTone = 'success' | 'error' | 'info';
 
 export interface CommandActionContext {
     lang: AppLanguage;
@@ -224,6 +228,8 @@ export interface CommandActionContext {
     screensConfig: Record<ScreenKey, ScreenConfig>;
     darkMode: boolean;
     arrangeMode: boolean;
+    hueSettings?: HueSettings;
+    widgetInstances?: WidgetInstanceConfig[];
     onSelectScreen: (screen: ScreenKey) => void;
     onOpenSettings: (tab?: string, searchSubTab?: 'general' | 'bangs' | 'jumps') => void;
     onOpenHistoryModal: () => void;
@@ -233,6 +239,7 @@ export interface CommandActionContext {
     onToggleFullscreen: () => void;
     onRefreshDashboard: () => void;
     onFocusSearch: (prefix?: string) => void;
+    onNotify?: (message: string, tone?: ToastTone) => void;
 }
 
 export interface PackageCommandDefinition {
@@ -283,6 +290,7 @@ export interface PackageSuggestionContext {
     lang: AppLanguage;
     searchSettings: DashboardSettings['search'];
     disabledPackages: string[];
+    commandContext?: CommandActionContext;
     signal: AbortSignal;
 }
 
@@ -290,6 +298,9 @@ export interface PackageSuggestionProvider {
     id: string;
     priority: number;
     execution: 'sync' | 'async';
+    supportsCommandPrefix?: boolean;
+    commandPrefixOnly?: boolean;
+    commandPrefixes?: string[];
     minimumQueryLength?: number;
     debounceMilliseconds?: number;
     timeoutMilliseconds?: number;

@@ -22,6 +22,7 @@
     "tests/dashboardStateClient.test.ts",
     "tests/noteMarkdownHelpers.test.ts",
     "tests/fritzboxClient.test.ts",
-    "tests/showcasePresetHelpers.test.ts"
+    "tests/showcasePresetHelpers.test.ts",
+    "tests/hueCommands.test.ts"
   ]
 }

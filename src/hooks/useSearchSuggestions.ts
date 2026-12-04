@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
     createAsyncSuggestionRunner,
-    isNormalSearchEligibleForAsync,
+    getEligibleAsyncProviders,
 } from '@/services/search/asyncSuggestionRunner';
 import { buildSearchSuggestions } from '@/services/search/suggestionEngine';
 import { mergeSuggestions } from '@/services/search/suggestionMerger';
@@ -82,9 +82,22 @@ export function useSearchSuggestions(
 
     const disabledPackagesKey = disabledPackages.join(',');
     const trimmedQuery = rawQuery.trim();
-    const isEligibleForAsync = isNormalSearchEligibleForAsync(rawQuery, activeScopedBang);
+    const isEligibleForAsync = useMemo(
+        () =>
+            getEligibleAsyncProviders({
+                query: rawQuery,
+                activeScopedBang,
+                lang,
+                searchSettings,
+                disabledPackages,
+                commandContext,
+                providers: asyncProviders,
+            }).length > 0,
+        [activeScopedBang, asyncProviders, commandContext, disabledPackages, lang, rawQuery, searchSettings],
+    );
+    const hueCacheKey = `${commandContext.hueSettings?.bridgeIp ?? ''}|${commandContext.hueSettings?.apiUser ?? ''}`;
     const currentQueryKey = isEligibleForAsync
-        ? `${lang}|${disabledPackagesKey}|${trimmedQuery}`
+        ? `${lang}|${disabledPackagesKey}|${hueCacheKey}|${trimmedQuery}`
         : '';
 
     const [asyncState, setAsyncState] = useState<{
@@ -109,6 +122,7 @@ export function useSearchSuggestions(
                 lang,
                 searchSettings,
                 disabledPackages,
+                commandContext,
                 providers: asyncProviders,
             },
             {
@@ -131,6 +145,7 @@ export function useSearchSuggestions(
     }, [
         activeScopedBang,
         asyncProviders,
+        commandContext,
         currentQueryKey,
         disabledPackages,
         isEligibleForAsync,

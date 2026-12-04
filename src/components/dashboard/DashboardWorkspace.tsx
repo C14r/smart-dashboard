@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrangeToolbar } from '@/components/ArrangeToolbar';
 import { DashboardFooter } from '@/components/DashboardFooter';
 import { DashboardHeader } from '@/components/DashboardHeader';
+import { DashboardToast, type DashboardToastData } from '@/components/DashboardToast';
 import { OfflineIndicator } from '@/components/OfflineIndicator';
 import { DashboardBackground } from '@/components/dashboard/DashboardBackground';
 import { DashboardGrid } from '@/components/dashboard/DashboardGrid';
@@ -23,7 +24,7 @@ import {
     useDashboardDerived,
     useDashboardState,
 } from '@/state/useDashboardContext';
-import type { ScreenKey } from '@/types/dashboard';
+import type { ScreenKey, ToastTone } from '@/types/dashboard';
 
 export interface DashboardWorkspaceProps {
     authRequired: boolean;
@@ -116,6 +117,37 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
         refreshAllWidgetQueries();
     }, []);
 
+    const [toastState, setToastState] = useState<DashboardToastData | null>(null);
+    const toastTimerRef = useRef<number | null>(null);
+
+    const dismissToast = useCallback(() => {
+        if (toastTimerRef.current !== null) {
+            window.clearTimeout(toastTimerRef.current);
+            toastTimerRef.current = null;
+        }
+        setToastState(null);
+    }, []);
+
+    const notifyToast = useCallback((message: string, tone: ToastTone = 'info') => {
+        if (toastTimerRef.current !== null) {
+            window.clearTimeout(toastTimerRef.current);
+        }
+        const id = Date.now() + Math.floor(Math.random() * 1000);
+        setToastState({ id, message, tone });
+        toastTimerRef.current = window.setTimeout(() => {
+            toastTimerRef.current = null;
+            setToastState(null);
+        }, 3500);
+    }, []);
+
+    useEffect(() => {
+        return () => {
+            if (toastTimerRef.current !== null) {
+                window.clearTimeout(toastTimerRef.current);
+            }
+        };
+    }, []);
+
     const focusSearchBar = useCallback((prefix?: string) => {
         window.dispatchEvent(
             new CustomEvent('smartdash:focus-search', {
@@ -156,6 +188,7 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
         darkMode,
         arrangeMode,
         settings: state.settings,
+        widgetInstances: derived.enabledWidgetInstances,
         onSelectScreen: actions.setScreen,
         onOpenSettings: actions.openSettings,
         onOpenHistoryModal: () => actions.setHistoryModalOpen(true),
@@ -165,6 +198,7 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
         onRefreshDashboard: refreshDashboardData,
         onFocusSearch: focusSearchBar,
         onJumpToWidget: jumpToWidget,
+        onNotify: notifyToast,
     });
 
     const {
@@ -259,6 +293,7 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
                     todos={state.todos}
                     disabledPackages={state.settings.disabledPackages || []}
                     searchSettings={state.settings.search}
+                    hueSettings={state.settings.hue}
                     openLinksNewTab={state.settings.openLinksNewTab}
                     searchBangs={state.searchBangs}
                     directJumps={state.directJumps}
@@ -280,6 +315,7 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
                     onToggleFullscreen={toggleFullscreen}
                     onRefreshDashboard={refreshDashboardData}
                     onOpenSettings={actions.openSettings}
+                    onNotify={notifyToast}
                 />
 
                 {arrangeMode && (
@@ -350,6 +386,7 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
             </div>
 
             <OfflineIndicator />
+            <DashboardToast toast={toastState} onDismiss={dismissToast} />
         </>
     );
 };

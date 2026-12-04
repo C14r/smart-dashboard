@@ -1478,6 +1478,46 @@
         "Fokus": "Focus",
         "Kino": "Cinema",
         "Aus": "Off"
+      },
+      "commands": {
+        "category": "Smart Home",
+        "light": {
+          "title": "Switch Hue Light",
+          "description": "Turn a Hue light on, off, or toggle it (e.g. /hue:light Table Lamp off)"
+        },
+        "room": {
+          "title": "Switch Hue Room",
+          "description": "Switch an entire Hue room or zone (e.g. /hue:room Living Room on)"
+        },
+        "scene": {
+          "title": "Activate Hue Scene",
+          "description": "Activate a lighting scene or turn off (e.g. /hue:scene Evening)"
+        },
+        "allOff": {
+          "title": "All Hue Lights Off",
+          "description": "Turn off all Hue lights and rooms centrally"
+        },
+        "sourceBridge": "Hue Bridge",
+        "sourceScene": "Scene",
+        "sourceTile": "Tile",
+        "targetTypeLight": "Light",
+        "targetTypeRoom": "Room",
+        "targetTypeScene": "Scene",
+        "actionOnBadge": "ON",
+        "actionOffBadge": "OFF",
+        "actionToggleBadge": "Toggle",
+        "toast": {
+          "lightOn": "Light “{name}” turned on.",
+          "lightOff": "Light “{name}” turned off.",
+          "roomOn": "Room “{name}” turned on.",
+          "roomOff": "Room “{name}” turned off.",
+          "sceneActivated": "Hue scene “{name}” activated.",
+          "sceneOff": "Hue lights turned off via scene “{name}”.",
+          "allOff": "All Hue lights have been turned off.",
+          "selectTarget": "Please choose a light or room from the list.",
+          "notFound": "No Hue target found for “{query}”.",
+          "failed": "Could not execute Hue command."
+        }
       }
     },
     "fritzbox": {

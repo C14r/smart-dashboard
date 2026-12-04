@@ -6,10 +6,12 @@ import { normalizeScreenIconClass } from '@/services/phosphorIcons';
 import type {
     DashboardSettings,
     DirectJump,
+    HueSettings,
     ScreenConfig,
     ScreenKey,
     SearchBang,
     SearchHistoryEntry,
+    ToastTone,
     TodoItem,
     WidgetInstanceConfig,
 } from '@/types/dashboard';
@@ -24,6 +26,7 @@ interface DashboardHeaderProps {
     todos: TodoItem[];
     disabledPackages: string[];
     searchSettings: DashboardSettings['search'];
+    hueSettings?: HueSettings;
     openLinksNewTab: boolean;
     searchBangs: SearchBang[];
     directJumps: DirectJump[];
@@ -45,6 +48,7 @@ interface DashboardHeaderProps {
     onToggleFullscreen: () => void;
     onRefreshDashboard: () => void;
     onOpenSettings: (tab?: string, searchSubTab?: 'general' | 'bangs' | 'jumps') => void;
+    onNotify?: (message: string, tone?: ToastTone) => void;
 }
 
 export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
@@ -57,6 +61,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
     todos,
     disabledPackages,
     searchSettings,
+    hueSettings,
     openLinksNewTab,
     searchBangs,
     directJumps,
@@ -78,6 +83,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
     onToggleFullscreen,
     onRefreshDashboard,
     onOpenSettings,
+    onNotify,
 }) => {
     const { t, lang } = useI18n();
     const [screenMenuOpen, setScreenMenuOpen] = useState<boolean>(false);
@@ -293,6 +299,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                 todos={todos}
                 disabledPackages={disabledPackages}
                 searchSettings={searchSettings}
+                hueSettings={hueSettings}
                 openLinksNewTab={openLinksNewTab}
                 searchBangs={searchBangs}
                 directJumps={directJumps}
@@ -311,6 +318,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                 onToggleFullscreen={onToggleFullscreen}
                 onRefreshDashboard={onRefreshDashboard}
                 onOpenSettings={onOpenSettings}
+                onNotify={onNotify}
             />
 
             {/* Desktop Date & Action Group */}

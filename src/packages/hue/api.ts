@@ -50,6 +50,13 @@ export interface HueSceneStatePayload {
     demo?: boolean;
 }
 
+export interface HueAllOffPayload {
+    turnedOff: boolean;
+    roomsUpdated?: number;
+    lightsUpdated?: number;
+    demo?: boolean;
+}
+
 export interface HueDiscoveredBridge {
     id: string;
     internalIp: string;
@@ -148,9 +155,12 @@ export function fetchHueCatalog(
             rooms: [
                 { id: 'room-1', name: 'Wohnzimmer', type: 'Room', on: true, bri: 82, lightsCount: 4 },
                 { id: 'room-2', name: 'Schlafzimmer', type: 'Room', on: false, bri: 55, lightsCount: 2 },
+                { id: 'room-3', name: 'Arbeitszimmer', type: 'Room', on: true, bri: 100, lightsCount: 2 },
             ],
             lights: [
                 { id: 'light-4', name: 'Tischlampe', type: 'Color light', on: false, bri: 70, reachable: true },
+                { id: 'light-5', name: 'Stehlampe Sofa', type: 'Color temperature light', on: true, bri: 85, reachable: true },
+                { id: 'light-6', name: 'Schreibtisch Strip', type: 'Extended color light', on: true, bri: 95, reachable: true },
             ],
             scenes: MOCK_HUE_SCENES.filter((s) => s !== 'Aus').map((name, index) => ({
                 id: `scene-${index}`,
@@ -287,6 +297,40 @@ export function activateHueScene(
         mockDelayMs: 160,
         mockResolver: () => ({
             activeScene: parameters.scene,
+            demo: true,
+        }),
+    });
+}
+
+export function turnOffAllHueLights(
+    parameters: {
+        bridgeIp: string;
+        apiUser?: string;
+        transitionMs?: number;
+    },
+    signal?: AbortSignal,
+): Promise<HueAllOffPayload> {
+    return mutateWidgetEndpoint<
+        HueAllOffPayload,
+        { bridgeIp: string; transitionMs?: number }
+    >({
+        endpoint: '/api/hue/all-off',
+        method: 'POST',
+        body: {
+            bridgeIp: parameters.bridgeIp,
+            ...(typeof parameters.transitionMs === 'number'
+                ? { transitionMs: parameters.transitionMs }
+                : {}),
+        },
+        headers: buildHueHeaders(parameters.apiUser),
+        signal,
+        preferBackend: true,
+        requiresCredentials: true,
+        mockDelayMs: 160,
+        mockResolver: () => ({
+            turnedOff: true,
+            roomsUpdated: 3,
+            lightsUpdated: 3,
             demo: true,
         }),
     });

@@ -14,6 +14,8 @@ import type {
     ScreenConfig,
     ScreenKey,
     SearchHistoryEntry,
+    ToastTone,
+    WidgetInstanceConfig,
 } from '@/types/dashboard';
 
 interface UseSearchHistoryStateParameters {
@@ -24,6 +26,7 @@ interface UseSearchHistoryStateParameters {
     darkMode: boolean;
     arrangeMode: boolean;
     settings: DashboardSettings;
+    widgetInstances?: WidgetInstanceConfig[];
     onSelectScreen: (screen: ScreenKey) => void;
     onOpenSettings: (tab?: string, searchSubTab?: 'general' | 'bangs' | 'jumps') => void;
     onOpenHistoryModal: () => void;
@@ -33,6 +36,7 @@ interface UseSearchHistoryStateParameters {
     onRefreshDashboard: () => void;
     onFocusSearch: (prefix?: string) => void;
     onJumpToWidget: (screenKey: ScreenKey, widgetId: string) => void;
+    onNotify?: (message: string, tone?: ToastTone) => void;
 }
 
 export function useSearchHistoryState(parameters: UseSearchHistoryStateParameters) {
@@ -44,6 +48,7 @@ export function useSearchHistoryState(parameters: UseSearchHistoryStateParameter
         darkMode,
         arrangeMode,
         settings,
+        widgetInstances,
         onSelectScreen,
         onOpenSettings,
         onOpenHistoryModal,
@@ -53,6 +58,7 @@ export function useSearchHistoryState(parameters: UseSearchHistoryStateParameter
         onRefreshDashboard,
         onFocusSearch,
         onJumpToWidget,
+        onNotify,
     } = parameters;
 
     const [searchHistory, setSearchHistory] = useState<SearchHistoryEntry[]>([]);
@@ -130,6 +136,8 @@ export function useSearchHistoryState(parameters: UseSearchHistoryStateParameter
                         screensConfig,
                         darkMode,
                         arrangeMode,
+                        hueSettings: settings.hue,
+                        widgetInstances,
                         onSelectScreen,
                         onOpenSettings,
                         onOpenHistoryModal,
@@ -139,6 +147,7 @@ export function useSearchHistoryState(parameters: UseSearchHistoryStateParameter
                         onToggleFullscreen,
                         onRefreshDashboard,
                         onFocusSearch,
+                        onNotify,
                     };
                     void match.command.execute(context, match.args);
                     return;
@@ -172,6 +181,7 @@ export function useSearchHistoryState(parameters: UseSearchHistoryStateParameter
             language,
             onFocusSearch,
             onJumpToWidget,
+            onNotify,
             onOpenHistoryModal,
             onOpenSettings,
             onRefreshDashboard,
@@ -182,9 +192,11 @@ export function useSearchHistoryState(parameters: UseSearchHistoryStateParameter
             screen,
             screensConfig,
             settings.disabledPackages,
+            settings.hue,
             settings.openLinksNewTab,
             settings.search.openNewTab,
             visibleScreenOrder,
+            widgetInstances,
         ],
     );
 

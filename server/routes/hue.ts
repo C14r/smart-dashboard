@@ -11,6 +11,7 @@ import {
     getHueSceneState,
     getHueSwitchState,
     linkHueBridge,
+    turnOffAllHueLights,
     updateHueSwitchState,
 } from '../services/hueService.ts';
 
@@ -217,6 +218,25 @@ export function createHueRouter(): Router {
             res.json(data);
         } catch (error) {
             handleHueError(res, error, 'Hue-Szene konnte nicht aktiviert werden.');
+        }
+    });
+
+    router.post('/all-off', async (req, res) => {
+        const body = (req.body || {}) as {
+            bridgeIp?: unknown;
+            transitionMs?: unknown;
+        };
+        const headerApiUser = readHeaderString(req.headers['x-hue-user']);
+
+        try {
+            const data = await turnOffAllHueLights({
+                bridgeIp: typeof body.bridgeIp === 'string' ? body.bridgeIp : undefined,
+                transitionMs: typeof body.transitionMs === 'number' ? body.transitionMs : undefined,
+                headerApiUser,
+            });
+            res.json(data);
+        } catch (error) {
+            handleHueError(res, error, 'Hue-Lichter konnten nicht ausgeschaltet werden.');
         }
     });
 

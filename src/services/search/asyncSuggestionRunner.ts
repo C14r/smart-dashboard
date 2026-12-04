@@ -1,6 +1,7 @@
 import { getAsyncSuggestionProviders } from '@/services/search/suggestionRegistry';
 import type {
     AppLanguage,
+    CommandActionContext,
     DashboardSettings,
     PackageSuggestionContext,
     PackageSuggestionProvider,
@@ -14,6 +15,7 @@ export interface AsyncSuggestionQueryOptions {
     lang: AppLanguage;
     searchSettings: DashboardSettings['search'];
     disabledPackages: string[];
+    commandContext?: CommandActionContext;
     providers?: PackageSuggestionProvider[];
 }
 
@@ -47,21 +49,46 @@ export function isNormalSearchEligibleForAsync(
     return true;
 }
 
-function getEligibleAsyncProviders(
+export function getEligibleAsyncProviders(
     options: AsyncSuggestionQueryOptions,
 ): PackageSuggestionProvider[] {
-    if (!isNormalSearchEligibleForAsync(options.query, options.activeScopedBang)) {
+    if (options.activeScopedBang) {
         return [];
     }
     const trimmed = options.query.trim();
+    if (!trimmed || trimmed.startsWith('?') || trimmed.startsWith('!')) {
+        return [];
+    }
+
+    const isCommandPrefix = trimmed.startsWith('/');
+    const lowerTrimmed = trimmed.toLowerCase();
     const candidates = options.providers ?? getAsyncSuggestionProviders(options.disabledPackages);
 
     return [...candidates]
-        .filter(
-            (provider) =>
-                provider.execution === 'async' &&
-                trimmed.length >= (provider.minimumQueryLength ?? 2),
-        )
+        .filter((provider) => {
+            if (provider.execution !== 'async') {
+                return false;
+            }
+            if (trimmed.length < (provider.minimumQueryLength ?? 2)) {
+                return false;
+            }
+            if (isCommandPrefix) {
+                if (!provider.supportsCommandPrefix) {
+                    return false;
+                }
+                if (
+                    Array.isArray(provider.commandPrefixes) &&
+                    provider.commandPrefixes.length > 0 &&
+                    !provider.commandPrefixes.some((prefix) =>
+                        lowerTrimmed.startsWith(prefix.toLowerCase()),
+                    )
+                ) {
+                    return false;
+                }
+                return true;
+            }
+            return !provider.commandPrefixOnly;
+        })
         .sort((first, second) => second.priority - first.priority);
 }
 
@@ -131,6 +158,7 @@ export async function executeAsyncSuggestionProviders(
         lang: options.lang,
         searchSettings: options.searchSettings,
         disabledPackages: options.disabledPackages,
+        commandContext: options.commandContext,
     };
 
     const settled = await Promise.allSettled(

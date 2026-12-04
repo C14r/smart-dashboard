@@ -135,6 +135,9 @@ export function mapCommandToSuggestion(parameters: {
         includeCommandQuery = false,
     } = parameters;
     const localized = getLocalizedCommandText(command, lang);
+    const cleanArgs = commandArguments.trim();
+    const keepsDropdownOpen = Boolean(command.keepsDropdownOpen && !cleanArgs);
+    const fullCommand = cleanArgs ? `/${command.trigger} ${cleanArgs}` : `/${command.trigger}`;
 
     return {
         key: `${keyPrefix}${command.id}`,
@@ -148,20 +151,21 @@ export function mapCommandToSuggestion(parameters: {
         icon: command.icon,
         iconColor: command.iconColor || 'text-accent-600 dark:text-accent-400',
         prefix: `/${command.trigger}`,
-        tabCompleteText: `/${command.trigger}`,
-        commandTrigger: `/${command.trigger}`,
+        tabCompleteText: command.keepsDropdownOpen ? `/${command.trigger} ` : `/${command.trigger}`,
+        commandTrigger: fullCommand,
+        keepsDropdownOpen,
         ...(includeCommandQuery ? { commandQuery: commandArguments } : {}),
         onExecuteCommand: () => command.execute(commandContext, commandArguments),
         historyPayload:
-            command.trigger === 'clear' || command.trigger === 'history'
+            command.trigger === 'clear' || command.trigger === 'history' || keepsDropdownOpen
                 ? undefined
                 : {
-                      id: `cmd:${command.trigger}`,
+                      id: `cmd:${command.trigger}${cleanArgs ? `:${cleanArgs.toLowerCase()}` : ''}`,
                       kind: 'command',
-                      title: localized.title,
-                      subtitle: `/${command.trigger}`,
-                      queryOrTarget: `/${command.trigger}`,
-                      commandTrigger: `/${command.trigger}`,
+                      title: cleanArgs ? `${localized.title}: ${cleanArgs}` : localized.title,
+                      subtitle: fullCommand,
+                      queryOrTarget: fullCommand,
+                      commandTrigger: fullCommand,
                       icon: command.icon,
                       iconColor: command.iconColor || 'text-accent-600 dark:text-accent-400',
                   },

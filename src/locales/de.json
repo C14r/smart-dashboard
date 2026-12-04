@@ -1478,6 +1478,46 @@
         "Fokus": "Fokus",
         "Kino": "Kino",
         "Aus": "Aus"
+      },
+      "commands": {
+        "category": "Smart Home",
+        "light": {
+          "title": "Hue Lampe schalten",
+          "description": "Einzelne Hue-Lampe ein-, ausschalten oder umschalten (z. B. /hue:light Tischlampe off)"
+        },
+        "room": {
+          "title": "Hue Raum schalten",
+          "description": "Ganzen Raum oder Zone schalten (z. B. /hue:room Wohnzimmer on)"
+        },
+        "scene": {
+          "title": "Hue Szene aktivieren",
+          "description": "Lichtszene aktivieren oder ausschalten (z. B. /hue:scene Abend)"
+        },
+        "allOff": {
+          "title": "Alle Hue-Lichter aus",
+          "description": "Schaltet alle Hue-Lampen und Räume zentral aus"
+        },
+        "sourceBridge": "Hue Bridge",
+        "sourceScene": "Szene",
+        "sourceTile": "Kachel",
+        "targetTypeLight": "Lampe",
+        "targetTypeRoom": "Raum",
+        "targetTypeScene": "Szene",
+        "actionOnBadge": "AN",
+        "actionOffBadge": "AUS",
+        "actionToggleBadge": "Umschalten",
+        "toast": {
+          "lightOn": "Lampe „{name}“ eingeschaltet.",
+          "lightOff": "Lampe „{name}“ ausgeschaltet.",
+          "roomOn": "Raum „{name}“ eingeschaltet.",
+          "roomOff": "Raum „{name}“ ausgeschaltet.",
+          "sceneActivated": "Hue-Szene „{name}“ aktiviert.",
+          "sceneOff": "Hue-Beleuchtung über Szene „{name}“ ausgeschaltet.",
+          "allOff": "Alle Hue-Lichter wurden ausgeschaltet.",
+          "selectTarget": "Bitte wähle eine Lampe oder einen Raum aus der Liste.",
+          "notFound": "Kein Hue-Ziel für „{query}“ gefunden.",
+          "failed": "Hue-Befehl konnte nicht ausgeführt werden."
+        }
       }
     },
     "fritzbox": {

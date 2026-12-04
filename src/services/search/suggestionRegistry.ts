@@ -1,6 +1,7 @@
 import { REGISTERED_PACKAGE_LIST } from '@/services/packageRegistry';
 import type {
     AppLanguage,
+    CommandActionContext,
     DashboardSettings,
     PackageSuggestionContext,
     PackageSuggestionProvider,
@@ -54,16 +55,20 @@ export function collectSyncPackageSuggestions(parameters: {
     lang: AppLanguage;
     searchSettings: DashboardSettings['search'];
     disabledPackages: string[];
+    commandContext?: CommandActionContext;
     signal?: AbortSignal;
     providers?: PackageSuggestionProvider[];
+    mode?: 'normal' | 'command';
 }): SearchSuggestion[] {
     const {
         query,
         lang,
         searchSettings,
         disabledPackages,
+        commandContext,
         signal = new AbortController().signal,
         providers = getSyncSuggestionProviders(disabledPackages),
+        mode = 'normal',
     } = parameters;
 
     const trimmedQuery = query.trim();
@@ -71,8 +76,29 @@ export function collectSyncPackageSuggestions(parameters: {
         return [];
     }
 
+    const lowerTrimmed = trimmedQuery.toLowerCase();
     const sortedProviders = [...providers]
-        .filter((provider) => provider.execution === 'sync')
+        .filter((provider) => {
+            if (provider.execution !== 'sync') {
+                return false;
+            }
+            if (mode === 'command') {
+                if (!provider.supportsCommandPrefix) {
+                    return false;
+                }
+                if (
+                    Array.isArray(provider.commandPrefixes) &&
+                    provider.commandPrefixes.length > 0 &&
+                    !provider.commandPrefixes.some((prefix) =>
+                        lowerTrimmed.startsWith(prefix.toLowerCase()),
+                    )
+                ) {
+                    return false;
+                }
+                return true;
+            }
+            return !provider.commandPrefixOnly;
+        })
         .sort((first, second) => second.priority - first.priority);
 
     const context: PackageSuggestionContext = {
@@ -80,6 +106,7 @@ export function collectSyncPackageSuggestions(parameters: {
         lang,
         searchSettings,
         disabledPackages,
+        commandContext,
         signal,
     };
 
@@ -109,4 +136,19 @@ export function collectSyncPackageSuggestions(parameters: {
     }
 
     return collected;
+}
+
+export function collectSyncCommandPackageSuggestions(parameters: {
+    query: string;
+    lang: AppLanguage;
+    searchSettings: DashboardSettings['search'];
+    disabledPackages: string[];
+    commandContext?: CommandActionContext;
+    signal?: AbortSignal;
+    providers?: PackageSuggestionProvider[];
+}): SearchSuggestion[] {
+    return collectSyncPackageSuggestions({
+        ...parameters,
+        mode: 'command',
+    });
 }
