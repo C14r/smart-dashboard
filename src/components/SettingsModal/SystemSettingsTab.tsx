@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { PWAInstallButton } from '@/components/PWAInstallButton';
 import { refreshAllWidgetQueries } from '@/hooks/useWidgetQuery';
 import { LANGUAGE_OPTIONS, useI18n } from '@/i18n';
@@ -34,10 +34,15 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
     const { setLanguage: onSetLanguage, setSettings: onUpdateSettings } =
         useDashboardActions();
     const [loggingOut, setLoggingOut] = useState<boolean>(false);
+    const [selectedPreset, setSelectedPreset] = useState<AppProfile>(activeProfile);
     const [confirmPreset, setConfirmPreset] = useState<AppProfile | null>(null);
     const [isApplyingPreset, setIsApplyingPreset] = useState<boolean>(false);
     const [presetError, setPresetError] = useState<string>('');
     const [presetStatus, setPresetStatus] = useState<string>('');
+
+    useEffect(() => {
+        setSelectedPreset(activeProfile);
+    }, [activeProfile]);
 
     const backupFileInputRef = useRef<HTMLInputElement | null>(null);
     const [isExportingBackup, setIsExportingBackup] = useState<boolean>(false);
@@ -70,7 +75,11 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
             await onApplyProfilePreset(target);
             setConfirmPreset(null);
             setPresetStatus(
-                target === 'prod' ? t('system.presetProdSuccess') : t('system.presetDemoSuccess'),
+                target === 'prod'
+                    ? t('system.presetProdSuccess')
+                    : target === 'showcase'
+                      ? t('system.presetShowcaseSuccess')
+                      : t('system.presetDemoSuccess'),
             );
         } catch (error) {
             setPresetError(error instanceof Error ? error.message : t('system.presetSaveError'));
@@ -429,44 +438,49 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                                     <span className="font-medium text-slate-700 dark:text-slate-200">
                                         {activeProfile === 'prod'
                                             ? t('system.profileProdLabel')
-                                            : t('system.profileDemoLabel')}
+                                            : activeProfile === 'showcase'
+                                              ? t('system.profileShowcaseLabel')
+                                              : t('system.profileDemoLabel')}
                                     </span>
                                 </span>
                             </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+                            <select
+                                value={selectedPreset}
+                                disabled={isApplyingPreset}
+                                aria-label={t('system.profileSelectAria')}
+                                onChange={(event) => {
+                                    const nextValue = event.target.value;
+                                    const nextPreset: AppProfile =
+                                        nextValue === 'prod'
+                                            ? 'prod'
+                                            : nextValue === 'showcase'
+                                              ? 'showcase'
+                                              : 'demo';
+                                    setSelectedPreset(nextPreset);
+                                    setConfirmPreset(null);
+                                    setPresetError('');
+                                    setPresetStatus('');
+                                }}
+                                className="h-8 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:border-accent-500 cursor-pointer disabled:opacity-60"
+                            >
+                                <option value="prod">{t('system.profileProdLabel')}</option>
+                                <option value="demo">{t('system.profileDemoLabel')}</option>
+                                <option value="showcase">{t('system.profileShowcaseLabel')}</option>
+                            </select>
                             <button
                                 type="button"
                                 disabled={isApplyingPreset}
                                 onClick={() => {
                                     setPresetError('');
                                     setPresetStatus('');
-                                    setConfirmPreset('prod');
+                                    setConfirmPreset(selectedPreset);
                                 }}
-                                className={`${
-                                    activeProfile === 'prod'
-                                        ? 'bg-accent-600 text-accent-contrast hover:bg-accent-700'
-                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
-                                } px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-60`}
+                                className="h-8 px-3.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-60"
                             >
-                                {t('system.loadProdBtn')}
-                            </button>
-                            <button
-                                type="button"
-                                disabled={isApplyingPreset}
-                                onClick={() => {
-                                    setPresetError('');
-                                    setPresetStatus('');
-                                    setConfirmPreset('demo');
-                                }}
-                                className={`${
-                                    activeProfile === 'demo'
-                                        ? 'bg-accent-600 text-accent-contrast hover:bg-accent-700'
-                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
-                                } px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-60`}
-                            >
-                                {t('system.loadDemoBtn')}
+                                {t('system.loadPresetBtn')}
                             </button>
                         </div>
                     </div>
@@ -476,7 +490,9 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                             <p className="text-xs text-slate-600 dark:text-slate-300">
                                 {confirmPreset === 'prod'
                                     ? t('system.confirmProdText')
-                                    : t('system.confirmDemoText')}
+                                    : confirmPreset === 'showcase'
+                                      ? t('system.confirmShowcaseText')
+                                      : t('system.confirmDemoText')}
                             </p>
                             <div className="flex items-center gap-2 shrink-0">
                                 <button

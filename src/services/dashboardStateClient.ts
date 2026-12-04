@@ -22,12 +22,18 @@ import {
 } from '@/services/constants';
 import { translate } from '@/i18n';
 import { handleUnauthorizedResponse } from '@/services/authClient';
+import { REGISTERED_PACKAGE_LIST, WIDGET_CATALOG } from '@/services/packageRegistry';
 import {
     PRODUCTION_MAIN_DESCRIPTION,
     PRODUCTION_MAIN_TITLE,
     buildProductionWidgets,
 } from '@/services/productionPresetHelpers';
 import { extractSecretPlaceholders } from '@/services/secretsClient';
+import {
+    SHOWCASE_TODO_ITEMS,
+    buildShowcasePresetBundle,
+    buildShowcaseScreenKey,
+} from '@/services/showcasePresetHelpers';
 import type {
     AccentPreset,
     AppLanguage,
@@ -228,6 +234,66 @@ export function buildPresetDashboardState(profile: AppProfile): PersistedDashboa
         };
     }
 
+    if (profile === 'showcase') {
+        const showcase = buildShowcasePresetBundle(REGISTERED_PACKAGE_LIST, WIDGET_CATALOG);
+        const showcaseDirectJumps: DirectJump[] = [
+            {
+                id: 'sc-dj-clock',
+                prefix: '!clock',
+                aliases: ['uhr', 'time'],
+                title: 'Kern: Uhrzeit & Datum',
+                targetType: 'dashboard',
+                target: buildShowcaseScreenKey('core', 'clock'),
+            },
+            {
+                id: 'sc-dj-rss',
+                prefix: '!rss',
+                aliases: ['news'],
+                title: 'Nachrichten: RSS-Feed',
+                targetType: 'dashboard',
+                target: buildShowcaseScreenKey('news', 'news:rss'),
+            },
+            {
+                id: 'sc-dj-weather',
+                prefix: '!wetter',
+                aliases: ['weather'],
+                title: 'Wetter & Vorhersage',
+                targetType: 'dashboard',
+                target: buildShowcaseScreenKey('weather', 'weather:forecast'),
+            },
+            {
+                id: 'sc-dj-fritz',
+                prefix: '!fritz',
+                aliases: ['router'],
+                title: 'FRITZ!Box Status',
+                targetType: 'dashboard',
+                target: buildShowcaseScreenKey('fritzbox', 'fritzbox:status'),
+            },
+            {
+                id: 'sc-dj-homelab',
+                prefix: '!homelab',
+                aliases: ['proxmox', 'pve'],
+                title: 'Homelab: Proxmox',
+                targetType: 'dashboard',
+                target: buildShowcaseScreenKey('homelab', 'homelab:proxmox'),
+            },
+        ];
+
+        return {
+            version: CURRENT_STATE_VERSION,
+            activeProfile: 'showcase',
+            screenOrder: showcase.screenOrder,
+            screensConfig: showcase.screensConfig,
+            settings: mergeSettingsWithDefaults({ mockMode: true }),
+            tileOrders: showcase.tileOrders,
+            tileSizes: showcase.tileSizes,
+            widgetInstances: showcase.widgetInstances,
+            todos: SHOWCASE_TODO_ITEMS.map((item) => ({ ...item })),
+            searchBangs: SEARCH_BANGS.map((bang) => ({ ...bang })),
+            directJumps: showcaseDirectJumps,
+        };
+    }
+
     return {
         version: CURRENT_STATE_VERSION,
         activeProfile: 'demo',
@@ -261,7 +327,9 @@ export function normalizeHydratedStateWithMeta(
     }
 
     const activeProfile: AppProfile =
-        remote.activeProfile === 'prod' || remote.activeProfile === 'demo'
+        remote.activeProfile === 'prod' ||
+        remote.activeProfile === 'demo' ||
+        remote.activeProfile === 'showcase'
             ? remote.activeProfile
             : fallbackProfile;
 
@@ -483,7 +551,10 @@ export async function saveDashboardState(
             }
             if (conflictBody?.state) {
                 const fallbackProfile: AppProfile =
-                    conflictBody.state.activeProfile === 'prod' ? 'prod' : 'demo';
+                    conflictBody.state.activeProfile === 'prod' ||
+                    conflictBody.state.activeProfile === 'showcase'
+                        ? conflictBody.state.activeProfile
+                        : 'demo';
                 normalizedServerState = normalizeHydratedState(
                     conflictBody.state,
                     fallbackProfile,
@@ -704,7 +775,9 @@ export function parseBackupFileText(
     }
 
     const activeProfile =
-        candidateState.activeProfile === 'prod' || candidateState.activeProfile === 'demo'
+        candidateState.activeProfile === 'prod' ||
+        candidateState.activeProfile === 'demo' ||
+        candidateState.activeProfile === 'showcase'
             ? candidateState.activeProfile
             : undefined;
 

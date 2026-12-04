@@ -5,7 +5,7 @@ import type { TailwindColorFamily } from '@/services/tailwindColors';
 
 export type ScreenKey = string;
 
-export type AppProfile = 'demo' | 'prod';
+export type AppProfile = 'demo' | 'prod' | 'showcase';
 
 export type TileSize =
     | '1x1'

@@ -52,7 +52,7 @@ function validateScreensSection(raw: Record<string, unknown>): {
                 .map((screenKey) => screenKey.trim())
                 .filter((screenKey) => /^[a-zA-Z0-9_-]{1,64}$/.test(screenKey)),
         ),
-    ).slice(0, 30);
+    ).slice(0, 120);
 
     if (screenOrder.length === 0) {
         throw new Error('Mindestens ein gültiges Dashboard erforderlich');
@@ -285,7 +285,7 @@ function validateWidgetsSection(
     }
 
     const widgetInstances: PersistedWidgetInstance[] = [];
-    for (const item of raw.widgetInstances.slice(0, 400)) {
+    for (const item of raw.widgetInstances.slice(0, 800)) {
         const widget = validateSingleWidget(item, validScreens);
         if (widget) {
             widgetInstances.push(widget);
@@ -379,7 +379,9 @@ export function validateAndNormalizeState(
     const directJumps = validateDirectJumpsSection(raw.directJumps);
 
     const activeProfile: AppProfile | undefined =
-        raw.activeProfile === 'demo' || raw.activeProfile === 'prod'
+        raw.activeProfile === 'demo' ||
+        raw.activeProfile === 'prod' ||
+        raw.activeProfile === 'showcase'
             ? raw.activeProfile
             : undefined;
 

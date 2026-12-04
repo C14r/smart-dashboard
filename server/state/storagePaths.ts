@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '../..');
 
-export type AppProfile = 'demo' | 'prod';
+export type AppProfile = 'demo' | 'prod' | 'showcase';
 
 export interface StorageWritabilityStatus {
     writable: boolean;
@@ -17,7 +17,7 @@ export interface StorageWritabilityStatus {
 
 const STORAGE_SYSTEM_ERROR_CODES = new Set(['EACCES', 'EPERM', 'EROFS', 'ENOSPC', 'ENOENT']);
 
-export function getServerProfile(): AppProfile {
+export function getServerProfile(): 'demo' | 'prod' {
     const raw = process.env.APP_PROFILE?.trim().toLowerCase();
     if (raw === 'prod' || raw === 'production') {
         return 'prod';

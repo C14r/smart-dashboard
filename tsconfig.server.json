@@ -21,6 +21,7 @@
     "tests/asyncSuggestions.test.ts",
     "tests/dashboardStateClient.test.ts",
     "tests/noteMarkdownHelpers.test.ts",
-    "tests/fritzboxClient.test.ts"
+    "tests/fritzboxClient.test.ts",
+    "tests/showcasePresetHelpers.test.ts"
   ]
 }
