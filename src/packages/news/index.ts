@@ -11,6 +11,10 @@ import { NewsWikiOnThisDay } from '@/packages/news/widgets/NewsWikiOnThisDay/New
 import { NewsWikiMostRead } from '@/packages/news/widgets/NewsWikiMostRead/NewsWikiMostRead';
 import { NewsWikiNews } from '@/packages/news/widgets/NewsWikiNews/NewsWikiNews';
 import { NewsWikiFeedSettings } from '@/packages/news/widgets/NewsWikiFeedSettings';
+import { NewsJoke } from '@/packages/news/widgets/NewsJoke/NewsJoke';
+import { NewsJokeSettings } from '@/packages/news/widgets/NewsJoke/NewsJokeSettings';
+import { NewsQuote } from '@/packages/news/widgets/NewsQuote/NewsQuote';
+import { NewsQuoteSettings } from '@/packages/news/widgets/NewsQuote/NewsQuoteSettings';
 import { CARD_SIZES, RSS_SIZES, WIDE_BAR_SIZES } from '@/services/constants';
 import type { DashboardPackageManifest } from '@/types/dashboard';
 
@@ -35,6 +39,8 @@ export const newsPackageManifest: DashboardPackageManifest = {
         'news:wiki-onthisday',
         'news:wiki-mostread',
         'news:wiki-news',
+        'news:joke',
+        'news:quote',
         'daily-verse',
     ],
     searchProvider: newsSearchProvider,
@@ -139,6 +145,40 @@ export const newsPackageManifest: DashboardPackageManifest = {
             detailValue: 'LUT',
             prodReady: true,
         },
+        {
+            key: 'cat-news-joke',
+            type: 'news:joke',
+            pkg: 'news',
+            title: 'Witz des Tages',
+            description: 'Täglicher Witz in Deutsch oder Englisch mit Safe-Mode und Kategorien',
+            keywords: 'news witz humor joke tageswitz spruch lachen unterhaltung',
+            icon: 'ph-duotone ph-smiley',
+            iconColor: 'text-amber-500',
+            defaultSize: '3x1',
+            availableSizes: WIDE_BAR_SIZES,
+            config: {
+                language: 'auto',
+                safeMode: true,
+                category: 'Any',
+            },
+            prodReady: true,
+        },
+        {
+            key: 'cat-news-quote',
+            type: 'news:quote',
+            pkg: 'news',
+            title: 'Zitat des Tages',
+            description: 'Tägliches Zitat mit Autor in Deutsch oder Englisch',
+            keywords: 'news zitat spruch weisheit autor quote tageszitat inspiration',
+            icon: 'ph-duotone ph-quotes',
+            iconColor: 'text-blue-500',
+            defaultSize: '3x1',
+            availableSizes: WIDE_BAR_SIZES,
+            config: {
+                language: 'auto',
+            },
+            prodReady: true,
+        },
     ],
     PackageSettings: NewsPackageSettings,
     widgetComponents: {
@@ -148,6 +188,8 @@ export const newsPackageManifest: DashboardPackageManifest = {
         'news:wiki-onthisday': NewsWikiOnThisDay,
         'news:wiki-mostread': NewsWikiMostRead,
         'news:wiki-news': NewsWikiNews,
+        'news:joke': NewsJoke,
+        'news:quote': NewsQuote,
         'daily-verse': DailyVerse,
     },
     widgetSettingsComponents: {
@@ -157,6 +199,8 @@ export const newsPackageManifest: DashboardPackageManifest = {
         'news:wiki-onthisday': NewsWikiFeedSettings,
         'news:wiki-mostread': NewsWikiFeedSettings,
         'news:wiki-news': NewsWikiFeedSettings,
+        'news:joke': NewsJokeSettings,
+        'news:quote': NewsQuoteSettings,
         'daily-verse': DailyVerseSettings,
     },
 };

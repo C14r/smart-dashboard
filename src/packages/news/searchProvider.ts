@@ -8,6 +8,8 @@ const NEWS_WIDGET_TYPES = new Set([
     'news:wiki-onthisday',
     'news:wiki-mostread',
     'news:wiki-news',
+    'news:joke',
+    'news:quote',
     'daily-verse',
 ]);
 
@@ -36,6 +38,10 @@ export function newsSearchProvider(context: PackageSearchContext): PackageSearch
             subtitle = translate(lang, 'packages.news.wikiMostReadSubtitle');
         } else if (w.type === 'news:wiki-news') {
             subtitle = translate(lang, 'packages.news.wikiNewsSubtitle');
+        } else if (w.type === 'news:joke') {
+            subtitle = translate(lang, 'packages.news.jokeSubtitle');
+        } else if (w.type === 'news:quote') {
+            subtitle = translate(lang, 'packages.news.quoteSubtitle');
         }
 
         entries.push({

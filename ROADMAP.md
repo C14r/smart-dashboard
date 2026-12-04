@@ -15,6 +15,7 @@
 - [ ] Optional: Persistenz für Müllabholung („Rausgestellt“) & Hue-Live-Ausbau
 
 ## Weitere Integrations-Ideen
+- [x] News-Paket: Witz des Tages & Zitat des Tages (`news:joke`, `news:quote`)
 - [ ] Command-Bar-Aktionen: Docker-Container steuern/neustarten (via Portainer oder Socket-Proxy) & weitere Integrations-Commands
 - [ ] Dev-Paket: GitHub, GitLab, Packagist, npm (Repos, Releases, CI-Status, Paket-Stats)
 - [ ] Homelab: Pi-hole / AdGuard Home, Docker-Auto-Discovery (über Container-Tags/Labels), Drucker-Status (CUPS)

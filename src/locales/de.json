@@ -934,6 +934,14 @@
         "title": "Aktuelle Ereignisse",
         "description": "Kuratierte Wikipedia-Meldungen und Tagesgeschehen"
       },
+      "cat-news-joke": {
+        "title": "Witz des Tages",
+        "description": "Täglicher Witz in Deutsch oder Englisch mit Safe-Mode und Kategorien"
+      },
+      "cat-news-quote": {
+        "title": "Zitat des Tages",
+        "description": "Tägliches Zitat mit Autor in Deutsch oder Englisch"
+      },
       "cat-proxmox": {
         "title": "Proxmox Host-Monitor",
         "description": "CPU, Arbeitsspeicher und Speicherbelegung des Hosts",
@@ -1668,7 +1676,31 @@
       "wikiPotdSubtitle": "Wikimedia Bild des Tages",
       "wikiOnThisDaySubtitle": "Historische Jahrestage",
       "wikiMostReadSubtitle": "Top-Artikel der letzten 24h",
-      "wikiNewsSubtitle": "Aktuelle Wikipedia-Meldungen"
+      "wikiNewsSubtitle": "Aktuelle Wikipedia-Meldungen",
+      "jokeSubtitle": "Täglicher Witz",
+      "quoteSubtitle": "Tägliches Zitat",
+      "dailyTileLangTitle": "Sprache dieser Kachel",
+      "dailyTileLangDesc": "Automatisch folgt der Dashboard-Sprache ({lang})",
+      "dailyLangAutoOption": "Auto ({lang})",
+      "jokeSafeModeTitle": "Safe-Mode",
+      "jokeSafeModeDesc": "Filtert anstößige Inhalte und schließt „Schwarzer Humor“ aus",
+      "jokeCategoryTitle": "Kategorie",
+      "jokeCategoryDesc": "Themenbereich für den täglichen Witz",
+      "jokeCategoryAria": "Witz-Kategorie auswählen",
+      "jokeSourceHint": "Datenquelle: JokeAPI v2 (mit tagesstabilem Server-Cache und kuratiertem Fallback).",
+      "jokeSafeLabel": "Safe-Mode",
+      "jokeUnfilteredLabel": "Alle Filter",
+      "jokeCategories": {
+        "Any": "Alle Kategorien",
+        "Programming": "Programmierung",
+        "Misc": "Sonstiges",
+        "Pun": "Wortspiele",
+        "Spooky": "Grusel",
+        "Christmas": "Weihnachten",
+        "Dark": "Schwarzer Humor"
+      },
+      "quoteCuratedSource": "Tagesauswahl",
+      "quoteSourceHint": "Datenquelle: Wikiquote (DE) und ZenQuotes (EN) mit tagesstabilem Server-Cache."
     },
     "homelab": {
       "name": "Homelab & Netzwerk",

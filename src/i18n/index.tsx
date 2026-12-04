@@ -184,6 +184,8 @@ const TYPE_TO_CATALOG_KEY = new Map<string, CatalogItemKey>([
     ['news:wiki-onthisday', 'cat-wiki-onthisday'],
     ['news:wiki-mostread', 'cat-wiki-mostread'],
     ['news:wiki-news', 'cat-wiki-news'],
+    ['news:joke', 'cat-news-joke'],
+    ['news:quote', 'cat-news-quote'],
     ['homelab:proxmox', 'cat-proxmox'],
     ['homelab:portainer', 'cat-portainer'],
     ['homelab:uptime', 'cat-services'],

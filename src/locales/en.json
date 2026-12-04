@@ -934,6 +934,14 @@
         "title": "In the News",
         "description": "Curated Wikipedia news summaries and world headlines"
       },
+      "cat-news-joke": {
+        "title": "Joke of the Day",
+        "description": "Daily joke in German or English with Safe Mode and categories"
+      },
+      "cat-news-quote": {
+        "title": "Quote of the Day",
+        "description": "Daily quote with author in German or English"
+      },
       "cat-proxmox": {
         "title": "Proxmox Host Monitor",
         "description": "CPU load, memory usage, and host status",
@@ -1668,7 +1676,31 @@
       "wikiPotdSubtitle": "Wikimedia Picture of the Day",
       "wikiOnThisDaySubtitle": "Historical anniversaries",
       "wikiMostReadSubtitle": "Top articles in the past 24h",
-      "wikiNewsSubtitle": "Current Wikipedia news"
+      "wikiNewsSubtitle": "Current Wikipedia news",
+      "jokeSubtitle": "Daily joke",
+      "quoteSubtitle": "Daily quote",
+      "dailyTileLangTitle": "Tile language",
+      "dailyTileLangDesc": "Automatic follows the dashboard language ({lang})",
+      "dailyLangAutoOption": "Auto ({lang})",
+      "jokeSafeModeTitle": "Safe Mode",
+      "jokeSafeModeDesc": "Filters explicit content and excludes the Dark category",
+      "jokeCategoryTitle": "Category",
+      "jokeCategoryDesc": "Topic filter for the daily joke",
+      "jokeCategoryAria": "Select joke category",
+      "jokeSourceHint": "Data source: JokeAPI v2 (with daily server cache and curated fallback).",
+      "jokeSafeLabel": "Safe Mode",
+      "jokeUnfilteredLabel": "Unfiltered",
+      "jokeCategories": {
+        "Any": "Any category",
+        "Programming": "Programming",
+        "Misc": "Miscellaneous",
+        "Pun": "Pun",
+        "Spooky": "Spooky",
+        "Christmas": "Christmas",
+        "Dark": "Dark"
+      },
+      "quoteCuratedSource": "Daily selection",
+      "quoteSourceHint": "Data source: Wikiquote (DE) and ZenQuotes (EN) with daily server cache."
     },
     "homelab": {
       "name": "Homelab & Network",

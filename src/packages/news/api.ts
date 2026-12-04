@@ -1,5 +1,13 @@
 import {
+    getLocalCalendarDateIso,
+    normalizeJokeCategoryValue,
+    pickDeterministicDailyEntry,
+    type JokeCategory,
+} from '@/packages/news/dailyContentHelpers';
+import {
     MOCK_BIBLE_VERSES,
+    MOCK_DAILY_JOKES,
+    MOCK_DAILY_QUOTES,
     MOCK_HEISE_ARTICLES,
     MOCK_WELT_ARTICLES,
     MOCK_WIKI_ARTICLE,
@@ -11,7 +19,7 @@ import {
     type MockWeltArticle,
 } from '@/packages/news/mock';
 import { requestWidgetEndpoint } from '@/services/widgetClient';
-import type { BibleVerse } from '@/types/dashboard';
+import type { AppLanguage, BibleVerse } from '@/types/dashboard';
 
 export interface RssFeedArticle {
     id: string;
@@ -89,6 +97,26 @@ export interface WikiInNewsPayload {
     lang: 'de' | 'en';
     dateIso: string;
     items: WikiInNewsItem[];
+}
+
+export interface DailyJokePayload {
+    dateIso: string;
+    lang: AppLanguage;
+    category: JokeCategory;
+    type: 'single' | 'twopart';
+    joke?: string;
+    setup?: string;
+    delivery?: string;
+    safe: boolean;
+    source: string;
+}
+
+export interface DailyQuotePayload {
+    dateIso: string;
+    lang: AppLanguage;
+    text: string;
+    author: string;
+    source: string;
 }
 
 export function fetchRssFeed(
@@ -253,3 +281,95 @@ export function fetchDailyBibleVerse(
         },
     });
 }
+
+export function fetchDailyJoke(
+    parameters: {
+        lang: AppLanguage;
+        category: JokeCategory;
+        safeMode: boolean;
+        dateIso?: string;
+    },
+    signal?: AbortSignal,
+): Promise<DailyJokePayload> {
+    const dateIso = parameters.dateIso || getLocalCalendarDateIso();
+    const category = normalizeJokeCategoryValue(parameters.category, parameters.safeMode);
+
+    return requestWidgetEndpoint<DailyJokePayload>({
+        endpoint: '/api/news/joke',
+        query: {
+            lang: parameters.lang,
+            category,
+            safeMode: parameters.safeMode ? 'true' : 'false',
+            date: dateIso,
+        },
+        signal,
+        preferBackend: true,
+        mockDelayMs: 320,
+        mockResolver: () => {
+            const languagePool = MOCK_DAILY_JOKES[parameters.lang].filter((entry) => {
+                if (parameters.safeMode && !entry.safe) {
+                    return false;
+                }
+                if (category !== 'Any' && entry.category !== category) {
+                    return false;
+                }
+                return true;
+            });
+            const fallbackPool =
+                languagePool.length > 0
+                    ? languagePool
+                    : MOCK_DAILY_JOKES[parameters.lang].filter((entry) =>
+                          parameters.safeMode ? entry.safe : true,
+                      );
+            const picked = pickDeterministicDailyEntry(
+                fallbackPool,
+                dateIso,
+                `mock-joke:${parameters.lang}:${category}`,
+            );
+            return {
+                dateIso,
+                lang: parameters.lang,
+                category: picked.category,
+                type: picked.type,
+                ...(picked.type === 'single'
+                    ? { joke: picked.joke }
+                    : { setup: picked.setup, delivery: picked.delivery }),
+                safe: picked.safe,
+                source: 'demo',
+            };
+        },
+    });
+}
+
+export function fetchDailyQuote(
+    parameters: {
+        lang: AppLanguage;
+        dateIso?: string;
+    },
+    signal?: AbortSignal,
+): Promise<DailyQuotePayload> {
+    const dateIso = parameters.dateIso || getLocalCalendarDateIso();
+
+    return requestWidgetEndpoint<DailyQuotePayload>({
+        endpoint: '/api/news/quote',
+        query: {
+            lang: parameters.lang,
+            date: dateIso,
+        },
+        signal,
+        preferBackend: true,
+        mockDelayMs: 320,
+        mockResolver: () => {
+            const pool = MOCK_DAILY_QUOTES[parameters.lang];
+            const picked = pickDeterministicDailyEntry(pool, dateIso, `mock-quote:${parameters.lang}`);
+            return {
+                dateIso,
+                lang: parameters.lang,
+                text: picked.text,
+                author: picked.author,
+                source: 'demo',
+            };
+        },
+    });
+}
+

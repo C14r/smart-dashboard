@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { parseForceRefresh } from '../cache.ts';
 import { HttpApiError } from '../providers/http.ts';
+import { getDailyJoke, getDailyQuote } from '../services/newsDailyService.ts';
 import {
     getDailyBibleVerse,
     getRssArticles,
@@ -142,6 +143,57 @@ export function createNewsRouter(): Router {
                 return;
             }
             res.status(502).json({ error: 'Aktuelle Wikipedia-Ereignisse konnten nicht geladen werden' });
+        }
+    });
+
+    router.get('/joke', async (req, res) => {
+        const lang = req.query.lang === 'en' ? 'en' : 'de';
+        const category =
+            typeof req.query.category === 'string' ? req.query.category.trim().slice(0, 32) : 'Any';
+        const safeModeQuery =
+            typeof req.query.safeMode === 'string' ? req.query.safeMode.trim().toLowerCase() : 'true';
+        const safeMode = safeModeQuery !== 'false' && safeModeQuery !== '0';
+        const date = typeof req.query.date === 'string' ? req.query.date.trim().slice(0, 16) : undefined;
+        const forceRefresh = parseForceRefresh(req.query.refresh);
+
+        try {
+            const { data, hit } = await getDailyJoke({
+                lang,
+                category,
+                safeMode,
+                date,
+                forceRefresh,
+            });
+            res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
+            res.json(data);
+        } catch (error) {
+            if (error instanceof HttpApiError) {
+                res.status(error.statusCode).json({ error: error.message });
+                return;
+            }
+            res.status(502).json({ error: 'Witz des Tages konnte nicht geladen werden' });
+        }
+    });
+
+    router.get('/quote', async (req, res) => {
+        const lang = req.query.lang === 'en' ? 'en' : 'de';
+        const date = typeof req.query.date === 'string' ? req.query.date.trim().slice(0, 16) : undefined;
+        const forceRefresh = parseForceRefresh(req.query.refresh);
+
+        try {
+            const { data, hit } = await getDailyQuote({
+                lang,
+                date,
+                forceRefresh,
+            });
+            res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
+            res.json(data);
+        } catch (error) {
+            if (error instanceof HttpApiError) {
+                res.status(error.statusCode).json({ error: error.message });
+                return;
+            }
+            res.status(502).json({ error: 'Zitat des Tages konnte nicht geladen werden' });
         }
     });
 

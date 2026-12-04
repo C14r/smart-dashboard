@@ -287,3 +287,94 @@ export async function fetchBollsRandomVerse(
         },
     );
 }
+
+export interface JokeApiFlags {
+    nsfw?: boolean;
+    religious?: boolean;
+    political?: boolean;
+    racist?: boolean;
+    sexist?: boolean;
+    explicit?: boolean;
+}
+
+export interface JokeApiResponse {
+    error?: boolean;
+    internalError?: boolean;
+    code?: number;
+    message?: string;
+    category?: string;
+    type?: 'single' | 'twopart' | string;
+    joke?: string;
+    setup?: string;
+    delivery?: string;
+    flags?: JokeApiFlags;
+    id?: number;
+    safe?: boolean;
+    lang?: string;
+}
+
+export interface ZenQuoteEntry {
+    q?: string;
+    a?: string;
+    h?: string;
+}
+
+export interface WikiquoteParseResponse {
+    parse?: {
+        title?: string;
+        text?: {
+            '*'?: string;
+        };
+    };
+}
+
+export async function fetchJokeApiDaily(parameters: {
+    lang: 'de' | 'en';
+    category: string;
+    safeMode: boolean;
+}): Promise<JokeApiResponse> {
+    const queryParts = [`lang=${encodeURIComponent(parameters.lang)}`];
+    if (parameters.safeMode) {
+        queryParts.push('safe-mode');
+        queryParts.push('blacklistFlags=nsfw,religious,political,racist,sexist,explicit');
+    }
+    const endpointUrl = `https://v2.jokeapi.dev/joke/${encodeURIComponent(
+        parameters.category,
+    )}?${queryParts.join('&')}`;
+
+    return fetchJson<JokeApiResponse>(endpointUrl, {
+        timeoutMs: 6000,
+        headers: {
+            'User-Agent': 'SmartDashboard/1.0 (widget-joke)',
+        },
+        errorPrefix: 'JokeAPI Fehler',
+    });
+}
+
+export async function fetchZenQuoteToday(): Promise<ZenQuoteEntry[]> {
+    return fetchJson<ZenQuoteEntry[]>('https://zenquotes.io/api/today', {
+        timeoutMs: 6000,
+        headers: {
+            'User-Agent': 'SmartDashboard/1.0 (widget-quote)',
+        },
+        errorPrefix: 'ZenQuotes-API Fehler',
+    });
+}
+
+export async function fetchWikiquoteMainPageHtml(
+    lang: 'de' | 'en',
+): Promise<WikiquoteParseResponse> {
+    const pageName = lang === 'de' ? 'Hauptseite' : 'Main_Page';
+    const endpointUrl = `https://${lang}.wikiquote.org/w/api.php?action=parse&page=${encodeURIComponent(
+        pageName,
+    )}&prop=text&format=json`;
+
+    return fetchJson<WikiquoteParseResponse>(endpointUrl, {
+        timeoutMs: 6500,
+        headers: {
+            'User-Agent': 'SmartDashboard/1.0 (widget-quote)',
+        },
+        errorPrefix: 'Wikiquote-API Fehler',
+    });
+}
+

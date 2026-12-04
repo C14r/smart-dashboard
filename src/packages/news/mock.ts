@@ -278,3 +278,160 @@ export const MOCK_BIBLE_VERSES: BibleVerse[] = [
         ref: 'Psalm 37,5',
     },
 ];
+
+export interface MockDailyJoke {
+    category: 'Programming' | 'Misc' | 'Pun' | 'Spooky' | 'Christmas' | 'Dark';
+    type: 'single' | 'twopart';
+    joke?: string;
+    setup?: string;
+    delivery?: string;
+    safe: boolean;
+}
+
+export interface MockDailyQuote {
+    text: string;
+    author: string;
+}
+
+export const MOCK_DAILY_JOKES: Record<'de' | 'en', MockDailyJoke[]> = {
+    de: [
+        {
+            category: 'Programming',
+            type: 'twopart',
+            setup: 'Was macht ein Entwickler, wenn er müde ist?',
+            delivery: 'Er legt sich schlafen – und hofft auf keinen Timeout.',
+            safe: true,
+        },
+        {
+            category: 'Programming',
+            type: 'single',
+            joke: 'Es gibt 10 Arten von Menschen: Diejenigen, die Binärzahlen verstehen, und diejenigen, die es nicht tun.',
+            safe: true,
+        },
+        {
+            category: 'Pun',
+            type: 'twopart',
+            setup: 'Was sitzt auf einem Baum und ruft „Aha“?',
+            delivery: 'Ein Uhu mit Sprachfehler.',
+            safe: true,
+        },
+        {
+            category: 'Misc',
+            type: 'twopart',
+            setup: 'Warum können Seeräuber keinen Kreis berechnen?',
+            delivery: 'Weil sie Pi raten.',
+            safe: true,
+        },
+        {
+            category: 'Spooky',
+            type: 'twopart',
+            setup: 'Warum haben Geister so schlechte Chancen beim Lügen?',
+            delivery: 'Man durchschaut sie sofort.',
+            safe: true,
+        },
+        {
+            category: 'Christmas',
+            type: 'twopart',
+            setup: 'Was macht der Weihnachtsmann, wenn er seinen Schlitten nicht findet?',
+            delivery: 'Er schaut erst mal im Rentier-Navi nach.',
+            safe: true,
+        },
+        {
+            category: 'Dark',
+            type: 'twopart',
+            setup: 'Mein Arzt meinte, ich soll aufhören, Selbstgespräche zu führen.',
+            delivery: 'Aber wir zwei sind uns da noch nicht einig.',
+            safe: false,
+        },
+    ],
+    en: [
+        {
+            category: 'Programming',
+            type: 'single',
+            joke: 'A SQL query walks into a bar, walks up to two tables and asks: "May I join you?"',
+            safe: true,
+        },
+        {
+            category: 'Programming',
+            type: 'twopart',
+            setup: 'Why do programmers prefer dark mode?',
+            delivery: 'Because light attracts bugs.',
+            safe: true,
+        },
+        {
+            category: 'Pun',
+            type: 'twopart',
+            setup: 'I told my wife she was drawing her eyebrows too high.',
+            delivery: 'She looked surprised.',
+            safe: true,
+        },
+        {
+            category: 'Misc',
+            type: 'twopart',
+            setup: 'Why do scientists not trust atoms?',
+            delivery: 'Because they make up everything.',
+            safe: true,
+        },
+        {
+            category: 'Spooky',
+            type: 'twopart',
+            setup: 'Why did the ghost go into the elevator?',
+            delivery: 'To lift its spirits.',
+            safe: true,
+        },
+        {
+            category: 'Christmas',
+            type: 'twopart',
+            setup: 'What do elves learn in school?',
+            delivery: 'The elf-abet.',
+            safe: true,
+        },
+        {
+            category: 'Dark',
+            type: 'twopart',
+            setup: 'Why do cemeteries have fences around them?',
+            delivery: 'Because people are dying to get in.',
+            safe: false,
+        },
+    ],
+};
+
+export const MOCK_DAILY_QUOTES: Record<'de' | 'en', MockDailyQuote[]> = {
+    de: [
+        {
+            text: 'Wer immer tut, was er schon kann, bleibt immer das, was er schon ist.',
+            author: 'Henry Ford',
+        },
+        {
+            text: 'Der Weg entsteht beim Gehen.',
+            author: 'Franz Kafka',
+        },
+        {
+            text: 'Phantasie ist wichtiger als Wissen, denn Wissen ist begrenzt.',
+            author: 'Albert Einstein',
+        },
+        {
+            text: 'Auch aus Steinen, die einem in den Weg gelegt werden, kann man Schönes bauen.',
+            author: 'Johann Wolfgang von Goethe',
+        },
+    ],
+    en: [
+        {
+            text: 'Simplicity is prerequisite for reliability.',
+            author: 'Edsger W. Dijkstra',
+        },
+        {
+            text: 'The secret of getting ahead is getting started.',
+            author: 'Mark Twain',
+        },
+        {
+            text: 'In the middle of difficulty lies opportunity.',
+            author: 'Albert Einstein',
+        },
+        {
+            text: 'The best way to predict the future is to invent it.',
+            author: 'Alan Kay',
+        },
+    ],
+};
+
