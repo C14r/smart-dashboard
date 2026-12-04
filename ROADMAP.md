@@ -15,6 +15,8 @@
 - [ ] Optional: Persistenz für Müllabholung („Rausgestellt“) & Hue-Live-Ausbau
 
 ## Weitere Integrations-Ideen
-- [ ] Homelab: Pi-hole / AdGuard Home, Docker-Auto-Discovery, Drucker-Status (CUPS)
+- [ ] Command-Bar-Aktionen: Docker-Container steuern/neustarten (via Portainer oder Socket-Proxy) & weitere Integrations-Commands
+- [ ] Dev-Paket: GitHub, GitLab, Packagist, npm (Repos, Releases, CI-Status, Paket-Stats)
+- [ ] Homelab: Pi-hole / AdGuard Home, Docker-Auto-Discovery (über Container-Tags/Labels), Drucker-Status (CUPS)
 - [ ] Smart Home & Media: Home Assistant, Jellyfin / Plex, Sonarr / Radarr / qBittorrent, Spotify / Sonos / IKEA Hub
 - [ ] Produktivität: Einkaufsliste, Budget-Planning (Firefly III / Actual), Client-Agent für Programmstarts

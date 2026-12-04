@@ -278,7 +278,7 @@ export function useDashboardPersistence(parameters: UseDashboardPersistenceParam
                     revision: serverRevisionRef.current,
                 },
                 {
-                    keepalive: true,
+                    keepalive: serialized.length < 60_000,
                     lang: languageRef.current,
                 },
             )

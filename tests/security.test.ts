@@ -196,6 +196,9 @@ describe('server/security', () => {
         });
 
         it('allows private targets when ALLOW_PRIVATE_API_TARGETS=true while still blocking metadata and link-local hosts', async () => {
+            process.env.ALLOW_PRIVATE_API_TARGETS = '"true"';
+            await expect(assertSafeTargetUrl('http://192.168.178.45:9000/')).resolves.toBeInstanceOf(URL);
+
             process.env.ALLOW_PRIVATE_API_TARGETS = 'true';
 
             await expect(assertSafeTargetUrl('http://192.168.1.10/api')).resolves.toBeInstanceOf(URL);

@@ -26,6 +26,7 @@ export function createStateRouter(): Router {
     router.get('/search-history', async (_req, res) => {
         try {
             const entries = await readSearchHistory();
+            res.setHeader('Cache-Control', 'no-store');
             res.json({ entries });
         } catch (error) {
             const message =
@@ -73,6 +74,7 @@ export function createStateRouter(): Router {
                 readPersistedState(),
                 checkStorageWritability(),
             ]);
+            res.setHeader('Cache-Control', 'no-store');
             res.json({
                 serverProfile: getServerProfile(),
                 initialized: Boolean(state),

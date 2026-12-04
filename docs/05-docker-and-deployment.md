@@ -61,7 +61,7 @@ Because Bookmark status checks, Custom API tiles, and Webhook actions are execut
 When running on your own Raspberry Pi or home server inside a trusted LAN, enable local targets in `.env` (or your container/service environment) and restart the server:
 
 ```env
-ALLOW_PRIVATE_API_TARGETS="true"
+ALLOW_PRIVATE_API_TARGETS=true
 ```
 
 - Link-local and cloud metadata addresses (such as `169.254.169.254`) remain blocked even when `ALLOW_PRIVATE_API_TARGETS="true"` is set, and outbound DNS resolutions are validated at TCP connect time to mitigate DNS-rebinding attacks.

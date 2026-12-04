@@ -346,8 +346,17 @@ function isMetadataOrUnspecifiedIp(ipAddress: string): boolean {
     return true;
 }
 
+function isPrivateTargetAccessAllowed(): boolean {
+    const raw = process.env.ALLOW_PRIVATE_API_TARGETS;
+    if (!raw) {
+        return false;
+    }
+    const unquoted = raw.trim().replace(/^["']|["']$/g, '').trim().toLowerCase();
+    return unquoted === 'true';
+}
+
 export function assertSafeTargetIp(ipAddress: string): void {
-    const allowPrivate = process.env.ALLOW_PRIVATE_API_TARGETS?.trim().toLowerCase() === 'true';
+    const allowPrivate = isPrivateTargetAccessAllowed();
     if (!allowPrivate) {
         if (isPrivateOrReservedIp(ipAddress)) {
             throw new Error('Private oder lokale IP-Adressen sind nicht zulässig');
@@ -360,7 +369,7 @@ export function assertSafeTargetIp(ipAddress: string): void {
 }
 
 export async function assertSafeTargetUrl(rawUrl: string): Promise<URL> {
-    const allowPrivate = process.env.ALLOW_PRIVATE_API_TARGETS?.trim().toLowerCase() === 'true';
+    const allowPrivate = isPrivateTargetAccessAllowed();
     if (!allowPrivate) {
         return assertSafePublicUrl(rawUrl);
     }
