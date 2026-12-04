@@ -5,6 +5,8 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 ## [1.0.0] - 2026-12-04
 
 ### Features
+- `feat(widgets)`: add responsive layouts and lap tracking to stopwatch widget
+- `feat(ui)`: expand Phosphor icon catalog and Tailwind color palette across pickers and accents
 - `feat(widgets)`: refactor clock widget and add calendar view
 - `feat`: implement state versioning and validation
 - `feat`: add floating effect to arrange toolbar
