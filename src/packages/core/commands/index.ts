@@ -1,3 +1,4 @@
+import { translate } from '@/i18n';
 import type { PackageCommandDefinition } from '@/types/dashboard';
 
 export const coreCommands: PackageCommandDefinition[] = [
@@ -56,6 +57,7 @@ export const coreCommands: PackageCommandDefinition[] = [
         iconColor: 'text-red-500',
         execute: async (context) => {
             await context.onClearHistory();
+            context.onNotify?.(translate(context.lang, 'search.historyClearedNotice'), 'success');
         },
     },
     {
@@ -69,7 +71,17 @@ export const coreCommands: PackageCommandDefinition[] = [
         icon: 'ph-duotone ph-moon-stars',
         iconColor: 'text-amber-500',
         execute: (context) => {
+            const nextDark = !context.darkMode;
             context.onToggleDarkMode();
+            context.onNotify?.(
+                translate(
+                    context.lang,
+                    nextDark
+                        ? 'packages.core.commands.toast.themeDark'
+                        : 'packages.core.commands.toast.themeLight',
+                ),
+                'info',
+            );
         },
     },
     {
@@ -83,7 +95,17 @@ export const coreCommands: PackageCommandDefinition[] = [
         icon: 'ph-bold ph-dots-six-vertical',
         iconColor: 'text-accent-600 dark:text-accent-400',
         execute: (context) => {
+            const nextArrange = !context.arrangeMode;
             context.onToggleArrangeMode();
+            context.onNotify?.(
+                translate(
+                    context.lang,
+                    nextArrange
+                        ? 'packages.core.commands.toast.arrangeOn'
+                        : 'packages.core.commands.toast.arrangeOff',
+                ),
+                'info',
+            );
         },
     },
     {
@@ -98,6 +120,13 @@ export const coreCommands: PackageCommandDefinition[] = [
         iconColor: 'text-accent-600 dark:text-accent-400',
         execute: (context) => {
             context.onToggleFullscreen();
+            const messageKey =
+                typeof context.isFullscreen === 'boolean'
+                    ? context.isFullscreen
+                        ? 'packages.core.commands.toast.fullscreenOff'
+                        : 'packages.core.commands.toast.fullscreenOn'
+                    : 'packages.core.commands.toast.fullscreenToggled';
+            context.onNotify?.(translate(context.lang, messageKey), 'info');
         },
     },
     {
@@ -112,6 +141,10 @@ export const coreCommands: PackageCommandDefinition[] = [
         iconColor: 'text-emerald-500',
         execute: (context) => {
             context.onRefreshDashboard();
+            context.onNotify?.(
+                translate(context.lang, 'packages.core.commands.toast.refreshed'),
+                'success',
+            );
         },
     },
     {

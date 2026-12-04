@@ -42,7 +42,9 @@ function createDefaultSearchSettings(
     };
 }
 
-function createCommandContext(): CommandActionContext {
+function createCommandContext(
+    overrides: Partial<CommandActionContext> = {},
+): CommandActionContext {
     return {
         lang: 'de',
         activeScreen: 'main',
@@ -59,6 +61,8 @@ function createCommandContext(): CommandActionContext {
         onToggleFullscreen: vi.fn(),
         onRefreshDashboard: vi.fn(),
         onFocusSearch: vi.fn(),
+        onNotify: vi.fn(),
+        ...overrides,
     };
 }
 
@@ -408,6 +412,45 @@ describe('src/services/search/suggestionEngine (characterization)', () => {
                 createParameters({ rawQuery: '/nonexistent-command-xyz' }),
             );
             expect(results).toEqual([]);
+        });
+
+        it('emits toast feedback for core action commands (/theme, /arrange, /fullscreen, /refresh, /clear)', async () => {
+            const context = createCommandContext({
+                darkMode: false,
+                arrangeMode: true,
+                isFullscreen: false,
+            });
+
+            const runCommand = async (rawQuery: string) => {
+                const results = buildSearchSuggestions(
+                    createParameters({ rawQuery, commandContext: context }),
+                );
+                expect(results).toHaveLength(1);
+                await results[0].onExecuteCommand?.();
+            };
+
+            await runCommand('/theme');
+            expect(context.onToggleDarkMode).toHaveBeenCalledTimes(1);
+            expect(context.onNotify).toHaveBeenLastCalledWith('Dunkles Design aktiviert.', 'info');
+
+            await runCommand('/arrange');
+            expect(context.onToggleArrangeMode).toHaveBeenCalledTimes(1);
+            expect(context.onNotify).toHaveBeenLastCalledWith('Anpassen-Modus beendet.', 'info');
+
+            await runCommand('/fullscreen');
+            expect(context.onToggleFullscreen).toHaveBeenCalledTimes(1);
+            expect(context.onNotify).toHaveBeenLastCalledWith('Vollbildmodus aktiviert.', 'info');
+
+            await runCommand('/refresh');
+            expect(context.onRefreshDashboard).toHaveBeenCalledTimes(1);
+            expect(context.onNotify).toHaveBeenLastCalledWith(
+                'Alle Kachel-Daten werden aktualisiert.',
+                'success',
+            );
+
+            await runCommand('/clear');
+            expect(context.onClearHistory).toHaveBeenCalledTimes(1);
+            expect(context.onNotify).toHaveBeenLastCalledWith('Suchverlauf geleert', 'success');
         });
     });
 

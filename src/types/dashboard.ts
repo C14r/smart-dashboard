@@ -228,6 +228,7 @@ export interface CommandActionContext {
     screensConfig: Record<ScreenKey, ScreenConfig>;
     darkMode: boolean;
     arrangeMode: boolean;
+    isFullscreen?: boolean;
     hueSettings?: HueSettings;
     widgetInstances?: WidgetInstanceConfig[];
     onSelectScreen: (screen: ScreenKey) => void;

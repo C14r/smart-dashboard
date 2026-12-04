@@ -1398,6 +1398,16 @@
         "docs": {
           "title": "Dokumentation öffnen",
           "description": "Öffnet die integrierte Hilfe und Paket-Referenz"
+        },
+        "toast": {
+          "themeDark": "Dunkles Design aktiviert.",
+          "themeLight": "Helles Design aktiviert.",
+          "arrangeOn": "Anpassen-Modus aktiviert.",
+          "arrangeOff": "Anpassen-Modus beendet.",
+          "fullscreenOn": "Vollbildmodus aktiviert.",
+          "fullscreenOff": "Vollbildmodus beendet.",
+          "fullscreenToggled": "Vollbildmodus umgeschaltet.",
+          "refreshed": "Alle Kachel-Daten werden aktualisiert."
         }
       }
     },

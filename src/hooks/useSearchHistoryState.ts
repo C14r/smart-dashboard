@@ -25,6 +25,7 @@ interface UseSearchHistoryStateParameters {
     screensConfig: Record<ScreenKey, ScreenConfig>;
     darkMode: boolean;
     arrangeMode: boolean;
+    isFullscreen?: boolean;
     settings: DashboardSettings;
     widgetInstances?: WidgetInstanceConfig[];
     onSelectScreen: (screen: ScreenKey) => void;
@@ -47,6 +48,7 @@ export function useSearchHistoryState(parameters: UseSearchHistoryStateParameter
         screensConfig,
         darkMode,
         arrangeMode,
+        isFullscreen,
         settings,
         widgetInstances,
         onSelectScreen,
@@ -136,6 +138,7 @@ export function useSearchHistoryState(parameters: UseSearchHistoryStateParameter
                         screensConfig,
                         darkMode,
                         arrangeMode,
+                        isFullscreen,
                         hueSettings: settings.hue,
                         widgetInstances,
                         onSelectScreen,
@@ -178,6 +181,7 @@ export function useSearchHistoryState(parameters: UseSearchHistoryStateParameter
             darkMode,
             handleClearHistory,
             handleRecordHistory,
+            isFullscreen,
             language,
             onFocusSearch,
             onJumpToWidget,

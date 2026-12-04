@@ -42,6 +42,7 @@ interface HeaderSearchBarProps {
     directJumps: DirectJump[];
     darkMode: boolean;
     arrangeMode: boolean;
+    isFullscreen?: boolean;
     modalsOpen: boolean;
     historyEntries: SearchHistoryEntry[];
     onRecordHistory: (entry: Omit<SearchHistoryEntry, 'count' | 'lastUsed'>) => void;
@@ -73,6 +74,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
     directJumps,
     darkMode,
     arrangeMode,
+    isFullscreen,
     modalsOpen,
     historyEntries,
     onRecordHistory,
@@ -322,6 +324,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
             screensConfig,
             darkMode,
             arrangeMode,
+            isFullscreen,
             hueSettings,
             widgetInstances,
             onSelectScreen,
@@ -329,9 +332,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
             onOpenHistoryModal,
             onClearHistory: async () => {
                 await onClearHistory();
-                if (onNotify) {
-                    onNotify(t('search.historyClearedNotice'), 'info');
-                } else {
+                if (!onNotify) {
                     showBriefNotice(t('search.historyClearedNotice'));
                 }
             },
@@ -346,6 +347,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
             arrangeMode,
             darkMode,
             hueSettings,
+            isFullscreen,
             lang,
             onClearHistory,
             onNotify,

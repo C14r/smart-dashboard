@@ -305,6 +305,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                 directJumps={directJumps}
                 darkMode={darkMode}
                 arrangeMode={arrangeMode}
+                isFullscreen={isFullscreen}
                 modalsOpen={modalsOpen}
                 historyEntries={historyEntries}
                 onRecordHistory={onRecordHistory}

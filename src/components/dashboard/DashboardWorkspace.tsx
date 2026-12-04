@@ -187,6 +187,7 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
         screensConfig: state.screensConfig,
         darkMode,
         arrangeMode,
+        isFullscreen,
         settings: state.settings,
         widgetInstances: derived.enabledWidgetInstances,
         onSelectScreen: actions.setScreen,

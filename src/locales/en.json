@@ -1398,6 +1398,16 @@
         "docs": {
           "title": "Open Documentation",
           "description": "Opens built-in help and package documentation"
+        },
+        "toast": {
+          "themeDark": "Dark theme enabled.",
+          "themeLight": "Light theme enabled.",
+          "arrangeOn": "Arrange mode enabled.",
+          "arrangeOff": "Arrange mode exited.",
+          "fullscreenOn": "Fullscreen mode enabled.",
+          "fullscreenOff": "Fullscreen mode exited.",
+          "fullscreenToggled": "Fullscreen mode toggled.",
+          "refreshed": "Refreshing all tile data."
         }
       }
     },
