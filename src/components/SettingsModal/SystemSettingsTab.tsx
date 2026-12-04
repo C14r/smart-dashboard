@@ -362,7 +362,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                                             setPendingBackup(null);
                                             setPendingBackupFileName('');
                                         }}
-                                        className="px-3 py-1.5 rounded-md border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-xs font-medium text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
+                                        className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                                     >
                                         {t('common.cancel')}
                                     </button>
@@ -370,7 +370,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                                         type="button"
                                         disabled={isImportingBackup}
                                         onClick={() => void handleConfirmImportBackup()}
-                                        className="px-3.5 py-1.5 rounded-md bg-neutral-950 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-200 text-xs font-medium text-white dark:text-neutral-950 whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5 disabled:opacity-60"
+                                        className="px-3.5 py-1.5 rounded-lg bg-accent-600 hover:bg-accent-700 text-xs font-medium text-accent-contrast whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5 transition-colors disabled:opacity-60"
                                     >
                                         {isImportingBackup && (
                                             <i className="ph ph-spinner-gap animate-spin text-xs"></i>
@@ -381,7 +381,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                             </div>
 
                             {pendingBackup.requiredSecrets.length > 0 && (
-                                <div className="rounded-md border border-yellow-300 dark:border-yellow-900/70 bg-yellow-50 dark:bg-yellow-950/30 px-3 py-2 text-xs text-yellow-800 dark:text-yellow-300 space-y-1">
+                                <div className="rounded-xl border border-amber-300 dark:border-amber-900/70 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-xs text-amber-800 dark:text-amber-300 space-y-1">
                                     <div className="font-medium flex items-center gap-1.5">
                                         <i className="ph ph-key text-sm shrink-0"></i>
                                         <span>{t('system.backupRequiredSecretsTitle')}</span>
@@ -393,7 +393,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                                         {pendingBackup.requiredSecrets.map((secretKey) => (
                                             <code
                                                 key={secretKey}
-                                                className="px-1.5 py-0.5 rounded-md bg-white/80 dark:bg-neutral-900/80 border border-yellow-300/70 dark:border-yellow-800 text-[11px] font-mono"
+                                                className="px-1.5 py-0.5 rounded-md bg-white/80 dark:bg-slate-900/80 border border-amber-300/70 dark:border-amber-800 text-[11px] font-mono"
                                             >
                                                 {secretKey}
                                             </code>
@@ -553,10 +553,10 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                                     setLoggingOut(false);
                                 });
                             }}
-                            className="px-3.5 py-1.5 rounded-md border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-xs font-medium text-neutral-800 dark:text-neutral-200 whitespace-nowrap shrink-0 self-start sm:self-auto cursor-pointer flex items-center gap-1.5 transition-colors disabled:opacity-60"
+                            className="px-3.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0 self-start sm:self-auto cursor-pointer flex items-center gap-1.5 transition-colors disabled:opacity-60"
                         >
                             {loggingOut ? (
-                                <i className="ph ph-spinner animate-spin text-xs"></i>
+                                <i className="ph ph-spinner-gap animate-spin text-xs"></i>
                             ) : (
                                 <i className="ph ph-sign-out text-sm"></i>
                             )}

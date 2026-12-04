@@ -8,31 +8,29 @@ interface UseThemeAndClockParameters {
     intlLocale: string;
 }
 
-export function useThemeAndClock({ settings, intlLocale }: UseThemeAndClockParameters) {
+export function useDocumentThemeSync(settings: DashboardSettings, syncDom = true): boolean {
     const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() =>
         typeof window !== 'undefined' && window.matchMedia
             ? window.matchMedia('(prefers-color-scheme: dark)').matches
             : false,
     );
-    const [darkMode, setDarkMode] = useState<boolean>(false);
-    const [currentTime, setCurrentTime] = useState<string>('');
-    const [currentTimeShort, setCurrentTimeShort] = useState<string>('');
-    const [currentDate, setCurrentDate] = useState<string>('');
+
+    const darkMode =
+        settings.themeMode === 'system'
+            ? systemPrefersDark
+            : settings.themeMode === 'dark';
 
     useEffect(() => {
-        setRuntimeMockMode(settings.mockMode);
-    }, [settings.mockMode]);
+        if (!syncDom) {
+            return;
+        }
+        document.documentElement.classList.toggle('dark', darkMode);
+    }, [darkMode, syncDom]);
 
     useEffect(() => {
-        const isDark =
-            settings.themeMode === 'system'
-                ? systemPrefersDark
-                : settings.themeMode === 'dark';
-        setDarkMode(isDark);
-        document.documentElement.classList.toggle('dark', isDark);
-    }, [settings.themeMode, systemPrefersDark]);
-
-    useEffect(() => {
+        if (!window.matchMedia) {
+            return;
+        }
         const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
         setSystemPrefersDark(mediaQuery.matches);
         const onChange = (event: MediaQueryListEvent) => setSystemPrefersDark(event.matches);
@@ -41,10 +39,16 @@ export function useThemeAndClock({ settings, intlLocale }: UseThemeAndClockParam
     }, []);
 
     useEffect(() => {
+        if (!syncDom) {
+            return;
+        }
         document.documentElement.classList.toggle('glass-mode', settings.glassMode);
-    }, [settings.glassMode]);
+    }, [settings.glassMode, syncDom]);
 
     useEffect(() => {
+        if (!syncDom) {
+            return;
+        }
         const accent = settings.accentColor || 'blue';
         const root = document.documentElement;
         root.dataset.accent = accent;
@@ -72,7 +76,20 @@ export function useThemeAndClock({ settings, intlLocale }: UseThemeAndClockParam
                 root.style.removeProperty(key);
             }
         }
-    }, [darkMode, settings.accentColor]);
+    }, [darkMode, settings.accentColor, syncDom]);
+
+    return darkMode;
+}
+
+export function useThemeAndClock({ settings, intlLocale }: UseThemeAndClockParameters) {
+    const darkMode = useDocumentThemeSync(settings, false);
+    const [currentTime, setCurrentTime] = useState<string>('');
+    const [currentTimeShort, setCurrentTimeShort] = useState<string>('');
+    const [currentDate, setCurrentDate] = useState<string>('');
+
+    useEffect(() => {
+        setRuntimeMockMode(settings.mockMode);
+    }, [settings.mockMode]);
 
     const updateClock = useCallback(() => {
         const now = new Date();

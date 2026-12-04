@@ -68,9 +68,9 @@ export const AuthGate: React.FC<AuthGateProps> = ({ children }) => {
 
     if (loading) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-neutral-100 dark:bg-neutral-950 text-neutral-600 dark:text-neutral-300">
-                <div className="flex items-center gap-2 text-sm">
-                    <i className="ph ph-spinner animate-spin text-base"></i>
+            <div className="min-h-screen flex items-center justify-center bg-[#F4F6F8] dark:bg-[#090D16] text-slate-500 dark:text-slate-400 transition-colors duration-200">
+                <div className="flex items-center gap-2.5 text-sm">
+                    <i className="ph ph-spinner-gap animate-spin text-lg text-accent-600 dark:text-accent-400"></i>
                     <span>{t('auth.checkingSession')}</span>
                 </div>
             </div>
@@ -79,15 +79,21 @@ export const AuthGate: React.FC<AuthGateProps> = ({ children }) => {
 
     if (hasStatusError) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-neutral-100 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 px-4">
-                <div className="w-full max-w-sm rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm p-6 space-y-4 text-center">
+            <div className="min-h-screen flex items-center justify-center bg-[#F4F6F8] dark:bg-[#090D16] text-slate-900 dark:text-slate-100 px-4 transition-colors duration-200">
+                <div
+                    data-glass-chrome="true"
+                    className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl p-6 space-y-4 text-center"
+                >
+                    <div className="w-10 h-10 rounded-xl bg-red-500/10 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto">
+                        <i className="ph-duotone ph-warning-circle text-xl"></i>
+                    </div>
                     <div className="text-sm text-red-600 dark:text-red-400">
                         {t('auth.statusCheckFailed')}
                     </div>
                     <button
                         type="button"
                         onClick={() => void loadAuthStatus()}
-                        className="px-4 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-xs font-medium cursor-pointer transition-colors"
+                        className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium cursor-pointer transition-colors"
                     >
                         {t('common.retry')}
                     </button>

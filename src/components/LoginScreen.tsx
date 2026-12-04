@@ -67,27 +67,30 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
     const isLocked = lockoutSeconds > 0;
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-neutral-100 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 px-4 py-8">
-            <div className="w-full max-w-sm rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm p-6 space-y-5">
-                <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 flex items-center justify-center shrink-0">
-                        <i className="ph ph-lock-key text-xl text-neutral-900 dark:text-neutral-100"></i>
+        <div className="min-h-screen flex items-center justify-center bg-[#F4F6F8] dark:bg-[#090D16] text-slate-900 dark:text-slate-100 px-4 py-8 transition-colors duration-200">
+            <div
+                data-glass-chrome="true"
+                className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden"
+            >
+                <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-accent-600/10 dark:bg-accent-500/15 flex items-center justify-center shrink-0">
+                        <i className="ph-duotone ph-lock-key text-xl text-accent-600 dark:text-accent-400"></i>
                     </div>
                     <div className="min-w-0">
-                        <h1 className="font-display text-base font-bold truncate">
+                        <h1 className="font-display text-base font-bold text-slate-900 dark:text-slate-100 truncate">
                             {t('auth.loginTitle')}
                         </h1>
-                        <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                             {t('auth.loginSubtitle')}
                         </p>
                     </div>
                 </div>
 
-                <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
+                <form onSubmit={(event) => void handleSubmit(event)} className="p-6 space-y-4">
                     <div>
                         <label
                             htmlFor="dashboard-access-password"
-                            className="block text-xs font-medium text-neutral-600 dark:text-neutral-300 mb-1.5"
+                            className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5"
                         >
                             {t('auth.passwordLabel')}
                         </label>
@@ -101,7 +104,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                                 disabled={submitting || isLocked}
                                 onChange={(event) => setPassword(event.target.value)}
                                 placeholder={t('auth.passwordPlaceholder')}
-                                className="w-full pl-3 pr-9 py-2 rounded-md bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-700 text-sm text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-950 dark:focus:border-neutral-300 disabled:opacity-60"
+                                className="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-accent-500 dark:focus:border-accent-400 disabled:opacity-60 transition-colors"
                             />
                             <button
                                 type="button"
@@ -109,7 +112,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                                 aria-label={
                                     showPassword ? t('auth.hidePassword') : t('auth.showPassword')
                                 }
-                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 cursor-pointer"
+                                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 cursor-pointer transition-colors"
                             >
                                 <i
                                     className={`ph ${showPassword ? 'ph-eye-slash' : 'ph-eye'} text-base`}
@@ -121,9 +124,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                     {errorMessage && (
                         <div
                             role="alert"
-                            className="rounded-md border border-red-300 dark:border-red-900/70 bg-red-50 dark:bg-red-950/40 px-3 py-2 text-xs text-red-700 dark:text-red-300 flex items-start gap-2"
+                            className="rounded-xl border border-red-200 dark:border-red-900/70 bg-red-50 dark:bg-red-950/40 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300 flex items-start gap-2"
                         >
-                            <i className="ph ph-warning-circle text-sm shrink-0 mt-0.5"></i>
+                            <i className="ph-bold ph-warning-circle text-sm shrink-0 mt-0.5"></i>
                             <div className="space-y-0.5">
                                 <div>{errorMessage}</div>
                                 {isLocked && (
@@ -138,10 +141,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                     <button
                         type="submit"
                         disabled={submitting || isLocked || !password}
-                        className="w-full px-4 py-2 rounded-md bg-neutral-950 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-200 text-white dark:text-neutral-950 text-sm font-medium cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-xs"
+                        className="w-full px-4 py-2.5 rounded-xl bg-accent-600 hover:bg-accent-700 text-accent-contrast text-sm font-medium cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-sm"
                     >
                         {submitting ? (
-                            <i className="ph ph-spinner animate-spin text-base"></i>
+                            <i className="ph ph-spinner-gap animate-spin text-base"></i>
                         ) : (
                             <i className="ph ph-sign-in text-base"></i>
                         )}
