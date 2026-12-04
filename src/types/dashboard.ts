@@ -335,6 +335,9 @@ export interface FritzSettings {
     username: string;
     pollSec: number;
     guestSsid: string;
+    passwordPlaceholder?: string;
+    useHttps?: boolean;
+    tr64Port?: number;
 }
 
 export interface WeatherSettings {

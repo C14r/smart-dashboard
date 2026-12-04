@@ -34,6 +34,7 @@ export const WIDE_BOOKMARK_SIZES: TileSize[] = ['1x1', '2x1', '3x1', '2x2'];
 export const CUSTOM_API_SIZES: TileSize[] = ['1x1', '2x1', '3x1', '1x2', '2x2', '3x2'];
 export const NOTE_SIZES: TileSize[] = ['2x1', '1x2', '2x2', '3x1', '3x2', '2x3', '3x3'];
 export const TODO_SIZES: TileSize[] = ['2x2', '3x2', '2x3', '3x3'];
+export const FRITZ_FLEX_SIZES: TileSize[] = ['2x1', '3x1', '2x2', '3x2', '2x3', '3x3'];
 export const LAYOUT_SPACER_SIZES: TileSize[] = [
     '1x1',
     '2x1',

@@ -404,6 +404,13 @@ export function collectRequiredSecretKeys(state: {
         }
     }
 
+    if (state.settings && isPlainRecord(state.settings.fritz)) {
+        const passwordPlaceholder = state.settings.fritz.passwordPlaceholder;
+        if (isSecretPlaceholderReference(passwordPlaceholder, 'fritz.password')) {
+            keys.add('fritz.password');
+        }
+    }
+
     if (Array.isArray(state.widgetInstances)) {
         for (const widget of state.widgetInstances) {
             if (!widget || !isPlainRecord(widget.config)) {

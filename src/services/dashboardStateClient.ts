@@ -16,6 +16,7 @@ import {
 import {
     CLOCK_SIZES,
     CURRENT_STATE_VERSION,
+    FRITZ_FLEX_SIZES,
     NOTE_SIZES,
     TODO_SIZES,
 } from '@/services/constants';
@@ -326,7 +327,12 @@ export function normalizeHydratedStateWithMeta(
                                 ? [...NOTE_SIZES]
                                 : widget.type === 'todo'
                                   ? [...TODO_SIZES]
-                                  : widget.availableSizes,
+                                  : widget.type === 'fritzbox:status' ||
+                                      widget.type === 'fritzbox:smarthome' ||
+                                      widget.type === 'fritzbox:guestwifi' ||
+                                      widget.type === 'fritzbox:traffic'
+                                    ? [...FRITZ_FLEX_SIZES]
+                                    : widget.availableSizes,
                       size: tileSizes[widget.screen]?.[widget.id] || widget.size,
                   }))
             : [...fallback.widgetInstances];
@@ -594,6 +600,20 @@ function collectFallbackRequiredSecrets(candidateState: Record<string, unknown>)
         const hueApiUser = (settingsRecord.hue as Record<string, unknown>).apiUser;
         if (typeof hueApiUser === 'string') {
             for (const key of extractSecretPlaceholders(hueApiUser)) {
+                keys.add(key);
+            }
+        }
+    }
+
+    if (
+        settingsRecord?.fritz &&
+        typeof settingsRecord.fritz === 'object' &&
+        !Array.isArray(settingsRecord.fritz)
+    ) {
+        const passwordPlaceholder = (settingsRecord.fritz as Record<string, unknown>)
+            .passwordPlaceholder;
+        if (typeof passwordPlaceholder === 'string') {
+            for (const key of extractSecretPlaceholders(passwordPlaceholder)) {
                 keys.add(key);
             }
         }

@@ -5,6 +5,7 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 ## [1.0.0] - 2026-12-04
 
 ### Features
+- `feat(fritzbox)`: add live TR-064 & AHA-HTTP backend integration with devices, call list, Smart Home, guest Wi-Fi QR code, and live traffic widgets
 - `feat(todo)`: restrict sizes to 2x2+ and add split view, header filter toggle, progress bar, and inline editing
 - `feat(notes)`: remove 1x1 size and add formatting toolbar, split view, copy action, and task progress for large tiles
 - `feat(widgets)`: add responsive layouts, progress bar, and presets to countdown widget

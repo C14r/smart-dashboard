@@ -7,7 +7,7 @@
 - [ ] Multi-Device-Handoff zwischen aktiven Instanzen
 
 ## Live-Anbindungen (aktuell Mock / Hybrid)
-- [ ] FRITZ!Box (`fritzbox:status`) – TR-064 / API-Anbindung
+- [x] FRITZ!Box (`fritzbox:status`, `devices`, `calls`, `smarthome`, `guestwifi`, `traffic`) – TR-064 & AHA-HTTP Smart-Home-Anbindung
 - [ ] Proxmox (`homelab:proxmox`) – Host- & VM/LXC-Telemetrie
 - [ ] Portainer (`homelab:portainer`) – Container-Status & Start/Stop
 - [ ] Kalender-Termine (`calendar:events`) – CalDAV / ICS-Parser

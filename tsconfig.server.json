@@ -20,6 +20,7 @@
     "tests/suggestionEngine.test.ts",
     "tests/asyncSuggestions.test.ts",
     "tests/dashboardStateClient.test.ts",
-    "tests/noteMarkdownHelpers.test.ts"
+    "tests/noteMarkdownHelpers.test.ts",
+    "tests/fritzboxClient.test.ts"
   ]
 }

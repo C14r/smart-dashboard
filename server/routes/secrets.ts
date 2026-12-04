@@ -12,6 +12,8 @@ import { isStorageSystemError } from '../stateStore.ts';
 function invalidateDependentCaches(secretKey: string): void {
     if (secretKey === 'hue.apiUser') {
         serverCache.deleteByPrefix('hue:');
+    } else if (secretKey === 'fritz.password') {
+        serverCache.deleteByPrefix('fritzbox:');
     } else {
         serverCache.deleteByPrefix('core:custom-api:');
     }
