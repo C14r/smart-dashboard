@@ -4,7 +4,7 @@ FROM node:22.18.0-alpine AS builder
 WORKDIR /app
 
 COPY package.json package-lock.json* ./
-RUN if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+RUN (test -f package-lock.json && npm ci --no-audit --no-fund) || npm install --no-audit --no-fund
 
 COPY index.html tsconfig.json vite.config.ts vite-plugin-dashboard-plugins.ts dashboard.plugins.ts ./
 COPY public ./public
@@ -24,7 +24,7 @@ FROM node:22.18.0-alpine AS prod-deps
 WORKDIR /app
 
 COPY package.json package-lock.json* ./
-RUN if [ -f package-lock.json ]; then npm ci --omit=dev --no-audit --no-fund; else npm install --omit=dev --no-audit --no-fund; fi
+RUN (test -f package-lock.json && npm ci --omit=dev --no-audit --no-fund) || npm install --omit=dev --no-audit --no-fund
 
 FROM node:22.18.0-alpine AS runner
 WORKDIR /app
