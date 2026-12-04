@@ -9,7 +9,14 @@ if [ "$(id -u)" = "0" ]; then
     if [ -n "$(find "${DATA_DIRECTORY}" \( ! -user node -o ! -group node \) -print -quit 2>/dev/null || true)" ]; then
         chown -R node:node "${DATA_DIRECTORY}" 2>/dev/null || true
     fi
-    exec su-exec node:node "$@"
+    if command -v su-exec >/dev/null 2>&1; then
+        exec su-exec node:node "$@"
+    elif command -v gosu >/dev/null 2>&1; then
+        exec gosu node:node "$@"
+    elif command -v setpriv >/dev/null 2>&1; then
+        exec setpriv --reuid="$(id -u node)" --regid="$(id -g node)" --init-groups "$@"
+    fi
+    exec su -s /bin/sh node -c 'exec "$@"' -- "$@"
 fi
 
 exec "$@"
