@@ -546,13 +546,20 @@
     "minRead": "{minutes} Min. Lesezeit",
     "packageSummary": "Paket-Referenz · {count} Kachel-Typen",
     "packageSummarySingular": "Paket-Referenz · 1 Kachel-Typ",
+    "packageCommandCount": "{count} Befehle",
+    "packageCommandCountSingular": "1 Befehl",
     "packageIncludedTiles": "Enthaltene Kacheln",
+    "packageIncludedCommands": "Suchleisten-Befehle",
     "packageOpenSettings": "Paket-Einstellungen öffnen",
     "packageNoCustomMdHint": "Automatisch erzeugte Paket-Referenz. Eine Markdown-Datei mit „pkg: {slug}“ im Ordner docs/ überschreibt diese Ansicht automatisch.",
     "tileColumnName": "Kachel",
     "tileColumnType": "Typ-ID",
     "tileColumnSizes": "Größen",
-    "tileColumnDesc": "Beschreibung"
+    "tileColumnDesc": "Beschreibung",
+    "commandColumnTrigger": "Befehl",
+    "commandColumnName": "Aktion",
+    "commandColumnCategory": "Kategorie",
+    "commandColumnDesc": "Beschreibung"
   },
   "addWidget": {
     "dialogAria": "Kachel aus Liste auswählen",

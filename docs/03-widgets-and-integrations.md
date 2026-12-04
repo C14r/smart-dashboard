@@ -45,7 +45,7 @@ Organized into four subsections in both the widget catalog and Core package sett
 
 The following packs are available in `demo` mode for UI preview and future backend integration:
 
-- **Philips Hue** (`hue`)
+- **Philips Hue** (`hue`) — Room switches, single lights with dimming, scenes, and header search bar commands (`/hue:light`, `/hue:room`, `/hue:scene`, `/hue:all-off`) backed by a local Bridge or Demo simulator.
 - **FRITZ!Box** (`fritzbox`)
 - **Proxmox & Portainer** (`homelab:proxmox`, `homelab:portainer`)
 - **Calendar & Waste Collection** (`calendar`)

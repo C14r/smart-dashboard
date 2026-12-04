@@ -3,8 +3,10 @@ import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { getLocalizedPackageName, resolveCatalogItemText, useI18n } from '@/i18n';
 import { DOC_ENTRIES, type DocEntry } from '@/services/docsLoader';
+import { getPackageBySlug } from '@/services/packageRegistry';
+import { getLocalizedCommandText } from '@/services/search/commandRegistry';
 import { useDashboardActions, useDashboardDerived } from '@/state/useDashboardContext';
-import type { WidgetCatalogItem, WidgetPackageMeta } from '@/types/dashboard';
+import type { PackageCommandDefinition, WidgetCatalogItem, WidgetPackageMeta } from '@/types/dashboard';
 
 interface DocsTabProps {
     onBackToSettings: () => void;
@@ -122,12 +124,28 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
                 return true;
             }
             const items = catalogForPackage(package_.slug);
-            return items.some((item) => {
+            const matchesTile = items.some((item) => {
                 const resolved = resolveCatalogItemText(item, lang);
                 return (
                     resolved.title.toLowerCase().includes(normalizedQuery) ||
                     resolved.description.toLowerCase().includes(normalizedQuery) ||
                     item.type.toLowerCase().includes(normalizedQuery)
+                );
+            });
+            if (matchesTile) {
+                return true;
+            }
+            const commands = getPackageBySlug(package_.slug)?.commands || [];
+            return commands.some((command) => {
+                const localized = getLocalizedCommandText(command, lang);
+                return (
+                    `/${command.trigger}`.toLowerCase().includes(normalizedQuery) ||
+                    (command.aliases || []).some((alias) =>
+                        `/${alias}`.toLowerCase().includes(normalizedQuery),
+                    ) ||
+                    localized.title.toLowerCase().includes(normalizedQuery) ||
+                    localized.description.toLowerCase().includes(normalizedQuery) ||
+                    localized.category.toLowerCase().includes(normalizedQuery)
                 );
             });
         });
@@ -167,6 +185,11 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
     const activePackageItems = useMemo<WidgetCatalogItem[]>(
         () => (activePackage ? catalogForPackage(activePackage.slug) : []),
         [activePackage, catalogForPackage],
+    );
+
+    const activePackageCommands = useMemo<PackageCommandDefinition[]>(
+        () => (activePackage ? getPackageBySlug(activePackage.slug)?.commands || [] : []),
+        [activePackage],
     );
 
     const handleDocumentCrossLink = (targetSlug: string) => {
@@ -473,6 +496,18 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
                                                       count: activePackageItems.length,
                                                   })}
                                         </span>
+                                        {activePackageCommands.length > 0 && (
+                                            <>
+                                                <span aria-hidden="true">·</span>
+                                                <span>
+                                                    {activePackageCommands.length === 1
+                                                        ? t('docs.packageCommandCountSingular')
+                                                        : t('docs.packageCommandCount', {
+                                                              count: activePackageCommands.length,
+                                                          })}
+                                                </span>
+                                            </>
+                                        )}
                                         {activePackageCustomDocument && (
                                             <>
                                                 <span aria-hidden="true">·</span>
@@ -572,6 +607,79 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
                                         </table>
                                     </div>
                                 </section>
+
+                                {activePackageCommands.length > 0 && (
+                                    <section className="space-y-2.5">
+                                        <h4 className="font-display text-sm font-bold text-slate-900 dark:text-slate-100">
+                                            {t('docs.packageIncludedCommands')}
+                                        </h4>
+                                        <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                                            <table className="w-full text-left border-collapse text-xs">
+                                                <thead className="bg-slate-50 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 font-semibold">
+                                                    <tr>
+                                                        <th className="px-3 py-2 font-semibold whitespace-nowrap">
+                                                            {t('docs.commandColumnTrigger')}
+                                                        </th>
+                                                        <th className="px-3 py-2 font-semibold whitespace-nowrap">
+                                                            {t('docs.commandColumnName')}
+                                                        </th>
+                                                        <th className="px-3 py-2 font-semibold whitespace-nowrap">
+                                                            {t('docs.commandColumnCategory')}
+                                                        </th>
+                                                        <th className="px-3 py-2 font-semibold whitespace-nowrap">
+                                                            {t('docs.commandColumnDesc')}
+                                                        </th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                                                    {activePackageCommands.map((command) => {
+                                                        const localized = getLocalizedCommandText(
+                                                            command,
+                                                            lang,
+                                                        );
+                                                        return (
+                                                            <tr key={command.id}>
+                                                                <td className="px-3 py-2.5 align-top whitespace-nowrap">
+                                                                    <div className="font-mono text-[11px] font-semibold text-accent-700 dark:text-accent-300">
+                                                                        /{command.trigger}
+                                                                    </div>
+                                                                    {command.aliases &&
+                                                                        command.aliases.length >
+                                                                            0 && (
+                                                                            <div className="font-mono text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">
+                                                                                {command.aliases
+                                                                                    .map(
+                                                                                        (alias) =>
+                                                                                            `/${alias}`,
+                                                                                    )
+                                                                                    .join(', ')}
+                                                                            </div>
+                                                                        )}
+                                                                </td>
+                                                                <td className="px-3 py-2.5 align-top whitespace-nowrap font-medium text-slate-900 dark:text-slate-100">
+                                                                    <span className="inline-flex items-center gap-2">
+                                                                        <i
+                                                                            className={`text-sm ${command.iconColor || 'text-accent-600 dark:text-accent-400'} ${command.icon}`}
+                                                                        ></i>
+                                                                        <span>
+                                                                            {localized.title}
+                                                                        </span>
+                                                                    </span>
+                                                                </td>
+                                                                <td className="px-3 py-2.5 align-top whitespace-nowrap text-[11px] text-slate-500 dark:text-slate-400">
+                                                                    {localized.category}
+                                                                </td>
+                                                                <td className="px-3 py-2.5 align-top leading-relaxed min-w-52">
+                                                                    {localized.description}
+                                                                </td>
+                                                            </tr>
+                                                        );
+                                                    })}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </section>
+                                )}
 
                                 <p className="text-[11px] text-slate-400 dark:text-slate-500">
                                     {t('docs.packageNoCustomMdHint', {

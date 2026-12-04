@@ -48,6 +48,7 @@ Start with `/` to trigger built-in and package-registered app actions:
 - `/history` — Open and manage your Search History modal
 - `/clear` — Clear saved search history
 - `/theme`, `/arrange`, `/fullscreen`, `/refresh`, `/packages`, `/docs` — Quick workspace controls (dashboards themselves are switched directly via normal search without a prefix or via `!` quick jumps).
+- `/hue:light`, `/hue:room`, `/hue:scene`, `/hue:all-off` — Control Philips Hue lights, rooms, and scenes with live target suggestions from your Bridge & tiles (e.g. `/hue:light Tischlampe off`, `/hue:room Wohnzimmer on`, `/hue:scene Abend`, or `/hue:all-off`). Supports `on`/`an`/`ein`, `off`/`aus`, and `toggle`/`umschalten`, `Tab` completion, toast confirmation, and automatic widget refresh.
 
 ## Search Without Prefix
 
