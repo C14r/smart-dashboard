@@ -666,6 +666,80 @@ export function resolveFritzWanMaxRatesMbps(inputs: FritzWanMaxRateInputs): {
     };
 }
 
+export interface FritzWanConnectionCandidate {
+    connectionStatus: string;
+    uptimeSeconds: number;
+    externalIpv4: string;
+    externalIpv6: string;
+}
+
+export function normalizeFritzExternalIp(rawValue: string | null | undefined): string {
+    const trimmed = (rawValue || '').trim();
+    if (!trimmed || trimmed === '0.0.0.0' || trimmed === '::' || trimmed === '::1') {
+        return '';
+    }
+    return net.isIP(trimmed) !== 0 ? trimmed : '';
+}
+
+export function parseFritzWanConnectionCandidate(
+    statusXml: string,
+    externalIpXml?: string | null,
+    externalIpv6Xml?: string | null,
+): FritzWanConnectionCandidate {
+    const connectionStatus = (extractXmlTagText(statusXml, 'NewConnectionStatus') || '').trim();
+    const rawUptime = Number.parseInt(extractXmlTagText(statusXml, 'NewUptime') || '0', 10);
+    const uptimeSeconds = Number.isFinite(rawUptime) && rawUptime > 0 ? rawUptime : 0;
+    const externalIpv4 = normalizeFritzExternalIp(
+        externalIpXml ? extractXmlTagText(externalIpXml, 'NewExternalIPAddress') : null,
+    );
+    const externalIpv6 = normalizeFritzExternalIp(
+        externalIpv6Xml ? extractXmlTagText(externalIpv6Xml, 'NewExternalIPv6Address') : null,
+    );
+
+    return {
+        connectionStatus,
+        uptimeSeconds,
+        externalIpv4,
+        externalIpv6,
+    };
+}
+
+export function selectBestFritzWanConnection(
+    candidates: ReadonlyArray<FritzWanConnectionCandidate>,
+    physicalLinkStatus: string,
+): {
+    connectionStatus: string;
+    externalIp: string;
+    uptimeSeconds: number;
+} {
+    const fallbackStatus =
+        physicalLinkStatus.trim().toLowerCase() === 'up' ? 'Connected' : 'Disconnected';
+    const isConnectedStatus = (status: string) => status.trim().toLowerCase() === 'connected';
+    const isConfiguredStatus = (status: string) => {
+        const normalized = status.trim().toLowerCase();
+        return Boolean(normalized) && normalized !== 'unconfigured';
+    };
+
+    const bestIpCandidate =
+        candidates.find((entry) => isConnectedStatus(entry.connectionStatus) && entry.externalIpv4) ||
+        candidates.find((entry) => entry.externalIpv4) ||
+        candidates.find((entry) => isConnectedStatus(entry.connectionStatus) && entry.externalIpv6) ||
+        candidates.find((entry) => entry.externalIpv6);
+
+    const bestStatusCandidate =
+        candidates.find((entry) => isConnectedStatus(entry.connectionStatus) && entry.externalIpv4) ||
+        candidates.find((entry) => isConnectedStatus(entry.connectionStatus) && entry.externalIpv6) ||
+        candidates.find((entry) => isConnectedStatus(entry.connectionStatus)) ||
+        candidates.find((entry) => isConfiguredStatus(entry.connectionStatus)) ||
+        candidates[0];
+
+    return {
+        connectionStatus: bestStatusCandidate?.connectionStatus || fallbackStatus,
+        externalIp: bestIpCandidate?.externalIpv4 || bestIpCandidate?.externalIpv6 || '',
+        uptimeSeconds: bestStatusCandidate?.uptimeSeconds || bestIpCandidate?.uptimeSeconds || 0,
+    };
+}
+
 export async function fetchFritzWanLinkAndTraffic(
     target: FritzTarget,
     credentials: FritzCredentials,
@@ -778,52 +852,95 @@ export async function fetchFritzWanLinkAndTraffic(
         // Optional counters
     }
 
-    let connectionStatus = physicalLinkStatus === 'Up' ? 'Connected' : 'Disconnected';
-    let externalIp = '';
-    let uptimeSeconds = 0;
-
-    const wanConnections: Array<{ controlPath: string; serviceType: string }> = [
+    const wanConnections: Array<{
+        controlPath: string;
+        serviceType: string;
+        ipv6Action: string;
+    }> = [
         {
             controlPath: '/upnp/control/wanipconnection1',
             serviceType: 'urn:dslforum-org:service:WANIPConnection:1',
+            ipv6Action: 'X_AVM-DE_GetExternalIPv6Address',
         },
         {
             controlPath: '/upnp/control/wanpppconnection1',
             serviceType: 'urn:dslforum-org:service:WANPPPConnection:1',
+            ipv6Action: 'X_AVM-DE_GetExternalIPv6Address',
         },
         {
             controlPath: '/igdupnp/control/WANIPConn1',
             serviceType: 'urn:schemas-upnp-org:service:WANIPConnection:1',
+            ipv6Action: 'X_AVM_DE_GetExternalIPv6Address',
         },
     ];
 
+    const candidateResults: FritzWanConnectionCandidate[] = [];
+
     for (const candidate of wanConnections) {
+        let statusXml: string;
         try {
-            const statusXml = await tr64SoapRequest({
+            statusXml = await tr64SoapRequest({
                 target,
                 credentials,
                 controlPath: candidate.controlPath,
                 serviceType: candidate.serviceType,
                 action: 'GetStatusInfo',
             });
-            connectionStatus =
-                extractXmlTagText(statusXml, 'NewConnectionStatus') || connectionStatus;
-            uptimeSeconds =
-                Number.parseInt(extractXmlTagText(statusXml, 'NewUptime') || '0', 10) || 0;
-
-            const externalIpXml = await tr64SoapRequest({
-                target,
-                credentials,
-                controlPath: candidate.controlPath,
-                serviceType: candidate.serviceType,
-                action: 'GetExternalIPAddress',
-            });
-            externalIp = extractXmlTagText(externalIpXml, 'NewExternalIPAddress') || '';
-            break;
         } catch {
-            // Try next WAN connection service variant
+            continue;
+        }
+
+        const rawStatus = (extractXmlTagText(statusXml, 'NewConnectionStatus') || '').trim();
+        const isUnconfigured = rawStatus.toLowerCase() === 'unconfigured';
+
+        let externalIpXml: string | null = null;
+        if (!isUnconfigured) {
+            try {
+                externalIpXml = await tr64SoapRequest({
+                    target,
+                    credentials,
+                    controlPath: candidate.controlPath,
+                    serviceType: candidate.serviceType,
+                    action: 'GetExternalIPAddress',
+                });
+            } catch {
+                // Optional on IPv6-only / DS-Lite connections
+            }
+        }
+
+        const preliminary = parseFritzWanConnectionCandidate(statusXml, externalIpXml);
+        let externalIpv6Xml: string | null = null;
+        if (!isUnconfigured && !preliminary.externalIpv4) {
+            try {
+                externalIpv6Xml = await tr64SoapRequest({
+                    target,
+                    credentials,
+                    controlPath: candidate.controlPath,
+                    serviceType: candidate.serviceType,
+                    action: candidate.ipv6Action,
+                });
+            } catch {
+                // Optional IPv6 extension
+            }
+        }
+
+        const parsedCandidate = externalIpv6Xml
+            ? parseFritzWanConnectionCandidate(statusXml, externalIpXml, externalIpv6Xml)
+            : preliminary;
+        candidateResults.push(parsedCandidate);
+
+        if (
+            parsedCandidate.connectionStatus.toLowerCase() === 'connected' &&
+            parsedCandidate.externalIpv4
+        ) {
+            break;
         }
     }
+
+    const { connectionStatus, externalIp, uptimeSeconds } = selectBestFritzWanConnection(
+        candidateResults,
+        physicalLinkStatus,
+    );
 
     const { downMaxMbps, upMaxMbps } = resolveFritzWanMaxRatesMbps({
         layer1DownMaxBits: downMaxBits,

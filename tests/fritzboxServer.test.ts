@@ -8,9 +8,12 @@ import {
     extractXmlTagText,
 } from '../server/providers/fritzboxXml.ts';
 import {
+    normalizeFritzExternalIp,
     normalizeFritzTarget,
     parseFritzDslLinkRatesKbps,
+    parseFritzWanConnectionCandidate,
     resolveFritzWanMaxRatesMbps,
+    selectBestFritzWanConnection,
     validateMacAddress,
     validateSmartHomeAin,
 } from '../server/providers/fritzbox.ts';
@@ -234,3 +237,64 @@ describe('FRITZ!Box WAN/DSL rate resolution', () => {
         });
     });
 });
+
+describe('FRITZ!Box external IP resolution', () => {
+    it('filters placeholder addresses like 0.0.0.0 and :: while keeping valid IPv4/IPv6', () => {
+        expect(normalizeFritzExternalIp('')).toBe('');
+        expect(normalizeFritzExternalIp('0.0.0.0')).toBe('');
+        expect(normalizeFritzExternalIp('::')).toBe('');
+        expect(normalizeFritzExternalIp('not-an-ip')).toBe('');
+        expect(normalizeFritzExternalIp(' 87.152.114.88 ')).toBe('87.152.114.88');
+        expect(normalizeFritzExternalIp('2003:d4:7f00:1234::1')).toBe('2003:d4:7f00:1234::1');
+    });
+
+    it('falls back from unconfigured/empty WANIPConnection to active WANPPPConnection', () => {
+        const wanIpUnconfigured = parseFritzWanConnectionCandidate(
+            `<u:GetStatusInfoResponse>
+                <NewConnectionStatus>Unconfigured</NewConnectionStatus>
+                <NewUptime>0</NewUptime>
+            </u:GetStatusInfoResponse>`,
+            `<u:GetExternalIPAddressResponse>
+                <NewExternalIPAddress>0.0.0.0</NewExternalIPAddress>
+            </u:GetExternalIPAddressResponse>`,
+        );
+
+        const wanPppConnected = parseFritzWanConnectionCandidate(
+            `<u:GetStatusInfoResponse>
+                <NewConnectionStatus>Connected</NewConnectionStatus>
+                <NewUptime>84210</NewUptime>
+            </u:GetStatusInfoResponse>`,
+            `<u:GetExternalIPAddressResponse>
+                <NewExternalIPAddress>91.42.18.77</NewExternalIPAddress>
+            </u:GetExternalIPAddressResponse>`,
+        );
+
+        expect(selectBestFritzWanConnection([wanIpUnconfigured, wanPppConnected], 'Up')).toEqual({
+            connectionStatus: 'Connected',
+            externalIp: '91.42.18.77',
+            uptimeSeconds: 84210,
+        });
+    });
+
+    it('falls back to IPv6 for DS-Lite connections when IPv4 is 0.0.0.0', () => {
+        const dsLiteCandidate = parseFritzWanConnectionCandidate(
+            `<u:GetStatusInfoResponse>
+                <NewConnectionStatus>Connected</NewConnectionStatus>
+                <NewUptime>12345</NewUptime>
+            </u:GetStatusInfoResponse>`,
+            `<u:GetExternalIPAddressResponse>
+                <NewExternalIPAddress>0.0.0.0</NewExternalIPAddress>
+            </u:GetExternalIPAddressResponse>`,
+            `<u:X_AVM-DE_GetExternalIPv6AddressResponse>
+                <NewExternalIPv6Address>2001:db8:cafe::42</NewExternalIPv6Address>
+            </u:X_AVM-DE_GetExternalIPv6AddressResponse>`,
+        );
+
+        expect(selectBestFritzWanConnection([dsLiteCandidate], 'Up')).toEqual({
+            connectionStatus: 'Connected',
+            externalIp: '2001:db8:cafe::42',
+            uptimeSeconds: 12345,
+        });
+    });
+});
+
