@@ -88,7 +88,7 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
     } = useSlideshowAndFullscreen({
         paused: arrangeMode || modalOpen,
         visibleScreenOrder: derived.visibleScreenOrder,
-        onAdvanceScreen: actions.setScreen,
+        onAdvanceScreen: (updater) => actions.setScreen(updater, { historyMode: 'replace' }),
     });
 
     useDashboardKeyboard({

@@ -331,6 +331,7 @@
     "deleteBtn": "Delete",
     "confirmDeleteBtn": "Confirm delete?",
     "screenTitleLabel": "Dashboard title (Header)",
+    "urlPathLabel": "URL path:",
     "screenIconLabel": "Dashboard icon",
     "layoutSectionTitle": "Grid & Layout",
     "tileSizeLabel": "Tile size",

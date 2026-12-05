@@ -16,6 +16,7 @@ import {
     WIDGET_ICON_OPTIONS,
     getWidgetPackage,
 } from '@/services/api';
+import { buildDashboardUrlMap } from '@/services/dashboardUrlRouting';
 import { normalizeScreenIconClass } from '@/services/phosphorIcons';
 import {
     useDashboardActions,
@@ -94,6 +95,16 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
         updateScreenIcon(activeSettingsScreenKey, icon);
     const screenTitle = resolveScreenTitle(activeSettingsScreen, lang);
     const screenDesc = resolveScreenDescription(activeSettingsScreen, lang);
+    const urlMap = React.useMemo(
+        () =>
+            buildDashboardUrlMap({
+                visibleScreenOrder: screenOrder,
+                screensConfig,
+                lang,
+            }),
+        [screenOrder, screensConfig, lang],
+    );
+    const activeScreenUrlPath = urlMap.pathByScreen[activeSettingsScreenKey] || '/';
     const selectedResolved = resolveWidgetText(selectedWidget, lang);
     const selectedAppearance = resolveLocalizedWidgetAppearance(selectedWidget, screensConfig, lang);
     const isSelectedDashboardLink = selectedWidget.type === 'dashboard';
@@ -230,6 +241,12 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                 onChange={(e) => onUpdateScreenTitle(e.target.value)}
                                 className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-accent-500"
                             />
+                            <p className="mt-1.5 text-[11px] text-slate-400 dark:text-slate-500 flex items-center gap-1.5 truncate">
+                                <span>{t('screens.urlPathLabel')}</span>
+                                <code className="font-mono text-slate-600 dark:text-slate-300 truncate">
+                                    {activeScreenUrlPath}
+                                </code>
+                            </p>
                         </div>
 
                         <div>

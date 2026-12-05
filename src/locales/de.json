@@ -331,6 +331,7 @@
     "deleteBtn": "Löschen",
     "confirmDeleteBtn": "Wirklich löschen?",
     "screenTitleLabel": "Dashboard-Titel (Kopfzeile)",
+    "urlPathLabel": "URL-Pfad:",
     "screenIconLabel": "Dashboard-Icon",
     "layoutSectionTitle": "Raster & Layout",
     "tileSizeLabel": "Kachelgröße",

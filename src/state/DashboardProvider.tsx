@@ -29,6 +29,10 @@ import {
 } from '@/services/dashboardGridHelpers';
 import { buildNewCustomScreenBundle } from '@/services/dashboardSnapshotHelpers';
 import { uploadDashboardWallpaper } from '@/services/dashboardStateClient';
+import {
+    buildDashboardUrlMap,
+    resolveDashboardFromPathname,
+} from '@/services/dashboardUrlRouting';
 import { getDefaultTileOrdersForProfile } from '@/services/productionPresetHelpers';
 import {
     DashboardActionsContext,
@@ -83,11 +87,114 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
         [disabledPackageSet, packageBuiltinSlugs, state.screenOrder],
     );
 
+    const pendingHistoryModeRef = useRef<'push' | 'replace' | 'none'>('replace');
+    const hasInitializedUrlRef = useRef<boolean>(false);
+
+    const activeLanguage = normalizeAppLanguage(state.settings.language);
+    const urlMap = useMemo(
+        () =>
+            buildDashboardUrlMap({
+                visibleScreenOrder,
+                screensConfig: state.screensConfig,
+                lang: activeLanguage,
+            }),
+        [activeLanguage, state.screensConfig, visibleScreenOrder],
+    );
+    const urlMapRef = useRef(urlMap);
+    useEffect(() => {
+        urlMapRef.current = urlMap;
+    }, [urlMap]);
+
     useEffect(() => {
         if (visibleScreenOrder.length > 0 && !visibleScreenOrder.includes(state.screen)) {
+            pendingHistoryModeRef.current = 'replace';
             dispatch({ type: 'SET_SCREEN', screen: visibleScreenOrder[0] });
         }
     }, [state.screen, visibleScreenOrder]);
+
+    useEffect(() => {
+        if (typeof window === 'undefined' || state.isHydratingState) {
+            return;
+        }
+
+        if (!hasInitializedUrlRef.current) {
+            hasInitializedUrlRef.current = true;
+            const resolution = resolveDashboardFromPathname(window.location.pathname, urlMap);
+            const targetPath = resolution.matched
+                ? `${resolution.canonicalPath}${window.location.search}${window.location.hash}`
+                : '/';
+
+            if (resolution.screenKey !== state.screen) {
+                pendingHistoryModeRef.current = 'replace';
+                dispatch({ type: 'SET_SCREEN', screen: resolution.screenKey });
+            }
+
+            if (window.location.pathname !== resolution.canonicalPath) {
+                window.history.replaceState(
+                    { screenKey: resolution.screenKey },
+                    '',
+                    targetPath,
+                );
+            }
+            return;
+        }
+
+        const targetPath = urlMap.pathByScreen[state.screen] || '/';
+        const mode = pendingHistoryModeRef.current;
+        pendingHistoryModeRef.current = 'replace';
+
+        if (mode === 'none' || window.location.pathname === targetPath) {
+            return;
+        }
+
+        if (mode === 'push') {
+            window.history.pushState({ screenKey: state.screen }, '', targetPath);
+        } else {
+            window.history.replaceState({ screenKey: state.screen }, '', targetPath);
+        }
+    }, [state.isHydratingState, state.screen, urlMap]);
+
+    useEffect(() => {
+        if (typeof window === 'undefined') {
+            return;
+        }
+
+        const onPopState = () => {
+            if (stateRef.current.isHydratingState) {
+                return;
+            }
+            const currentMap = urlMapRef.current;
+            const resolution = resolveDashboardFromPathname(
+                window.location.pathname,
+                currentMap,
+            );
+
+            if (!resolution.matched) {
+                pendingHistoryModeRef.current = 'replace';
+                window.history.replaceState({ screenKey: resolution.screenKey }, '', '/');
+                if (resolution.screenKey !== stateRef.current.screen) {
+                    dispatch({ type: 'SET_SCREEN', screen: resolution.screenKey });
+                }
+                return;
+            }
+
+            if (window.location.pathname !== resolution.canonicalPath) {
+                window.history.replaceState(
+                    { screenKey: resolution.screenKey },
+                    '',
+                    resolution.canonicalPath,
+                );
+            }
+
+            if (resolution.screenKey !== stateRef.current.screen) {
+                pendingHistoryModeRef.current = 'none';
+                dispatch({ type: 'SET_SCREEN', screen: resolution.screenKey });
+            }
+        };
+
+        window.addEventListener('popstate', onPopState);
+        return () => window.removeEventListener('popstate', onPopState);
+    }, []);
 
     useEffect(() => {
         if (
@@ -136,6 +243,7 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
                 dispatch({ type: 'HYDRATE_ERROR' });
             },
             applySnapshot: (snapshot, options) => {
+                pendingHistoryModeRef.current = 'replace';
                 dispatch({
                     type: 'APPLY_SNAPSHOT',
                     snapshot,
@@ -151,12 +259,14 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
             setResolvingConflict: (value) => {
                 dispatch({ type: 'SET_RESOLVING_CONFLICT', value });
             },
-            setScreen: (nextScreen) => {
+            setScreen: (nextScreen, options) => {
                 finishInteractionsRef.current();
+                pendingHistoryModeRef.current = options?.historyMode ?? 'push';
                 dispatch({ type: 'SET_SCREEN', screen: nextScreen });
             },
             createNewScreen: (alsoSelectInSettings = false) => {
                 finishInteractionsRef.current();
+                pendingHistoryModeRef.current = 'push';
                 const current = stateRef.current;
                 const activeLanguage = normalizeAppLanguage(current.settings.language);
                 const bundle = buildNewCustomScreenBundle({
@@ -181,6 +291,7 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
             },
             deleteScreen: (screenKey) => {
                 finishInteractionsRef.current();
+                pendingHistoryModeRef.current = 'replace';
                 const current = stateRef.current;
                 const currentDisabled = new Set(
                     (current.settings.disabledPackages || []).filter(

@@ -40,7 +40,10 @@ export interface DashboardActionsContextValue {
     ) => void;
     setStateConflict: (conflict: StateConflict | null) => void;
     setResolvingConflict: (value: boolean) => void;
-    setScreen: (nextScreen: StateUpdater<ScreenKey>) => void;
+    setScreen: (
+        nextScreen: StateUpdater<ScreenKey>,
+        options?: { historyMode?: 'push' | 'replace' | 'none' },
+    ) => void;
     createNewScreen: (alsoSelectInSettings?: boolean) => void;
     deleteScreen: (screenKey: ScreenKey) => void;
     selectSettingsScreen: (screenKey: ScreenKey) => void;

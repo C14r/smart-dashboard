@@ -23,6 +23,7 @@
     "tests/noteMarkdownHelpers.test.ts",
     "tests/fritzboxClient.test.ts",
     "tests/showcasePresetHelpers.test.ts",
-    "tests/hueCommands.test.ts"
+    "tests/hueCommands.test.ts",
+    "tests/dashboardUrlRouting.test.ts"
   ]
 }
