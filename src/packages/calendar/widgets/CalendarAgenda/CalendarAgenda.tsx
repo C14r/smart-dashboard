@@ -67,12 +67,13 @@ export const CalendarAgenda: React.FC<WidgetProps> = ({
 
     const { data, isLoading, isFetching, error, refetch } = useWidgetQuery({
         queryKey: `calendar-agenda:${widget.id}:${settings.calendar.caldavServer}:${source.sourceMode}:${activeCalendarPath}:${activeIcsUrl}:${daysAhead}`,
-        cacheKey: `calendar-agenda:${widget.id}:${source.sourceMode}:${activeCalendarPath}:${activeIcsUrl}:${daysAhead}`,
+        cacheKey: `calendar-agenda:${widget.id}:${settings.calendar.caldavServer}:${source.sourceMode}:${activeCalendarPath}:${activeIcsUrl}:${daysAhead}`,
         enabled: widget.visible,
         pollIntervalMs: settings.calendar.pollMin * 60 * 1000,
         fetcher: (signal) =>
             fetchCalendarAgenda(
                 {
+                    caldavServer: settings.calendar.caldavServer,
                     calendarPath: activeCalendarPath,
                     icsUrl: activeIcsUrl,
                     widgetId: widget.id,

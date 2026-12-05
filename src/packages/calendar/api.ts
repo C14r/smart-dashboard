@@ -252,6 +252,7 @@ export function fetchCalendarEvents(
     return requestWidgetEndpoint<CalendarDayEventsPayload>({
         endpoint: '/api/calendar/events',
         query: {
+            caldavServer: cleanIcs ? undefined : parameters.caldavServer.trim() || undefined,
             path: cleanIcs ? undefined : parameters.calendarPath,
             icsUrl: cleanIcs || undefined,
             widgetId: parameters.widgetId,
@@ -281,6 +282,7 @@ export function fetchCalendarEvents(
 
 export function fetchCalendarAgenda(
     parameters: {
+        caldavServer?: string;
         calendarPath: string;
         icsUrl?: string;
         widgetId: string;
@@ -299,6 +301,7 @@ export function fetchCalendarAgenda(
     return requestWidgetEndpoint<CalendarAgendaPayload>({
         endpoint: '/api/calendar/agenda',
         query: {
+            caldavServer: cleanIcs ? undefined : parameters.caldavServer?.trim() || undefined,
             path: cleanIcs ? undefined : parameters.calendarPath,
             icsUrl: cleanIcs || undefined,
             widgetId: parameters.widgetId,
@@ -348,6 +351,7 @@ export function fetchCalendarAgenda(
 
 export function fetchCalendarMonthOverview(
     parameters: {
+        caldavServer?: string;
         calendarPath: string;
         icsUrl?: string;
         widgetId: string;
@@ -367,6 +371,7 @@ export function fetchCalendarMonthOverview(
     return requestWidgetEndpoint<CalendarMonthPayload>({
         endpoint: '/api/calendar/month',
         query: {
+            caldavServer: cleanIcs ? undefined : parameters.caldavServer?.trim() || undefined,
             path: cleanIcs ? undefined : parameters.calendarPath,
             icsUrl: cleanIcs || undefined,
             widgetId: parameters.widgetId,
@@ -424,6 +429,7 @@ export function fetchCalendarMonthOverview(
 
 export function fetchCalendarCountdown(
     parameters: {
+        caldavServer?: string;
         calendarPath: string;
         icsUrl?: string;
         widgetId: string;
@@ -442,6 +448,7 @@ export function fetchCalendarCountdown(
     return requestWidgetEndpoint<CalendarCountdownPayload>({
         endpoint: '/api/calendar/countdown',
         query: {
+            caldavServer: cleanIcs ? undefined : parameters.caldavServer?.trim() || undefined,
             path: cleanIcs ? undefined : parameters.calendarPath,
             icsUrl: cleanIcs || undefined,
             widgetId: parameters.widgetId,

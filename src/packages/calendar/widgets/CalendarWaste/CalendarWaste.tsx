@@ -52,7 +52,9 @@ export const CalendarWaste: React.FC<WidgetProps> = ({
 
     if (!widget.visible) {return null;}
 
-    const localizedRemoteSchedule = (data ?? []).slice(0, maxItems).map((item) => {
+    type DisplayWasteItem = WasteItem & { rawType?: string };
+
+    const localizedRemoteSchedule: DisplayWasteItem[] = (data ?? []).slice(0, maxItems).map((item) => {
         const typeMap: Record<string, string> = {
             Restmüll: t('packages.calendar.wasteSampleBins.residual'),
             Biomüll: t('packages.calendar.wasteSampleBins.organic'),
@@ -63,14 +65,17 @@ export const CalendarWaste: React.FC<WidgetProps> = ({
         targetDate.setDate(targetDate.getDate() + item.daysLeft);
         return {
             ...item,
+            rawType: item.type,
             type: typeMap[item.type] || item.type,
             dateLabel: formatWasteDateLabel(targetDate, item.daysLeft, lang),
         };
     });
 
-    const wasteSchedule = hasCustomEntries ? customSchedule : localizedRemoteSchedule;
+    const wasteSchedule: DisplayWasteItem[] = hasCustomEntries
+        ? customSchedule
+        : localizedRemoteSchedule;
 
-    const handleToggleWasteBin = (target: WasteItem) => {
+    const handleToggleWasteBin = (target: DisplayWasteItem) => {
         if (hasCustomEntries && onUpdateWidget && target.id) {
             const nextEntries = (widget.wasteEntries ?? []).map((entry) =>
                 entry.id === target.id
@@ -81,23 +86,29 @@ export const CalendarWaste: React.FC<WidgetProps> = ({
             return;
         }
 
+        const serverBinType = target.rawType ?? target.type;
+        const matchesTarget = (item: WasteItem) =>
+            item.id && target.id ? item.id === target.id : item.type === serverBinType;
+
         const nextPlacedOut = !target.placedOut;
         setData((previous) =>
             previous
                 ? previous.map((item) =>
-                      item.type === target.type ? { ...item, placedOut: nextPlacedOut } : item,
+                      matchesTarget(item) ? { ...item, placedOut: nextPlacedOut } : item,
                   )
                 : previous,
         );
-        void toggleWasteBinPlaced({ binType: target.type, placedOut: nextPlacedOut }).catch(() => {
-            setData((previous) =>
-                previous
-                    ? previous.map((item) =>
-                          item.type === target.type ? { ...item, placedOut: !nextPlacedOut } : item,
-                      )
-                    : previous,
-            );
-        });
+        void toggleWasteBinPlaced({ binType: serverBinType, placedOut: nextPlacedOut }).catch(
+            () => {
+                setData((previous) =>
+                    previous
+                        ? previous.map((item) =>
+                              matchesTarget(item) ? { ...item, placedOut: !nextPlacedOut } : item,
+                          )
+                        : previous,
+                );
+            },
+        );
     };
 
     return (

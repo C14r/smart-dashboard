@@ -94,12 +94,13 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
 
     const { data, isLoading, isFetching, error, refetch } = useWidgetQuery({
         queryKey: `calendar-month:${widget.id}:${settings.calendar.caldavServer}:${source.sourceMode}:${activeCalendarPath}:${activeIcsUrl}:${viewState.year}-${viewState.month}`,
-        cacheKey: `calendar-month:${widget.id}:${source.sourceMode}:${activeCalendarPath}:${activeIcsUrl}:${viewState.year}-${viewState.month}`,
+        cacheKey: `calendar-month:${widget.id}:${settings.calendar.caldavServer}:${source.sourceMode}:${activeCalendarPath}:${activeIcsUrl}:${viewState.year}-${viewState.month}`,
         enabled: widget.visible,
         pollIntervalMs: settings.calendar.pollMin * 60 * 1000,
         fetcher: (signal) =>
             fetchCalendarMonthOverview(
                 {
+                    caldavServer: settings.calendar.caldavServer,
                     calendarPath: activeCalendarPath,
                     icsUrl: activeIcsUrl,
                     widgetId: widget.id,

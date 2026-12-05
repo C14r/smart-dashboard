@@ -1,4 +1,7 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import fsPromises from 'node:fs/promises';
+import path from 'node:path';
 import { serverCache, type CacheLoadResult } from '../cache.ts';
 import {
     addDaysToDateIso,
@@ -13,7 +16,7 @@ import {
 } from '../providers/caldav.ts';
 import { HttpApiError } from '../providers/http.ts';
 import { readSecret } from '../secretStore.ts';
-import { readPersistedState } from '../stateStore.ts';
+import { getDataDir, readPersistedState } from '../stateStore.ts';
 
 export type WasteBinColor = 'slate' | 'emerald' | 'amber' | 'blue' | 'red';
 
@@ -128,6 +131,7 @@ interface CalendarResolvedConfig {
 }
 
 export interface CalendarSourceQuery {
+    caldavServer?: string;
     calendarPath?: string;
     icsUrl?: string;
     widgetId?: string;
@@ -137,6 +141,8 @@ export interface CalendarSourceQuery {
 
 const DEFAULT_CALDAV_SERVER = 'https://cloud.home.arpa/remote.php/dav';
 const WEEKDAY_SHORT_DE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'] as const;
+const WASTE_PLACED_STATE_FILE = 'waste-placed-state.json';
+const MAX_WASTE_PLACED_KEYS = 50;
 
 const COLOR_TO_CLASS: Record<WasteBinColor, string> = {
     slate: 'text-slate-600 dark:text-slate-300',
@@ -146,7 +152,100 @@ const COLOR_TO_CLASS: Record<WasteBinColor, string> = {
     red: 'text-red-600 dark:text-red-400',
 };
 
-const demoPlacedState = new Map<string, boolean>();
+const CANONICAL_DEMO_WASTE_BINS: Record<string, string> = {
+    restmüll: 'Restmüll',
+    restmuell: 'Restmüll',
+    residual: 'Restmüll',
+    'residual waste': 'Restmüll',
+    biomüll: 'Biomüll',
+    biomuell: 'Biomüll',
+    organic: 'Biomüll',
+    'organic waste': 'Biomüll',
+    'gelber sack': 'Gelber Sack',
+    'gelbe tonne': 'Gelber Sack',
+    wertstoff: 'Gelber Sack',
+    packaging: 'Gelber Sack',
+    recycling: 'Gelber Sack',
+    altpapier: 'Altpapier',
+    papier: 'Altpapier',
+    paper: 'Altpapier',
+};
+
+let wastePlacedWriteChain: Promise<void> = Promise.resolve();
+
+const FORBIDDEN_WASTE_KEYS = new Set(['__proto__', 'constructor', 'prototype', 'version']);
+
+export function normalizeDemoWasteBinType(binType: string): string {
+    const trimmed = binType.trim().slice(0, 80);
+    if (!trimmed || FORBIDDEN_WASTE_KEYS.has(trimmed.toLowerCase())) {
+        return '';
+    }
+    return CANONICAL_DEMO_WASTE_BINS[trimmed.toLowerCase()] ?? trimmed;
+}
+
+function getWastePlacedStateFilePath(): string {
+    return path.join(getDataDir(), WASTE_PLACED_STATE_FILE);
+}
+
+async function readWastePlacedStateUnsafe(): Promise<Record<string, boolean>> {
+    const filePath = getWastePlacedStateFilePath();
+    if (!fs.existsSync(filePath)) {
+        return {};
+    }
+    try {
+        const rawText = await fsPromises.readFile(filePath, 'utf8');
+        if (!rawText.trim()) {
+            return {};
+        }
+        const parsed = JSON.parse(rawText) as unknown;
+        const sourceBins =
+            isPlainRecord(parsed) && isPlainRecord(parsed.bins)
+                ? parsed.bins
+                : isPlainRecord(parsed)
+                  ? parsed
+                  : {};
+        const result: Record<string, boolean> = {};
+        let count = 0;
+        for (const [key, value] of Object.entries(sourceBins)) {
+            if (key === 'version' || typeof value !== 'boolean') {
+                continue;
+            }
+            const normalizedKey = normalizeDemoWasteBinType(key);
+            if (!normalizedKey) {
+                continue;
+            }
+            result[normalizedKey] = value;
+            count += 1;
+            if (count >= MAX_WASTE_PLACED_KEYS) {
+                break;
+            }
+        }
+        return result;
+    } catch {
+        return {};
+    }
+}
+
+async function writeWastePlacedStateUnsafe(bins: Record<string, boolean>): Promise<void> {
+    await fsPromises.mkdir(getDataDir(), { recursive: true });
+    const filePath = getWastePlacedStateFilePath();
+    const temporaryPath = `${filePath}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+    await fsPromises.writeFile(
+        temporaryPath,
+        JSON.stringify({ version: 1, bins }, null, 2),
+        'utf8',
+    );
+    await fsPromises.rename(temporaryPath, filePath);
+}
+
+function readPersistedDemoWastePlacedState(): Promise<Record<string, boolean>> {
+    const task = wastePlacedWriteChain.then(() => readWastePlacedStateUnsafe());
+    wastePlacedWriteChain = task.then(
+        () => undefined,
+        () => undefined,
+    );
+    return task;
+}
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -159,6 +258,7 @@ function hashCacheSegment(input: string): string {
 async function resolveCalendarConfig(overrides?: {
     caldavServer?: string;
     username?: string;
+    preferEnvOverOverride?: boolean;
 }): Promise<CalendarResolvedConfig> {
     const state = await readPersistedState().catch(() => null);
     const rawCal =
@@ -178,8 +278,10 @@ async function resolveCalendarConfig(overrides?: {
     const pollMinRaw = typeof rawCal.pollMin === 'number' ? rawCal.pollMin : 5;
     const daysAheadRaw = typeof rawCal.daysAhead === 'number' ? rawCal.daysAhead : 7;
 
-    const caldavServer =
-        overrides?.caldavServer?.trim() || environmentServer || stateServer || DEFAULT_CALDAV_SERVER;
+    const overrideServer = overrides?.caldavServer?.trim() || '';
+    const caldavServer = overrides?.preferEnvOverOverride
+        ? environmentServer || overrideServer || stateServer || DEFAULT_CALDAV_SERVER
+        : overrideServer || environmentServer || stateServer || DEFAULT_CALDAV_SERVER;
     const username = overrides?.username?.trim() || environmentUsername || stateUsername;
 
     const password = secretPassword || environmentPassword;
@@ -521,7 +623,10 @@ async function loadEventsForSourceRange(
     rangeEndDateIso: string,
 ): Promise<LoadedEventsRange> {
     const icsUrl = (query.icsUrl || '').trim();
-    const config = await resolveCalendarConfig();
+    const config = await resolveCalendarConfig({
+        caldavServer: query.caldavServer,
+        preferEnvOverOverride: true,
+    });
     const ttlMs = config.pollMin * 60 * 1000;
 
     if (icsUrl) {
@@ -877,7 +982,9 @@ function formatWasteDateLabel(targetDate: Date, daysLeft: number): string {
     return `${weekday}, ${dayString}.${monthString}.`;
 }
 
-function buildDefaultDynamicRecords(): WastePickupRecord[] {
+function buildDefaultDynamicRecords(
+    placedState: Record<string, boolean>,
+): WastePickupRecord[] {
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const addDays = (offset: number) => {
@@ -892,28 +999,28 @@ function buildDefaultDynamicRecords(): WastePickupRecord[] {
             date: addDays(1),
             type: 'Restmüll',
             color: 'slate',
-            placedOut: demoPlacedState.get('Restmüll') ?? false,
+            placedOut: Boolean(placedState['Restmüll']),
         },
         {
             id: 'def-2',
             date: addDays(3),
             type: 'Biomüll',
             color: 'emerald',
-            placedOut: demoPlacedState.get('Biomüll') ?? false,
+            placedOut: Boolean(placedState['Biomüll']),
         },
         {
             id: 'def-3',
             date: addDays(6),
             type: 'Gelber Sack',
             color: 'amber',
-            placedOut: demoPlacedState.get('Gelber Sack') ?? false,
+            placedOut: Boolean(placedState['Gelber Sack']),
         },
         {
             id: 'def-4',
             date: addDays(9),
             type: 'Altpapier',
             color: 'blue',
-            placedOut: demoPlacedState.get('Altpapier') ?? false,
+            placedOut: Boolean(placedState['Altpapier']),
         },
     ];
 }
@@ -978,13 +1085,35 @@ export async function getWasteScheduleForWidget(parameters: {
         }
     }
 
-    return buildUpcomingWasteSchedule(buildDefaultDynamicRecords(), limit);
+    const placedState = await readPersistedDemoWastePlacedState();
+    return buildUpcomingWasteSchedule(buildDefaultDynamicRecords(placedState), limit);
 }
 
 export function setDemoWasteBinPlaced(
     binType: string,
     placedOut: boolean,
-): { type: string; placedOut: boolean } {
-    demoPlacedState.set(binType, placedOut);
-    return { type: binType, placedOut };
+): Promise<{ type: string; placedOut: boolean }> {
+    const canonicalType = normalizeDemoWasteBinType(binType);
+    if (!canonicalType) {
+        return Promise.reject(new HttpApiError(400, 'Abfallart fehlt.'));
+    }
+
+    const task = wastePlacedWriteChain.then(async () => {
+        const current = await readWastePlacedStateUnsafe();
+        const next: Record<string, boolean> = { ...current };
+        if (placedOut) {
+            next[canonicalType] = true;
+        } else {
+            delete next[canonicalType];
+        }
+        const entries = Object.entries(next).slice(-MAX_WASTE_PLACED_KEYS);
+        await writeWastePlacedStateUnsafe(Object.fromEntries(entries));
+        return { type: canonicalType, placedOut };
+    });
+
+    wastePlacedWriteChain = task.then(
+        () => undefined,
+        () => undefined,
+    );
+    return task;
 }

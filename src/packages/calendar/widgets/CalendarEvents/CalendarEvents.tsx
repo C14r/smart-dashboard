@@ -50,7 +50,7 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
 
     const { data, isLoading, isFetching, error, refetch } = useWidgetQuery({
         queryKey: `calendar-events:${widget.id}:${settings.calendar.caldavServer}:${source.sourceMode}:${activeCalendarPath}:${activeIcsUrl}:${offsetDays}`,
-        cacheKey: `calendar-events:${widget.id}:${source.sourceMode}:${activeCalendarPath}:${activeIcsUrl}:${offsetDays}`,
+        cacheKey: `calendar-events:${widget.id}:${settings.calendar.caldavServer}:${source.sourceMode}:${activeCalendarPath}:${activeIcsUrl}:${offsetDays}`,
         enabled: widget.visible,
         pollIntervalMs: settings.calendar.pollMin * 60 * 1000,
         fetcher: (signal) =>

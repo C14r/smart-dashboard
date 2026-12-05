@@ -118,12 +118,13 @@ export const CalendarCountdown: React.FC<WidgetProps> = ({
 
     const { data, isLoading, isFetching, error, refetch } = useWidgetQuery({
         queryKey: `calendar-countdown:${widget.id}:${settings.calendar.caldavServer}:${source.sourceMode}:${activeCalendarPath}:${activeIcsUrl}:${source.titleFilter}`,
-        cacheKey: `calendar-countdown:${widget.id}:${source.sourceMode}:${activeCalendarPath}:${activeIcsUrl}:${source.titleFilter}`,
+        cacheKey: `calendar-countdown:${widget.id}:${settings.calendar.caldavServer}:${source.sourceMode}:${activeCalendarPath}:${activeIcsUrl}:${source.titleFilter}`,
         enabled: widget.visible,
         pollIntervalMs: settings.calendar.pollMin * 60 * 1000,
         fetcher: (signal) =>
             fetchCalendarCountdown(
                 {
+                    caldavServer: settings.calendar.caldavServer,
                     calendarPath: activeCalendarPath,
                     icsUrl: activeIcsUrl,
                     widgetId: widget.id,

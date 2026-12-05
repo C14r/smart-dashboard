@@ -31,6 +31,8 @@ function handleCalendarError(
 
 function readSourceQuery(req: express.Request) {
     return {
+        caldavServer:
+            typeof req.query.caldavServer === 'string' ? req.query.caldavServer : undefined,
         calendarPath: typeof req.query.path === 'string' ? req.query.path : undefined,
         icsUrl: typeof req.query.icsUrl === 'string' ? req.query.icsUrl : undefined,
         widgetId: typeof req.query.widgetId === 'string' ? req.query.widgetId : undefined,
@@ -163,7 +165,7 @@ export function createCalendarRouter(): Router {
         }
     });
 
-    router.post('/waste/toggle', (req, res) => {
+    router.post('/waste/toggle', async (req, res) => {
         const body = (req.body || {}) as { binType?: unknown; placedOut?: unknown };
         const binType = typeof body.binType === 'string' ? body.binType.trim() : '';
         const placedOut = Boolean(body.placedOut);
@@ -171,7 +173,12 @@ export function createCalendarRouter(): Router {
             res.status(400).json({ error: 'Abfallart fehlt.' });
             return;
         }
-        res.json(setDemoWasteBinPlaced(binType, placedOut));
+        try {
+            const updated = await setDemoWasteBinPlaced(binType, placedOut);
+            res.json(updated);
+        } catch (error) {
+            handleCalendarError(res, error, 'Abfallstatus konnte nicht gespeichert werden.');
+        }
     });
 
     return router;
