@@ -9,6 +9,8 @@ import {
 } from '../server/providers/fritzboxXml.ts';
 import {
     normalizeFritzTarget,
+    parseFritzDslLinkRatesKbps,
+    resolveFritzWanMaxRatesMbps,
     validateMacAddress,
     validateSmartHomeAin,
 } from '../server/providers/fritzbox.ts';
@@ -134,5 +136,101 @@ describe('FRITZ!Box target and identifier validation', () => {
                 encryption: 'nopass',
             }),
         ).toBe('WIFI:T:nopass;S:OpenGuest;;');
+    });
+});
+
+describe('FRITZ!Box WAN/DSL rate resolution', () => {
+    it('parses active WANDSLInterfaceConfig sync rates and ignores inactive lines', () => {
+        const upXml = `
+            <u:GetInfoResponse xmlns:u="urn:dslforum-org:service:WANDSLInterfaceConfig:1">
+                <NewStatus>Up</NewStatus>
+                <NewUpstreamCurrRate>22700</NewUpstreamCurrRate>
+                <NewDownstreamCurrRate>61700</NewDownstreamCurrRate>
+                <NewUpstreamMaxRate>50000</NewUpstreamMaxRate>
+                <NewDownstreamMaxRate>109800</NewDownstreamMaxRate>
+            </u:GetInfoResponse>
+        `;
+        expect(parseFritzDslLinkRatesKbps(upXml)).toEqual({
+            downCurrKbps: 61700,
+            upCurrKbps: 22700,
+        });
+
+        const downXml = `
+            <u:GetInfoResponse xmlns:u="urn:dslforum-org:service:WANDSLInterfaceConfig:1">
+                <NewStatus>NoSignal</NewStatus>
+                <NewUpstreamCurrRate>22700</NewUpstreamCurrRate>
+                <NewDownstreamCurrRate>61700</NewDownstreamCurrRate>
+            </u:GetInfoResponse>
+        `;
+        expect(parseFritzDslLinkRatesKbps(downXml)).toEqual({
+            downCurrKbps: 0,
+            upCurrKbps: 0,
+        });
+    });
+
+    it('prefers Online-Monitor usable rates and actual DSL sync over Layer-1 DSLAM ceilings', () => {
+        expect(
+            resolveFritzWanMaxRatesMbps({
+                layer1DownMaxBits: 109_800_000,
+                layer1UpMaxBits: 50_000_000,
+                monitorDownMaxMbps: 61.7,
+                monitorUpMaxMbps: 22.7,
+                dslCurrDownKbps: 109_800,
+                dslCurrUpKbps: 50_000,
+            }),
+        ).toEqual({
+            downMaxMbps: 61.7,
+            upMaxMbps: 22.7,
+        });
+
+        expect(
+            resolveFritzWanMaxRatesMbps({
+                layer1DownMaxBits: 109_800_000,
+                layer1UpMaxBits: 50_000_000,
+                monitorDownMaxMbps: 109.8,
+                monitorUpMaxMbps: 50,
+                dslCurrDownKbps: 61_700,
+                dslCurrUpKbps: 22_700,
+            }),
+        ).toEqual({
+            downMaxMbps: 61.7,
+            upMaxMbps: 22.7,
+        });
+
+        expect(
+            resolveFritzWanMaxRatesMbps({
+                layer1DownMaxBits: 109_800_000,
+                layer1UpMaxBits: 50_000_000,
+                dslCurrDownKbps: 61_700,
+                dslCurrUpKbps: 22_700,
+            }),
+        ).toEqual({
+            downMaxMbps: 61.7,
+            upMaxMbps: 22.7,
+        });
+    });
+
+    it('uses Online-Monitor rates for Cable/Fiber and falls back to Layer-1 when needed', () => {
+        expect(
+            resolveFritzWanMaxRatesMbps({
+                layer1DownMaxBits: 1_000_000_000,
+                layer1UpMaxBits: 1_000_000_000,
+                monitorDownMaxMbps: 250,
+                monitorUpMaxMbps: 50,
+            }),
+        ).toEqual({
+            downMaxMbps: 250,
+            upMaxMbps: 50,
+        });
+
+        expect(
+            resolveFritzWanMaxRatesMbps({
+                layer1DownMaxBits: 109_800_000,
+                layer1UpMaxBits: 50_000_000,
+            }),
+        ).toEqual({
+            downMaxMbps: 109.8,
+            upMaxMbps: 50,
+        });
     });
 });

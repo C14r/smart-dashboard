@@ -580,6 +580,92 @@ function parseFirstMonitorSampleMbps(rawCsv: string | null): number {
     return Number(((bytesPerSecond * 8) / 1_000_000).toFixed(2));
 }
 
+export interface FritzWanMaxRateInputs {
+    layer1DownMaxBits?: number;
+    layer1UpMaxBits?: number;
+    monitorDownMaxMbps?: number;
+    monitorUpMaxMbps?: number;
+    dslCurrDownKbps?: number;
+    dslCurrUpKbps?: number;
+}
+
+export function parseFritzDslLinkRatesKbps(xml: string): {
+    downCurrKbps: number;
+    upCurrKbps: number;
+} {
+    const rawStatus = (extractXmlTagText(xml, 'NewStatus') || '').trim().toLowerCase();
+    if (rawStatus && rawStatus !== 'up') {
+        return { downCurrKbps: 0, upCurrKbps: 0 };
+    }
+    const downCurrKbps = Number.parseFloat(
+        extractXmlTagText(xml, 'NewDownstreamCurrRate') || '0',
+    );
+    const upCurrKbps = Number.parseFloat(
+        extractXmlTagText(xml, 'NewUpstreamCurrRate') || '0',
+    );
+    return {
+        downCurrKbps: Number.isFinite(downCurrKbps) && downCurrKbps > 0 ? downCurrKbps : 0,
+        upCurrKbps: Number.isFinite(upCurrKbps) && upCurrKbps > 0 ? upCurrKbps : 0,
+    };
+}
+
+function resolveSingleDirectionMaxMbps(params: {
+    monitorMaxMbps?: number;
+    dslCurrKbps?: number;
+    layer1MaxBits?: number;
+}): number {
+    const monitorMbps =
+        typeof params.monitorMaxMbps === 'number' &&
+        Number.isFinite(params.monitorMaxMbps) &&
+        params.monitorMaxMbps > 0
+            ? params.monitorMaxMbps
+            : 0;
+    const dslCurrMbps =
+        typeof params.dslCurrKbps === 'number' &&
+        Number.isFinite(params.dslCurrKbps) &&
+        params.dslCurrKbps > 0
+            ? params.dslCurrKbps / 1_000
+            : 0;
+    const layer1Mbps =
+        typeof params.layer1MaxBits === 'number' &&
+        Number.isFinite(params.layer1MaxBits) &&
+        params.layer1MaxBits > 0
+            ? params.layer1MaxBits / 1_000_000
+            : 0;
+
+    if (monitorMbps > 0 && dslCurrMbps > 0) {
+        return Number(Math.min(monitorMbps, dslCurrMbps).toFixed(1));
+    }
+    if (monitorMbps > 0) {
+        return Number(monitorMbps.toFixed(1));
+    }
+    if (dslCurrMbps > 0) {
+        return Number(dslCurrMbps.toFixed(1));
+    }
+    if (layer1Mbps > 0) {
+        return Number(layer1Mbps.toFixed(1));
+    }
+    return 0;
+}
+
+export function resolveFritzWanMaxRatesMbps(inputs: FritzWanMaxRateInputs): {
+    downMaxMbps: number;
+    upMaxMbps: number;
+} {
+    return {
+        downMaxMbps: resolveSingleDirectionMaxMbps({
+            monitorMaxMbps: inputs.monitorDownMaxMbps,
+            dslCurrKbps: inputs.dslCurrDownKbps,
+            layer1MaxBits: inputs.layer1DownMaxBits,
+        }),
+        upMaxMbps: resolveSingleDirectionMaxMbps({
+            monitorMaxMbps: inputs.monitorUpMaxMbps,
+            dslCurrKbps: inputs.dslCurrUpKbps,
+            layer1MaxBits: inputs.layer1UpMaxBits,
+        }),
+    };
+}
+
 export async function fetchFritzWanLinkAndTraffic(
     target: FritzTarget,
     credentials: FritzCredentials,
@@ -613,33 +699,55 @@ export async function fetchFritzWanLinkAndTraffic(
         extractXmlTagText(linkPropertiesXml, 'NewLayer1UpstreamMaxBitRate') || '0',
     );
 
+    const isDslLink =
+        wanAccessType.trim() === '' || wanAccessType.toLowerCase().includes('dsl');
+
     let downCurrentMbps = 0;
     let upCurrentMbps = 0;
     let monitorDownMaxMbps = 0;
     let monitorUpMaxMbps = 0;
-    try {
-        const monitorXml = await tr64SoapRequest({
+    let dslCurrDownKbps = 0;
+    let dslCurrUpKbps = 0;
+
+    const [monitorResult, dslInfoResult] = await Promise.allSettled([
+        tr64SoapRequest({
             target,
             credentials,
             controlPath: '/upnp/control/wancommonifconfig1',
             serviceType: 'urn:dslforum-org:service:WANCommonInterfaceConfig:1',
             action: 'X_AVM-DE_GetOnlineMonitor',
             argumentsMap: { NewSyncGroupIndex: 0 },
-        });
+        }),
+        isDslLink
+            ? tr64SoapRequest({
+                  target,
+                  credentials,
+                  controlPath: '/upnp/control/wandslifconfig1',
+                  serviceType: 'urn:dslforum-org:service:WANDSLInterfaceConfig:1',
+                  action: 'GetInfo',
+              })
+            : Promise.resolve(''),
+    ]);
+
+    if (monitorResult.status === 'fulfilled' && monitorResult.value) {
         downCurrentMbps = parseFirstMonitorSampleMbps(
-            extractXmlTagText(monitorXml, 'Newds_current_bps'),
+            extractXmlTagText(monitorResult.value, 'Newds_current_bps'),
         );
         upCurrentMbps = parseFirstMonitorSampleMbps(
-            extractXmlTagText(monitorXml, 'Newus_current_bps'),
+            extractXmlTagText(monitorResult.value, 'Newus_current_bps'),
         );
         monitorDownMaxMbps = parseFirstMonitorSampleMbps(
-            extractXmlTagText(monitorXml, 'Newmax_ds'),
+            extractXmlTagText(monitorResult.value, 'Newmax_ds'),
         );
         monitorUpMaxMbps = parseFirstMonitorSampleMbps(
-            extractXmlTagText(monitorXml, 'Newmax_us'),
+            extractXmlTagText(monitorResult.value, 'Newmax_us'),
         );
-    } catch {
-        // Optional on some older cable/WAN models
+    }
+
+    if (dslInfoResult.status === 'fulfilled' && dslInfoResult.value) {
+        const dslRates = parseFritzDslLinkRatesKbps(dslInfoResult.value);
+        dslCurrDownKbps = dslRates.downCurrKbps;
+        dslCurrUpKbps = dslRates.upCurrKbps;
     }
 
     let totalBytesReceived = 0;
@@ -717,14 +825,14 @@ export async function fetchFritzWanLinkAndTraffic(
         }
     }
 
-    const downMaxMbps =
-        downMaxBits > 0
-            ? Number((downMaxBits / 1_000_000).toFixed(1))
-            : Number(monitorDownMaxMbps.toFixed(1));
-    const upMaxMbps =
-        upMaxBits > 0
-            ? Number((upMaxBits / 1_000_000).toFixed(1))
-            : Number(monitorUpMaxMbps.toFixed(1));
+    const { downMaxMbps, upMaxMbps } = resolveFritzWanMaxRatesMbps({
+        layer1DownMaxBits: downMaxBits,
+        layer1UpMaxBits: upMaxBits,
+        monitorDownMaxMbps,
+        monitorUpMaxMbps,
+        dslCurrDownKbps,
+        dslCurrUpKbps,
+    });
 
     return {
         online:
