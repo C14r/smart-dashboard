@@ -5,36 +5,51 @@ export function calendarSearchProvider(context: PackageSearchContext): PackageSe
     const entries: PackageSearchEntry[] = [];
     const { lang, widgets, screensConfig } = context;
 
-    for (const w of widgets) {
-        if (!w.visible || !w.type.startsWith('calendar:')) {continue;}
-        const screenConfig = screensConfig[w.screen];
-        const screenTitle = screenConfig ? resolveScreenTitle(screenConfig, lang) : w.screen;
-        const resolved = resolveWidgetText(w, lang);
-        const wasteKeywords = Array.isArray(w.wasteEntries)
-            ? w.wasteEntries.map((e) => `${e.type} ${e.date}`).join(' ')
+    for (const widget of widgets) {
+        if (!widget.visible || !widget.type.startsWith('calendar:')) {
+            continue;
+        }
+        const screenConfig = screensConfig[widget.screen];
+        const screenTitle = screenConfig ? resolveScreenTitle(screenConfig, lang) : widget.screen;
+        const resolved = resolveWidgetText(widget, lang);
+        const wasteKeywords = Array.isArray(widget.wasteEntries)
+            ? widget.wasteEntries.map((entry) => `${entry.type} ${entry.date}`).join(' ')
             : '';
 
+        const calendarPath =
+            typeof widget.config?.calendarPath === 'string' && widget.config.calendarPath.trim()
+                ? widget.config.calendarPath.trim()
+                : widget.detailValue || '';
+        const icsUrl = typeof widget.config?.icsUrl === 'string' ? widget.config.icsUrl.trim() : '';
+        const titleFilter =
+            typeof widget.config?.titleFilter === 'string' ? widget.config.titleFilter.trim() : '';
+        const subtitle =
+            widget.config?.sourceMode === 'ics' && icsUrl
+                ? icsUrl
+                : titleFilter || calendarPath;
+
         const collectionLabel = translate(lang, 'packages.calendar.searchCollectionLabel');
-        const wasteDetails = Array.isArray(w.wasteEntries)
-            ? w.wasteEntries.map((e) => ({
+        const wasteDetails = Array.isArray(widget.wasteEntries)
+            ? widget.wasteEntries.map((entry) => ({
                   label: collectionLabel,
-                  text: `${e.type} (${e.date})`,
+                  text: `${entry.type} (${entry.date})`,
               }))
             : [];
 
         entries.push({
-            id: `widget:${w.id}`,
-            widgetId: w.id,
-            widgetType: w.type,
+            id: `widget:${widget.id}`,
+            widgetId: widget.id,
+            widgetType: widget.type,
             kind: 'widget',
             title: resolved.title,
-            subtitle: w.detailValue || '',
-            searchText: `${resolved.title} ${w.title} ${w.detailValue || ''} ${wasteKeywords} ${screenTitle}`.toLowerCase(),
-            screenKey: w.screen,
+            subtitle,
+            searchText:
+                `${resolved.title} ${widget.title} ${calendarPath} ${icsUrl} ${titleFilter} ${wasteKeywords} ${screenTitle}`.toLowerCase(),
+            screenKey: widget.screen,
             screenTitle,
             originLabel: screenTitle,
-            icon: w.icon || 'ph-duotone ph-calendar',
-            iconColor: w.iconColor || 'text-orange-500',
+            icon: widget.icon || 'ph-duotone ph-calendar',
+            iconColor: widget.iconColor || 'text-orange-500',
             searchableDetails: wasteDetails,
         });
     }

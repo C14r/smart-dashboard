@@ -411,6 +411,13 @@ export function collectRequiredSecretKeys(state: {
         }
     }
 
+    if (state.settings && isPlainRecord(state.settings.calendar)) {
+        const passwordPlaceholder = state.settings.calendar.passwordPlaceholder;
+        if (isSecretPlaceholderReference(passwordPlaceholder, 'calendar.password')) {
+            keys.add('calendar.password');
+        }
+    }
+
     if (Array.isArray(state.widgetInstances)) {
         for (const widget of state.widgetInstances) {
             if (!widget || !isPlainRecord(widget.config)) {

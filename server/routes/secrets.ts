@@ -14,6 +14,8 @@ function invalidateDependentCaches(secretKey: string): void {
         serverCache.deleteByPrefix('hue:');
     } else if (secretKey === 'fritz.password') {
         serverCache.deleteByPrefix('fritzbox:');
+    } else if (secretKey === 'calendar.password') {
+        serverCache.deleteByPrefix('calendar:');
     } else {
         serverCache.deleteByPrefix('core:custom-api:');
     }

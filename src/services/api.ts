@@ -226,6 +226,8 @@ export const DEFAULT_SETTINGS: DashboardSettings = {
     },
     calendar: {
         caldavServer: 'https://cloud.home.arpa/remote.php/dav',
+        username: '',
+        defaultCalendarPath: '',
         pollMin: 5,
         daysAhead: 7,
         wasteReminder: true,

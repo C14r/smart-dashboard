@@ -10,7 +10,7 @@
 - [x] FRITZ!Box (`fritzbox:status`, `devices`, `calls`, `smarthome`, `guestwifi`, `traffic`) – TR-064 & AHA-HTTP Smart-Home-Anbindung
 - [ ] Proxmox (`homelab:proxmox`) – Host- & VM/LXC-Telemetrie
 - [ ] Portainer (`homelab:portainer`) – Container-Status & Start/Stop
-- [ ] Kalender-Termine (`calendar:events`) – CalDAV / ICS-Parser
+- [x] Kalender-Termine (`calendar:events`, `agenda`, `month`, `countdown`) – CalDAV Auto-Discovery & ICS-Feeds
 - [ ] IMAP Mail (`mail:imap`) – Posteingang & Gelesen-Status
 - [ ] Optional: Persistenz für Müllabholung („Rausgestellt“) & Hue-Live-Ausbau
 

@@ -1,0 +1,188 @@
+import React from 'react';
+import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
+import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/WidgetState';
+import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+import { resolveWidgetText, useI18n } from '@/i18n';
+import {
+    calendarAccentTextClass,
+    fetchCalendarAgenda,
+    resolveCalendarTileSource,
+} from '@/packages/calendar/api';
+import { parseTileSize } from '@/services/constants';
+import type { WidgetProps } from '@/types/dashboard';
+
+function formatAgendaDayHeading(
+    dateIso: string,
+    intlLocale: string,
+    todayLabel: string,
+    tomorrowLabel: string,
+): string {
+    const parts = dateIso.split('-').map(Number);
+    const target = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diffDays = Math.round((target.getTime() - today.getTime()) / (24 * 60 * 60 * 1000));
+
+    const formatted = target.toLocaleDateString(intlLocale, {
+        weekday: 'short',
+        day: '2-digit',
+        month: '2-digit',
+    });
+
+    if (diffDays === 0) {
+        return `${todayLabel} · ${formatted}`;
+    }
+    if (diffDays === 1) {
+        return `${tomorrowLabel} · ${formatted}`;
+    }
+    return formatted;
+}
+
+export const CalendarAgenda: React.FC<WidgetProps> = ({
+    widget,
+    screen,
+    tileSize,
+    spanClass,
+    dragClass,
+    order,
+    arrangeMode,
+    settings,
+    onPointerDown,
+    onResizePointerDown,
+    onEdit,
+    onDelete,
+}) => {
+    const { lang, intlLocale, t } = useI18n();
+    const { title: widgetTitle } = resolveWidgetText(widget, lang);
+    const [cols, rows] = parseTileSize(tileSize);
+    const showLocation = cols >= 3 || rows >= 3;
+
+    const source = resolveCalendarTileSource(widget);
+    const activeIcsUrl = source.sourceMode === 'ics' ? source.icsUrl : '';
+    const activeCalendarPath =
+        source.sourceMode === 'caldav'
+            ? source.calendarPath || settings.calendar.defaultCalendarPath || ''
+            : '';
+    const daysAhead = source.daysAhead ?? settings.calendar.daysAhead ?? 7;
+
+    const { data, isLoading, isFetching, error, refetch } = useWidgetQuery({
+        queryKey: `calendar-agenda:${widget.id}:${settings.calendar.caldavServer}:${source.sourceMode}:${activeCalendarPath}:${activeIcsUrl}:${daysAhead}`,
+        cacheKey: `calendar-agenda:${widget.id}:${source.sourceMode}:${activeCalendarPath}:${activeIcsUrl}:${daysAhead}`,
+        enabled: widget.visible,
+        pollIntervalMs: settings.calendar.pollMin * 60 * 1000,
+        fetcher: (signal) =>
+            fetchCalendarAgenda(
+                {
+                    calendarPath: activeCalendarPath,
+                    icsUrl: activeIcsUrl,
+                    widgetId: widget.id,
+                    title: widget.title,
+                    daysAhead,
+                },
+                signal,
+            ),
+    });
+
+    if (!widget.visible) {
+        return null;
+    }
+
+    const dayGroups = data?.days ?? [];
+
+    return (
+        <div
+            data-screen={screen}
+            data-tile-id={widget.id}
+            data-tile-surface="default"
+            onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
+            style={{ order }}
+            className={`${spanClass} ${dragClass} bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col justify-between`.trim()}
+        >
+            <header className="border-b border-slate-100 dark:border-slate-800 pb-2.5 flex items-center justify-between gap-2">
+                <h2
+                    className={`font-semibold text-sm flex items-center gap-2 min-w-0 ${calendarAccentTextClass(
+                        widget.accent,
+                    )}`}
+                >
+                    <i className="ph-duotone ph-calendar-dots text-base shrink-0"></i>
+                    <span className="truncate">{widgetTitle}</span>
+                    <WidgetStatusDot isFetching={isFetching && !isLoading} error={data ? error : null} />
+                </h2>
+                <span className="tabular-nums text-[11px] font-medium text-slate-500 dark:text-slate-400 shrink-0">
+                    {t('packages.calendar.daysCountShort', { days: daysAhead })}
+                </span>
+            </header>
+
+            {isLoading && !data ? (
+                <WidgetSkeleton variant="feed" />
+            ) : error && !data ? (
+                <WidgetError
+                    message={error}
+                    onRetry={() => void refetch()}
+                    arrangeMode={arrangeMode}
+                />
+            ) : dayGroups.length === 0 ? (
+                <div className="flex-1 flex flex-col items-center justify-center text-center py-4 text-slate-400 dark:text-slate-500">
+                    <i className="ph ph-calendar-check text-xl mb-1"></i>
+                    <span className="text-xs">{t('packages.calendar.agendaEmpty')}</span>
+                </div>
+            ) : (
+                <div className="flex-1 overflow-y-auto custom-scrollbar mt-2 space-y-3 pr-0.5">
+                    {dayGroups.map((group) => (
+                        <section key={group.dateIso} className="space-y-1">
+                            <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 tabular-nums">
+                                {formatAgendaDayHeading(
+                                    group.dateIso,
+                                    intlLocale,
+                                    t('packages.calendar.todayShort'),
+                                    t('packages.calendar.tomorrowShort'),
+                                )}
+                            </h3>
+                            <div className="divide-y divide-slate-100 dark:divide-slate-800/70">
+                                {group.events.map((event, index) => (
+                                    <div
+                                        key={event.id || `${group.dateIso}-${index}-${event.title}`}
+                                        className="py-1.5 flex items-start gap-2.5 text-xs"
+                                    >
+                                        <span
+                                            className="w-1.5 h-1.5 rounded-full shrink-0 mt-1.5"
+                                            style={{
+                                                backgroundColor: event.calendarColor || '#f97316',
+                                            }}
+                                        />
+                                        <span className="tabular-nums text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 min-w-[44px]">
+                                            {event.allDay
+                                                ? t('packages.calendar.allDayShort')
+                                                : event.time}
+                                        </span>
+                                        <div className="min-w-0 flex-1">
+                                            <div className="font-medium text-slate-800 dark:text-slate-200 truncate">
+                                                {event.title}
+                                            </div>
+                                            {showLocation && event.location && (
+                                                <div className="text-[11px] text-slate-400 dark:text-slate-500 truncate flex items-center gap-1">
+                                                    <i className="ph ph-map-pin text-[10px] shrink-0"></i>
+                                                    <span className="truncate">{event.location}</span>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
+                    ))}
+                </div>
+            )}
+
+            <ArrangeTileOverlay
+                widget={widget}
+                screen={screen}
+                tileSize={tileSize}
+                arrangeMode={arrangeMode}
+                onEdit={onEdit}
+                onDelete={onDelete}
+                onResizePointerDown={onResizePointerDown}
+            />
+        </div>
+    );
+};

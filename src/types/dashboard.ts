@@ -383,6 +383,9 @@ export interface FinanceSettings {
 
 export interface CalendarSettings {
     caldavServer: string;
+    username?: string;
+    passwordPlaceholder?: string;
+    defaultCalendarPath?: string;
     pollMin: number;
     daysAhead: number;
     wasteReminder: boolean;
@@ -550,8 +553,17 @@ export interface WasteItem {
 }
 
 export interface CalendarEntry {
+    id?: string;
     time: string;
+    endTime?: string;
     title: string;
+    allDay?: boolean;
+    dateIso?: string;
+    startIso?: string;
+    endIso?: string;
+    location?: string;
+    calendarName?: string;
+    calendarColor?: string;
 }
 
 export interface StockQuote {
