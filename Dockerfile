@@ -1,10 +1,16 @@
 # syntax=docker/dockerfile:1
 
-FROM node:22.18.0-slim AS builder
+FROM node:22.18.0-slim AS deps
 WORKDIR /app
 
-COPY package.json ./
-RUN npm install --no-package-lock --no-audit --no-fund
+COPY package.json package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --no-audit --no-fund --prefer-offline
+
+FROM deps AS prod-deps
+RUN npm prune --omit=dev --no-audit --no-fund
+
+FROM deps AS builder
 
 COPY index.html tsconfig.json vite.config.ts vite-plugin-dashboard-plugins.ts dashboard.plugins.ts ./
 COPY public ./public
@@ -19,12 +25,6 @@ ENV VITE_USE_BACKEND=${VITE_USE_BACKEND}
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 
 RUN npm run build
-
-FROM node:22.18.0-slim AS prod-deps
-WORKDIR /app
-
-COPY package.json ./
-RUN npm install --omit=dev --no-package-lock --no-audit --no-fund
 
 FROM node:22.18.0-slim AS runner
 WORKDIR /app

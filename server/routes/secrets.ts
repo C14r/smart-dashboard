@@ -8,6 +8,7 @@ import {
     validateSecretKey,
 } from '../secretStore.ts';
 import { isStorageSystemError } from '../stateStore.ts';
+import { resetPortainerJwtCache } from '../services/portainerService.ts';
 
 function invalidateDependentCaches(secretKey: string): void {
     if (secretKey === 'hue.apiUser') {
@@ -16,6 +17,9 @@ function invalidateDependentCaches(secretKey: string): void {
         serverCache.deleteByPrefix('fritzbox:');
     } else if (secretKey === 'calendar.password') {
         serverCache.deleteByPrefix('calendar:');
+    } else if (secretKey === 'portainer.apiKey' || secretKey === 'portainer.password') {
+        serverCache.deleteByPrefix('homelab:portainer:');
+        resetPortainerJwtCache();
     } else {
         serverCache.deleteByPrefix('core:custom-api:');
     }

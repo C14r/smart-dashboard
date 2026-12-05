@@ -322,6 +322,7 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
                     disabledPackages={state.settings.disabledPackages || []}
                     searchSettings={state.settings.search}
                     hueSettings={state.settings.hue}
+                    networkSettings={state.settings.network}
                     openLinksNewTab={state.settings.openLinksNewTab}
                     searchBangs={state.searchBangs}
                     directJumps={state.directJumps}

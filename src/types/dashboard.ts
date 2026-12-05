@@ -230,6 +230,7 @@ export interface CommandActionContext {
     arrangeMode: boolean;
     isFullscreen?: boolean;
     hueSettings?: HueSettings;
+    networkSettings?: NetworkSettings;
     widgetInstances?: WidgetInstanceConfig[];
     onSelectScreen: (screen: ScreenKey) => void;
     onOpenSettings: (tab?: string, searchSubTab?: 'general' | 'bangs' | 'jumps') => void;
@@ -369,6 +370,13 @@ export interface NewsSettings {
 
 export interface NetworkSettings {
     portainerUrl: string;
+    portainerAuthMode?: 'apiKey' | 'credentials';
+    portainerUsername?: string;
+    portainerApiKeyPlaceholder?: string;
+    portainerPasswordPlaceholder?: string;
+    portainerEndpointId?: string;
+    portainerConfirmActions?: boolean;
+    portainerAllowSelfSigned?: boolean;
     pingSec: number;
     maskPublicIp: boolean;
 }
@@ -584,10 +592,72 @@ export interface FxPair {
 
 export interface ContainerItem {
     id: string;
+    shortId?: string;
     name: string;
     image: string;
+    state?: string;
     running: boolean;
+    status?: string;
+    uptime?: string;
+    health?: 'healthy' | 'unhealthy' | 'starting' | 'none';
+    stack?: string;
+    ports?: string[];
+    created?: number;
     cpu: string;
+}
+
+export interface PortainerEndpointItem {
+    id: string;
+    name: string;
+    type: number;
+    status: 'online' | 'offline';
+    url: string;
+    dockerVersion: string;
+    os: string;
+    architecture: string;
+    totalCpu: number;
+    totalMemoryBytes: number;
+    runningContainers: number;
+    stoppedContainers: number;
+    pausedContainers: number;
+    healthyContainers: number;
+    unhealthyContainers: number;
+    imageCount: number;
+    volumeCount: number;
+    stackCount: number;
+    snapshotTime: number;
+}
+
+export interface PortainerStackItem {
+    id: string;
+    name: string;
+    type: 'compose' | 'swarm' | 'kubernetes';
+    status: 'active' | 'inactive';
+    endpointId: string;
+    serviceCount: number;
+    runningCount: number;
+    stoppedCount: number;
+}
+
+export interface PortainerHostMetrics {
+    endpointId: string;
+    endpointName: string;
+    status: 'online' | 'offline';
+    hostname: string;
+    dockerVersion: string;
+    os: string;
+    architecture: string;
+    totalCpu: number;
+    totalMemoryBytes: number;
+    runningContainers: number;
+    stoppedContainers: number;
+    pausedContainers: number;
+    healthyContainers: number;
+    unhealthyContainers: number;
+    imageCount: number;
+    volumeCount: number;
+    stackCount: number;
+    updatedAt: number;
 }
 
 export interface ServiceCheck {

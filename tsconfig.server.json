@@ -24,6 +24,7 @@
     "tests/fritzboxClient.test.ts",
     "tests/showcasePresetHelpers.test.ts",
     "tests/hueCommands.test.ts",
+    "tests/portainerCommands.test.ts",
     "tests/dashboardUrlRouting.test.ts"
   ]
 }

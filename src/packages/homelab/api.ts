@@ -1,11 +1,24 @@
 import {
     MOCK_CONTAINERS,
     MOCK_NETWORK_IP,
+    MOCK_PORTAINER_ENDPOINTS,
+    MOCK_PORTAINER_HOST,
+    MOCK_PORTAINER_STACKS,
     MOCK_PROXMOX_TELEMETRY,
     MOCK_SERVICES,
+    buildMockContainerLogs,
 } from '@/packages/homelab/mock';
 import { mutateWidgetEndpoint, requestWidgetEndpoint } from '@/services/widgetClient';
-import type { ContainerItem, ServiceCheck } from '@/types/dashboard';
+import type {
+    ContainerItem,
+    PortainerEndpointItem,
+    PortainerHostMetrics,
+    PortainerStackItem,
+    ServiceCheck,
+} from '@/types/dashboard';
+
+export type PortainerContainerAction = 'start' | 'stop' | 'restart';
+export type PortainerStackAction = 'start' | 'stop';
 
 export interface ProxmoxTelemetryPayload {
     hostIp: string;
@@ -22,6 +35,62 @@ export interface NetworkIpPayload {
     city: string;
     countryCode: string;
     region?: string;
+}
+
+export interface PortainerConfigStatusPayload {
+    portainerUrl: string;
+    authMode: 'apiKey' | 'credentials';
+    username: string;
+    endpointId: string;
+    confirmActions: boolean;
+    allowSelfSigned: boolean;
+    hasApiKey: boolean;
+    apiKeySource: 'secret' | 'env' | 'none';
+    hasPassword: boolean;
+    passwordSource: 'secret' | 'env' | 'none';
+    configured: boolean;
+    demo: boolean;
+}
+
+export interface PortainerTestPayload {
+    connected: boolean;
+    demo: boolean;
+    portainerUrl: string;
+    authMode: 'apiKey' | 'credentials';
+    endpoints: PortainerEndpointItem[];
+    error?: string;
+}
+
+export interface PortainerEndpointsPayload {
+    demo: boolean;
+    endpoints: PortainerEndpointItem[];
+}
+
+export interface PortainerContainersPayload {
+    demo: boolean;
+    endpointId: string;
+    endpointName: string;
+    containers: ContainerItem[];
+}
+
+export interface PortainerContainerLogsPayload {
+    demo: boolean;
+    endpointId: string;
+    containerId: string;
+    lines: string[];
+}
+
+export interface PortainerStacksPayload {
+    demo: boolean;
+    endpointId: string;
+    endpointName: string;
+    stacks: PortainerStackItem[];
+}
+
+export interface PortainerHostPayload {
+    demo: boolean;
+    endpointId: string;
+    host: PortainerHostMetrics;
 }
 
 export function fetchProxmoxTelemetry(
@@ -41,37 +110,270 @@ export function fetchProxmoxTelemetry(
     });
 }
 
-export function fetchPortainerContainers(
-    parameters: { endpointId: string; portainerUrl: string },
+export function fetchPortainerConfigStatus(
     signal?: AbortSignal,
-): Promise<ContainerItem[]> {
-    return requestWidgetEndpoint<ContainerItem[]>({
+): Promise<PortainerConfigStatusPayload> {
+    return requestWidgetEndpoint<PortainerConfigStatusPayload>({
+        endpoint: '/api/homelab/portainer/status',
+        signal,
+        preferBackend: true,
+        mockDelayMs: 120,
+        mockResolver: () => ({
+            portainerUrl: 'https://192.168.178.105:9000',
+            authMode: 'apiKey',
+            username: '',
+            endpointId: '1',
+            confirmActions: true,
+            allowSelfSigned: false,
+            hasApiKey: false,
+            apiKeySource: 'none',
+            hasPassword: false,
+            passwordSource: 'none',
+            configured: false,
+            demo: true,
+        }),
+    });
+}
+
+export function testPortainerConnection(
+    parameters?: {
+        portainerUrl?: string;
+        authMode?: 'apiKey' | 'credentials';
+        username?: string;
+        allowSelfSigned?: boolean;
+    },
+    signal?: AbortSignal,
+): Promise<PortainerTestPayload> {
+    return mutateWidgetEndpoint<PortainerTestPayload, typeof parameters>({
+        endpoint: '/api/homelab/portainer/test',
+        method: 'POST',
+        body: parameters || {},
+        signal,
+        preferBackend: true,
+        timeoutMs: 10000,
+        mockDelayMs: 250,
+        mockResolver: () => ({
+            connected: false,
+            demo: true,
+            portainerUrl: parameters?.portainerUrl || 'https://192.168.178.105:9000',
+            authMode: parameters?.authMode || 'apiKey',
+            endpoints: MOCK_PORTAINER_ENDPOINTS.map((ep) => ({ ...ep })),
+        }),
+    });
+}
+
+export function fetchPortainerEndpoints(
+    parameters?: { portainerUrl?: string; refresh?: boolean },
+    signal?: AbortSignal,
+): Promise<PortainerEndpointsPayload> {
+    return requestWidgetEndpoint<PortainerEndpointsPayload>({
+        endpoint: '/api/homelab/portainer/endpoints',
+        query: {
+            portainerUrl: parameters?.portainerUrl,
+            refresh: parameters?.refresh ? 'true' : undefined,
+        },
+        signal,
+        preferBackend: true,
+        mockDelayMs: 240,
+        mockResolver: () => ({
+            demo: true,
+            endpoints: MOCK_PORTAINER_ENDPOINTS.map((ep) => ({ ...ep })),
+        }),
+    });
+}
+
+export function fetchPortainerContainers(
+    parameters: { endpointId?: string; portainerUrl?: string; refresh?: boolean },
+    signal?: AbortSignal,
+): Promise<PortainerContainersPayload> {
+    const requestedEndpoint = (parameters.endpointId || '1').trim() || '1';
+    return requestWidgetEndpoint<PortainerContainersPayload>({
         endpoint: '/api/homelab/portainer/containers',
         query: {
+            endpointId: requestedEndpoint,
+            portainerUrl: parameters.portainerUrl,
+            refresh: parameters.refresh ? 'true' : undefined,
+        },
+        signal,
+        preferBackend: true,
+        mockDelayMs: 320,
+        mockResolver: () => ({
+            demo: true,
+            endpointId: requestedEndpoint,
+            endpointName: requestedEndpoint === '2' ? 'rpi5-edge' : 'local-docker',
+            containers: MOCK_CONTAINERS.map((c) => ({
+                ...c,
+                ports: c.ports ? [...c.ports] : [],
+            })),
+        }),
+    });
+}
+
+export function runPortainerContainerAction(
+    parameters: {
+        containerId: string;
+        action: PortainerContainerAction;
+        endpointId?: string;
+        portainerUrl?: string;
+    },
+    signal?: AbortSignal,
+): Promise<{ id: string; action: PortainerContainerAction; running: boolean; state: string; demo: boolean }> {
+    return mutateWidgetEndpoint<
+        { id: string; action: PortainerContainerAction; running: boolean; state: string; demo: boolean },
+        { action: PortainerContainerAction; endpointId?: string; portainerUrl?: string }
+    >({
+        endpoint: `/api/homelab/portainer/containers/${encodeURIComponent(parameters.containerId)}/action`,
+        method: 'POST',
+        body: {
+            action: parameters.action,
             endpointId: parameters.endpointId,
             portainerUrl: parameters.portainerUrl,
         },
         signal,
-        requiresCredentials: true,
-        mockDelayMs: 850,
-        mockResolver: () => MOCK_CONTAINERS.map((c) => ({ ...c })),
+        preferBackend: true,
+        timeoutMs: 12000,
+        mockDelayMs: 180,
+        mockResolver: () => ({
+            id: parameters.containerId,
+            action: parameters.action,
+            running: parameters.action !== 'stop',
+            state: parameters.action === 'stop' ? 'exited' : 'running',
+            demo: true,
+        }),
     });
 }
 
 export function togglePortainerContainer(
-    parameters: { containerId: string; nextRunning: boolean },
+    parameters: { containerId: string; nextRunning: boolean; endpointId?: string },
     signal?: AbortSignal,
 ): Promise<{ id: string; running: boolean }> {
-    return mutateWidgetEndpoint<{ id: string; running: boolean }, typeof parameters>({
-        endpoint: `/api/homelab/portainer/containers/${encodeURIComponent(parameters.containerId)}/toggle`,
-        method: 'POST',
-        body: parameters,
+    return runPortainerContainerAction(
+        {
+            containerId: parameters.containerId,
+            action: parameters.nextRunning ? 'start' : 'stop',
+            endpointId: parameters.endpointId,
+        },
         signal,
-        requiresCredentials: true,
-        mockDelayMs: 180,
+    ).then((res) => ({ id: res.id, running: res.running }));
+}
+
+export function fetchPortainerContainerLogs(
+    parameters: {
+        containerId: string;
+        endpointId?: string;
+        portainerUrl?: string;
+        tail?: number;
+    },
+    signal?: AbortSignal,
+): Promise<PortainerContainerLogsPayload> {
+    const requestedEndpoint = (parameters.endpointId || '1').trim() || '1';
+    return requestWidgetEndpoint<PortainerContainerLogsPayload>({
+        endpoint: `/api/homelab/portainer/containers/${encodeURIComponent(parameters.containerId)}/logs`,
+        query: {
+            endpointId: requestedEndpoint,
+            portainerUrl: parameters.portainerUrl,
+            tail: parameters.tail ?? 80,
+        },
+        signal,
+        preferBackend: true,
+        timeoutMs: 10000,
+        mockDelayMs: 220,
+        mockResolver: () => {
+            const matched = MOCK_CONTAINERS.find(
+                (item) =>
+                    item.id === parameters.containerId || item.name === parameters.containerId,
+            );
+            return {
+                demo: true,
+                endpointId: requestedEndpoint,
+                containerId: parameters.containerId,
+                lines: buildMockContainerLogs(parameters.containerId, matched),
+            };
+        },
+    });
+}
+
+export function fetchPortainerStacks(
+    parameters: { endpointId?: string; portainerUrl?: string; refresh?: boolean },
+    signal?: AbortSignal,
+): Promise<PortainerStacksPayload> {
+    const requestedEndpoint = (parameters.endpointId || '1').trim() || '1';
+    return requestWidgetEndpoint<PortainerStacksPayload>({
+        endpoint: '/api/homelab/portainer/stacks',
+        query: {
+            endpointId: requestedEndpoint,
+            portainerUrl: parameters.portainerUrl,
+            refresh: parameters.refresh ? 'true' : undefined,
+        },
+        signal,
+        preferBackend: true,
+        mockDelayMs: 320,
         mockResolver: () => ({
-            id: parameters.containerId,
-            running: parameters.nextRunning,
+            demo: true,
+            endpointId: requestedEndpoint,
+            endpointName: requestedEndpoint === '2' ? 'rpi5-edge' : 'local-docker',
+            stacks: MOCK_PORTAINER_STACKS.map((stack) => ({ ...stack })),
+        }),
+    });
+}
+
+export function runPortainerStackAction(
+    parameters: {
+        stackId: string;
+        action: PortainerStackAction;
+        endpointId?: string;
+        portainerUrl?: string;
+    },
+    signal?: AbortSignal,
+): Promise<{ id: string; action: PortainerStackAction; status: 'active' | 'inactive'; demo: boolean }> {
+    return mutateWidgetEndpoint<
+        { id: string; action: PortainerStackAction; status: 'active' | 'inactive'; demo: boolean },
+        { action: PortainerStackAction; endpointId?: string; portainerUrl?: string }
+    >({
+        endpoint: `/api/homelab/portainer/stacks/${encodeURIComponent(parameters.stackId)}/action`,
+        method: 'POST',
+        body: {
+            action: parameters.action,
+            endpointId: parameters.endpointId,
+            portainerUrl: parameters.portainerUrl,
+        },
+        signal,
+        preferBackend: true,
+        timeoutMs: 15000,
+        mockDelayMs: 220,
+        mockResolver: () => ({
+            id: parameters.stackId,
+            action: parameters.action,
+            status: parameters.action === 'start' ? 'active' : 'inactive',
+            demo: true,
+        }),
+    });
+}
+
+export function fetchPortainerHostMetrics(
+    parameters: { endpointId?: string; portainerUrl?: string; refresh?: boolean },
+    signal?: AbortSignal,
+): Promise<PortainerHostPayload> {
+    const requestedEndpoint = (parameters.endpointId || '1').trim() || '1';
+    return requestWidgetEndpoint<PortainerHostPayload>({
+        endpoint: '/api/homelab/portainer/host',
+        query: {
+            endpointId: requestedEndpoint,
+            portainerUrl: parameters.portainerUrl,
+            refresh: parameters.refresh ? 'true' : undefined,
+        },
+        signal,
+        preferBackend: true,
+        mockDelayMs: 320,
+        mockResolver: () => ({
+            demo: true,
+            endpointId: requestedEndpoint,
+            host: {
+                ...MOCK_PORTAINER_HOST,
+                endpointId: requestedEndpoint,
+                endpointName: requestedEndpoint === '2' ? 'rpi5-edge' : 'local-docker',
+                updatedAt: Date.now(),
+            },
         }),
     });
 }

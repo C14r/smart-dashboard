@@ -202,7 +202,7 @@ describe('sync & async package suggestion pipeline', () => {
 
             runner.schedule(
                 {
-                    query: 'homelab',
+                    query: 'zephyrus',
                     activeScopedBang: null,
                     lang: 'de',
                     searchSettings: createDefaultSearchSettings(),
@@ -225,7 +225,7 @@ describe('sync & async package suggestion pipeline', () => {
             expect(loadingStates).toEqual([true, false]);
 
             const syncList = buildSearchSuggestions({
-                rawQuery: 'homelab',
+                rawQuery: 'zephyrus',
                 activeScopedBang: null,
                 lang: 'de',
                 searchSettings: createDefaultSearchSettings(),

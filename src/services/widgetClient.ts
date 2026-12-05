@@ -175,13 +175,13 @@ export function delayWithAbort(ms: number, signal?: AbortSignal): Promise<void> 
             return;
         }
 
-        const timer = window.setTimeout(() => {
+        const timer = globalThis.setTimeout(() => {
             signal?.removeEventListener('abort', onAbort);
             resolve();
         }, ms);
 
         const onAbort = () => {
-            window.clearTimeout(timer);
+            globalThis.clearTimeout(timer);
             reject(new DOMException('Aborted', 'AbortError'));
         };
 
@@ -205,13 +205,13 @@ function createTimeoutController(parentSignal?: AbortSignal, timeoutMs = 8000) {
         }
     }
 
-    const timeoutId = window.setTimeout(() => {
+    const timeoutId = globalThis.setTimeout(() => {
         timedOut = true;
         controller.abort();
     }, timeoutMs);
 
     const cleanup = () => {
-        window.clearTimeout(timeoutId);
+        globalThis.clearTimeout(timeoutId);
         parentSignal?.removeEventListener('abort', onParentAbort);
     };
 

@@ -346,6 +346,43 @@ function isMetadataOrUnspecifiedIp(ipAddress: string): boolean {
     return true;
 }
 
+function isLoopbackIpv4(ipAddress: string): boolean {
+    const parts = ipAddress.split('.').map((part) => Number(part));
+    return parts.length === 4 && parts[0] === 127;
+}
+
+function isLoopbackIp(ipAddress: string): boolean {
+    const normalizedIp = ipAddress.trim().replace(/^\[|\]$/g, '');
+    const version = net.isIP(normalizedIp);
+    if (version === 4) {
+        return isLoopbackIpv4(normalizedIp);
+    }
+    if (version === 6) {
+        const hextets = parseIpv6Hextets(normalizedIp);
+        if (!hextets) {
+            return true;
+        }
+        if (isIpv4CompatibleHextets(hextets)) {
+            if (hextets[6] === 0 && hextets[7] === 1) {
+                return true; // ::1
+            }
+            return isLoopbackIpv4(hextetsToIpv4(hextets[6], hextets[7]));
+        }
+        if (
+            isIpv4MappedHextets(hextets) ||
+            isIpv4TranslatedHextets(hextets) ||
+            isNat64WellKnownHextets(hextets)
+        ) {
+            return isLoopbackIpv4(hextetsToIpv4(hextets[6], hextets[7]));
+        }
+        if (hextets[0] === 0x2002) {
+            return isLoopbackIpv4(hextetsToIpv4(hextets[1], hextets[2]));
+        }
+        return false;
+    }
+    return false;
+}
+
 function isPrivateTargetAccessAllowed(): boolean {
     const raw = process.env.ALLOW_PRIVATE_API_TARGETS;
     if (!raw) {
@@ -355,21 +392,35 @@ function isPrivateTargetAccessAllowed(): boolean {
     return unquoted === 'true';
 }
 
-export function assertSafeTargetIp(ipAddress: string): void {
-    const allowPrivate = isPrivateTargetAccessAllowed();
+export interface TargetUrlPolicyOptions {
+    allowPrivateLan?: boolean;
+    blockLoopback?: boolean;
+}
+
+export function assertSafeTargetIp(
+    ipAddress: string,
+    options?: TargetUrlPolicyOptions,
+): void {
+    const allowPrivate = options?.allowPrivateLan || isPrivateTargetAccessAllowed();
     if (!allowPrivate) {
         if (isPrivateOrReservedIp(ipAddress)) {
             throw new Error('Private oder lokale IP-Adressen sind nicht zulässig');
         }
         return;
     }
+    if (options?.blockLoopback && isLoopbackIp(ipAddress)) {
+        throw new Error('Loopback-Adressen (localhost/127.0.0.1) sind nicht zulässig');
+    }
     if (isMetadataOrUnspecifiedIp(ipAddress)) {
         throw new Error('Link-Local- oder Metadaten-Adressen sind blockiert');
     }
 }
 
-export async function assertSafeTargetUrl(rawUrl: string): Promise<URL> {
-    const allowPrivate = isPrivateTargetAccessAllowed();
+export async function assertSafeTargetUrl(
+    rawUrl: string,
+    options?: TargetUrlPolicyOptions,
+): Promise<URL> {
+    const allowPrivate = options?.allowPrivateLan || isPrivateTargetAccessAllowed();
     if (!allowPrivate) {
         return assertSafePublicUrl(rawUrl);
     }
@@ -389,9 +440,15 @@ export async function assertSafeTargetUrl(rawUrl: string): Promise<URL> {
     if (!hostname || BLOCKED_METADATA_HOSTS.has(hostname)) {
         throw new Error('Dieses Ziel ist aus Sicherheitsgründen blockiert');
     }
+    if (
+        options?.blockLoopback &&
+        (hostname === 'localhost' || hostname.endsWith('.localhost'))
+    ) {
+        throw new Error('Loopback-Adressen (localhost/127.0.0.1) sind nicht zulässig');
+    }
 
     if (net.isIP(hostname) !== 0) {
-        assertSafeTargetIp(hostname);
+        assertSafeTargetIp(hostname, options);
         return parsed;
     }
 
@@ -400,7 +457,7 @@ export async function assertSafeTargetUrl(rawUrl: string): Promise<URL> {
         throw new Error('Hostname konnte nicht aufgelöst werden');
     }
     for (const entry of resolved) {
-        assertSafeTargetIp(entry.address);
+        assertSafeTargetIp(entry.address, options);
     }
 
     return parsed;
@@ -501,9 +558,24 @@ const targetPolicySafeAgent = new Agent({
     },
 });
 
-export function getConnectCheckedAgent(options?: { publicOnly?: boolean }): Agent {
+const lanNoLoopbackSafeAgent = new Agent({
+    connect: {
+        lookup: createConnectCheckedLookup((ipAddress) =>
+            assertSafeTargetIp(ipAddress, { allowPrivateLan: true, blockLoopback: true }),
+        ),
+    },
+});
+
+export interface SafeOutboundFetchOptions extends TargetUrlPolicyOptions {
+    publicOnly?: boolean;
+}
+
+export function getConnectCheckedAgent(options?: SafeOutboundFetchOptions): Agent {
     if (options?.publicOnly) {
         return publicOnlySafeAgent;
+    }
+    if (options?.allowPrivateLan && options?.blockLoopback) {
+        return lanNoLoopbackSafeAgent;
     }
     return targetPolicySafeAgent;
 }
@@ -511,7 +583,7 @@ export function getConnectCheckedAgent(options?: { publicOnly?: boolean }): Agen
 export async function safeOutboundFetch(
     targetUrl: string,
     init: Omit<UndiciRequestInit, 'dispatcher' | 'redirect'> = {},
-    options?: { publicOnly?: boolean },
+    options?: SafeOutboundFetchOptions,
 ): Promise<UndiciResponse> {
     const parsed = new URL(targetUrl);
     const normalizedHostname = parsed.hostname.replace(/^\[|\]$/g, '').toLowerCase();
@@ -519,7 +591,7 @@ export async function safeOutboundFetch(
         if (options?.publicOnly) {
             assertSafePublicIp(normalizedHostname);
         } else {
-            assertSafeTargetIp(normalizedHostname);
+            assertSafeTargetIp(normalizedHostname, options);
         }
     }
 

@@ -486,10 +486,25 @@ function applyShowcaseDemoVariant(
         }
 
         case 'homelab:portainer': {
-            const endpoints = ['local-docker', 'rpi5-edge', 'nas-compose', 'prod-cluster'];
+            const endpoints = ['1', '2'];
             const endpoint = endpoints[sizeIndex % endpoints.length];
-            next.title = `Portainer · ${endpoint} (${size})`;
+            const labels = ['Docker Main', 'RPi5 Edge', 'NAS Compose', 'Cluster'];
+            next.title = `${labels[sizeIndex % labels.length]} (${size})`;
             next.detailValue = endpoint;
+            return next;
+        }
+
+        case 'homelab:portainer-stacks': {
+            const endpoints = ['1', '2'];
+            next.title = `Stacks (${size})`;
+            next.detailValue = endpoints[sizeIndex % endpoints.length];
+            return next;
+        }
+
+        case 'homelab:portainer-host': {
+            const endpoints = ['1', '2'];
+            next.title = `Docker Host (${size})`;
+            next.detailValue = endpoints[sizeIndex % endpoints.length];
             return next;
         }
 

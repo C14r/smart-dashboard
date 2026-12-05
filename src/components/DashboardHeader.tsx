@@ -8,6 +8,7 @@ import type {
     DashboardSettings,
     DirectJump,
     HueSettings,
+    NetworkSettings,
     ScreenConfig,
     ScreenKey,
     SearchBang,
@@ -28,6 +29,7 @@ interface DashboardHeaderProps {
     disabledPackages: string[];
     searchSettings: DashboardSettings['search'];
     hueSettings?: HueSettings;
+    networkSettings?: NetworkSettings;
     openLinksNewTab: boolean;
     searchBangs: SearchBang[];
     directJumps: DirectJump[];
@@ -63,6 +65,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
     disabledPackages,
     searchSettings,
     hueSettings,
+    networkSettings,
     openLinksNewTab,
     searchBangs,
     directJumps,
@@ -302,6 +305,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                 disabledPackages={disabledPackages}
                 searchSettings={searchSettings}
                 hueSettings={hueSettings}
+                networkSettings={networkSettings}
                 openLinksNewTab={openLinksNewTab}
                 searchBangs={searchBangs}
                 directJumps={directJumps}

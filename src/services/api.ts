@@ -207,6 +207,11 @@ export const DEFAULT_SETTINGS: DashboardSettings = {
     },
     network: {
         portainerUrl: 'https://192.168.178.105:9000',
+        portainerAuthMode: 'apiKey',
+        portainerUsername: '',
+        portainerEndpointId: '1',
+        portainerConfirmActions: true,
+        portainerAllowSelfSigned: false,
         pingSec: 15,
         maskPublicIp: true,
     },

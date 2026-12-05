@@ -1,0 +1,67 @@
+import React, { useEffect, useState } from 'react';
+import { useI18n } from '@/i18n';
+import { fetchPortainerEndpoints } from '@/packages/homelab/api';
+import type { PortainerEndpointItem, WidgetSettingsProps } from '@/types/dashboard';
+
+export const HomelabPortainerHostSettings: React.FC<WidgetSettingsProps> = ({
+    widget,
+    settings,
+    onUpdateWidget,
+}) => {
+    const { t } = useI18n();
+    const [endpoints, setEndpoints] = useState<PortainerEndpointItem[]>([]);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        fetchPortainerEndpoints(
+            { portainerUrl: settings.network.portainerUrl },
+            controller.signal,
+        )
+            .then((res) => {
+                if (!controller.signal.aborted) {
+                    setEndpoints(res.endpoints || []);
+                }
+            })
+            .catch(() => undefined);
+        return () => controller.abort();
+    }, [settings.network.portainerUrl]);
+
+    return (
+        <div className="space-y-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div>
+                <label className="block text-xs font-medium text-slate-500 mb-1.5">
+                    {t('packages.homelab.portainerEndpointLabel')}
+                </label>
+                <input
+                    type="text"
+                    value={widget.detailValue || ''}
+                    onChange={(e) => onUpdateWidget({ detailValue: e.target.value })}
+                    placeholder={settings.network.portainerEndpointId || '1'}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm tabular-nums focus:outline-none focus:border-accent-500"
+                />
+                {endpoints.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                        {endpoints.map((ep) => {
+                            const active =
+                                widget.detailValue === ep.id || widget.detailValue === ep.name;
+                            return (
+                                <button
+                                    key={ep.id}
+                                    type="button"
+                                    onClick={() => onUpdateWidget({ detailValue: ep.id })}
+                                    className={`px-2.5 py-1 rounded-lg text-xs font-medium tabular-nums cursor-pointer transition-colors ${
+                                        active
+                                            ? 'bg-accent-600 text-accent-contrast'
+                                            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                                    }`}
+                                >
+                                    {ep.name} (#{ep.id})
+                                </button>
+                            );
+                        })}
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+};

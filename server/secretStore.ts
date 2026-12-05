@@ -418,6 +418,17 @@ export function collectRequiredSecretKeys(state: {
         }
     }
 
+    if (state.settings && isPlainRecord(state.settings.network)) {
+        const apiKeyPlaceholder = state.settings.network.portainerApiKeyPlaceholder;
+        if (isSecretPlaceholderReference(apiKeyPlaceholder, 'portainer.apiKey')) {
+            keys.add('portainer.apiKey');
+        }
+        const passwordPlaceholder = state.settings.network.portainerPasswordPlaceholder;
+        if (isSecretPlaceholderReference(passwordPlaceholder, 'portainer.password')) {
+            keys.add('portainer.password');
+        }
+    }
+
     if (Array.isArray(state.widgetInstances)) {
         for (const widget of state.widgetInstances) {
             if (!widget || !isPlainRecord(widget.config)) {
