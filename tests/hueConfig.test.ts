@@ -1,13 +1,16 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { serverCache } from '../server/cache.ts';
 import { resolveHueDeviceType } from '../server/providers/hue.ts';
 import {
+    clearHueBrightnessCache,
     DEFAULT_HUE_BRIDGE_IP,
     getHueCatalog,
     getHueSceneState,
     getHueStatus,
+    getHueSwitchState,
     turnOffAllHueLights,
     updateHueSwitchState,
 } from '../server/services/hueService.ts';
@@ -66,6 +69,10 @@ describe('Hue environment configuration', () => {
     });
 
     afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+        clearHueBrightnessCache();
+        serverCache.deleteByPrefix('hue:');
         if (originalDataDirectory === undefined) {
             delete process.env.DATA_DIR;
         } else {
@@ -195,6 +202,192 @@ describe('Hue environment configuration', () => {
                 bridgeIp: DEFAULT_HUE_BRIDGE_IP,
             });
             expect(sceneState.data.activeScene).toBe('Aus');
+        });
+    });
+
+    describe('live bridge turn-on/off brightness preservation', () => {
+        it('omits transitiontime on room off and restores group brightness on room on', async () => {
+            const putPayloads: Array<{ url: string; body: Record<string, unknown> }> = [];
+            let bridgeGroup = {
+                name: 'Wohnzimmer',
+                type: 'Room',
+                state: { any_on: true, all_on: true },
+                action: { on: true, bri: 180 },
+            };
+
+            vi.stubGlobal(
+                'fetch',
+                vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+                    const url = typeof input === 'string' ? input : input.toString();
+                    if (init?.method === 'PUT') {
+                        const parsed = JSON.parse(String(init.body || '{}')) as Record<string, unknown>;
+                        putPayloads.push({ url, body: parsed });
+                        bridgeGroup = {
+                            ...bridgeGroup,
+                            state: {
+                                any_on: Boolean(parsed.on),
+                                all_on: Boolean(parsed.on),
+                            },
+                            action: {
+                                on: Boolean(parsed.on),
+                                bri:
+                                    typeof parsed.bri === 'number'
+                                        ? parsed.bri
+                                        : bridgeGroup.action.bri,
+                            },
+                        };
+                        return new Response(JSON.stringify([{ success: { ok: true } }]), {
+                            status: 200,
+                        });
+                    }
+                    return new Response(JSON.stringify(bridgeGroup), { status: 200 });
+                }),
+            );
+
+            await updateHueSwitchState({
+                bridgeIp: '192.168.178.44',
+                headerApiUser: 'live-test-token-123',
+                kind: 'room',
+                targetId: 'room-1',
+                on: false,
+                transitionMs: 400,
+            });
+
+            expect(putPayloads[0].body).toEqual({ on: false });
+
+            const turnedOn = await updateHueSwitchState({
+                bridgeIp: '192.168.178.44',
+                headerApiUser: 'live-test-token-123',
+                kind: 'room',
+                targetId: 'room-1',
+                on: true,
+                transitionMs: 400,
+            });
+
+            expect(putPayloads[1].body).toEqual({
+                on: true,
+                bri: 180,
+                transitiontime: 4,
+            });
+            expect(turnedOn.on).toBe(true);
+            expect(turnedOn.bri).toBe(71);
+        });
+
+        it('rescues rooms stuck at bri=1 using remembered brightness or 80% default', async () => {
+            const putPayloads: Array<Record<string, unknown>> = [];
+            let groupBri = 153;
+
+            vi.stubGlobal(
+                'fetch',
+                vi.fn(async (_input: string | URL | Request, init?: RequestInit) => {
+                    if (init?.method === 'PUT') {
+                        const parsed = JSON.parse(String(init.body || '{}')) as Record<string, unknown>;
+                        putPayloads.push(parsed);
+                        return new Response(JSON.stringify([{ success: { ok: true } }]), {
+                            status: 200,
+                        });
+                    }
+                    return new Response(
+                        JSON.stringify({
+                            name: 'Flur',
+                            type: 'Room',
+                            state: { any_on: false, all_on: false },
+                            action: { on: false, bri: groupBri },
+                        }),
+                        { status: 200 },
+                    );
+                }),
+            );
+
+            // Poll remembers 153 (60%), then external state drops to stuck bri=1
+            await getHueSwitchState({
+                bridgeIp: '192.168.178.45',
+                headerApiUser: 'live-test-token-123',
+                kind: 'room',
+                targetId: 'room-2',
+            });
+            groupBri = 1;
+
+            const restored = await updateHueSwitchState({
+                bridgeIp: '192.168.178.45',
+                headerApiUser: 'live-test-token-123',
+                kind: 'room',
+                targetId: 'room-2',
+                on: true,
+                transitionMs: 400,
+            });
+
+            expect(putPayloads[0]).toEqual({
+                on: true,
+                bri: 153,
+                transitiontime: 4,
+            });
+            expect(restored.bri).toBe(60);
+
+            // Without prior remembered brightness, a stuck bri=1 room falls back to 80% (203)
+            clearHueBrightnessCache();
+            const fallbackResult = await updateHueSwitchState({
+                bridgeIp: '192.168.178.45',
+                headerApiUser: 'live-test-token-123',
+                kind: 'room',
+                targetId: 'room-3',
+                on: true,
+                transitionMs: 400,
+            });
+
+            expect(putPayloads[1]).toEqual({
+                on: true,
+                bri: 203,
+                transitiontime: 4,
+            });
+            expect(fallbackResult.bri).toBe(80);
+        });
+
+        it('does not attach bri or transitiontime to non-dimmable switch groups or all-off', async () => {
+            const putPayloads: Array<{ url: string; body: Record<string, unknown> }> = [];
+
+            vi.stubGlobal(
+                'fetch',
+                vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+                    const url = typeof input === 'string' ? input : input.toString();
+                    if (init?.method === 'PUT') {
+                        putPayloads.push({
+                            url,
+                            body: JSON.parse(String(init.body || '{}')) as Record<string, unknown>,
+                        });
+                        return new Response(JSON.stringify([{ success: { ok: true } }]), {
+                            status: 200,
+                        });
+                    }
+                    return new Response(
+                        JSON.stringify({
+                            name: 'Steckdosen',
+                            type: 'Zone',
+                            state: { any_on: false, all_on: false },
+                            action: { on: false },
+                        }),
+                        { status: 200 },
+                    );
+                }),
+            );
+
+            await updateHueSwitchState({
+                bridgeIp: '192.168.178.46',
+                headerApiUser: 'live-test-token-123',
+                kind: 'room',
+                targetId: 'room-9',
+                on: true,
+                transitionMs: 400,
+            });
+
+            await turnOffAllHueLights({
+                bridgeIp: '192.168.178.46',
+                headerApiUser: 'live-test-token-123',
+                transitionMs: 400,
+            });
+
+            expect(putPayloads[0].body).toEqual({ on: true });
+            expect(putPayloads[1].body).toEqual({ on: false });
         });
     });
 });

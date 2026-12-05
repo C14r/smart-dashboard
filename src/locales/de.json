@@ -75,6 +75,7 @@
     "searchButton": "Suchen",
     "clearSearchAria": "Suche leeren",
     "searchSuggestionsAria": "Suchvorschläge",
+    "loadingSuggestionsAria": "Live-Vorschläge werden geladen",
     "searchEngineCustomLabel": "Eigene Suche",
     "searchEngineWebLabel": "Websuche",
     "bangExecuteWithTerm": "{name}: „{term}“",

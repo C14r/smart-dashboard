@@ -780,6 +780,20 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                             </span>
                         )}
 
+                        {isLoadingAsync && searchDropdownOpen && (
+                            <span
+                                role="status"
+                                aria-label={t('shell.loadingSuggestionsAria')}
+                                title={t('shell.loadingSuggestionsAria')}
+                                className="inline-flex items-center justify-center w-5 h-5 text-accent-500 dark:text-accent-400 pointer-events-none shrink-0"
+                            >
+                                <i
+                                    className="ph ph-spinner-gap text-sm animate-spin motion-reduce:animate-none"
+                                    aria-hidden="true"
+                                ></i>
+                            </span>
+                        )}
+
                         {!searchQuery && !activeScopedBang ? (
                             <kbd
                                 aria-hidden="true"

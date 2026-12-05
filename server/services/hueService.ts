@@ -130,6 +130,63 @@ const demoStore = {
 
 const liveActiveSceneByBridge = new Map<string, string>();
 
+const DEFAULT_RESTORE_BRI_254 = pctToBri254(80);
+const STUCK_MIN_BRI_254 = 3;
+const lastKnownBrightnessByTarget = new Map<string, number>();
+
+export function clearHueBrightnessCache(): void {
+    lastKnownBrightnessByTarget.clear();
+}
+
+function buildTargetBrightnessKey(
+    bridgeHost: string,
+    kind: 'room' | 'light',
+    resourceId: string,
+): string {
+    return `${bridgeHost}:${kind}:${resourceId}`;
+}
+
+function rememberBrightness254(
+    bridgeHost: string,
+    kind: 'room' | 'light',
+    resourceId: string,
+    rawBri?: number,
+): void {
+    if (typeof rawBri !== 'number' || !Number.isFinite(rawBri)) {
+        return;
+    }
+    const clamped = Math.max(1, Math.min(254, Math.round(rawBri)));
+    if (clamped > STUCK_MIN_BRI_254) {
+        lastKnownBrightnessByTarget.set(
+            buildTargetBrightnessKey(bridgeHost, kind, resourceId),
+            clamped,
+        );
+    }
+}
+
+function resolveTurnOnBrightness254(
+    bridgeHost: string,
+    kind: 'room' | 'light',
+    resourceId: string,
+    currentRawBri?: number,
+): number {
+    if (
+        typeof currentRawBri === 'number' &&
+        Number.isFinite(currentRawBri) &&
+        Math.round(currentRawBri) > STUCK_MIN_BRI_254
+    ) {
+        const clamped = Math.min(254, Math.round(currentRawBri));
+        rememberBrightness254(bridgeHost, kind, resourceId, clamped);
+        return clamped;
+    }
+
+    return (
+        lastKnownBrightnessByTarget.get(
+            buildTargetBrightnessKey(bridgeHost, kind, resourceId),
+        ) ?? DEFAULT_RESTORE_BRI_254
+    );
+}
+
 function bri254ToPct(bri?: number): number {
     if (typeof bri !== 'number' || !Number.isFinite(bri)) {return 100;}
     return Math.max(1, Math.min(100, Math.round((bri / 254) * 100)));
@@ -339,6 +396,7 @@ export async function getHueCatalog(parameters: {
                 .map(([id, g]) => {
                     const name = g?.name?.trim() || `Gruppe ${id}`;
                     groupNameMap.set(id, name);
+                    rememberBrightness254(hostLabel, 'room', id, g?.action?.bri);
                     return {
                         id,
                         name,
@@ -351,14 +409,17 @@ export async function getHueCatalog(parameters: {
                 .sort((a, b) => a.name.localeCompare(b.name, 'de'));
 
             const lights: HueLightCatalogItem[] = Object.entries(rawLights || {})
-                .map(([id, l]) => ({
-                    id,
-                    name: l?.name?.trim() || `Lampe ${id}`,
-                    type: l?.type || 'Light',
-                    on: Boolean(l?.state?.on),
-                    bri: bri254ToPct(l?.state?.bri),
-                    reachable: l?.state?.reachable !== false,
-                }))
+                .map(([id, l]) => {
+                    rememberBrightness254(hostLabel, 'light', id, l?.state?.bri);
+                    return {
+                        id,
+                        name: l?.name?.trim() || `Lampe ${id}`,
+                        type: l?.type || 'Light',
+                        on: Boolean(l?.state?.on),
+                        bri: bri254ToPct(l?.state?.bri),
+                        reachable: l?.state?.reachable !== false,
+                    };
+                })
                 .sort((a, b) => a.name.localeCompare(b.name, 'de'));
 
             const scenes: HueSceneCatalogItem[] = Object.entries(rawScenes || {})
@@ -464,6 +525,7 @@ export async function getHueSwitchState(parameters: {
         async () => {
             if (parameters.kind === 'room') {
                 const group = await fetchHueGroup(origin, config.apiUser, bridgeResourceId);
+                rememberBrightness254(hostLabel, 'room', bridgeResourceId, group?.action?.bri);
                 return {
                     targetId: cleanTargetId,
                     name: group?.name?.trim() || `Raum ${bridgeResourceId}`,
@@ -474,6 +536,7 @@ export async function getHueSwitchState(parameters: {
             }
 
             const light = await fetchHueLight(origin, config.apiUser, bridgeResourceId);
+            rememberBrightness254(hostLabel, 'light', bridgeResourceId, light?.state?.bri);
             return {
                 targetId: cleanTargetId,
                 name: light?.name?.trim() || `Lampe ${bridgeResourceId}`,
@@ -570,33 +633,73 @@ export async function updateHueSwitchState(parameters: {
         parameters.kind === 'room' ? 'room-' : 'light-',
     );
 
-    const body: { on?: boolean; bri?: number; transitiontime?: number } = {
-        transitiontime: Math.max(0, Math.round(config.transitionMs / 100)),
-    };
+    const transitiontime = Math.max(0, Math.round(config.transitionMs / 100));
+    const body: { on?: boolean; bri?: number; transitiontime?: number } = {};
     if (nextOn !== undefined) {body.on = nextOn;}
-    if (nextBriPct !== undefined) {body.bri = pctToBri254(nextBriPct);}
+    if (nextBriPct !== undefined) {
+        const explicitBri254 = pctToBri254(nextBriPct);
+        body.bri = explicitBri254;
+        rememberBrightness254(hostLabel, parameters.kind, bridgeResourceId, explicitBri254);
+        if (transitiontime > 0) {
+            body.transitiontime = transitiontime;
+        }
+    }
 
     if (parameters.kind === 'room') {
+        if (nextOn === true && nextBriPct === undefined) {
+            const existingGroup = await fetchHueGroup(origin, config.apiUser, bridgeResourceId);
+            if (typeof existingGroup?.action?.bri === 'number') {
+                body.bri = resolveTurnOnBrightness254(
+                    hostLabel,
+                    'room',
+                    bridgeResourceId,
+                    existingGroup.action.bri,
+                );
+                if (transitiontime > 0) {
+                    body.transitiontime = transitiontime;
+                }
+            }
+        }
         await setHueGroupAction(origin, config.apiUser, bridgeResourceId, body);
         invalidateHueCaches(hostLabel);
         const group = await fetchHueGroup(origin, config.apiUser, bridgeResourceId);
+        rememberBrightness254(hostLabel, 'room', bridgeResourceId, group?.action?.bri);
+        const resolvedBri254 =
+            body.bri !== undefined && nextOn === true ? body.bri : group?.action?.bri;
         return {
             targetId: cleanTargetId,
             name: group?.name?.trim() || `Raum ${bridgeResourceId}`,
             on: nextOn ?? Boolean(group?.state?.any_on ?? group?.action?.on),
-            bri: nextBriPct ?? bri254ToPct(group?.action?.bri),
+            bri: nextBriPct ?? bri254ToPct(resolvedBri254),
             demo: false,
         };
     }
 
+    if (nextOn === true && nextBriPct === undefined) {
+        const existingLight = await fetchHueLight(origin, config.apiUser, bridgeResourceId);
+        if (typeof existingLight?.state?.bri === 'number') {
+            body.bri = resolveTurnOnBrightness254(
+                hostLabel,
+                'light',
+                bridgeResourceId,
+                existingLight.state.bri,
+            );
+            if (transitiontime > 0) {
+                body.transitiontime = transitiontime;
+            }
+        }
+    }
     await setHueLightState(origin, config.apiUser, bridgeResourceId, body);
     invalidateHueCaches(hostLabel);
     const light = await fetchHueLight(origin, config.apiUser, bridgeResourceId);
+    rememberBrightness254(hostLabel, 'light', bridgeResourceId, light?.state?.bri);
+    const resolvedBri254 =
+        body.bri !== undefined && nextOn === true ? body.bri : light?.state?.bri;
     return {
         targetId: cleanTargetId,
         name: light?.name?.trim() || `Lampe ${bridgeResourceId}`,
         on: nextOn ?? Boolean(light?.state?.on),
-        bri: nextBriPct ?? bri254ToPct(light?.state?.bri),
+        bri: nextBriPct ?? bri254ToPct(resolvedBri254),
         reachable: light?.state?.reachable !== false,
         demo: false,
     };
@@ -809,11 +912,9 @@ export async function turnOffAllHueLights(parameters: {
     }
 
     const { origin, hostLabel } = normalizeBridgeTarget(config.bridgeIp);
-    const transitiontime = Math.max(0, Math.round(config.transitionMs / 100));
 
     await setHueGroupAction(origin, config.apiUser, '0', {
         on: false,
-        transitiontime,
     });
     invalidateHueCaches(hostLabel);
     liveActiveSceneByBridge.set(`${hostLabel}:0`, 'Aus');
