@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import {
     getLocalizedPackageName,
     resolveCatalogItemText,
@@ -71,6 +71,12 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
         }
         return groups;
     }, [filteredWidgetCatalog, messages.subcategories, showGroupedCoreHeaders, t]);
+
+    useEffect(() => {
+        if (open) {
+            widgetSearchInputRef.current?.focus();
+        }
+    }, [open, widgetSearchInputRef]);
 
     if (!open) {return null;}
 

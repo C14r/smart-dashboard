@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { HeaderSearchBar } from '@/components/HeaderSearchBar';
 import { PWAInstallButton } from '@/components/PWAInstallButton';
+import { useHeaderDate } from '@/hooks/useThemeAndClock';
 import { resolveScreenTitle, useI18n } from '@/i18n';
 import { normalizeScreenIconClass } from '@/services/phosphorIcons';
 import type {
@@ -34,7 +35,7 @@ interface DashboardHeaderProps {
     darkMode: boolean;
     isFullscreen: boolean;
     modalsOpen: boolean;
-    currentDate: string;
+    clockLocale?: string;
     historyEntries: SearchHistoryEntry[];
     onRecordHistory: (entry: Omit<SearchHistoryEntry, 'count' | 'lastUsed'>) => void;
     onDeleteHistoryEntry: (id: string) => void;
@@ -69,7 +70,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
     darkMode,
     isFullscreen,
     modalsOpen,
-    currentDate,
+    clockLocale,
     historyEntries,
     onRecordHistory,
     onDeleteHistoryEntry,
@@ -85,7 +86,8 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
     onOpenSettings,
     onNotify,
 }) => {
-    const { t, lang } = useI18n();
+    const { t, lang, intlLocale } = useI18n();
+    const currentDate = useHeaderDate(clockLocale || intlLocale);
     const [screenMenuOpen, setScreenMenuOpen] = useState<boolean>(false);
 
     const activeScreenTitle = resolveScreenTitle(activeScreenConfig, lang);

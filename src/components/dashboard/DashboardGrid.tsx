@@ -19,9 +19,6 @@ interface DashboardGridProps {
     isFullscreen: boolean;
     slideshowActive: boolean;
     slideshowIntervalSec: number;
-    currentTime: string;
-    currentTimeShort: string;
-    currentDate: string;
     tileDragClass: (screenKey: ScreenKey, tileId: string) => string;
     onTilePointerDown: (
         event: React.PointerEvent<HTMLElement>,
@@ -47,9 +44,6 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
     isFullscreen,
     slideshowActive,
     slideshowIntervalSec,
-    currentTime,
-    currentTimeShort,
-    currentDate,
     tileDragClass,
     onTilePointerDown,
     onResizePointerDown,
@@ -141,9 +135,6 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
                         screenOrder={derived.visibleScreenOrder}
                         visibleWidgetsCount={derived.visibleWidgetsCount}
                         todos={state.todos}
-                        currentTime={currentTime}
-                        currentTimeShort={currentTimeShort}
-                        currentDate={currentDate}
                         onPointerDown={onTilePointerDown}
                         onResizePointerDown={onResizePointerDown}
                         onEdit={actions.openQuickEdit}

@@ -1,9 +1,5 @@
-import React, { useCallback } from 'react';
-import { AddWidgetModal } from '@/components/AddWidgetModal';
+import React, { Suspense, lazy, useCallback } from 'react';
 import { PluginSettingsErrorBoundary } from '@/components/PluginErrorBoundary';
-import { QuickEditModal } from '@/components/QuickEditModal';
-import { SearchHistoryModal } from '@/components/SearchHistoryModal';
-import { SettingsModal } from '@/components/SettingsModal/SettingsModal';
 import { resolveScreenTitle, useI18n } from '@/i18n';
 import { getWidgetPackage } from '@/services/api';
 import { REGISTERED_PACKAGES } from '@/services/packageRegistry';
@@ -19,6 +15,27 @@ import type {
     WidgetInstanceConfig,
 } from '@/types/dashboard';
 
+const SettingsModal = lazy(() =>
+    import('@/components/SettingsModal/SettingsModal').then((module_) => ({
+        default: module_.SettingsModal,
+    })),
+);
+const SearchHistoryModal = lazy(() =>
+    import('@/components/SearchHistoryModal').then((module_) => ({
+        default: module_.SearchHistoryModal,
+    })),
+);
+const AddWidgetModal = lazy(() =>
+    import('@/components/AddWidgetModal').then((module_) => ({
+        default: module_.AddWidgetModal,
+    })),
+);
+const QuickEditModal = lazy(() =>
+    import('@/components/QuickEditModal').then((module_) => ({
+        default: module_.QuickEditModal,
+    })),
+);
+
 interface DashboardModalsProps {
     authRequired: boolean;
     onLogout: () => Promise<void>;
@@ -26,7 +43,6 @@ interface DashboardModalsProps {
     onExportBackup: () => Promise<{ filename: string }>;
     onImportBackup: (rawPayload: unknown) => Promise<{ restoredWallpapers: number }>;
     onOpenScreenAndArrange: (screenKey: ScreenKey) => void;
-    onClockFormatChanged: () => void;
     searchHistory: SearchHistoryEntry[];
     onSelectHistoryEntry: (entry: SearchHistoryEntry) => void;
     onDeleteHistoryEntry: (id: string) => void;
@@ -40,7 +56,6 @@ export const DashboardModals: React.FC<DashboardModalsProps> = ({
     onExportBackup,
     onImportBackup,
     onOpenScreenAndArrange,
-    onClockFormatChanged,
     searchHistory,
     onSelectHistoryEntry,
     onDeleteHistoryEntry,
@@ -79,78 +94,93 @@ export const DashboardModals: React.FC<DashboardModalsProps> = ({
 
     return (
         <>
-            <SettingsModal
-                authRequired={authRequired}
-                onLogout={onLogout}
-                onApplyProfilePreset={onApplyProfilePreset}
-                onExportBackup={onExportBackup}
-                onImportBackup={onImportBackup}
-                onOpenScreenAndArrange={onOpenScreenAndArrange}
-                onClockFormatChanged={onClockFormatChanged}
-                searchHistoryCount={searchHistory.length}
-                renderWidgetSettingsComponent={renderWidgetSettingsComponent}
-            />
+            {state.settingsOpen && (
+                <Suspense fallback={null}>
+                    <SettingsModal
+                        authRequired={authRequired}
+                        onLogout={onLogout}
+                        onApplyProfilePreset={onApplyProfilePreset}
+                        onExportBackup={onExportBackup}
+                        onImportBackup={onImportBackup}
+                        onOpenScreenAndArrange={onOpenScreenAndArrange}
+                        searchHistoryCount={searchHistory.length}
+                        renderWidgetSettingsComponent={renderWidgetSettingsComponent}
+                    />
+                </Suspense>
+            )}
 
-            <SearchHistoryModal
-                open={state.historyModalOpen}
-                entries={searchHistory}
-                onClose={() => actions.setHistoryModalOpen(false)}
-                onSelectEntry={onSelectHistoryEntry}
-                onDeleteEntry={onDeleteHistoryEntry}
-                onClearAll={() => void onClearHistory()}
-            />
+            {state.historyModalOpen && (
+                <Suspense fallback={null}>
+                    <SearchHistoryModal
+                        open={state.historyModalOpen}
+                        entries={searchHistory}
+                        onClose={() => actions.setHistoryModalOpen(false)}
+                        onSelectEntry={onSelectHistoryEntry}
+                        onDeleteEntry={onDeleteHistoryEntry}
+                        onClearAll={() => void onClearHistory()}
+                    />
+                </Suspense>
+            )}
 
-            <AddWidgetModal
-                open={state.addWidgetOpen}
-                targetScreenTitle={
-                    state.screensConfig[state.addWidgetTargetScreen]
-                        ? resolveScreenTitle(
-                              state.screensConfig[state.addWidgetTargetScreen],
-                              lang,
-                          )
-                        : t('common.dashboard')
-                }
-                packages={derived.visiblePackages}
-                widgetPackageFilter={state.widgetPackageFilter}
-                setWidgetPackageFilter={(updater) => {
-                    const next =
-                        typeof updater === 'function'
-                            ? updater(state.widgetPackageFilter)
-                            : updater;
-                    actions.setWidgetPackageFilter(next);
-                }}
-                widgetSearchQuery={state.widgetSearchQuery}
-                setWidgetSearchQuery={(updater) => {
-                    const next =
-                        typeof updater === 'function'
-                            ? updater(state.widgetSearchQuery)
-                            : updater;
-                    actions.setWidgetSearchQuery(next);
-                }}
-                widgetSearchInputRef={actions.widgetSearchInputRef}
-                catalogCountForPackage={derived.catalogCountForPackage}
-                filteredWidgetCatalog={derived.filteredWidgetCatalog}
-                onAddWidget={actions.addWidgetFromCatalog}
-                onManagePackages={() => {
-                    actions.closeAddWidgetModal();
-                    actions.openSettings('packages');
-                }}
-                onClose={actions.closeAddWidgetModal}
-            />
+            {state.addWidgetOpen && (
+                <Suspense fallback={null}>
+                    <AddWidgetModal
+                        open={state.addWidgetOpen}
+                        targetScreenTitle={
+                            state.screensConfig[state.addWidgetTargetScreen]
+                                ? resolveScreenTitle(
+                                      state.screensConfig[state.addWidgetTargetScreen],
+                                      lang,
+                                  )
+                                : t('common.dashboard')
+                        }
+                        packages={derived.visiblePackages}
+                        widgetPackageFilter={state.widgetPackageFilter}
+                        setWidgetPackageFilter={(updater) => {
+                            const next =
+                                typeof updater === 'function'
+                                    ? updater(state.widgetPackageFilter)
+                                    : updater;
+                            actions.setWidgetPackageFilter(next);
+                        }}
+                        widgetSearchQuery={state.widgetSearchQuery}
+                        setWidgetSearchQuery={(updater) => {
+                            const next =
+                                typeof updater === 'function'
+                                    ? updater(state.widgetSearchQuery)
+                                    : updater;
+                            actions.setWidgetSearchQuery(next);
+                        }}
+                        widgetSearchInputRef={actions.widgetSearchInputRef}
+                        catalogCountForPackage={derived.catalogCountForPackage}
+                        filteredWidgetCatalog={derived.filteredWidgetCatalog}
+                        onAddWidget={actions.addWidgetFromCatalog}
+                        onManagePackages={() => {
+                            actions.closeAddWidgetModal();
+                            actions.openSettings('packages');
+                        }}
+                        onClose={actions.closeAddWidgetModal}
+                    />
+                </Suspense>
+            )}
 
-            <QuickEditModal
-                open={Boolean(state.quickEditWidgetId)}
-                widget={derived.quickEditWidget}
-                screensConfig={state.screensConfig}
-                titleInputRef={actions.quickEditTitleInputRef}
-                getTileSize={actions.getTileSize}
-                onSetTileSize={actions.setTileSize}
-                onUpdateWidget={actions.updateWidgetById}
-                onDuplicateWidget={actions.duplicateWidget}
-                onDeleteWidget={actions.deleteWidget}
-                renderWidgetSettingsComponent={renderWidgetSettingsComponent}
-                onClose={actions.closeQuickEdit}
-            />
+            {Boolean(state.quickEditWidgetId) && (
+                <Suspense fallback={null}>
+                    <QuickEditModal
+                        open={Boolean(state.quickEditWidgetId)}
+                        widget={derived.quickEditWidget}
+                        screensConfig={state.screensConfig}
+                        titleInputRef={actions.quickEditTitleInputRef}
+                        getTileSize={actions.getTileSize}
+                        onSetTileSize={actions.setTileSize}
+                        onUpdateWidget={actions.updateWidgetById}
+                        onDuplicateWidget={actions.duplicateWidget}
+                        onDeleteWidget={actions.deleteWidget}
+                        renderWidgetSettingsComponent={renderWidgetSettingsComponent}
+                        onClose={actions.closeQuickEdit}
+                    />
+                </Suspense>
+            )}
         </>
     );
 };

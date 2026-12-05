@@ -7,8 +7,9 @@ import {VitePWA} from 'vite-plugin-pwa';
 import {dashboardPluginsVitePlugin} from './vite-plugin-dashboard-plugins.ts';
 
 export default defineConfig(() => {
+  const rootDirectory = import.meta.dirname;
   const packageJson = JSON.parse(
-    fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf8'),
+    fs.readFileSync(path.resolve(rootDirectory, 'package.json'), 'utf8'),
   ) as {version?: string};
   const appVersion = packageJson.version || '1.0.0';
 
@@ -17,6 +18,20 @@ export default defineConfig(() => {
       __APP_VERSION__: JSON.stringify(appVersion),
     },
     plugins: [
+      {
+        name: 'strip-phosphor-legacy-fonts',
+        enforce: 'pre',
+        transform(code: string, id: string) {
+          if (!id.includes('@phosphor-icons/web') || !id.endsWith('.css')) {
+            return null;
+          }
+          const updated = code.replace(
+            /src:\s*url\((["']\.\/[^"']+\.woff2["'])\)\s*format\(["']woff2["']\)\s*,[\s\S]*?format\(["']svg["']\);/m,
+            'src: url($1) format("woff2");',
+          );
+          return updated === code ? null : {code: updated, map: null};
+        },
+      },
       react(),
       tailwindcss(),
       dashboardPluginsVitePlugin(),
@@ -113,8 +128,8 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const sourceAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(rootDirectory, 'dist');
+          const sourceAssets = path.resolve(rootDirectory, 'src/assets');
           const distributionAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(sourceAssets)) {
             fs.cpSync(sourceAssets, distributionAssets, {recursive: true, force: true});
@@ -124,9 +139,9 @@ export default defineConfig(() => {
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, 'src'),
-        '@smart-dashboard/sdk/server': path.resolve(__dirname, 'src/sdk/server.ts'),
-        '@smart-dashboard/sdk': path.resolve(__dirname, 'src/sdk/index.ts'),
+        '@': path.resolve(rootDirectory, 'src'),
+        '@smart-dashboard/sdk/server': path.resolve(rootDirectory, 'src/sdk/server.ts'),
+        '@smart-dashboard/sdk': path.resolve(rootDirectory, 'src/sdk/index.ts'),
       },
     },
     server: {

@@ -14,7 +14,7 @@ import { useDashboardKeyboard } from '@/hooks/useDashboardKeyboard';
 import { useDashboardPersistence } from '@/hooks/useDashboardPersistence';
 import { useSearchHistoryState } from '@/hooks/useSearchHistoryState';
 import { useSlideshowAndFullscreen } from '@/hooks/useSlideshowAndFullscreen';
-import { useThemeAndClock } from '@/hooks/useThemeAndClock';
+import { useDocumentThemeSync } from '@/hooks/useThemeAndClock';
 import { useTileDragResize } from '@/hooks/useTileDragResize';
 import { useWidgetHighlight } from '@/hooks/useWidgetHighlight';
 import { refreshAllWidgetQueries } from '@/hooks/useWidgetQuery';
@@ -23,6 +23,7 @@ import {
     APP_BASE_TITLE,
     formatDashboardDocumentTitle,
 } from '@/services/dashboardUrlRouting';
+import { setRuntimeMockMode } from '@/services/widgetClient';
 import {
     useDashboardActions,
     useDashboardDerived,
@@ -39,13 +40,16 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
     authRequired,
     onLogout,
 }) => {
-    const { lang, intlLocale, t } = useI18n();
+    const { lang, t } = useI18n();
     const state = useDashboardState();
     const actions = useDashboardActions();
     const derived = useDashboardDerived();
 
-    const { darkMode, currentTime, currentTimeShort, currentDate, updateClock } =
-        useThemeAndClock({ settings: state.settings, intlLocale });
+    const darkMode = useDocumentThemeSync(state.settings, false);
+
+    useEffect(() => {
+        setRuntimeMockMode(state.settings.mockMode);
+    }, [state.settings.mockMode]);
 
     const activeScreenTitle = resolveScreenTitle(derived.activeScreenConfig, lang);
 
@@ -325,7 +329,7 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
                     darkMode={darkMode}
                     isFullscreen={isFullscreen}
                     modalsOpen={modalOpen}
-                    currentDate={currentDate}
+                    clockLocale={state.settings.clock.locale}
                     historyEntries={searchHistory}
                     onRecordHistory={handleRecordHistory}
                     onDeleteHistoryEntry={handleDeleteHistoryEntry}
@@ -372,9 +376,6 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
                     isFullscreen={isFullscreen}
                     slideshowActive={slideshowActive}
                     slideshowIntervalSec={slideshowIntervalSec}
-                    currentTime={currentTime}
-                    currentTimeShort={currentTimeShort}
-                    currentDate={currentDate}
                     tileDragClass={tileDragClass}
                     onTilePointerDown={onTilePointerDown}
                     onResizePointerDown={onResizePointerDown}
@@ -397,7 +398,6 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
                         actions.closeSettings();
                         toggleArrangeMode(true);
                     }}
-                    onClockFormatChanged={updateClock}
                     searchHistory={searchHistory}
                     onSelectHistoryEntry={handleSelectHistoryEntry}
                     onDeleteHistoryEntry={handleDeleteHistoryEntry}

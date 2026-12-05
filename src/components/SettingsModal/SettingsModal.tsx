@@ -1,12 +1,17 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { PluginSettingsErrorBoundary } from '@/components/PluginErrorBoundary';
 import { DesignSettingsTab } from '@/components/SettingsModal/DesignSettingsTab';
-import { DocsTab } from '@/components/SettingsModal/DocsTab';
 import { PackagesSettingsTab } from '@/components/SettingsModal/PackagesSettingsTab';
 import { ScreenSettingsTab } from '@/components/SettingsModal/ScreenSettingsTab';
 import { SearchSettingsTab } from '@/components/SettingsModal/SearchSettingsTab';
 import { SystemSettingsTab } from '@/components/SettingsModal/SystemSettingsTab';
 import { useDashboardSearch } from '@/hooks/useDashboardSearch';
+
+const DocsTab = lazy(() =>
+    import('@/components/SettingsModal/DocsTab').then((module_) => ({
+        default: module_.DocsTab,
+    })),
+);
 import {
     getLocalizedPackageDescription,
     getLocalizedPackageName,
@@ -29,7 +34,7 @@ export interface SettingsModalProps {
     onExportBackup: () => Promise<{ filename: string }>;
     onImportBackup: (rawPayload: unknown) => Promise<{ restoredWallpapers: number }>;
     onOpenScreenAndArrange: (screenKey: ScreenKey) => void;
-    onClockFormatChanged: () => void;
+    onClockFormatChanged?: () => void;
     searchHistoryCount?: number;
     renderWidgetSettingsComponent: (widget: WidgetInstanceConfig) => React.ReactNode;
 }
@@ -128,11 +133,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 {/* Modal Body */}
                 {isDocumentationMode ? (
-                    <DocsTab
-                        onBackToSettings={() =>
-                            actions.setSettingsTab(lastSettingsTabRef.current || 'system')
+                    <Suspense
+                        fallback={
+                            <div className="flex-1 flex items-center justify-center text-sm text-slate-400">
+                                <i className="ph ph-spinner-gap animate-spin text-lg mr-2"></i>
+                                <span>{t('docs.title')}</span>
+                            </div>
                         }
-                    />
+                    >
+                        <DocsTab
+                            onBackToSettings={() =>
+                                actions.setSettingsTab(lastSettingsTabRef.current || 'system')
+                            }
+                        />
+                    </Suspense>
                 ) : (
                     <div className="flex flex-col md:flex-row flex-1 min-h-0">
                         {/* Left Sidebar */}

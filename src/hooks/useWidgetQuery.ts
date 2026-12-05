@@ -7,6 +7,7 @@ interface CachedEntry<T> {
     timestamp: number;
 }
 
+const MAX_CLIENT_CACHE_ENTRIES = 150;
 const memoryCache = new Map<string, CachedEntry<unknown>>();
 const WIDGET_REFRESH_EVENT = 'smartdash:refresh-widgets';
 
@@ -49,6 +50,9 @@ function readCache<T>(cacheKey: string | undefined, maxAgeMs: number): CachedEnt
         memoryCache.delete(cacheKey);
         return null;
     }
+    // Refresh insertion order for LRU eviction
+    memoryCache.delete(cacheKey);
+    memoryCache.set(cacheKey, entry);
     return entry;
 }
 
@@ -57,8 +61,25 @@ function writeCache<T>(
     data: T,
     isDemo: boolean,
     timestamp: number,
+    maxAgeMs: number,
 ): void {
     if (!cacheKey) {return;}
+    if (memoryCache.has(cacheKey)) {
+        memoryCache.delete(cacheKey);
+    } else if (memoryCache.size >= MAX_CLIENT_CACHE_ENTRIES) {
+        for (const [storedKey, storedEntry] of memoryCache.entries()) {
+            if (timestamp - storedEntry.timestamp > maxAgeMs) {
+                memoryCache.delete(storedKey);
+            }
+        }
+        while (memoryCache.size >= MAX_CLIENT_CACHE_ENTRIES) {
+            const oldestKey = memoryCache.keys().next().value;
+            if (typeof oldestKey !== 'string') {
+                break;
+            }
+            memoryCache.delete(oldestKey);
+        }
+    }
     memoryCache.set(cacheKey, { data, isDemo, timestamp });
 }
 
@@ -126,7 +147,7 @@ export function useWidgetQuery<T>(options: UseWidgetQueryOptions<T>): UseWidgetQ
             setIsDemo(demoFlag);
             setLastUpdated(now);
             setError(null);
-            writeCache(cacheKey, result, demoFlag, now);
+            writeCache(cacheKey, result, demoFlag, now, cacheTtlMs);
         } catch (error_) {
             if (!mountedRef.current || controller.signal.aborted) {return;}
             if (error_ instanceof DOMException && error_.name === 'AbortError') {return;}
@@ -142,7 +163,7 @@ export function useWidgetQuery<T>(options: UseWidgetQueryOptions<T>): UseWidgetQ
                 setIsFetching(false);
             }
         }
-    }, [cacheKey, enabled]);
+    }, [cacheKey, cacheTtlMs, enabled]);
 
     // Trigger fetch on mount and whenever queryKey/enabled changes
     useEffect(() => {

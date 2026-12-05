@@ -494,9 +494,9 @@ export interface WidgetProps {
     screenOrder: ScreenKey[];
     visibleWidgetsCount: (screen: ScreenKey) => number;
     todos: TodoItem[];
-    currentTime: string;
-    currentTimeShort: string;
-    currentDate: string;
+    currentTime?: string;
+    currentTimeShort?: string;
+    currentDate?: string;
     onPointerDown: (event: React.PointerEvent<HTMLElement>, screen: ScreenKey, tileId: string) => void;
     onResizePointerDown: (event: React.PointerEvent<HTMLElement>, screen: ScreenKey, tileId: string) => void;
     onEdit: (screen: ScreenKey, tileId: string) => void;

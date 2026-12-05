@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
+import { useClockTick } from '@/hooks/useThemeAndClock';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import {
     buildClockSnapshot,
@@ -328,9 +329,6 @@ export const Clock: React.FC<WidgetProps> = ({
     order,
     arrangeMode,
     settings,
-    currentTime,
-    currentTimeShort,
-    currentDate,
     onPointerDown,
     onResizePointerDown,
     onEdit,
@@ -341,23 +339,31 @@ export const Clock: React.FC<WidgetProps> = ({
     const resolved = resolveWidgetText(widget, lang);
     const effectiveLocale = settings.clock.locale || intlLocale;
 
+    const clockTick = useClockTick({
+        locale: effectiveLocale,
+        format24h: settings.clock.format24h,
+        tickSeconds: settings.clock.showSeconds && tileSize !== '1x1',
+        enabled: widget.visible,
+    });
+
     const snapshot = useMemo(
         () =>
             buildClockSnapshot(
-                new Date(),
+                clockTick.now,
                 effectiveLocale,
                 settings.clock.format24h,
                 widget.detailValue,
                 {
-                    time: currentTime,
-                    timeShort: currentTimeShort,
-                    date: currentDate,
+                    time: clockTick.currentTime,
+                    timeShort: clockTick.currentTimeShort,
+                    date: clockTick.currentDate,
                 },
             ),
         [
-            currentDate,
-            currentTime,
-            currentTimeShort,
+            clockTick.currentDate,
+            clockTick.currentTime,
+            clockTick.currentTimeShort,
+            clockTick.now,
             effectiveLocale,
             settings.clock.format24h,
             widget.detailValue,

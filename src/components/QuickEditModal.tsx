@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ColorPicker } from '@/components/ColorPicker';
 import { IconPickerDropdown } from '@/components/IconPickerDropdown';
 import {
@@ -48,6 +48,12 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
     onClose,
 }) => {
     const { t, lang } = useI18n();
+    useEffect(() => {
+        if (open) {
+            titleInputRef.current?.focus();
+        }
+    }, [open, titleInputRef]);
+
     if (!open) {return null;}
 
     const resolved = resolveWidgetText(widget, lang);
