@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     buildDashboardUrlMap,
+    formatDashboardDocumentTitle,
     resolveDashboardFromPathname,
     slugifyDashboardTitle,
 } from '../src/services/dashboardUrlRouting.ts';
@@ -189,3 +190,16 @@ describe('resolveDashboardFromPathname', () => {
         });
     });
 });
+
+describe('formatDashboardDocumentTitle', () => {
+    it('formats active dashboard title with app suffix and avoids duplicate base titles', () => {
+        expect(formatDashboardDocumentTitle('Philips Hue')).toBe('Philips Hue · Smart Dashboard');
+        expect(formatDashboardDocumentTitle('  Büro & Küche  ')).toBe(
+            'Büro & Küche · Smart Dashboard',
+        );
+        expect(formatDashboardDocumentTitle('')).toBe('Smart Dashboard');
+        expect(formatDashboardDocumentTitle(null)).toBe('Smart Dashboard');
+        expect(formatDashboardDocumentTitle('Smart Dashboard')).toBe('Smart Dashboard');
+    });
+});
+

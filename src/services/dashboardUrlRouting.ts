@@ -152,3 +152,14 @@ export function resolveDashboardFromPathname(
         canonicalPath: '/',
     };
 }
+
+export const APP_BASE_TITLE = 'Smart Dashboard';
+
+export function formatDashboardDocumentTitle(screenTitle?: string | null): string {
+    const trimmed = (screenTitle || '').trim();
+    if (!trimmed || trimmed.toLowerCase() === APP_BASE_TITLE.toLowerCase()) {
+        return APP_BASE_TITLE;
+    }
+    return `${trimmed} · ${APP_BASE_TITLE}`;
+}
+

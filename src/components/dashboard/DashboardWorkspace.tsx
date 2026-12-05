@@ -20,6 +20,10 @@ import { useWidgetHighlight } from '@/hooks/useWidgetHighlight';
 import { refreshAllWidgetQueries } from '@/hooks/useWidgetQuery';
 import { resolveScreenTitle, useI18n } from '@/i18n';
 import {
+    APP_BASE_TITLE,
+    formatDashboardDocumentTitle,
+} from '@/services/dashboardUrlRouting';
+import {
     useDashboardActions,
     useDashboardDerived,
     useDashboardState,
@@ -42,6 +46,25 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
 
     const { darkMode, currentTime, currentTimeShort, currentDate, updateClock } =
         useThemeAndClock({ settings: state.settings, intlLocale });
+
+    const activeScreenTitle = resolveScreenTitle(derived.activeScreenConfig, lang);
+
+    useEffect(() => {
+        if (typeof document === 'undefined') {
+            return;
+        }
+        document.title = state.isHydratingState
+            ? APP_BASE_TITLE
+            : formatDashboardDocumentTitle(activeScreenTitle);
+    }, [activeScreenTitle, state.isHydratingState]);
+
+    useEffect(() => {
+        return () => {
+            if (typeof document !== 'undefined') {
+                document.title = APP_BASE_TITLE;
+            }
+        };
+    }, []);
 
     const { highlightWidget } = useWidgetHighlight(state.screen);
 
@@ -321,7 +344,7 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
 
                 {arrangeMode && (
                     <ArrangeToolbar
-                        screenTitle={resolveScreenTitle(derived.activeScreenConfig, lang)}
+                        screenTitle={activeScreenTitle}
                         hasCustomOrder={derived.hasCustomTileOrder(state.screen)}
                         onAddWidget={() => actions.openAddWidgetModal(state.screen)}
                         onResetOrder={() => actions.resetTileOrder(state.screen)}
