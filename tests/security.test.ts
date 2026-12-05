@@ -1,5 +1,10 @@
 import type { LookupAddress, LookupAllOptions } from 'node:dns';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import zlib from 'node:zlib';
+import express from 'express';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createResponseCompressionMiddleware } from '../server/httpSecurity.ts';
 import {
     assertSafePublicUrl,
     assertSafeTargetUrl,
@@ -291,6 +296,88 @@ describe('server/security', () => {
             expect(
                 stripHtmlToText('<![CDATA[<p>Hello <b>World</b> &amp; <i>Friends</i></p>]]>'),
             ).toBe('Hello World & Friends');
+        });
+    });
+
+    describe('createResponseCompressionMiddleware', () => {
+        const sendGzipRequest = (
+            baseUrl: string,
+            requestPath: string,
+        ): Promise<{ status: number; contentEncoding: string | undefined; bodyText: string }> =>
+            new Promise((resolve, reject) => {
+                const targetUrl = new URL(requestPath, baseUrl);
+                const req = http.request(
+                    targetUrl,
+                    {
+                        method: 'GET',
+                        headers: {
+                            'Accept-Encoding': 'gzip',
+                        },
+                    },
+                    (res) => {
+                        const chunks: Buffer[] = [];
+                        res.on('data', (chunk) => {
+                            chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+                        });
+                        res.on('end', () => {
+                            const raw = Buffer.concat(chunks);
+                            const contentEncoding = res.headers['content-encoding'];
+                            const bodyText =
+                                contentEncoding === 'gzip'
+                                    ? zlib.gunzipSync(raw).toString('utf8')
+                                    : raw.toString('utf8');
+                            resolve({
+                                status: res.statusCode || 0,
+                                contentEncoding,
+                                bodyText,
+                            });
+                        });
+                    },
+                );
+                req.on('error', reject);
+                req.end();
+            });
+
+        it('compresses large JSON payloads while skipping auth and secrets endpoints', async () => {
+            const app = express();
+            app.use(createResponseCompressionMiddleware());
+
+            const largePayload = {
+                items: Array.from({ length: 200 }, (_, index) => `entry-payload-item-${index}`),
+            };
+            const smallPayload = { status: 'ok' };
+            app.get('/api/data', (_req, res) => res.json(largePayload));
+            app.get('/api/small', (_req, res) => res.json(smallPayload));
+            app.get('/api/auth/session', (_req, res) => res.json(largePayload));
+            app.get('/api/secrets', (_req, res) => res.json(largePayload));
+
+            const server = await new Promise<http.Server>((resolve) => {
+                const instance = app.listen(0, '127.0.0.1', () => resolve(instance));
+            });
+
+            try {
+                const { port } = server.address() as AddressInfo;
+                const baseUrl = `http://127.0.0.1:${port}`;
+
+                const compressed = await sendGzipRequest(baseUrl, '/api/data');
+                expect(compressed.status).toBe(200);
+                expect(compressed.contentEncoding).toBe('gzip');
+                expect(JSON.parse(compressed.bodyText)).toEqual(largePayload);
+
+                const smallResponse = await sendGzipRequest(baseUrl, '/api/small');
+                expect(smallResponse.status).toBe(200);
+                expect(smallResponse.contentEncoding).toBeUndefined();
+
+                const authResponse = await sendGzipRequest(baseUrl, '/api/auth/session');
+                expect(authResponse.status).toBe(200);
+                expect(authResponse.contentEncoding).toBeUndefined();
+
+                const secretsResponse = await sendGzipRequest(baseUrl, '/api/secrets');
+                expect(secretsResponse.status).toBe(200);
+                expect(secretsResponse.contentEncoding).toBeUndefined();
+            } finally {
+                await new Promise<void>((resolve) => server.close(() => resolve()));
+            }
         });
     });
 });

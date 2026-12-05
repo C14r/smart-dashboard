@@ -10,6 +10,7 @@ import {
     initializeAuthRuntime,
 } from './server/auth.ts';
 import {
+    createResponseCompressionMiddleware,
     csrfOriginGuardMiddleware,
     productionSecurityHeadersMiddleware,
     resolveTrustProxySetting,
@@ -55,6 +56,7 @@ async function startServer() {
     const httpServer = http.createServer(app);
     app.set('trust proxy', resolveTrustProxySetting());
     app.use(productionSecurityHeadersMiddleware());
+    app.use(createResponseCompressionMiddleware());
 
     // CSRF Origin guard applies to all state-changing API requests regardless of auth mode
     app.use('/api', csrfOriginGuardMiddleware());

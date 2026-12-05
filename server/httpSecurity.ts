@@ -1,3 +1,4 @@
+import compression from 'compression';
 import type express from 'express';
 
 const DEFAULT_TRUST_PROXY = 'loopback, linklocal, uniquelocal';
@@ -20,6 +21,19 @@ export function resolveTrustProxySetting(): string | boolean | number {
         return Number(rawValue);
     }
     return rawValue;
+}
+
+export function createResponseCompressionMiddleware(): express.RequestHandler {
+    return compression({
+        threshold: 1024,
+        filter: (req, res) => {
+            const requestPath = req.originalUrl || req.url || '';
+            if (requestPath.startsWith('/api/auth') || requestPath.startsWith('/api/secrets')) {
+                return false;
+            }
+            return compression.filter(req, res);
+        },
+    });
 }
 
 export function productionSecurityHeadersMiddleware(): express.RequestHandler {
