@@ -1,7 +1,9 @@
-export type DocCategory = 'guides' | 'system' | 'packages';
+export type DocCategory = 'guides' | 'packages';
+export type DocLanguage = 'de' | 'en';
 
 export interface DocEntry {
     slug: string;
+    lang: DocLanguage;
     filename: string;
     title: string;
     summary: string;
@@ -13,7 +15,7 @@ export interface DocEntry {
     body: string;
 }
 
-const rawDocumentModules = import.meta.glob('../../docs/*.md', {
+const rawDocumentModules = import.meta.glob('../../docs/{de,en}/*.md', {
     query: '?raw',
     eager: true,
     import: 'default',
@@ -39,7 +41,9 @@ function parseFrontmatter(raw: string): {
 
     for (const line of headerBlock.split('\n')) {
         const colonIndex = line.indexOf(':');
-        if (colonIndex === -1) {continue;}
+        if (colonIndex === -1) {
+            continue;
+        }
         const key = line.slice(0, colonIndex).trim();
         let value = line.slice(colonIndex + 1).trim();
         if (
@@ -66,33 +70,74 @@ function estimateReadingMinutes(text: string): number {
     return Math.max(1, Math.round(words / 180));
 }
 
-function resolveDocumentCategory(slug: string, meta: Record<string, string>): DocCategory {
-    if (meta.category === 'guides' || meta.category === 'system' || meta.category === 'packages') {
-        return meta.category;
+function resolveDocumentLanguage(modulePath: string, meta: Record<string, string>): DocLanguage {
+    if (meta.lang === 'de' || meta.lang === 'en') {
+        return meta.lang;
     }
-    if (meta.pkg) {return 'packages';}
-    if (slug.startsWith('04-') || slug.startsWith('05-')) {return 'system';}
+    if (/\/docs\/de\//i.test(modulePath)) {
+        return 'de';
+    }
+    return 'en';
+}
+
+function resolveDocumentCategory(meta: Record<string, string>): DocCategory {
+    if (meta.category === 'packages' || meta.pkg) {
+        return 'packages';
+    }
     return 'guides';
 }
 
-export const DOC_ENTRIES: DocEntry[] = Object.entries(rawDocumentModules)
-    .map(([modulePath, rawContent]): DocEntry => {
-        const filename = modulePath.split('/').pop() || 'doc.md';
-        const slug = filename.replace(/\.md$/i, '');
-        const { meta, body } = parseFrontmatter(rawContent);
-        const orderNumber = Number(meta.order);
+export function parseDocumentEntries(rawModules: Record<string, string>): DocEntry[] {
+    return Object.entries(rawModules)
+        .map(([modulePath, rawContent]): DocEntry => {
+            const filename = modulePath.split('/').pop() || 'doc.md';
+            const fallbackSlug = filename.replace(/\.md$/i, '');
+            const { meta, body } = parseFrontmatter(rawContent);
+            const slug = meta.docId?.trim() || fallbackSlug;
+            const orderNumber = Number(meta.order);
 
-        return {
-            slug,
-            filename,
-            title: meta.title || extractFirstHeading(body) || slug,
-            summary: meta.summary || '',
-            icon: meta.icon || 'ph-file-text',
-            category: resolveDocumentCategory(slug, meta),
-            ...(meta.pkg ? { pkg: meta.pkg } : {}),
-            order: Number.isFinite(orderNumber) ? orderNumber : 999,
-            readingMinutes: estimateReadingMinutes(body),
-            body,
-        };
-    })
-    .sort((a, b) => a.order - b.order || a.filename.localeCompare(b.filename));
+            return {
+                slug,
+                lang: resolveDocumentLanguage(modulePath, meta),
+                filename,
+                title: meta.title || extractFirstHeading(body) || slug,
+                summary: meta.summary || '',
+                icon: meta.icon || 'ph-file-text',
+                category: resolveDocumentCategory(meta),
+                ...(meta.pkg ? { pkg: meta.pkg } : {}),
+                order: Number.isFinite(orderNumber) ? orderNumber : 999,
+                readingMinutes: estimateReadingMinutes(body),
+                body,
+            };
+        })
+        .sort(
+            (a, b) =>
+                a.order - b.order ||
+                a.slug.localeCompare(b.slug) ||
+                a.lang.localeCompare(b.lang),
+        );
+}
+
+export const ALL_DOC_ENTRIES: DocEntry[] = parseDocumentEntries(rawDocumentModules);
+
+export function getDocsForLanguage(
+    lang: DocLanguage,
+    entries: DocEntry[] = ALL_DOC_ENTRIES,
+): DocEntry[] {
+    const bySlug = new Map<string, DocEntry>();
+    for (const entry of entries) {
+        const existing = bySlug.get(entry.slug);
+        if (!existing) {
+            bySlug.set(entry.slug, entry);
+            continue;
+        }
+        if (entry.lang === lang && existing.lang !== lang) {
+            bySlug.set(entry.slug, entry);
+        }
+    }
+    return [...bySlug.values()].sort(
+        (a, b) => a.order - b.order || a.slug.localeCompare(b.slug),
+    );
+}
+
+export const DOC_ENTRIES: DocEntry[] = getDocsForLanguage('de');

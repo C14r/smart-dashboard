@@ -1,0 +1,45 @@
+---
+docId: 03-settings-and-backup
+lang: de
+title: Einstellungen, Secrets & Datensicherung
+summary: Überblick über Einstellungs-Tabs, sichere Zugangsdaten, JSON-Backups und App-Installation (PWA).
+icon: ph-floppy-disk
+category: guides
+order: 3
+---
+
+# Einstellungen, Secrets & Datensicherung
+
+Unter **Einstellungen** steuerst du das globale Erscheinungsbild, Sprache und Suchleiste, aktive Pakete sowie alle Zugangsdaten und Backups an einem zentralen Ort.
+
+## Orientierung in den Einstellungen
+
+- **Design**: Farbmodus (Hell/Dunkel/System), globale Akzentfarbe und Glas-Effekt.
+- **System**: Sprache (Deutsch/Englisch), Lesezeichen-Tabverhalten, Demo-Modus für Testdaten, App-Installation (PWA), Datensicherung & Wiederherstellung sowie Start-Vorlagen (*Produktion* vs. *Demo*).
+- **Pakete**: Pakete einzeln aktivieren oder ausblenden, um Katalog und Suchbefehle schlank zu halten.
+- **Suchfeld**: Standardsuchmaschine, Zwischenablage-Erkennung sowie `!`-Schnellsprünge und `?`-Zielsuchen.
+- **Dashboards & Paket-Tabs**: Individuelle Seiten-Layouts und direkte Konfiguration der jeweiligen Integrationen.
+
+## Zugangsdaten, Secrets & Demo-Modus
+
+- **Geschützte Speicherung**: Passwörter, API-Tokens und private Kalender-URLs (z. B. für FRITZ!Box, Philips Hue, Portainer, Kalender oder eigene APIs) werden getrennt von der normalen Dashboard-Konfiguration geschützt auf dem Server abgelegt und niemals im Klartext an den Browser zurückgegeben.
+- **Secret-Platzhalter**: In Kacheln und Paket-Konfigurationen erscheinen gespeicherte Geheimnisse lediglich als Platzhalter wie `{{secret:NAME}}`.
+- **Demo-Modus prüfen**: Wenn einzelne Kacheln noch Beispieldaten zeigen, prüfe unter **Einstellungen → System**, ob der globale *Demo-Modus* ausgeschaltet ist, und hinterlege im jeweiligen Paket die passenden Zugangsdaten samt Verbindungstest.
+
+## Datensicherung & Wiederherstellung
+
+Öffne **Einstellungen → System → Datensicherung & Wiederherstellung**:
+
+1. **Export (`Backup herunterladen`)**: Sichert alle aktuellen Änderungen und lädt eine kompakte JSON-Datei herunter — inklusive deiner hochgeladenen Dashboard-Hintergrundbilder.
+2. **Import (`Backup importieren`)**: Wähle eine gespeicherte Backup-Datei aus. Vor dem Überschreiben zeigt dir die App eine Vorschau mit der Anzahl an Dashboards, Kacheln, eingebetteten Bildern und dem Exportdatum.
+3. **Hinweis zu Passwörtern**: Aus Sicherheitsgründen enthalten exportierte Backups **keine** gespeicherten Passwörter oder API-Tokens. Nach einem Umzug zeigt die Zusammenfassung genau an, welche Zugangsdaten in den jeweiligen Paket-Einstellungen neu eingetragen werden sollten.
+
+## Als eigenständige App installieren (PWA)
+
+Smart Dashboard lässt sich wie eine native App ohne Browser-Adressleiste installieren:
+
+1. **Desktop (Chrome / Edge) & Android**: Klicke in der Kopfzeile oder unter **Einstellungen → System → App-Installation (PWA)** auf **App installieren**. Im installierten App-Fenster blendet sich der Hinweis automatisch aus.
+2. **iPhone & iPad (Safari)**: Öffne den Bereich **App-Installation (PWA)** für die Schritt-für-Schritt-Anleitung (*Teilen-Symbol → Zum Home-Bildschirm*).
+3. **Offline-Hinweis**: Bricht die Netzwerkverbindung ab, informiert ein dezentes Banner über den Offline-Zustand und verhindert versehentliche Fehleingaben.
+
+> **Wichtig:** Außerhalb von `localhost` setzen Browser für die App-Installation und den Zwischenablage-Zugriff eine verschlüsselte **HTTPS**-Verbindung voraus.
