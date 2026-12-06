@@ -3,7 +3,7 @@ import http from 'node:http';
 import https from 'node:https';
 import type { Response as UndiciResponse } from 'undici';
 import { assertSafeTargetIp, assertSafeTargetUrl, safeOutboundFetch } from '../security.ts';
-import { HttpApiError, isTimeoutError } from './http.ts';
+import { applyOutboundUserAgent, HttpApiError, isTimeoutError } from './http.ts';
 
 export type AllowedHttpMethod = 'GET' | 'HEAD' | 'POST' | 'PUT' | 'PATCH';
 
@@ -377,11 +377,10 @@ export async function executeTargetHttpRequest(parameters: {
                 : undefined;
 
         for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop += 1) {
-            const requestHeaders: Record<string, string> = {
+            const requestHeaders = applyOutboundUserAgent({
                 Accept: 'application/json, text/plain;q=0.9, */*;q=0.5',
-                'User-Agent': 'SmartDashboard/1.0',
                 ...(parameters.headers || {}),
-            };
+            });
             if (
                 currentBody !== undefined &&
                 !Object.keys(requestHeaders).some((k) => k.toLowerCase() === 'content-type')

@@ -1,4 +1,4 @@
-import { HttpApiError, isTimeoutError } from './http.ts';
+import { HttpApiError, isTimeoutError, OUTBOUND_USER_AGENT } from './http.ts';
 
 export const DEFAULT_SHOPIFY_API_VERSION = '2025-01';
 const SHOPIFY_DOMAIN_REGEX = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.myshopify\.com$/;
@@ -84,7 +84,7 @@ async function shopifyAdminRequest<T>(
             headers: {
                 Accept: 'application/json',
                 'X-Shopify-Access-Token': accessToken,
-                'User-Agent': 'SmartDashboard/1.0',
+                'User-Agent': OUTBOUND_USER_AGENT,
             },
             signal: controller.signal,
         });

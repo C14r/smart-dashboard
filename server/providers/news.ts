@@ -1,5 +1,5 @@
 import { assertSafePublicUrl, safeOutboundFetch } from '../security.ts';
-import { fetchJson, HttpApiError, isTimeoutError } from './http.ts';
+import { fetchJson, HttpApiError, isTimeoutError, OUTBOUND_USER_AGENT } from './http.ts';
 
 export interface WikiSummaryResponse {
     title?: string;
@@ -105,7 +105,7 @@ export async function fetchPublicFeedXml(
                     method: 'GET',
                     headers: {
                         Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9',
-                        'User-Agent': 'SmartDashboard/1.0 (+https://localhost)',
+                        'User-Agent': OUTBOUND_USER_AGENT,
                     },
                     signal: controller.signal,
                 },
@@ -155,9 +155,6 @@ export async function fetchWikipediaSummary(
     )}`;
     return fetchJson<WikiSummaryResponse>(apiUrl, {
         timeoutMs: 7000,
-        headers: {
-            'User-Agent': 'SmartDashboard/1.0 (widget-wiki)',
-        },
         notFoundMessage: `Wikipedia-Artikel "${slug}" nicht gefunden`,
         errorPrefix: 'Wikipedia-API Fehler',
     });
@@ -173,9 +170,6 @@ export async function fetchWikipediaFeaturedArticle(
     const apiUrl = `https://${lang}.wikipedia.org/api/rest_v1/feed/featured/${year}/${month}/${day}`;
     return fetchJson<WikiFeaturedFeedResponse>(apiUrl, {
         timeoutMs: 7000,
-        headers: {
-            'User-Agent': 'SmartDashboard/1.0 (widget-wiki)',
-        },
         errorPrefix: 'Wikipedia-API Fehler',
     });
 }
@@ -190,9 +184,6 @@ export async function fetchWikipediaOnThisDay(
     const apiUrl = `https://${lang}.wikipedia.org/api/rest_v1/feed/onthisday/events/${mm}/${dd}`;
     return fetchJson<{ events?: WikiFeaturedOnThisDayItemResponse[] }>(apiUrl, {
         timeoutMs: 7000,
-        headers: {
-            'User-Agent': 'SmartDashboard/1.0 (widget-wiki)',
-        },
         errorPrefix: 'Wikipedia OnThisDay-API Fehler',
     });
 }
@@ -203,9 +194,6 @@ export async function fetchWikipediaRandomSummary(
     const apiUrl = `https://${lang}.wikipedia.org/api/rest_v1/page/random/summary`;
     return fetchJson<WikiSummaryResponse>(apiUrl, {
         timeoutMs: 7000,
-        headers: {
-            'User-Agent': 'SmartDashboard/1.0 (widget-wiki)',
-        },
         errorPrefix: 'Wikipedia-API Fehler',
     });
 }
@@ -344,9 +332,6 @@ export async function fetchJokeApiDaily(parameters: {
 
     return fetchJson<JokeApiResponse>(endpointUrl, {
         timeoutMs: 6000,
-        headers: {
-            'User-Agent': 'SmartDashboard/1.0 (widget-joke)',
-        },
         errorPrefix: 'JokeAPI Fehler',
     });
 }
@@ -354,9 +339,6 @@ export async function fetchJokeApiDaily(parameters: {
 export async function fetchZenQuoteToday(): Promise<ZenQuoteEntry[]> {
     return fetchJson<ZenQuoteEntry[]>('https://zenquotes.io/api/today', {
         timeoutMs: 6000,
-        headers: {
-            'User-Agent': 'SmartDashboard/1.0 (widget-quote)',
-        },
         errorPrefix: 'ZenQuotes-API Fehler',
     });
 }
@@ -371,9 +353,6 @@ export async function fetchWikiquoteMainPageHtml(
 
     return fetchJson<WikiquoteParseResponse>(endpointUrl, {
         timeoutMs: 6500,
-        headers: {
-            'User-Agent': 'SmartDashboard/1.0 (widget-quote)',
-        },
         errorPrefix: 'Wikiquote-API Fehler',
     });
 }

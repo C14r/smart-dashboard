@@ -42,9 +42,6 @@ export async function fetchYahooStockChart(
 
     return fetchJson<YahooChartResponse>(url, {
         timeoutMs: 7000,
-        headers: {
-            'User-Agent': 'Mozilla/5.0 (compatible; SmartDashboard/1.0)',
-        },
         notFoundMessage: `Ticker "${displaySymbol}" nicht gefunden`,
         errorPrefix: 'Kurs-API Fehler',
     });

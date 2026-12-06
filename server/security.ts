@@ -7,6 +7,7 @@ import {
     type RequestInit as UndiciRequestInit,
     type Response as UndiciResponse,
 } from 'undici';
+import { applyOutboundUserAgent, type OutboundHeadersInput } from './providers/http.ts';
 
 function isMetadataOrUnspecifiedIpv4(ipAddress: string): boolean {
     const parts = ipAddress.split('.').map((part) => Number(part));
@@ -598,6 +599,7 @@ export async function safeOutboundFetch(
     const dispatcher = getConnectCheckedAgent(options);
     return undiciFetch(targetUrl, {
         ...init,
+        headers: applyOutboundUserAgent(init.headers as OutboundHeadersInput | undefined),
         redirect: 'manual',
         dispatcher,
     });

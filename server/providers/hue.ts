@@ -1,5 +1,10 @@
 import net from 'node:net';
-import { fetchJson, HttpApiError, isTimeoutError } from './http.ts';
+import {
+    applyOutboundUserAgent,
+    fetchJson,
+    HttpApiError,
+    isTimeoutError,
+} from './http.ts';
 
 export interface HueDiscoveredBridge {
     id: string;
@@ -134,13 +139,17 @@ async function hueBridgeFetch<T>(
     const timer = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
+        const requestHeaders = new Headers(init?.headers);
+        if (!requestHeaders.has('Accept')) {
+            requestHeaders.set('Accept', 'application/json');
+        }
+        if (init?.body && !requestHeaders.has('Content-Type')) {
+            requestHeaders.set('Content-Type', 'application/json');
+        }
+
         const resp = await fetch(`${bridgeOrigin}${apiPath}`, {
             ...init,
-            headers: {
-                Accept: 'application/json',
-                ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
-                ...(init?.headers || {}),
-            },
+            headers: applyOutboundUserAgent(requestHeaders),
             signal: controller.signal,
         });
 

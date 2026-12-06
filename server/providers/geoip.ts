@@ -1,5 +1,6 @@
 import net from 'node:net';
 import { isPrivateOrReservedIp } from '../security.ts';
+import { OUTBOUND_USER_AGENT } from './http.ts';
 
 export interface GeoIpResult {
     publicWanIp: string;
@@ -62,7 +63,10 @@ export async function fetchGeoIpFromProviders(clientPublicIp: string | null): Pr
             ? `https://ipwho.is/${encodeURIComponent(clientPublicIp)}`
             : 'https://ipwho.is/';
         const resp = await fetch(whoUrl, {
-            headers: { Accept: 'application/json' },
+            headers: {
+                Accept: 'application/json',
+                'User-Agent': OUTBOUND_USER_AGENT,
+            },
             signal: controller.signal,
         });
 
@@ -95,7 +99,7 @@ export async function fetchGeoIpFromProviders(clientPublicIp: string | null): Pr
         const resp = await fetch(apiCoUrl, {
             headers: {
                 Accept: 'application/json',
-                'User-Agent': 'SmartDashboard/1.0',
+                'User-Agent': OUTBOUND_USER_AGENT,
             },
             signal: fallbackController.signal,
         });

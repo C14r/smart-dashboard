@@ -15,6 +15,8 @@ export type { CacheLoadOptions, CacheLoadResult } from '../../server/cache.ts';
 
 export {
     HttpApiError,
+    OUTBOUND_USER_AGENT,
+    applyOutboundUserAgent,
     fetchJson,
     isTimeoutError,
 } from '../../server/providers/http.ts';

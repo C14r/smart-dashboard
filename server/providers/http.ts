@@ -1,3 +1,36 @@
+export const OUTBOUND_USER_AGENT = 'SmartDashboard/1.0';
+
+export type OutboundHeadersInput =
+    | Headers
+    | Iterable<readonly [string, string]>
+    | Record<string, string | readonly string[] | undefined>;
+
+export function applyOutboundUserAgent(
+    headers?: OutboundHeadersInput,
+): Record<string, string> {
+    const normalized: Record<string, string> = {};
+    if (headers) {
+        if (typeof (headers as Iterable<readonly [string, string]>)[Symbol.iterator] === 'function') {
+            for (const [key, value] of headers as Iterable<readonly [string, string]>) {
+                if (key.toLowerCase() !== 'user-agent') {
+                    normalized[key] = value;
+                }
+            }
+        } else {
+            for (const [key, value] of Object.entries(
+                headers as Record<string, string | readonly string[] | undefined>,
+            )) {
+                if (key.toLowerCase() === 'user-agent' || value === undefined) {
+                    continue;
+                }
+                normalized[key] = Array.isArray(value) ? value.join(', ') : String(value);
+            }
+        }
+    }
+    normalized['User-Agent'] = OUTBOUND_USER_AGENT;
+    return normalized;
+}
+
 export class HttpApiError extends Error {
     readonly statusCode: number;
 
@@ -30,11 +63,10 @@ export async function fetchJson<T>(
 
     try {
         const resp = await fetch(url, {
-            headers: {
+            headers: applyOutboundUserAgent({
                 Accept: 'application/json',
-                'User-Agent': 'SmartDashboard/1.0',
                 ...(options?.headers || {}),
-            },
+            }),
             signal: controller.signal,
         });
 

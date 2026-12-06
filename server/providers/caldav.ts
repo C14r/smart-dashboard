@@ -1,5 +1,5 @@
 import type { Response as UndiciResponse } from 'undici';
-import { HttpApiError, isTimeoutError } from './http.ts';
+import { applyOutboundUserAgent, HttpApiError, isTimeoutError } from './http.ts';
 import { assertSafeTargetUrl, decodeHtmlEntities, safeOutboundFetch } from '../security.ts';
 
 export interface CaldavConnectionConfig {
@@ -252,10 +252,7 @@ async function performSafeCalendarRequest(options: {
     try {
         for (let redirectHop = 0; redirectHop <= MAX_REDIRECTS; redirectHop += 1) {
             const parsedCurrent = new URL(currentUrl);
-            const requestHeaders: Record<string, string> = {
-                'User-Agent': 'SmartDashboard-CalDAV/1.0',
-                ...(options.headers || {}),
-            };
+            const requestHeaders = applyOutboundUserAgent(options.headers);
             if (options.authHeader && parsedCurrent.origin === initialOrigin) {
                 requestHeaders.Authorization = options.authHeader;
             }

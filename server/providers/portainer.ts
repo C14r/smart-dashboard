@@ -1,6 +1,6 @@
 import { Agent, fetch as undiciFetch, type RequestInit as UndiciRequestInit } from 'undici';
 import { assertSafeTargetUrl, safeOutboundFetch } from '../security.ts';
-import { HttpApiError, isTimeoutError } from './http.ts';
+import { applyOutboundUserAgent, HttpApiError, isTimeoutError } from './http.ts';
 
 export type PortainerAuthMode = 'apiKey' | 'credentials';
 export type PortainerContainerAction = 'start' | 'stop' | 'restart';
@@ -383,7 +383,7 @@ async function portainerFetch(
     try {
         const init: Omit<UndiciRequestInit, 'dispatcher' | 'redirect'> = {
             method: options.method || 'GET',
-            headers: options.headers,
+            headers: applyOutboundUserAgent(options.headers),
             body: options.body,
             signal: controller.signal,
         };

@@ -6,7 +6,12 @@ import {
     type Headers as UndiciHeaders,
     type RequestInit as UndiciRequestInit,
 } from 'undici';
-import { HttpApiError, isTimeoutError } from './http.ts';
+import {
+    applyOutboundUserAgent,
+    HttpApiError,
+    isTimeoutError,
+    type OutboundHeadersInput,
+} from './http.ts';
 import {
     escapeXmlText,
     extractSoapFault,
@@ -239,6 +244,7 @@ function buildFetchInit(
 ): UndiciRequestInit {
     const requestInit: UndiciRequestInit = {
         ...init,
+        headers: applyOutboundUserAgent(init.headers as OutboundHeadersInput | undefined),
         signal,
     };
     if (target.useHttps) {
@@ -406,7 +412,6 @@ async function tr64SoapRequest(options: {
     const baseHeaders: Record<string, string> = {
         'Content-Type': 'text/xml; charset="utf-8"',
         SOAPAction: `"${serviceType}#${action}"`,
-        'User-Agent': 'SmartDashboard/1.0',
     };
 
     let response = await fetchFritzText(
