@@ -21,11 +21,21 @@ export function calendarSearchProvider(context: PackageSearchContext): PackageSe
                 ? widget.config.calendarPath.trim()
                 : widget.detailValue || '';
         const icsUrl = typeof widget.config?.icsUrl === 'string' ? widget.config.icsUrl.trim() : '';
+        const icsHost = (() => {
+            if (!icsUrl) {
+                return '';
+            }
+            try {
+                return new URL(icsUrl.replace(/^webcals?:\/\//i, 'https://')).hostname;
+            } catch {
+                return '';
+            }
+        })();
         const titleFilter =
             typeof widget.config?.titleFilter === 'string' ? widget.config.titleFilter.trim() : '';
         const subtitle =
-            widget.config?.sourceMode === 'ics' && icsUrl
-                ? icsUrl
+            widget.config?.sourceMode === 'ics' && icsHost
+                ? icsHost
                 : titleFilter || calendarPath;
 
         const collectionLabel = translate(lang, 'packages.calendar.searchCollectionLabel');

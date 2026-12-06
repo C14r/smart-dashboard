@@ -25,6 +25,7 @@ export const calendarPackageManifest: DashboardPackageManifest = {
             caldavServer: 'https://cloud.home.arpa/remote.php/dav',
             username: '',
             defaultCalendarPath: '',
+            sources: [],
             pollMin: 5,
             daysAhead: 7,
             wasteReminder: true,

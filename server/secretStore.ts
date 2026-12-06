@@ -416,6 +416,27 @@ export function collectRequiredSecretKeys(state: {
         if (isSecretPlaceholderReference(passwordPlaceholder, 'calendar.password')) {
             keys.add('calendar.password');
         }
+        if (Array.isArray(state.settings.calendar.sources)) {
+            for (const source of state.settings.calendar.sources) {
+                if (!isPlainRecord(source) || typeof source.id !== 'string') {
+                    continue;
+                }
+                const sourceId = source.id.trim();
+                if (!sourceId) {
+                    continue;
+                }
+                const sourcePasswordKey = `calendar.source.${sourceId}.password`;
+                if (
+                    isSecretPlaceholderReference(source.passwordPlaceholder, sourcePasswordKey)
+                ) {
+                    keys.add(sourcePasswordKey);
+                }
+                const sourceIcsKey = `calendar.source.${sourceId}.icsUrl`;
+                if (isSecretPlaceholderReference(source.icsUrlPlaceholder, sourceIcsKey)) {
+                    keys.add(sourceIcsKey);
+                }
+            }
+        }
     }
 
     if (state.settings && isPlainRecord(state.settings.network)) {

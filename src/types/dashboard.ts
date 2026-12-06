@@ -389,11 +389,35 @@ export interface FinanceSettings {
     defaultFxPair: string;
 }
 
+export type CalendarSourceKind = 'caldav-shared' | 'caldav-custom' | 'ics';
+
+export interface CalendarSourceConfig {
+    id: string;
+    name: string;
+    color: string;
+    kind: CalendarSourceKind;
+    enabled: boolean;
+    calendarPath?: string;
+    caldavServer?: string;
+    username?: string;
+    passwordPlaceholder?: string;
+    icsUrlPlaceholder?: string;
+    icsUrl?: string;
+    icsHostHint?: string;
+}
+
+export interface CalendarSourceWarning {
+    sourceId: string;
+    sourceName: string;
+    message: string;
+}
+
 export interface CalendarSettings {
     caldavServer: string;
     username?: string;
     passwordPlaceholder?: string;
     defaultCalendarPath?: string;
+    sources?: CalendarSourceConfig[];
     pollMin: number;
     daysAhead: number;
     wasteReminder: boolean;
@@ -562,6 +586,7 @@ export interface WasteItem {
 
 export interface CalendarEntry {
     id?: string;
+    sourceId?: string;
     time: string;
     endTime?: string;
     title: string;

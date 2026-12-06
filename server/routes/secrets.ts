@@ -15,7 +15,7 @@ function invalidateDependentCaches(secretKey: string): void {
         serverCache.deleteByPrefix('hue:');
     } else if (secretKey === 'fritz.password') {
         serverCache.deleteByPrefix('fritzbox:');
-    } else if (secretKey === 'calendar.password') {
+    } else if (secretKey === 'calendar.password' || secretKey.startsWith('calendar.source.')) {
         serverCache.deleteByPrefix('calendar:');
     } else if (secretKey === 'portainer.apiKey' || secretKey === 'portainer.password') {
         serverCache.deleteByPrefix('homelab:portainer:');

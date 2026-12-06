@@ -690,6 +690,35 @@ function collectFallbackRequiredSecrets(candidateState: Record<string, unknown>)
         }
     }
 
+    if (
+        settingsRecord?.calendar &&
+        typeof settingsRecord.calendar === 'object' &&
+        !Array.isArray(settingsRecord.calendar)
+    ) {
+        const calRecord = settingsRecord.calendar as Record<string, unknown>;
+        if (typeof calRecord.passwordPlaceholder === 'string') {
+            for (const key of extractSecretPlaceholders(calRecord.passwordPlaceholder)) {
+                keys.add(key);
+            }
+        }
+        if (Array.isArray(calRecord.sources)) {
+            for (const source of calRecord.sources) {
+                if (!source || typeof source !== 'object' || Array.isArray(source)) {
+                    continue;
+                }
+                const sourceRecord = source as Record<string, unknown>;
+                for (const field of ['passwordPlaceholder', 'icsUrlPlaceholder']) {
+                    const rawVal = sourceRecord[field];
+                    if (typeof rawVal === 'string') {
+                        for (const key of extractSecretPlaceholders(rawVal)) {
+                            keys.add(key);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     if (Array.isArray(candidateState.widgetInstances)) {
         for (const widgetItem of candidateState.widgetInstances) {
             if (!widgetItem || typeof widgetItem !== 'object' || Array.isArray(widgetItem)) {

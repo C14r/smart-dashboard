@@ -6,7 +6,14 @@ import {
     type CalendarPersonKey,
 } from '@/packages/calendar/mock';
 import { mutateWidgetEndpoint, requestWidgetEndpoint } from '@/services/widgetClient';
-import type { CalendarEntry, WasteItem, WidgetInstanceConfig } from '@/types/dashboard';
+import type {
+    CalendarEntry,
+    CalendarSettings,
+    CalendarSourceKind,
+    CalendarSourceWarning,
+    WasteItem,
+    WidgetInstanceConfig,
+} from '@/types/dashboard';
 
 export interface CalendarDiscoveryCollection {
     path: string;
@@ -22,6 +29,8 @@ export interface CalendarConfigStatusPayload {
     defaultCalendarPath: string;
     hasPassword: boolean;
     passwordSource: 'secret' | 'env' | 'none';
+    configuredSourceCount: number;
+    enabledSourceCount: number;
     configured: boolean;
     demo: boolean;
 }
@@ -35,12 +44,21 @@ export interface CalendarTestPayload {
     error?: string;
 }
 
+export interface CalendarSourceTestPayload {
+    connected: boolean;
+    calendarName: string;
+    eventCount: number;
+    sampleTitle?: string;
+    error?: string;
+}
+
 export interface CalendarDayEventsPayload {
     demo: boolean;
     source: 'caldav' | 'ics' | 'demo';
     dateIso: string;
     calendarName?: string;
     events: CalendarEntry[];
+    warnings?: CalendarSourceWarning[];
 }
 
 export interface CalendarAgendaDayGroup {
@@ -56,6 +74,7 @@ export interface CalendarAgendaPayload {
     endDateIso: string;
     days: CalendarAgendaDayGroup[];
     events: CalendarEntry[];
+    warnings?: CalendarSourceWarning[];
 }
 
 export interface CalendarMonthDaySummary {
@@ -73,6 +92,7 @@ export interface CalendarMonthPayload {
     monthIso: string;
     days: Record<string, CalendarMonthDaySummary>;
     eventsByDate: Record<string, CalendarEntry[]>;
+    warnings?: CalendarSourceWarning[];
 }
 
 export interface CalendarCountdownPayload {
@@ -80,9 +100,13 @@ export interface CalendarCountdownPayload {
     source: 'caldav' | 'ics' | 'demo';
     nextEvent: CalendarEntry | null;
     searchedUntilIso: string;
+    warnings?: CalendarSourceWarning[];
 }
 
 export interface ResolvedCalendarTileSource {
+    calendarMode: 'all' | 'selected' | 'legacy';
+    calendarIds: string[];
+    showCalendarName: boolean;
     sourceMode: 'caldav' | 'ics';
     calendarPath: string;
     icsUrl: string;
@@ -106,12 +130,129 @@ export function resolveCalendarTileSource(
             : undefined;
     const titleFilter = typeof config.titleFilter === 'string' ? config.titleFilter.trim() : '';
 
+    const rawCalendarIds = Array.isArray(config.calendarIds)
+        ? Array.from(
+              new Set(
+                  config.calendarIds
+                      .filter((item): item is string => typeof item === 'string')
+                      .map((item) => item.trim())
+                      .filter(Boolean),
+              ),
+          )
+        : [];
+
+    let calendarMode: 'all' | 'selected' | 'legacy';
+    if (
+        config.calendarMode === 'all' ||
+        config.calendarMode === 'selected' ||
+        config.calendarMode === 'legacy'
+    ) {
+        calendarMode = config.calendarMode;
+    } else if (sourceMode === 'ics' && icsUrl) {
+        calendarMode = 'legacy';
+    } else if (rawCalendarIds.length > 0) {
+        calendarMode = 'selected';
+    } else {
+        calendarMode = 'all';
+    }
+
+    const showCalendarName = config.showCalendarName !== false;
+
     return {
+        calendarMode,
+        calendarIds: rawCalendarIds,
+        showCalendarName,
         sourceMode,
         calendarPath,
         icsUrl,
         daysAhead,
         titleFilter,
+    };
+}
+
+export function buildCalendarSourcesSignature(
+    calendarSettings: CalendarSettings,
+    secretsVersion: number,
+): string {
+    const enabledSources = (calendarSettings.sources || []).filter((source) => source.enabled);
+    const sourcesKey = enabledSources
+        .map(
+            (source) =>
+                `${source.id}:${source.kind}:${source.name}:${source.color}:${source.calendarPath || ''}:${source.caldavServer || ''}:${source.username || ''}:${source.icsHostHint || ''}:${source.icsUrlPlaceholder || ''}:${source.passwordPlaceholder || ''}`,
+        )
+        .join('|');
+    return `${calendarSettings.caldavServer}|${calendarSettings.username || ''}|${calendarSettings.defaultCalendarPath || ''}|s=${secretsVersion}|${sourcesKey}`;
+}
+
+export function resolveCalendarWidgetFetchParams(
+    widget: Pick<WidgetInstanceConfig, 'id' | 'detailValue' | 'config' | 'title'>,
+    calendarSettings: CalendarSettings,
+): {
+    source: ResolvedCalendarTileSource;
+    selectionMode: 'all' | 'selected' | 'legacy';
+    sourceIds: string[];
+    caldavServer: string;
+    calendarPath: string;
+    icsUrl: string;
+    activeSourceCount: number;
+    hasEmptySelection: boolean;
+} {
+    const source = resolveCalendarTileSource(widget);
+    const enabledSources = (calendarSettings.sources || []).filter((entry) => entry.enabled);
+
+    if (source.calendarMode === 'legacy' || (source.sourceMode === 'ics' && source.icsUrl)) {
+        return {
+            source,
+            selectionMode: 'legacy',
+            sourceIds: [],
+            caldavServer: source.sourceMode === 'caldav' ? calendarSettings.caldavServer : '',
+            calendarPath:
+                source.sourceMode === 'caldav'
+                    ? source.calendarPath || calendarSettings.defaultCalendarPath || ''
+                    : '',
+            icsUrl: source.sourceMode === 'ics' ? source.icsUrl : '',
+            activeSourceCount: 1,
+            hasEmptySelection: false,
+        };
+    }
+
+    if (enabledSources.length > 0) {
+        if (source.calendarMode === 'selected') {
+            const enabledMap = new Set(enabledSources.map((entry) => entry.id));
+            const matchedIds = source.calendarIds.filter((id) => enabledMap.has(id));
+            return {
+                source,
+                selectionMode: 'selected',
+                sourceIds: matchedIds,
+                caldavServer: calendarSettings.caldavServer,
+                calendarPath: '',
+                icsUrl: '',
+                activeSourceCount: matchedIds.length,
+                hasEmptySelection: matchedIds.length === 0,
+            };
+        }
+        const allIds = enabledSources.map((entry) => entry.id);
+        return {
+            source,
+            selectionMode: 'all',
+            sourceIds: allIds,
+            caldavServer: calendarSettings.caldavServer,
+            calendarPath: '',
+            icsUrl: '',
+            activeSourceCount: allIds.length,
+            hasEmptySelection: false,
+        };
+    }
+
+    return {
+        source,
+        selectionMode: source.calendarMode,
+        sourceIds: [],
+        caldavServer: calendarSettings.caldavServer,
+        calendarPath: source.calendarPath || calendarSettings.defaultCalendarPath || '',
+        icsUrl: '',
+        activeSourceCount: 1,
+        hasEmptySelection: false,
     };
 }
 
@@ -188,6 +329,8 @@ export function fetchCalendarConfigStatus(
             defaultCalendarPath: '',
             hasPassword: false,
             passwordSource: 'none',
+            configuredSourceCount: 0,
+            enabledSourceCount: 0,
             configured: false,
             demo: true,
         }),
@@ -215,6 +358,37 @@ export function testCalendarConnection(
     });
 }
 
+export function testCalendarSourceConnection(
+    parameters: {
+        sourceId?: string;
+        kind?: CalendarSourceKind;
+        name?: string;
+        calendarPath?: string;
+        caldavServer?: string;
+        username?: string;
+        password?: string;
+        icsUrl?: string;
+    },
+    signal?: AbortSignal,
+): Promise<CalendarSourceTestPayload> {
+    return mutateWidgetEndpoint<CalendarSourceTestPayload, typeof parameters>({
+        endpoint: '/api/calendar/source/test',
+        method: 'POST',
+        body: parameters,
+        signal,
+        timeoutMs: 12000,
+        preferBackend: true,
+        requiresCredentials: false,
+        mockDelayMs: 220,
+        mockResolver: () => ({
+            connected: true,
+            calendarName: parameters.name || 'Demo-Kalender',
+            eventCount: 5,
+            sampleTitle: 'Beispiel-Termin',
+        }),
+    });
+}
+
 export function fetchDiscoveredCalendars(
     signal?: AbortSignal,
 ): Promise<{ demo: boolean; calendars: CalendarDiscoveryCollection[] }> {
@@ -236,6 +410,8 @@ export function fetchCalendarEvents(
         caldavServer: string;
         calendarPath: string;
         icsUrl?: string;
+        sourceIds?: string[];
+        selectionMode?: 'all' | 'selected' | 'legacy';
         widgetId: string;
         title?: string;
         offsetDays: number;
@@ -248,20 +424,26 @@ export function fetchCalendarEvents(
         parameters.title,
     );
     const cleanIcs = (parameters.icsUrl || '').trim();
+    const sourceIdsParam =
+        parameters.sourceIds && parameters.sourceIds.length > 0
+            ? parameters.sourceIds.join(',')
+            : undefined;
 
     return requestWidgetEndpoint<CalendarDayEventsPayload>({
         endpoint: '/api/calendar/events',
         query: {
             caldavServer: cleanIcs ? undefined : parameters.caldavServer.trim() || undefined,
-            path: cleanIcs ? undefined : parameters.calendarPath,
+            path: cleanIcs ? undefined : parameters.calendarPath || undefined,
             icsUrl: cleanIcs || undefined,
+            sourceIds: sourceIdsParam,
+            selectionMode: parameters.selectionMode,
             widgetId: parameters.widgetId,
             title: parameters.title,
             offsetDays: parameters.offsetDays,
         },
         signal,
         preferBackend: true,
-        requiresCredentials: !cleanIcs,
+        requiresCredentials: !cleanIcs && !sourceIdsParam,
         mockDelayMs: 260,
         mockResolver: () => {
             const now = new Date();
@@ -285,6 +467,8 @@ export function fetchCalendarAgenda(
         caldavServer?: string;
         calendarPath: string;
         icsUrl?: string;
+        sourceIds?: string[];
+        selectionMode?: 'all' | 'selected' | 'legacy';
         widgetId: string;
         title?: string;
         daysAhead: number;
@@ -297,20 +481,26 @@ export function fetchCalendarAgenda(
         parameters.title,
     );
     const cleanIcs = (parameters.icsUrl || '').trim();
+    const sourceIdsParam =
+        parameters.sourceIds && parameters.sourceIds.length > 0
+            ? parameters.sourceIds.join(',')
+            : undefined;
 
     return requestWidgetEndpoint<CalendarAgendaPayload>({
         endpoint: '/api/calendar/agenda',
         query: {
             caldavServer: cleanIcs ? undefined : parameters.caldavServer?.trim() || undefined,
-            path: cleanIcs ? undefined : parameters.calendarPath,
+            path: cleanIcs ? undefined : parameters.calendarPath || undefined,
             icsUrl: cleanIcs || undefined,
+            sourceIds: sourceIdsParam,
+            selectionMode: parameters.selectionMode,
             widgetId: parameters.widgetId,
             title: parameters.title,
             daysAhead: parameters.daysAhead,
         },
         signal,
         preferBackend: true,
-        requiresCredentials: !cleanIcs,
+        requiresCredentials: !cleanIcs && !sourceIdsParam,
         mockDelayMs: 280,
         mockResolver: () => {
             const now = new Date();
@@ -354,6 +544,8 @@ export function fetchCalendarMonthOverview(
         caldavServer?: string;
         calendarPath: string;
         icsUrl?: string;
+        sourceIds?: string[];
+        selectionMode?: 'all' | 'selected' | 'legacy';
         widgetId: string;
         title?: string;
         year: number;
@@ -367,13 +559,19 @@ export function fetchCalendarMonthOverview(
         parameters.title,
     );
     const cleanIcs = (parameters.icsUrl || '').trim();
+    const sourceIdsParam =
+        parameters.sourceIds && parameters.sourceIds.length > 0
+            ? parameters.sourceIds.join(',')
+            : undefined;
 
     return requestWidgetEndpoint<CalendarMonthPayload>({
         endpoint: '/api/calendar/month',
         query: {
             caldavServer: cleanIcs ? undefined : parameters.caldavServer?.trim() || undefined,
-            path: cleanIcs ? undefined : parameters.calendarPath,
+            path: cleanIcs ? undefined : parameters.calendarPath || undefined,
             icsUrl: cleanIcs || undefined,
+            sourceIds: sourceIdsParam,
+            selectionMode: parameters.selectionMode,
             widgetId: parameters.widgetId,
             title: parameters.title,
             year: parameters.year,
@@ -381,7 +579,7 @@ export function fetchCalendarMonthOverview(
         },
         signal,
         preferBackend: true,
-        requiresCredentials: !cleanIcs,
+        requiresCredentials: !cleanIcs && !sourceIdsParam,
         mockDelayMs: 280,
         mockResolver: () => {
             const monthIso = `${parameters.year}-${String(parameters.month).padStart(2, '0')}`;
@@ -432,6 +630,8 @@ export function fetchCalendarCountdown(
         caldavServer?: string;
         calendarPath: string;
         icsUrl?: string;
+        sourceIds?: string[];
+        selectionMode?: 'all' | 'selected' | 'legacy';
         widgetId: string;
         title?: string;
         titleFilter?: string;
@@ -444,20 +644,26 @@ export function fetchCalendarCountdown(
         parameters.title,
     );
     const cleanIcs = (parameters.icsUrl || '').trim();
+    const sourceIdsParam =
+        parameters.sourceIds && parameters.sourceIds.length > 0
+            ? parameters.sourceIds.join(',')
+            : undefined;
 
     return requestWidgetEndpoint<CalendarCountdownPayload>({
         endpoint: '/api/calendar/countdown',
         query: {
             caldavServer: cleanIcs ? undefined : parameters.caldavServer?.trim() || undefined,
-            path: cleanIcs ? undefined : parameters.calendarPath,
+            path: cleanIcs ? undefined : parameters.calendarPath || undefined,
             icsUrl: cleanIcs || undefined,
+            sourceIds: sourceIdsParam,
+            selectionMode: parameters.selectionMode,
             widgetId: parameters.widgetId,
             title: parameters.title,
             titleFilter: parameters.titleFilter,
         },
         signal,
         preferBackend: true,
-        requiresCredentials: !cleanIcs,
+        requiresCredentials: !cleanIcs && !sourceIdsParam,
         mockDelayMs: 220,
         mockResolver: () => {
             const nowMs = Date.now();

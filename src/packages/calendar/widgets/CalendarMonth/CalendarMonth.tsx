@@ -4,12 +4,14 @@ import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/Widge
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import {
+    buildCalendarSourcesSignature,
     calendarAccentDotClass,
     calendarAccentTextClass,
     fetchCalendarMonthOverview,
-    resolveCalendarTileSource,
+    resolveCalendarWidgetFetchParams,
 } from '@/packages/calendar/api';
 import { parseTileSize } from '@/services/constants';
+import { useSecretsVersion } from '@/services/secretsClient';
 import type { WidgetProps } from '@/types/dashboard';
 
 interface MonthGridCell {
@@ -73,6 +75,7 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
     const [cols, rows] = parseTileSize(tileSize);
     const useSplitLayout = cols >= 3;
     const compactGrid = rows <= 2 && !useSplitLayout;
+    const secretsVersion = useSecretsVersion();
 
     const now = new Date();
     const todayYear = now.getFullYear();
@@ -85,24 +88,24 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
     });
     const [selectedDateIso, setSelectedDateIso] = useState<string>(todayIso);
 
-    const source = resolveCalendarTileSource(widget);
-    const activeIcsUrl = source.sourceMode === 'ics' ? source.icsUrl : '';
-    const activeCalendarPath =
-        source.sourceMode === 'caldav'
-            ? source.calendarPath || settings.calendar.defaultCalendarPath || ''
-            : '';
+    const fetchParams = resolveCalendarWidgetFetchParams(widget, settings.calendar);
+    const { source } = fetchParams;
+    const sourcesSignature = buildCalendarSourcesSignature(settings.calendar, secretsVersion);
+    const sourceIdsKey = fetchParams.sourceIds.join(',');
 
     const { data, isLoading, isFetching, error, refetch } = useWidgetQuery({
-        queryKey: `calendar-month:${widget.id}:${settings.calendar.caldavServer}:${source.sourceMode}:${activeCalendarPath}:${activeIcsUrl}:${viewState.year}-${viewState.month}`,
-        cacheKey: `calendar-month:${widget.id}:${settings.calendar.caldavServer}:${source.sourceMode}:${activeCalendarPath}:${activeIcsUrl}:${viewState.year}-${viewState.month}`,
-        enabled: widget.visible,
+        queryKey: `calendar-month:${widget.id}:${sourcesSignature}:${fetchParams.selectionMode}:${sourceIdsKey}:${fetchParams.calendarPath}:${fetchParams.icsUrl}:${viewState.year}-${viewState.month}`,
+        cacheKey: `calendar-month:${widget.id}:${sourcesSignature}:${fetchParams.selectionMode}:${sourceIdsKey}:${fetchParams.calendarPath}:${fetchParams.icsUrl}:${viewState.year}-${viewState.month}`,
+        enabled: widget.visible && !fetchParams.hasEmptySelection,
         pollIntervalMs: settings.calendar.pollMin * 60 * 1000,
         fetcher: (signal) =>
             fetchCalendarMonthOverview(
                 {
-                    caldavServer: settings.calendar.caldavServer,
-                    calendarPath: activeCalendarPath,
-                    icsUrl: activeIcsUrl,
+                    caldavServer: fetchParams.caldavServer,
+                    calendarPath: fetchParams.calendarPath,
+                    icsUrl: fetchParams.icsUrl,
+                    sourceIds: fetchParams.sourceIds,
+                    selectionMode: fetchParams.selectionMode,
                     widgetId: widget.id,
                     title: widget.title,
                     year: viewState.year,
@@ -146,6 +149,7 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
     const isCurrentMonth = viewState.year === todayYear && viewState.month === todayMonth;
 
     const selectedEvents = data?.eventsByDate[selectedDateIso] ?? [];
+    const warnings = data?.warnings ?? [];
     const selectedDateLabel = (() => {
         const parts = selectedDateIso.split('-').map(Number);
         const parsed = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
@@ -235,7 +239,41 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
                 </div>
             </header>
 
-            {isLoading && !data ? (
+            {warnings.length > 0 && (
+                <div className="mt-1.5 px-2 py-1 rounded-md border border-amber-200 dark:border-amber-900/70 bg-amber-50/80 dark:bg-amber-950/30 text-[11px] text-amber-800 dark:text-amber-200 flex items-center justify-between gap-2 shrink-0">
+                    <span className="flex items-center gap-1.5 min-w-0">
+                        <i className="ph ph-warning text-xs shrink-0"></i>
+                        <span className="truncate">
+                            {t('packages.calendar.partialWarning', {
+                                names: warnings.map((warning) => warning.sourceName).join(', '),
+                            })}
+                        </span>
+                    </span>
+                    <button
+                        type="button"
+                        onPointerDown={(event) => {
+                            if (!arrangeMode) {
+                                event.stopPropagation();
+                            }
+                        }}
+                        onClick={() => {
+                            if (!arrangeMode) {
+                                void refetch();
+                            }
+                        }}
+                        className="text-[11px] font-medium underline shrink-0 cursor-pointer"
+                    >
+                        {t('common.retry')}
+                    </button>
+                </div>
+            )}
+
+            {fetchParams.hasEmptySelection ? (
+                <div className="flex-1 flex flex-col items-center justify-center text-center py-4 text-slate-400 dark:text-slate-500">
+                    <i className="ph ph-sliders-horizontal text-xl mb-1"></i>
+                    <span className="text-xs">{t('packages.calendar.noCalendarsSelected')}</span>
+                </div>
+            ) : isLoading && !data ? (
                 <WidgetSkeleton variant="feed" />
             ) : error && !data ? (
                 <WidgetError
@@ -267,7 +305,14 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
                                     : undefined;
                                 const isToday = cell.dateIso === todayIso;
                                 const isSelected = cell.dateIso === selectedDateIso;
-                                const dotCount = summary ? Math.min(3, summary.count) : 0;
+                                const dotColors =
+                                    summary && summary.colors.length > 0
+                                        ? summary.colors.slice(0, 4)
+                                        : [];
+                                const fallbackDotCount =
+                                    dotColors.length === 0 && summary
+                                        ? Math.min(3, summary.count)
+                                        : 0;
 
                                 return (
                                     <button
@@ -297,18 +342,32 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
                                         }`}
                                     >
                                         <span>{cell.dayNumber}</span>
-                                        {dotCount > 0 && (
+                                        {(dotColors.length > 0 || fallbackDotCount > 0) && (
                                             <span className="flex items-center gap-0.5 mt-0.5">
-                                                {Array.from({ length: dotCount }).map((_, dotIndex) => (
-                                                    <span
-                                                        key={dotIndex}
-                                                        className={`w-1 h-1 rounded-full ${
-                                                            isSelected
-                                                                ? 'bg-white dark:bg-slate-900'
-                                                                : accentDot
-                                                        }`}
-                                                    />
-                                                ))}
+                                                {dotColors.length > 0
+                                                    ? dotColors.map((dotColor, dotIndex) => (
+                                                          <span
+                                                              key={`${dotColor}-${dotIndex}`}
+                                                              className={`w-1 h-1 rounded-full ${
+                                                                  isSelected
+                                                                      ? 'ring-1 ring-white/40 dark:ring-slate-900/30'
+                                                                      : ''
+                                                              }`}
+                                                              style={{ backgroundColor: dotColor }}
+                                                          />
+                                                      ))
+                                                    : Array.from({ length: fallbackDotCount }).map(
+                                                          (_, dotIndex) => (
+                                                              <span
+                                                                  key={dotIndex}
+                                                                  className={`w-1 h-1 rounded-full ${
+                                                                      isSelected
+                                                                          ? 'bg-white dark:bg-slate-900'
+                                                                          : accentDot
+                                                                  }`}
+                                                              />
+                                                          ),
+                                                      )}
                                             </span>
                                         )}
                                     </button>
@@ -336,8 +395,14 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
                                 {selectedEvents.map((event, index) => (
                                     <div
                                         key={event.id || `month-${index}-${event.title}`}
-                                        className="py-1 flex items-center gap-2 text-xs"
+                                        className="py-1 flex items-center gap-2 text-xs min-w-0"
                                     >
+                                        <span
+                                            className="w-1.5 h-1.5 rounded-full shrink-0"
+                                            style={{
+                                                backgroundColor: event.calendarColor || '#f97316',
+                                            }}
+                                        />
                                         <span className="tabular-nums text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
                                             {event.allDay
                                                 ? t('packages.calendar.allDayShort')
@@ -346,6 +411,11 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
                                         <span className="font-medium text-slate-800 dark:text-slate-200 truncate">
                                             {event.title}
                                         </span>
+                                        {source.showCalendarName && event.calendarName && (
+                                            <span className="text-[11px] text-slate-400 dark:text-slate-500 truncate shrink-0">
+                                                · {event.calendarName}
+                                            </span>
+                                        )}
                                     </div>
                                 ))}
                             </div>

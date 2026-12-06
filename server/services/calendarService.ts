@@ -38,8 +38,32 @@ export interface WasteScheduleItem {
     placedOut: boolean;
 }
 
+export interface CalendarSourceWarning {
+    sourceId: string;
+    sourceName: string;
+    message: string;
+}
+
+export type CalendarSourceKind = 'caldav-shared' | 'caldav-custom' | 'ics';
+
+export interface CalendarSourceRecord {
+    id: string;
+    name: string;
+    color: string;
+    kind: CalendarSourceKind;
+    enabled: boolean;
+    calendarPath?: string;
+    caldavServer?: string;
+    username?: string;
+    passwordPlaceholder?: string;
+    icsUrlPlaceholder?: string;
+    icsUrl?: string;
+    icsHostHint?: string;
+}
+
 export interface CalendarEventOutput {
     id: string;
+    sourceId?: string;
     time: string;
     endTime?: string;
     title: string;
@@ -58,6 +82,8 @@ export interface CalendarConfigStatusPayload {
     defaultCalendarPath: string;
     hasPassword: boolean;
     passwordSource: 'secret' | 'env' | 'none';
+    configuredSourceCount: number;
+    enabledSourceCount: number;
     configured: boolean;
     demo: boolean;
 }
@@ -71,12 +97,21 @@ export interface CalendarTestPayload {
     error?: string;
 }
 
+export interface CalendarSourceTestPayload {
+    connected: boolean;
+    calendarName: string;
+    eventCount: number;
+    sampleTitle?: string;
+    error?: string;
+}
+
 export interface CalendarDayEventsPayload {
     demo: boolean;
     source: 'caldav' | 'ics' | 'demo';
     dateIso: string;
     calendarName?: string;
     events: CalendarEventOutput[];
+    warnings?: CalendarSourceWarning[];
 }
 
 export interface CalendarAgendaDayGroup {
@@ -92,6 +127,7 @@ export interface CalendarAgendaPayload {
     endDateIso: string;
     days: CalendarAgendaDayGroup[];
     events: CalendarEventOutput[];
+    warnings?: CalendarSourceWarning[];
 }
 
 export interface CalendarMonthDaySummary {
@@ -109,6 +145,7 @@ export interface CalendarMonthPayload {
     monthIso: string;
     days: Record<string, CalendarMonthDaySummary>;
     eventsByDate: Record<string, CalendarEventOutput[]>;
+    warnings?: CalendarSourceWarning[];
 }
 
 export interface CalendarCountdownPayload {
@@ -116,6 +153,7 @@ export interface CalendarCountdownPayload {
     source: 'caldav' | 'ics' | 'demo';
     nextEvent: CalendarEventOutput | null;
     searchedUntilIso: string;
+    warnings?: CalendarSourceWarning[];
 }
 
 interface CalendarResolvedConfig {
@@ -123,10 +161,12 @@ interface CalendarResolvedConfig {
     username: string;
     password: string;
     defaultCalendarPath: string;
+    sources: CalendarSourceRecord[];
     pollMin: number;
     daysAhead: number;
     hasPassword: boolean;
     passwordSource: 'secret' | 'env' | 'none';
+    caldavConfigured: boolean;
     configured: boolean;
 }
 
@@ -134,6 +174,8 @@ export interface CalendarSourceQuery {
     caldavServer?: string;
     calendarPath?: string;
     icsUrl?: string;
+    sourceIds?: string[];
+    selectionMode?: 'all' | 'selected' | 'legacy';
     widgetId?: string;
     title?: string;
     forceRefresh?: boolean;
@@ -255,6 +297,70 @@ function hashCacheSegment(input: string): string {
     return crypto.createHash('sha256').update(input).digest('hex').slice(0, 16);
 }
 
+export function invalidateCalendarServerCaches(): void {
+    serverCache.deleteByPrefix('calendar:');
+}
+
+function normalizeConfiguredSources(rawSources: unknown): CalendarSourceRecord[] {
+    if (!Array.isArray(rawSources)) {
+        return [];
+    }
+    const seen = new Set<string>();
+    const results: CalendarSourceRecord[] = [];
+    for (const item of rawSources.slice(0, 40)) {
+        if (!isPlainRecord(item) || typeof item.id !== 'string') {
+            continue;
+        }
+        const id = item.id.trim().slice(0, 64);
+        if (!id || !/^[a-zA-Z0-9_-]{1,64}$/.test(id) || seen.has(id)) {
+            continue;
+        }
+        seen.add(id);
+
+        const kind: CalendarSourceKind =
+            item.kind === 'ics' || item.kind === 'caldav-custom' || item.kind === 'caldav-shared'
+                ? item.kind
+                : 'caldav-shared';
+        const name =
+            typeof item.name === 'string' && item.name.trim()
+                ? item.name.trim().slice(0, 80)
+                : id;
+        const rawColor = typeof item.color === 'string' ? item.color.trim() : '';
+        const color = /^#[0-9a-fA-F]{6}$/.test(rawColor) ? rawColor.toLowerCase() : '#f97316';
+        const enabled = typeof item.enabled === 'boolean' ? item.enabled : true;
+
+        results.push({
+            id,
+            name,
+            color,
+            kind,
+            enabled,
+            ...(typeof item.calendarPath === 'string' && item.calendarPath.trim()
+                ? { calendarPath: item.calendarPath.trim().slice(0, 512) }
+                : {}),
+            ...(typeof item.caldavServer === 'string' && item.caldavServer.trim()
+                ? { caldavServer: item.caldavServer.trim().slice(0, 512) }
+                : {}),
+            ...(typeof item.username === 'string' && item.username.trim()
+                ? { username: item.username.trim().slice(0, 256) }
+                : {}),
+            ...(typeof item.passwordPlaceholder === 'string' && item.passwordPlaceholder.trim()
+                ? { passwordPlaceholder: item.passwordPlaceholder.trim().slice(0, 256) }
+                : {}),
+            ...(typeof item.icsUrlPlaceholder === 'string' && item.icsUrlPlaceholder.trim()
+                ? { icsUrlPlaceholder: item.icsUrlPlaceholder.trim().slice(0, 256) }
+                : {}),
+            ...(typeof item.icsUrl === 'string' && item.icsUrl.trim()
+                ? { icsUrl: item.icsUrl.trim().slice(0, 1024) }
+                : {}),
+            ...(typeof item.icsHostHint === 'string' && item.icsHostHint.trim()
+                ? { icsHostHint: item.icsHostHint.trim().slice(0, 160) }
+                : {}),
+        });
+    }
+    return results;
+}
+
 async function resolveCalendarConfig(overrides?: {
     caldavServer?: string;
     username?: string;
@@ -275,6 +381,7 @@ async function resolveCalendarConfig(overrides?: {
     const stateUsername = typeof rawCal.username === 'string' ? rawCal.username.trim() : '';
     const stateDefaultPath =
         typeof rawCal.defaultCalendarPath === 'string' ? rawCal.defaultCalendarPath.trim() : '';
+    const sources = normalizeConfiguredSources(rawCal.sources);
     const pollMinRaw = typeof rawCal.pollMin === 'number' ? rawCal.pollMin : 5;
     const daysAheadRaw = typeof rawCal.daysAhead === 'number' ? rawCal.daysAhead : 7;
 
@@ -291,29 +398,36 @@ async function resolveCalendarConfig(overrides?: {
           ? 'env'
           : 'none';
     const hasPassword = Boolean(password);
-    const configured = Boolean(caldavServer && hasPassword);
+    const caldavConfigured = Boolean(caldavServer && hasPassword);
+    const enabledSources = sources.filter((source) => source.enabled);
+    const configured = caldavConfigured || enabledSources.length > 0;
 
     return {
         caldavServer,
         username,
         password,
         defaultCalendarPath: stateDefaultPath,
+        sources,
         pollMin: Math.max(1, Math.min(60, Math.round(pollMinRaw))),
         daysAhead: Math.max(1, Math.min(31, Math.round(daysAheadRaw))),
         hasPassword,
         passwordSource,
+        caldavConfigured,
         configured,
     };
 }
 
 export async function getCalendarConfigStatus(): Promise<CalendarConfigStatusPayload> {
     const config = await resolveCalendarConfig();
+    const enabledSourceCount = config.sources.filter((source) => source.enabled).length;
     return {
         caldavServer: config.caldavServer,
         username: config.username,
         defaultCalendarPath: config.defaultCalendarPath,
         hasPassword: config.hasPassword,
         passwordSource: config.passwordSource,
+        configuredSourceCount: config.sources.length,
+        enabledSourceCount,
         configured: config.configured,
         demo: !config.configured,
     };
@@ -379,7 +493,7 @@ export async function listDiscoveredCalendars(
     forceRefresh = false,
 ): Promise<{ demo: boolean; calendars: CalendarDiscoveryCollection[] }> {
     const config = await resolveCalendarConfig();
-    if (!config.configured) {
+    if (!config.caldavConfigured) {
         return {
             demo: true,
             calendars: buildDemoDiscoveryCalendars(),
@@ -593,9 +707,31 @@ function buildDemoEventsInRange(
     return results;
 }
 
-function toOutputEvent(event: ProjectedCalendarEvent): CalendarEventOutput {
+function sortCalendarEvents(events: CalendarEventOutput[]): CalendarEventOutput[] {
+    return [...events].sort((left, right) => {
+        if (left.dateIso !== right.dateIso) {
+            return left.dateIso.localeCompare(right.dateIso);
+        }
+        if (left.allDay !== right.allDay) {
+            return left.allDay ? -1 : 1;
+        }
+        if (left.startIso !== right.startIso) {
+            return left.startIso.localeCompare(right.startIso);
+        }
+        return left.title.localeCompare(right.title, 'de');
+    });
+}
+
+function toOutputEvent(
+    event: ProjectedCalendarEvent,
+    overrides?: { sourceId?: string; calendarName?: string; calendarColor?: string },
+): CalendarEventOutput {
+    const resolvedName = overrides?.calendarName || event.calendarName;
+    const resolvedColor = overrides?.calendarColor || event.calendarColor;
+    const scopedId = overrides?.sourceId ? `${overrides.sourceId}:${event.id}` : event.id;
     return {
-        id: event.id,
+        id: scopedId,
+        ...(overrides?.sourceId ? { sourceId: overrides.sourceId } : {}),
         time: event.time,
         ...(event.endTime ? { endTime: event.endTime } : {}),
         title: event.title,
@@ -604,8 +740,8 @@ function toOutputEvent(event: ProjectedCalendarEvent): CalendarEventOutput {
         startIso: event.startIso,
         endIso: event.endIso,
         ...(event.location ? { location: event.location } : {}),
-        ...(event.calendarName ? { calendarName: event.calendarName } : {}),
-        ...(event.calendarColor ? { calendarColor: event.calendarColor } : {}),
+        ...(resolvedName ? { calendarName: resolvedName } : {}),
+        ...(resolvedColor ? { calendarColor: resolvedColor } : {}),
     };
 }
 
@@ -614,7 +750,187 @@ interface LoadedEventsRange {
     source: 'caldav' | 'ics' | 'demo';
     calendarName?: string;
     events: CalendarEventOutput[];
+    warnings?: CalendarSourceWarning[];
     hit: boolean;
+}
+
+async function resolveSecretOrInlineIcsUrl(source: CalendarSourceRecord): Promise<string> {
+    if (source.icsUrl?.trim()) {
+        return source.icsUrl.trim();
+    }
+    const secretKey = `calendar.source.${source.id}.icsUrl`;
+    const secretValue = await readSecret(secretKey).catch(() => null);
+    if (secretValue?.trim()) {
+        return secretValue.trim();
+    }
+    throw new HttpApiError(400, `Für Kalender „${source.name}“ ist keine ICS/iCal-URL hinterlegt.`);
+}
+
+async function resolveCustomCaldavPassword(source: CalendarSourceRecord): Promise<string> {
+    const secretKey = `calendar.source.${source.id}.password`;
+    const secretValue = await readSecret(secretKey).catch(() => null);
+    if (secretValue?.trim()) {
+        return secretValue.trim();
+    }
+    throw new HttpApiError(
+        400,
+        `Für Kalender „${source.name}“ ist kein CalDAV-Passwort im Secret-Store hinterlegt.`,
+    );
+}
+
+async function loadSingleConfiguredSourceRange(
+    source: CalendarSourceRecord,
+    config: CalendarResolvedConfig,
+    rangeStartDateIso: string,
+    rangeEndDateIso: string,
+    forceRefresh: boolean,
+): Promise<{ events: CalendarEventOutput[]; hit: boolean; sourceType: 'caldav' | 'ics' }> {
+    const ttlMs = config.pollMin * 60 * 1000;
+
+    if (source.kind === 'ics') {
+        const resolvedIcsUrl = await resolveSecretOrInlineIcsUrl(source);
+        const cacheKey = `calendar:ics:${hashCacheSegment(resolvedIcsUrl)}:${rangeStartDateIso}:${rangeEndDateIso}`;
+        const cached = await serverCache.getOrLoad(
+            cacheKey,
+            { ttlMs, forceRefresh },
+            async () => {
+                const fetched = await fetchIcsFeedEventsInRange({
+                    icsUrl: resolvedIcsUrl,
+                    calendarName: source.name,
+                    calendarColor: source.color,
+                    rangeStartDateIso,
+                    rangeEndDateIso,
+                });
+                return {
+                    events: fetched.events.map((event) =>
+                        toOutputEvent(event, {
+                            sourceId: source.id,
+                            calendarName: source.name,
+                            calendarColor: source.color,
+                        }),
+                    ),
+                };
+            },
+        );
+        return {
+            events: cached.data.events,
+            hit: cached.hit,
+            sourceType: 'ics',
+        };
+    }
+
+    if (source.kind === 'caldav-custom') {
+        const customServer = (source.caldavServer || '').trim();
+        if (!customServer) {
+            throw new HttpApiError(
+                400,
+                `Für Kalender „${source.name}“ fehlt die CalDAV-Server-URL.`,
+            );
+        }
+        const customPassword = await resolveCustomCaldavPassword(source);
+        const customUsername = (source.username || '').trim();
+        const customPath = (source.calendarPath || '').trim();
+        const cacheKey = `calendar:caldav:${hashCacheSegment(`${source.id}|${customServer}|${customUsername}|${customPath}`)}:${rangeStartDateIso}:${rangeEndDateIso}`;
+        const cached = await serverCache.getOrLoad(
+            cacheKey,
+            { ttlMs, forceRefresh },
+            async () => {
+                const fetched = await fetchCaldavEventsInRange({
+                    config: {
+                        caldavServer: customServer,
+                        username: customUsername,
+                        password: customPassword,
+                    },
+                    calendarPath: customPath,
+                    calendarName: source.name,
+                    calendarColor: source.color,
+                    rangeStartDateIso,
+                    rangeEndDateIso,
+                });
+                return {
+                    events: fetched.events.map((event) =>
+                        toOutputEvent(event, {
+                            sourceId: source.id,
+                            calendarName: source.name,
+                            calendarColor: source.color,
+                        }),
+                    ),
+                };
+            },
+        );
+        return {
+            events: cached.data.events,
+            hit: cached.hit,
+            sourceType: 'caldav',
+        };
+    }
+
+    if (!config.caldavConfigured) {
+        throw new HttpApiError(
+            400,
+            `Für Kalender „${source.name}“ fehlt das Haupt-CalDAV-Passwort.`,
+        );
+    }
+
+    const calendarPath = (source.calendarPath || config.defaultCalendarPath || '').trim();
+    const cacheKey = `calendar:caldav:${hashCacheSegment(`${config.caldavServer}|${config.username}|${calendarPath}`)}:${rangeStartDateIso}:${rangeEndDateIso}`;
+    const cached = await serverCache.getOrLoad(
+        cacheKey,
+        { ttlMs, forceRefresh },
+        async () => {
+            const fetched = await fetchCaldavEventsInRange({
+                config: {
+                    caldavServer: config.caldavServer,
+                    username: config.username,
+                    password: config.password,
+                },
+                calendarPath,
+                calendarName: source.name,
+                calendarColor: source.color,
+                rangeStartDateIso,
+                rangeEndDateIso,
+            });
+            return {
+                events: fetched.events.map((event) =>
+                    toOutputEvent(event, {
+                        sourceId: source.id,
+                        calendarName: source.name,
+                        calendarColor: source.color,
+                    }),
+                ),
+            };
+        },
+    );
+    return {
+        events: cached.data.events,
+        hit: cached.hit,
+        sourceType: 'caldav',
+    };
+}
+
+function buildCombinedDemoEvents(
+    query: CalendarSourceQuery,
+    rangeStartDateIso: string,
+    rangeEndDateIso: string,
+): CalendarEventOutput[] {
+    if (
+        query.widgetId === 'w-cal-christian' ||
+        query.widgetId === 'w-cal-joas' ||
+        query.widgetId === 'w-cal-milena' ||
+        (query.calendarPath && !query.sourceIds?.length)
+    ) {
+        return buildDemoEventsInRange(query, rangeStartDateIso, rangeEndDateIso);
+    }
+
+    const combinedKeys: DemoCalendarKey[] = ['christian', 'joas', 'milena'];
+    const allEvents = combinedKeys.flatMap((personKey) =>
+        buildDemoEventsInRange(
+            { calendarPath: personKey },
+            rangeStartDateIso,
+            rangeEndDateIso,
+        ),
+    );
+    return sortCalendarEvents(allEvents);
 }
 
 async function loadEventsForSourceRange(
@@ -643,7 +959,7 @@ async function loadEventsForSourceRange(
                         rangeEndDateIso,
                     });
                     return {
-                        events: fetched.events.map(toOutputEvent),
+                        events: fetched.events.map((event) => toOutputEvent(event)),
                         calendarName: fetched.calendarName,
                     };
                 },
@@ -657,12 +973,96 @@ async function loadEventsForSourceRange(
         };
     }
 
-    if (!config.configured) {
+    const enabledSources = config.sources.filter((source) => source.enabled);
+    if (query.selectionMode !== 'legacy' && enabledSources.length > 0) {
+        let targetSources = enabledSources;
+        if (query.selectionMode === 'selected') {
+            const requestedIds = new Set(query.sourceIds || []);
+            targetSources = enabledSources.filter((source) => requestedIds.has(source.id));
+            if (targetSources.length === 0) {
+                return {
+                    demo: false,
+                    source: 'caldav',
+                    events: [],
+                    hit: false,
+                };
+            }
+        } else if (query.sourceIds && query.sourceIds.length > 0) {
+            const requestedIds = new Set(query.sourceIds);
+            const filtered = enabledSources.filter((source) => requestedIds.has(source.id));
+            if (filtered.length > 0) {
+                targetSources = filtered;
+            }
+        }
+
+        const settled = await Promise.allSettled(
+            targetSources.map((source) =>
+                loadSingleConfiguredSourceRange(
+                    source,
+                    config,
+                    rangeStartDateIso,
+                    rangeEndDateIso,
+                    Boolean(query.forceRefresh),
+                ),
+            ),
+        );
+
+        const mergedEvents: CalendarEventOutput[] = [];
+        const warnings: CalendarSourceWarning[] = [];
+        let successCount = 0;
+        let allHits = true;
+        let onlyIcs = true;
+        let firstFailure: unknown = null;
+
+        settled.forEach((result, index) => {
+            const source = targetSources[index];
+            if (result.status === 'fulfilled') {
+                successCount += 1;
+                allHits = allHits && result.value.hit;
+                if (result.value.sourceType !== 'ics') {
+                    onlyIcs = false;
+                }
+                mergedEvents.push(...result.value.events);
+            } else {
+                allHits = false;
+                if (firstFailure === null) {
+                    firstFailure = result.reason;
+                }
+                const message =
+                    result.reason instanceof Error && result.reason.message
+                        ? result.reason.message
+                        : 'Kalender konnte nicht geladen werden.';
+                warnings.push({
+                    sourceId: source.id,
+                    sourceName: source.name,
+                    message,
+                });
+            }
+        });
+
+        if (successCount === 0) {
+            if (firstFailure instanceof Error) {
+                throw firstFailure;
+            }
+            throw new HttpApiError(502, 'Keine ausgewählte Kalenderquelle konnte geladen werden.');
+        }
+
+        return {
+            demo: false,
+            source: onlyIcs ? 'ics' : 'caldav',
+            calendarName: targetSources.length === 1 ? targetSources[0].name : undefined,
+            events: sortCalendarEvents(mergedEvents),
+            ...(warnings.length > 0 ? { warnings } : {}),
+            hit: allHits,
+        };
+    }
+
+    if (!config.caldavConfigured) {
         return {
             demo: true,
             source: 'demo',
             calendarName: query.title,
-            events: buildDemoEventsInRange(query, rangeStartDateIso, rangeEndDateIso),
+            events: buildCombinedDemoEvents(query, rangeStartDateIso, rangeEndDateIso),
             hit: false,
         };
     }
@@ -686,7 +1086,7 @@ async function loadEventsForSourceRange(
                     rangeEndDateIso,
                 });
                 return {
-                    events: fetched.events.map(toOutputEvent),
+                    events: fetched.events.map((event) => toOutputEvent(event)),
                     calendarName: fetched.calendarName,
                 };
             },
@@ -698,6 +1098,106 @@ async function loadEventsForSourceRange(
         calendarName: cached.data.calendarName,
         events: cached.data.events,
         hit: cached.hit,
+    };
+}
+
+export async function testCalendarSourceConnection(input: {
+    sourceId?: string;
+    kind?: CalendarSourceKind;
+    name?: string;
+    calendarPath?: string;
+    caldavServer?: string;
+    username?: string;
+    password?: string;
+    icsUrl?: string;
+}): Promise<CalendarSourceTestPayload> {
+    const config = await resolveCalendarConfig();
+    const savedSource = input.sourceId
+        ? config.sources.find((entry) => entry.id === input.sourceId)
+        : undefined;
+
+    const kind: CalendarSourceKind = input.kind || savedSource?.kind || 'ics';
+    const displayName =
+        (input.name || savedSource?.name || '').trim() || 'Kalender';
+    const startDateIso = formatLocalDateIso(new Date());
+    const endDateIso = addDaysToDateIso(startDateIso, 30);
+
+    if (kind === 'ics') {
+        const inlineUrl = input.icsUrl?.trim();
+        const targetUrl = inlineUrl
+            ? inlineUrl
+            : savedSource
+              ? await resolveSecretOrInlineIcsUrl(savedSource)
+              : '';
+        if (!targetUrl) {
+            throw new HttpApiError(400, 'Bitte eine gültige ICS / Webcal-URL angeben.');
+        }
+        const fetched = await fetchIcsFeedEventsInRange({
+            icsUrl: targetUrl,
+            calendarName: displayName,
+            rangeStartDateIso: startDateIso,
+            rangeEndDateIso: endDateIso,
+        });
+        return {
+            connected: true,
+            calendarName: fetched.calendarName || displayName,
+            eventCount: fetched.events.length,
+            ...(fetched.events[0]?.title ? { sampleTitle: fetched.events[0].title } : {}),
+        };
+    }
+
+    if (kind === 'caldav-custom') {
+        const caldavServer = (input.caldavServer || savedSource?.caldavServer || '').trim();
+        const username = (input.username || savedSource?.username || '').trim();
+        const calendarPath = (input.calendarPath || savedSource?.calendarPath || '').trim();
+        const password = input.password?.trim()
+            ? input.password.trim()
+            : savedSource
+              ? await resolveCustomCaldavPassword(savedSource)
+              : '';
+        if (!caldavServer) {
+            throw new HttpApiError(400, 'Bitte eine CalDAV-Basis-URL angeben.');
+        }
+        if (!password) {
+            throw new HttpApiError(400, 'Bitte ein CalDAV-Passwort für diese Quelle angeben.');
+        }
+        const fetched = await fetchCaldavEventsInRange({
+            config: { caldavServer, username, password },
+            calendarPath,
+            calendarName: displayName,
+            rangeStartDateIso: startDateIso,
+            rangeEndDateIso: endDateIso,
+        });
+        return {
+            connected: true,
+            calendarName: fetched.calendarName || displayName,
+            eventCount: fetched.events.length,
+            ...(fetched.events[0]?.title ? { sampleTitle: fetched.events[0].title } : {}),
+        };
+    }
+
+    if (!config.caldavConfigured) {
+        throw new HttpApiError(
+            400,
+            'Bitte zuerst den Haupt-CalDAV-Zugang inklusive Passwort speichern.',
+        );
+    }
+    const fetched = await fetchCaldavEventsInRange({
+        config: {
+            caldavServer: config.caldavServer,
+            username: config.username,
+            password: config.password,
+        },
+        calendarPath: (input.calendarPath || savedSource?.calendarPath || config.defaultCalendarPath || '').trim(),
+        calendarName: displayName,
+        rangeStartDateIso: startDateIso,
+        rangeEndDateIso: endDateIso,
+    });
+    return {
+        connected: true,
+        calendarName: fetched.calendarName || displayName,
+        eventCount: fetched.events.length,
+        ...(fetched.events[0]?.title ? { sampleTitle: fetched.events[0].title } : {}),
     };
 }
 
@@ -729,6 +1229,7 @@ export async function getCalendarDayEvents(
             dateIso: targetDateIso,
             calendarName: loaded.calendarName,
             events: dayEvents,
+            ...(loaded.warnings ? { warnings: loaded.warnings } : {}),
         },
     };
 }
@@ -741,6 +1242,7 @@ export function buildAgendaResponseFromEvents(
         startDateIso: string;
         endDateIso: string;
         daysAhead: number;
+        warnings?: CalendarSourceWarning[];
     },
 ): CalendarAgendaPayload {
     const groupedMap = new Map<string, CalendarEventOutput[]>();
@@ -768,6 +1270,7 @@ export function buildAgendaResponseFromEvents(
         endDateIso: options.endDateIso,
         days,
         events: days.flatMap((group) => group.events),
+        ...(options.warnings ? { warnings: options.warnings } : {}),
     };
 }
 
@@ -791,6 +1294,7 @@ export async function getCalendarAgenda(
             startDateIso,
             endDateIso,
             daysAhead,
+            warnings: loaded.warnings,
         }),
     };
 }
@@ -802,6 +1306,7 @@ export function buildMonthResponseFromEvents(
         source: 'caldav' | 'ics' | 'demo';
         year: number;
         month: number;
+        warnings?: CalendarSourceWarning[];
     },
 ): CalendarMonthPayload {
     const monthPrefix = `${options.year}-${String(options.month).padStart(2, '0')}`;
@@ -841,6 +1346,7 @@ export function buildMonthResponseFromEvents(
         monthIso: monthPrefix,
         days,
         eventsByDate,
+        ...(options.warnings ? { warnings: options.warnings } : {}),
     };
 }
 
@@ -864,6 +1370,7 @@ export async function getCalendarMonthOverview(
             source: loaded.source,
             year,
             month,
+            warnings: loaded.warnings,
         }),
     };
 }
@@ -918,6 +1425,7 @@ export async function getCalendarCountdown(
             source: loaded.source,
             nextEvent,
             searchedUntilIso,
+            ...(loaded.warnings ? { warnings: loaded.warnings } : {}),
         },
     };
 }

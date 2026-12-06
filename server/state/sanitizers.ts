@@ -229,6 +229,72 @@ export function sanitizePackageConfigsMap(raw: unknown): Record<string, Record<s
     return clean;
 }
 
+function sanitizeCalendarSources(rawSources: unknown): Array<Record<string, unknown>> {
+    if (!Array.isArray(rawSources)) {
+        return [];
+    }
+    const seenIds = new Set<string>();
+    const cleanSources: Array<Record<string, unknown>> = [];
+    for (const rawEntry of rawSources.slice(0, 40)) {
+        if (!isPlainRecord(rawEntry)) {
+            continue;
+        }
+        const id = cleanString(rawEntry.id, 64).trim();
+        if (!id || !/^[a-zA-Z0-9_-]{1,64}$/.test(id) || seenIds.has(id)) {
+            continue;
+        }
+        seenIds.add(id);
+
+        const kind =
+            rawEntry.kind === 'ics' ||
+            rawEntry.kind === 'caldav-custom' ||
+            rawEntry.kind === 'caldav-shared'
+                ? rawEntry.kind
+                : 'caldav-shared';
+
+        const name = cleanString(rawEntry.name, 80).trim() || id;
+        const rawColor = typeof rawEntry.color === 'string' ? rawEntry.color.trim() : '';
+        const color = /^#[0-9a-fA-F]{6}$/.test(rawColor) ? rawColor.toLowerCase() : '#f97316';
+        const enabled = typeof rawEntry.enabled === 'boolean' ? rawEntry.enabled : true;
+
+        const cleanSource: Record<string, unknown> = {
+            id,
+            name,
+            color,
+            kind,
+            enabled,
+        };
+
+        if (typeof rawEntry.calendarPath === 'string' && rawEntry.calendarPath.trim()) {
+            cleanSource.calendarPath = rawEntry.calendarPath.trim().slice(0, 512);
+        }
+        if (typeof rawEntry.caldavServer === 'string' && rawEntry.caldavServer.trim()) {
+            cleanSource.caldavServer = rawEntry.caldavServer.trim().slice(0, 512);
+        }
+        if (typeof rawEntry.username === 'string' && rawEntry.username.trim()) {
+            cleanSource.username = rawEntry.username.trim().slice(0, 256);
+        }
+        if (
+            typeof rawEntry.passwordPlaceholder === 'string' &&
+            rawEntry.passwordPlaceholder.trim()
+        ) {
+            cleanSource.passwordPlaceholder = rawEntry.passwordPlaceholder.trim().slice(0, 256);
+        }
+        if (typeof rawEntry.icsUrlPlaceholder === 'string' && rawEntry.icsUrlPlaceholder.trim()) {
+            cleanSource.icsUrlPlaceholder = rawEntry.icsUrlPlaceholder.trim().slice(0, 256);
+        }
+        if (typeof rawEntry.icsUrl === 'string' && rawEntry.icsUrl.trim()) {
+            cleanSource.icsUrl = rawEntry.icsUrl.trim().slice(0, 1024);
+        }
+        if (typeof rawEntry.icsHostHint === 'string' && rawEntry.icsHostHint.trim()) {
+            cleanSource.icsHostHint = rawEntry.icsHostHint.trim().slice(0, 160);
+        }
+
+        cleanSources.push(cleanSource);
+    }
+    return cleanSources;
+}
+
 export function sanitizeSettingsObject(raw: unknown): Record<string, unknown> {
     if (!isPlainRecord(raw)) {
         throw new Error('Ungültige Einstellungen');
@@ -273,6 +339,10 @@ export function sanitizeSettingsObject(raw: unknown): Record<string, unknown> {
                     nestedKey === 'constructor' ||
                     nestedKey === 'prototype'
                 ) {
+                    continue;
+                }
+                if (key === 'calendar' && nestedKey === 'sources') {
+                    nested.sources = sanitizeCalendarSources(nestedValue);
                     continue;
                 }
                 if (

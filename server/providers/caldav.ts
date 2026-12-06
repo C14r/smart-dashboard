@@ -1535,6 +1535,7 @@ export async function fetchCaldavEventsInRange(options: {
 export async function fetchIcsFeedEventsInRange(options: {
     icsUrl: string;
     calendarName?: string;
+    calendarColor?: string;
     rangeStartDateIso: string;
     rangeEndDateIso: string;
 }): Promise<{ events: ProjectedCalendarEvent[]; calendarName?: string }> {
@@ -1559,6 +1560,7 @@ export async function fetchIcsFeedEventsInRange(options: {
 
     const parsed = parseIcsCalendar(response.text, {
         calendarName: options.calendarName,
+        calendarColor: options.calendarColor,
     });
     const projected = projectParsedEventsForRange(
         parsed.events,

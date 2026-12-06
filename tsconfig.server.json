@@ -25,6 +25,7 @@
     "tests/showcasePresetHelpers.test.ts",
     "tests/hueCommands.test.ts",
     "tests/portainerCommands.test.ts",
-    "tests/dashboardUrlRouting.test.ts"
+    "tests/dashboardUrlRouting.test.ts",
+    "tests/calendarClient.test.ts"
   ]
 }

@@ -4,7 +4,16 @@ import type { WidgetSettingsProps } from '@/types/dashboard';
 
 export const CalendarMonthSettings: React.FC<WidgetSettingsProps> = ({
     widget,
+    settings,
     onUpdateWidget,
+    onUpdateSettings,
 }) => {
-    return <CalendarSourceSettings widget={widget} onUpdateWidget={onUpdateWidget} />;
+    return (
+        <CalendarSourceSettings
+            widget={widget}
+            settings={settings}
+            onUpdateWidget={onUpdateWidget}
+            onUpdateSettings={onUpdateSettings}
+        />
+    );
 };

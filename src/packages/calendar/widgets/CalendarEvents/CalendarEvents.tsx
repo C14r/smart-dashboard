@@ -4,11 +4,13 @@ import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/Widge
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import {
+    buildCalendarSourcesSignature,
     calendarAccentTextClass,
     fetchCalendarEvents,
-    resolveCalendarTileSource,
+    resolveCalendarWidgetFetchParams,
 } from '@/packages/calendar/api';
 import { parseTileSize } from '@/services/constants';
+import { useSecretsVersion } from '@/services/secretsClient';
 import type { WidgetProps } from '@/types/dashboard';
 
 function getDateFormatted(offset: number, intlLocale: string): string {
@@ -40,25 +42,26 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
     const [offsetDays, setOffsetDays] = useState(0);
     const [cols, rows] = parseTileSize(tileSize);
     const showDetailedMeta = cols >= 3 || rows >= 3;
+    const secretsVersion = useSecretsVersion();
 
-    const source = resolveCalendarTileSource(widget);
-    const activeIcsUrl = source.sourceMode === 'ics' ? source.icsUrl : '';
-    const activeCalendarPath =
-        source.sourceMode === 'caldav'
-            ? source.calendarPath || settings.calendar.defaultCalendarPath || ''
-            : '';
+    const fetchParams = resolveCalendarWidgetFetchParams(widget, settings.calendar);
+    const { source } = fetchParams;
+    const sourcesSignature = buildCalendarSourcesSignature(settings.calendar, secretsVersion);
+    const sourceIdsKey = fetchParams.sourceIds.join(',');
 
     const { data, isLoading, isFetching, error, refetch } = useWidgetQuery({
-        queryKey: `calendar-events:${widget.id}:${settings.calendar.caldavServer}:${source.sourceMode}:${activeCalendarPath}:${activeIcsUrl}:${offsetDays}`,
-        cacheKey: `calendar-events:${widget.id}:${settings.calendar.caldavServer}:${source.sourceMode}:${activeCalendarPath}:${activeIcsUrl}:${offsetDays}`,
-        enabled: widget.visible,
+        queryKey: `calendar-events:${widget.id}:${sourcesSignature}:${fetchParams.selectionMode}:${sourceIdsKey}:${fetchParams.calendarPath}:${fetchParams.icsUrl}:${offsetDays}`,
+        cacheKey: `calendar-events:${widget.id}:${sourcesSignature}:${fetchParams.selectionMode}:${sourceIdsKey}:${fetchParams.calendarPath}:${fetchParams.icsUrl}:${offsetDays}`,
+        enabled: widget.visible && !fetchParams.hasEmptySelection,
         pollIntervalMs: settings.calendar.pollMin * 60 * 1000,
         fetcher: (signal) =>
             fetchCalendarEvents(
                 {
-                    caldavServer: settings.calendar.caldavServer,
-                    calendarPath: activeCalendarPath,
-                    icsUrl: activeIcsUrl,
+                    caldavServer: fetchParams.caldavServer,
+                    calendarPath: fetchParams.calendarPath,
+                    icsUrl: fetchParams.icsUrl,
+                    sourceIds: fetchParams.sourceIds,
+                    selectionMode: fetchParams.selectionMode,
                     widgetId: widget.id,
                     title: widget.title,
                     offsetDays,
@@ -72,6 +75,7 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
     }
 
     const entries = data?.events ?? [];
+    const warnings = data?.warnings ?? [];
     const allDayEntries = entries.filter((entry) => entry.allDay);
     const timedEntries = entries.filter((entry) => !entry.allDay);
 
@@ -153,7 +157,41 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
                 </div>
             </header>
 
-            {isLoading && !data ? (
+            {warnings.length > 0 && (
+                <div className="mt-1.5 px-2 py-1 rounded-md border border-amber-200 dark:border-amber-900/70 bg-amber-50/80 dark:bg-amber-950/30 text-[11px] text-amber-800 dark:text-amber-200 flex items-center justify-between gap-2 shrink-0">
+                    <span className="flex items-center gap-1.5 min-w-0">
+                        <i className="ph ph-warning text-xs shrink-0"></i>
+                        <span className="truncate">
+                            {t('packages.calendar.partialWarning', {
+                                names: warnings.map((warning) => warning.sourceName).join(', '),
+                            })}
+                        </span>
+                    </span>
+                    <button
+                        type="button"
+                        onPointerDown={(event) => {
+                            if (!arrangeMode) {
+                                event.stopPropagation();
+                            }
+                        }}
+                        onClick={() => {
+                            if (!arrangeMode) {
+                                void refetch();
+                            }
+                        }}
+                        className="text-[11px] font-medium underline shrink-0 cursor-pointer"
+                    >
+                        {t('common.retry')}
+                    </button>
+                </div>
+            )}
+
+            {fetchParams.hasEmptySelection ? (
+                <div className="flex-1 flex flex-col items-center justify-center text-center py-3 text-slate-400 dark:text-slate-500">
+                    <i className="ph ph-sliders-horizontal text-xl mb-1"></i>
+                    <span className="text-xs">{t('packages.calendar.noCalendarsSelected')}</span>
+                </div>
+            ) : isLoading && !data ? (
                 <WidgetSkeleton variant="feed" />
             ) : error && !data ? (
                 <WidgetError
@@ -173,10 +211,23 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
                             {allDayEntries.map((entry, index) => (
                                 <div
                                     key={entry.id || `allday-${index}-${entry.title}`}
-                                    className="px-2 py-1 rounded-lg bg-slate-100/90 dark:bg-slate-800/80 border-l-2 border-accent-500 flex items-center justify-between gap-2 text-xs"
+                                    className="px-2.5 py-1 rounded-lg bg-slate-100/90 dark:bg-slate-800/80 flex items-center justify-between gap-2 text-xs"
                                 >
-                                    <span className="font-medium text-slate-800 dark:text-slate-100 truncate">
-                                        {entry.title}
+                                    <span className="flex items-center gap-2 min-w-0">
+                                        <span
+                                            className="w-2 h-2 rounded-full shrink-0"
+                                            style={{
+                                                backgroundColor: entry.calendarColor || '#f97316',
+                                            }}
+                                        />
+                                        <span className="font-medium text-slate-800 dark:text-slate-100 truncate">
+                                            {entry.title}
+                                        </span>
+                                        {source.showCalendarName && entry.calendarName && (
+                                            <span className="text-[11px] text-slate-400 dark:text-slate-500 truncate shrink-0">
+                                                · {entry.calendarName}
+                                            </span>
+                                        )}
                                     </span>
                                     <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 shrink-0">
                                         {t('packages.calendar.allDayLabel')}
@@ -187,29 +238,54 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
                     )}
 
                     <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
-                        {timedEntries.map((entry, index) => (
-                            <div
-                                key={entry.id || `${entry.time}-${index}-${entry.title}`}
-                                className="py-2 flex items-start gap-2.5 text-xs"
-                            >
-                                <span className="tabular-nums text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 pt-0.5">
-                                    {showDetailedMeta && entry.endTime
-                                        ? `${entry.time}–${entry.endTime}`
-                                        : entry.time}
-                                </span>
-                                <div className="min-w-0 flex-1">
-                                    <div className="font-medium text-slate-800 dark:text-slate-200 truncate">
-                                        {entry.title}
-                                    </div>
-                                    {showDetailedMeta && entry.location && (
-                                        <div className="text-[11px] text-slate-400 dark:text-slate-500 truncate mt-0.5 flex items-center gap-1">
-                                            <i className="ph ph-map-pin text-[10px] shrink-0"></i>
-                                            <span className="truncate">{entry.location}</span>
+                        {timedEntries.map((entry, index) => {
+                            const calendarLabel =
+                                source.showCalendarName && entry.calendarName
+                                    ? entry.calendarName
+                                    : '';
+                            const locationLabel = showDetailedMeta ? entry.location || '' : '';
+                            return (
+                                <div
+                                    key={entry.id || `${entry.time}-${index}-${entry.title}`}
+                                    className="py-2 flex items-start gap-2 text-xs"
+                                >
+                                    <span
+                                        className="w-1.5 h-1.5 rounded-full shrink-0 mt-1.5"
+                                        style={{
+                                            backgroundColor: entry.calendarColor || '#f97316',
+                                        }}
+                                    />
+                                    <span className="tabular-nums text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 pt-0.5">
+                                        {showDetailedMeta && entry.endTime
+                                            ? `${entry.time}–${entry.endTime}`
+                                            : entry.time}
+                                    </span>
+                                    <div className="min-w-0 flex-1">
+                                        <div className="font-medium text-slate-800 dark:text-slate-200 truncate">
+                                            {entry.title}
                                         </div>
-                                    )}
+                                        {(calendarLabel || locationLabel) && (
+                                            <div className="text-[11px] text-slate-400 dark:text-slate-500 truncate mt-0.5 flex items-center gap-1.5">
+                                                {calendarLabel && (
+                                                    <span className="truncate">{calendarLabel}</span>
+                                                )}
+                                                {calendarLabel && locationLabel && (
+                                                    <span aria-hidden="true">·</span>
+                                                )}
+                                                {locationLabel && (
+                                                    <span className="flex items-center gap-1 truncate min-w-0">
+                                                        <i className="ph ph-map-pin text-[10px] shrink-0"></i>
+                                                        <span className="truncate">
+                                                            {locationLabel}
+                                                        </span>
+                                                    </span>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 </div>
             )}

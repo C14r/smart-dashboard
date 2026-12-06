@@ -5,6 +5,7 @@ import {
     readSearchHistory,
     recordSearchHistoryEntry,
 } from '../searchHistoryStore.ts';
+import { invalidateCalendarServerCaches } from '../services/calendarService.ts';
 import {
     invalidatePortainerServerCaches,
     resetPortainerJwtCache,
@@ -121,6 +122,7 @@ export function createStateRouter(): Router {
             const saved = await writePersistedState(body, { baseRevision });
             invalidatePortainerServerCaches();
             resetPortainerJwtCache();
+            invalidateCalendarServerCaches();
             res.json({
                 ok: true,
                 updatedAt: saved.updatedAt,
@@ -172,6 +174,7 @@ export function createStateRouter(): Router {
             const result = await restoreBackupBundle(req.body);
             invalidatePortainerServerCaches();
             resetPortainerJwtCache();
+            invalidateCalendarServerCaches();
             res.json({
                 ok: true,
                 state: result.state,
@@ -190,6 +193,7 @@ export function createStateRouter(): Router {
             await clearPersistedState();
             invalidatePortainerServerCaches();
             resetPortainerJwtCache();
+            invalidateCalendarServerCaches();
             res.json({ ok: true });
         } catch (error) {
             const message =

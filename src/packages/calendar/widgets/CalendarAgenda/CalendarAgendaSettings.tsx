@@ -10,13 +10,19 @@ export const CalendarAgendaSettings: React.FC<WidgetSettingsProps> = ({
     widget,
     settings,
     onUpdateWidget,
+    onUpdateSettings,
 }) => {
     const { t } = useI18n();
     const resolved = resolveCalendarTileSource(widget);
     const activeDays = resolved.daysAhead ?? settings.calendar.daysAhead ?? 7;
 
     return (
-        <CalendarSourceSettings widget={widget} onUpdateWidget={onUpdateWidget}>
+        <CalendarSourceSettings
+            widget={widget}
+            settings={settings}
+            onUpdateWidget={onUpdateWidget}
+            onUpdateSettings={onUpdateSettings}
+        >
             <div>
                 <label className="block text-xs font-medium text-slate-500 mb-1.5">
                     {t('packages.calendar.agendaRangeLabel')}

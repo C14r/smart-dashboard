@@ -12,6 +12,7 @@ import {
     listDiscoveredCalendars,
     setDemoWasteBinPlaced,
     testAndDiscoverCaldav,
+    testCalendarSourceConnection,
 } from '../services/calendarService.ts';
 import { isStorageSystemError } from '../stateStore.ts';
 
@@ -29,12 +30,35 @@ function handleCalendarError(
     res.status(statusCode).json({ error: message });
 }
 
+function parseSourceIdsParam(rawValue: unknown): string[] | undefined {
+    const rawList = Array.isArray(rawValue)
+        ? rawValue.filter((item): item is string => typeof item === 'string')
+        : typeof rawValue === 'string'
+          ? rawValue.split(',')
+          : [];
+    const cleaned = Array.from(
+        new Set(
+            rawList
+                .map((item) => item.trim())
+                .filter((item) => /^[a-zA-Z0-9_-]{1,64}$/.test(item)),
+        ),
+    ).slice(0, 40);
+    return cleaned.length > 0 ? cleaned : undefined;
+}
+
 function readSourceQuery(req: express.Request) {
+    const rawMode = typeof req.query.selectionMode === 'string' ? req.query.selectionMode : '';
+    const selectionMode: 'all' | 'selected' | 'legacy' | undefined =
+        rawMode === 'all' || rawMode === 'selected' || rawMode === 'legacy'
+            ? rawMode
+            : undefined;
     return {
         caldavServer:
             typeof req.query.caldavServer === 'string' ? req.query.caldavServer : undefined,
         calendarPath: typeof req.query.path === 'string' ? req.query.path : undefined,
         icsUrl: typeof req.query.icsUrl === 'string' ? req.query.icsUrl : undefined,
+        sourceIds: parseSourceIdsParam(req.query.sourceIds),
+        selectionMode,
         widgetId: typeof req.query.widgetId === 'string' ? req.query.widgetId : undefined,
         title: typeof req.query.title === 'string' ? req.query.title : undefined,
         forceRefresh: parseForceRefresh(req.query.refresh),
@@ -72,6 +96,41 @@ export function createCalendarRouter(): Router {
             res.json(result);
         } catch (error) {
             handleCalendarError(res, error, 'CalDAV-Verbindungstest fehlgeschlagen.');
+        }
+    });
+
+    router.post('/source/test', async (req, res) => {
+        const body = (req.body || {}) as {
+            sourceId?: unknown;
+            kind?: unknown;
+            name?: unknown;
+            calendarPath?: unknown;
+            caldavServer?: unknown;
+            username?: unknown;
+            password?: unknown;
+            icsUrl?: unknown;
+        };
+        const kind =
+            body.kind === 'ics' ||
+            body.kind === 'caldav-custom' ||
+            body.kind === 'caldav-shared'
+                ? body.kind
+                : undefined;
+
+        try {
+            const result = await testCalendarSourceConnection({
+                sourceId: typeof body.sourceId === 'string' ? body.sourceId : undefined,
+                kind,
+                name: typeof body.name === 'string' ? body.name : undefined,
+                calendarPath: typeof body.calendarPath === 'string' ? body.calendarPath : undefined,
+                caldavServer: typeof body.caldavServer === 'string' ? body.caldavServer : undefined,
+                username: typeof body.username === 'string' ? body.username : undefined,
+                password: typeof body.password === 'string' ? body.password : undefined,
+                icsUrl: typeof body.icsUrl === 'string' ? body.icsUrl : undefined,
+            });
+            res.json(result);
+        } catch (error) {
+            handleCalendarError(res, error, 'Kalenderquelle konnte nicht geprüft werden.');
         }
     });
 
