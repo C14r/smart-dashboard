@@ -6,12 +6,14 @@ import {
     testPortainerConnection,
     type PortainerConfigStatusPayload,
 } from '@/packages/homelab/api';
+import { invalidateDockerCommandCatalogCache } from '@/packages/homelab/commands';
 import {
     deleteSecretValue,
     saveSecretValue,
     useSecretStatuses,
     useSecretsVersion,
 } from '@/services/secretsClient';
+import { getMockModeState } from '@/services/widgetClient';
 import type { PackageSettingsProps, PortainerEndpointItem } from '@/types/dashboard';
 
 const PORTAINER_API_KEY_SECRET = 'portainer.apiKey';
@@ -51,24 +53,72 @@ export const HomelabPackageSettings: React.FC<PackageSettingsProps> = ({
 
     useEffect(() => {
         const controller = new AbortController();
-        fetchPortainerConfigStatus(controller.signal)
-            .then((status) => {
-                if (!controller.signal.aborted) {
-                    setServerStatus(status);
-                }
-            })
-            .catch(() => undefined);
+        const timer = globalThis.setTimeout(() => {
+            fetchPortainerConfigStatus(
+                {
+                    portainerUrl: settings.network.portainerUrl,
+                    authMode,
+                    username,
+                    allowSelfSigned,
+                },
+                controller.signal,
+            )
+                .then((status) => {
+                    if (!controller.signal.aborted) {
+                        setServerStatus(status);
+                    }
+                })
+                .catch(() => undefined);
+        }, 120);
 
         return () => {
+            globalThis.clearTimeout(timer);
             controller.abort();
         };
-    }, [secretsVersion]);
+    }, [secretsVersion, settings.network.portainerUrl, authMode, username, allowSelfSigned]);
 
     const isEnvApiKeyActive = !isApiKeySecretSet && serverStatus?.apiKeySource === 'env';
     const isEnvPasswordActive = !isPasswordSecretSet && serverStatus?.passwordSource === 'env';
     const activeSecretSet = authMode === 'apiKey' ? isApiKeySecretSet : isPasswordSecretSet;
     const activeEnvSet = authMode === 'apiKey' ? isEnvApiKeyActive : isEnvPasswordActive;
     const activeSecretConfigured = activeSecretSet || activeEnvSet;
+
+    const envLockedMock = getMockModeState(settings.mockMode).envLockedMock;
+    const trimmedUrl = settings.network.portainerUrl.trim();
+    const trimmedUsername = username.trim();
+    const unsavedSecretTyped = editingSecret && secretInput.trim().length > 0;
+    const authModeDisplayLabel =
+        authMode === 'apiKey'
+            ? t('packages.homelab.authModeApiKey')
+            : t('packages.homelab.authModeCredentials');
+
+    let bannerDemoReason: string | null = null;
+    if (envLockedMock) {
+        bannerDemoReason = t('packages.homelab.statusDemoReasonEnvLocked');
+    } else if (!trimmedUrl) {
+        bannerDemoReason = t('packages.homelab.statusDemoReasonMissingUrl');
+    } else if (authMode === 'apiKey' && !activeSecretConfigured && serverStatus?.demo !== false) {
+        bannerDemoReason = unsavedSecretTyped
+            ? t('packages.homelab.statusDemoReasonUnsavedSecret')
+            : t('packages.homelab.statusDemoReasonMissingApiKey');
+    } else if (
+        authMode === 'credentials' &&
+        !trimmedUsername &&
+        serverStatus?.demo !== false
+    ) {
+        bannerDemoReason = t('packages.homelab.statusDemoReasonMissingUsername');
+    } else if (
+        authMode === 'credentials' &&
+        !activeSecretConfigured &&
+        serverStatus?.demo !== false
+    ) {
+        bannerDemoReason = unsavedSecretTyped
+            ? t('packages.homelab.statusDemoReasonUnsavedSecret')
+            : t('packages.homelab.statusDemoReasonMissingPassword');
+    } else if (serverStatus && serverStatus.demo) {
+        bannerDemoReason = t('packages.homelab.statusDemoReasonUnconfigured');
+    }
+    const isBannerLive = bannerDemoReason === null;
 
     const handleSaveSecret = async () => {
         const trimmed = secretInput.trim();
@@ -96,6 +146,7 @@ export const HomelabPackageSettings: React.FC<PackageSettingsProps> = ({
             }));
             setSecretInput('');
             setEditingSecret(false);
+            invalidateDockerCommandCatalogCache();
             refreshAllWidgetQueries({ resetState: true });
             setStatusMessage({
                 tone: 'success',
@@ -139,6 +190,7 @@ export const HomelabPackageSettings: React.FC<PackageSettingsProps> = ({
             setSecretInput('');
             setEditingSecret(false);
             setDiscoveredEndpoints([]);
+            invalidateDockerCommandCatalogCache();
             refreshAllWidgetQueries({ resetState: true });
             setStatusMessage({
                 tone: 'info',
@@ -160,18 +212,46 @@ export const HomelabPackageSettings: React.FC<PackageSettingsProps> = ({
         }
     };
 
-    const handleTestConnection = async () => {
-        if (testing || !settings.network.portainerUrl.trim()) {
+    const handleTestConnection = async (retryOverrides?: {
+        allowSelfSigned?: boolean;
+        portainerUrl?: string;
+    }) => {
+        const effectiveUrl = (retryOverrides?.portainerUrl ?? settings.network.portainerUrl).trim();
+        const effectiveAllowSelfSigned = retryOverrides?.allowSelfSigned ?? allowSelfSigned;
+        if (testing || !effectiveUrl) {
             return;
         }
+        const pendingSecret = editingSecret ? secretInput.trim() : '';
         setTesting(true);
         setStatusMessage(null);
         try {
+            if (pendingSecret) {
+                const secretKey =
+                    authMode === 'apiKey' ? PORTAINER_API_KEY_SECRET : PORTAINER_PASSWORD_SECRET;
+                const placeholderValue =
+                    authMode === 'apiKey'
+                        ? PORTAINER_API_KEY_PLACEHOLDER
+                        : PORTAINER_PASSWORD_PLACEHOLDER;
+                await saveSecretValue(secretKey, pendingSecret);
+                onUpdateSettings((previous) => ({
+                    ...previous,
+                    network: {
+                        ...previous.network,
+                        ...(authMode === 'apiKey'
+                            ? { portainerApiKeyPlaceholder: placeholderValue }
+                            : { portainerPasswordPlaceholder: placeholderValue }),
+                    },
+                }));
+                setSecretInput('');
+                setEditingSecret(false);
+                invalidateDockerCommandCatalogCache();
+            }
+
             const result = await testPortainerConnection({
-                portainerUrl: settings.network.portainerUrl,
+                portainerUrl: effectiveUrl,
                 authMode,
                 username,
-                allowSelfSigned,
+                allowSelfSigned: effectiveAllowSelfSigned,
             });
             setDiscoveredEndpoints(result.endpoints || []);
             if (result.demo) {
@@ -194,6 +274,7 @@ export const HomelabPackageSettings: React.FC<PackageSettingsProps> = ({
                         },
                     }));
                 }
+                invalidateDockerCommandCatalogCache();
                 refreshAllWidgetQueries({ resetState: true });
                 setStatusMessage({
                     tone: 'success',
@@ -202,6 +283,8 @@ export const HomelabPackageSettings: React.FC<PackageSettingsProps> = ({
                     }),
                 });
             } else {
+                invalidateDockerCommandCatalogCache();
+                refreshAllWidgetQueries({ resetState: true });
                 setStatusMessage({
                     tone: 'error',
                     text: result.error || t('packages.homelab.testFailed'),
@@ -233,6 +316,34 @@ export const HomelabPackageSettings: React.FC<PackageSettingsProps> = ({
             </div>
 
             <div className="space-y-4 text-sm">
+                <div
+                    className={`rounded-lg px-3.5 py-2.5 border flex items-start gap-2.5 max-w-xl ${
+                        isBannerLive
+                            ? 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/70 text-emerald-800 dark:text-emerald-200'
+                            : 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900/70 text-amber-800 dark:text-amber-200'
+                    }`}
+                >
+                    <i
+                        className={`text-base mt-0.5 shrink-0 ${
+                            isBannerLive ? 'ph-fill ph-check-circle' : 'ph-fill ph-warning-circle'
+                        }`}
+                    ></i>
+                    <div className="text-xs leading-relaxed">
+                        <div className="font-semibold">
+                            {isBannerLive
+                                ? t('packages.homelab.statusLiveTitle')
+                                : t('packages.homelab.statusDemoTitle')}
+                        </div>
+                        <div className="opacity-90 mt-0.5">
+                            {isBannerLive
+                                ? t('packages.homelab.statusLiveDesc', {
+                                      url: trimmedUrl,
+                                      authMode: authModeDisplayLabel,
+                                  })
+                                : bannerDemoReason}
+                        </div>
+                    </div>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl">
                     <div>
                         <label className="block text-xs font-medium text-slate-500 mb-1.5">
@@ -298,6 +409,8 @@ export const HomelabPackageSettings: React.FC<PackageSettingsProps> = ({
                                                 portainerAuthMode: mode,
                                             },
                                         }));
+                                        invalidateDockerCommandCatalogCache();
+                                        refreshAllWidgetQueries({ resetState: true });
                                     }}
                                     className={`px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
                                         active
@@ -418,6 +531,12 @@ export const HomelabPackageSettings: React.FC<PackageSettingsProps> = ({
                                 autoComplete="new-password"
                                 value={secretInput}
                                 onChange={(e) => setSecretInput(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && secretInput.trim() && !savingSecret) {
+                                        e.preventDefault();
+                                        void handleSaveSecret();
+                                    }
+                                }}
                                 placeholder={
                                     authMode === 'apiKey'
                                         ? t('packages.homelab.newApiKeyPlaceholder')
@@ -446,9 +565,41 @@ export const HomelabPackageSettings: React.FC<PackageSettingsProps> = ({
                     </p>
                 </div>
 
+                <div className="flex items-center justify-between gap-3 py-2.5 px-3 rounded-lg bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 max-w-xl">
+                    <div>
+                        <div className="text-xs font-medium text-slate-800 dark:text-slate-100">
+                            {t('packages.homelab.allowSelfSignedLabel')}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {t('packages.homelab.allowSelfSignedDesc')}
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            onUpdateSettings((previous) => ({
+                                ...previous,
+                                network: {
+                                    ...previous.network,
+                                    portainerAllowSelfSigned: !allowSelfSigned,
+                                },
+                            }));
+                            invalidateDockerCommandCatalogCache();
+                            refreshAllWidgetQueries({ resetState: true });
+                        }}
+                        className={`${
+                            allowSelfSigned
+                                ? 'bg-accent-600 text-accent-contrast'
+                                : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700'
+                        } px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0`}
+                    >
+                        {allowSelfSigned ? t('common.active') : t('common.off')}
+                    </button>
+                </div>
+
                 {statusMessage && (
                     <div
-                        className={`rounded-md px-3 py-2 text-xs border ${
+                        className={`rounded-md px-3 py-2 text-xs border max-w-xl space-y-2 ${
                             statusMessage.tone === 'success'
                                 ? 'bg-green-50 dark:bg-green-950/40 border-green-200 dark:border-green-900/70 text-green-700 dark:text-green-300'
                                 : statusMessage.tone === 'error'
@@ -456,7 +607,56 @@ export const HomelabPackageSettings: React.FC<PackageSettingsProps> = ({
                                   : 'bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-900/70 text-blue-700 dark:text-blue-300'
                         }`}
                     >
-                        {statusMessage.text}
+                        <div>{statusMessage.text}</div>
+                        {statusMessage.tone === 'error' &&
+                            !allowSelfSigned &&
+                            /tls-zertifikat|self-signed|self_signed|altname|verify/i.test(
+                                statusMessage.text,
+                            ) && (
+                                <button
+                                    type="button"
+                                    disabled={testing}
+                                    onClick={() => {
+                                        onUpdateSettings((previous) => ({
+                                            ...previous,
+                                            network: {
+                                                ...previous.network,
+                                                portainerAllowSelfSigned: true,
+                                            },
+                                        }));
+                                        invalidateDockerCommandCatalogCache();
+                                        void handleTestConnection({ allowSelfSigned: true });
+                                    }}
+                                    className="px-2.5 py-1 rounded-md bg-red-600 hover:bg-red-700 text-white text-[11px] font-medium cursor-pointer transition-colors"
+                                >
+                                    {t('packages.homelab.enableSelfSignedAndRetryBtn')}
+                                </button>
+                            )}
+                        {statusMessage.tone === 'error' &&
+                            /^https:\/\//i.test(trimmedUrl) &&
+                            /tls-handshake|wrong version number|err_ssl/i.test(
+                                statusMessage.text,
+                            ) && (
+                                <button
+                                    type="button"
+                                    disabled={testing}
+                                    onClick={() => {
+                                        const httpUrl = trimmedUrl.replace(/^https:\/\//i, 'http://');
+                                        onUpdateSettings((previous) => ({
+                                            ...previous,
+                                            network: {
+                                                ...previous.network,
+                                                portainerUrl: httpUrl,
+                                            },
+                                        }));
+                                        invalidateDockerCommandCatalogCache();
+                                        void handleTestConnection({ portainerUrl: httpUrl });
+                                    }}
+                                    className="px-2.5 py-1 rounded-md bg-red-600 hover:bg-red-700 text-white text-[11px] font-medium cursor-pointer transition-colors"
+                                >
+                                    {t('packages.homelab.switchHttpAndRetryBtn')}
+                                </button>
+                            )}
                     </div>
                 )}
 
@@ -543,34 +743,6 @@ export const HomelabPackageSettings: React.FC<PackageSettingsProps> = ({
                         } px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0`}
                     >
                         {confirmActions ? t('common.active') : t('common.off')}
-                    </button>
-                </div>
-
-                <div className="flex items-center justify-between gap-3 py-3 border-t border-slate-100 dark:border-slate-800">
-                    <div>
-                        <div className="font-medium">{t('packages.homelab.allowSelfSignedLabel')}</div>
-                        <div className="text-xs text-slate-500">
-                            {t('packages.homelab.allowSelfSignedDesc')}
-                        </div>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={() =>
-                            onUpdateSettings((previous) => ({
-                                ...previous,
-                                network: {
-                                    ...previous.network,
-                                    portainerAllowSelfSigned: !allowSelfSigned,
-                                },
-                            }))
-                        }
-                        className={`${
-                            allowSelfSigned
-                                ? 'bg-accent-600 text-accent-contrast'
-                                : 'bg-slate-100 dark:bg-slate-800'
-                        } px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0`}
-                    >
-                        {allowSelfSigned ? t('common.active') : t('common.off')}
                     </button>
                 </div>
 

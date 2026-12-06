@@ -354,7 +354,10 @@ async function resolvePortainerConfig(overrides?: {
             ? networkRaw.portainerUsername.trim()
             : '';
     const envUsername = readEnvString('PORTAINER_USERNAME');
-    const username = overrides?.username?.trim() ?? (stateUsername || envUsername);
+    const username =
+        overrides?.username !== undefined
+            ? overrides.username.trim()
+            : stateUsername || envUsername;
 
     const stateEndpointId =
         typeof networkRaw.portainerEndpointId === 'string'
@@ -392,10 +395,6 @@ async function resolvePortainerConfig(overrides?: {
           ? 'env'
           : 'none';
 
-    const authMode: PortainerAuthMode =
-        rawAuthMode ||
-        (!apiKey && username && password ? 'credentials' : 'apiKey');
-
     const hasApiKeyPlaceholder = isSecretPlaceholderReference(
         networkRaw.portainerApiKeyPlaceholder,
         'portainer.apiKey',
@@ -404,6 +403,30 @@ async function resolvePortainerConfig(overrides?: {
         networkRaw.portainerPasswordPlaceholder,
         'portainer.password',
     );
+
+    let authMode: PortainerAuthMode =
+        rawAuthMode ||
+        (!apiKey && username && password ? 'credentials' : 'apiKey');
+
+    // If no explicit override was provided (e.g. direct API call or .env-only credentials while state holds default 'apiKey'),
+    // fall back cleanly to the configured credential mode when the default/stored mode has no credentials.
+    if (!overrides?.authMode) {
+        if (
+            authMode === 'apiKey' &&
+            !apiKey &&
+            !hasApiKeyPlaceholder &&
+            Boolean(username && password)
+        ) {
+            authMode = 'credentials';
+        } else if (
+            authMode === 'credentials' &&
+            (!username || !password) &&
+            !hasPasswordPlaceholder &&
+            Boolean(apiKey)
+        ) {
+            authMode = 'apiKey';
+        }
+    }
 
     const hasSelectedCredentials =
         authMode === 'apiKey'
@@ -583,8 +606,14 @@ export function resetPortainerJwtCache(): void {
     jwtCache.clear();
 }
 
-export async function getPortainerConfigStatus(): Promise<PortainerConfigStatusPayload> {
-    const config = await resolvePortainerConfig();
+export async function getPortainerConfigStatus(overrides?: {
+    portainerUrl?: string;
+    authMode?: PortainerAuthMode;
+    username?: string;
+    endpointId?: string;
+    allowSelfSigned?: boolean;
+}): Promise<PortainerConfigStatusPayload> {
+    const config = await resolvePortainerConfig(overrides);
     return {
         portainerUrl: config.portainerUrl,
         authMode: config.authMode,
@@ -656,10 +685,16 @@ export async function testPortainerConnection(overrides?: {
 
 export async function getPortainerEndpointsList(parameters?: {
     portainerUrl?: string;
+    authMode?: PortainerAuthMode;
+    username?: string;
+    allowSelfSigned?: boolean;
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<{ demo: boolean; endpoints: PortainerEndpointInfo[] }>> {
     const config = await resolvePortainerConfig({
         portainerUrl: parameters?.portainerUrl,
+        authMode: parameters?.authMode,
+        username: parameters?.username,
+        allowSelfSigned: parameters?.allowSelfSigned,
     });
     if (!config.configured) {
         return {
@@ -672,7 +707,7 @@ export async function getPortainerEndpointsList(parameters?: {
     }
 
     const baseUrl = await normalizePortainerBaseUrl(config.portainerUrl);
-    const cacheKey = `homelab:portainer:endpoints-payload:${baseUrl}:${config.authMode}:${config.username}`;
+    const cacheKey = `homelab:portainer:endpoints-payload:${baseUrl}:${config.authMode}:${config.username}:${config.allowSelfSigned ? 'insecure' : 'tls'}`;
     return serverCache.getOrLoad(
         cacheKey,
         { ttlMs: PORTAINER_ENDPOINTS_TTL_MS, forceRefresh: parameters?.forceRefresh },
@@ -695,11 +730,17 @@ export async function getPortainerEndpointsList(parameters?: {
 export async function getPortainerContainers(parameters?: {
     portainerUrl?: string;
     endpointId?: string;
+    authMode?: PortainerAuthMode;
+    username?: string;
+    allowSelfSigned?: boolean;
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<PortainerContainersPayload>> {
     const config = await resolvePortainerConfig({
         portainerUrl: parameters?.portainerUrl,
         endpointId: parameters?.endpointId,
+        authMode: parameters?.authMode,
+        username: parameters?.username,
+        allowSelfSigned: parameters?.allowSelfSigned,
     });
 
     if (!config.configured) {
@@ -718,7 +759,7 @@ export async function getPortainerContainers(parameters?: {
 
     const baseUrl = await normalizePortainerBaseUrl(config.portainerUrl);
     const requestedEndpoint = (parameters?.endpointId || config.endpointId || '').trim();
-    const cacheKey = `homelab:portainer:containers:${baseUrl}:${requestedEndpoint || 'default'}`;
+    const cacheKey = `homelab:portainer:containers:${baseUrl}:${config.authMode}:${config.username}:${config.allowSelfSigned ? 'insecure' : 'tls'}:${requestedEndpoint || 'default'}`;
 
     return serverCache.getOrLoad(
         cacheKey,
@@ -752,11 +793,17 @@ export async function executePortainerContainerAction(parameters: {
     action: PortainerContainerAction;
     endpointId?: string;
     portainerUrl?: string;
+    authMode?: PortainerAuthMode;
+    username?: string;
+    allowSelfSigned?: boolean;
 }): Promise<{ id: string; action: PortainerContainerAction; running: boolean; state: string; demo: boolean }> {
     const cleanContainerId = sanitizeDockerContainerId(parameters.containerId);
     const config = await resolvePortainerConfig({
         portainerUrl: parameters.portainerUrl,
         endpointId: parameters.endpointId,
+        authMode: parameters.authMode,
+        username: parameters.username,
+        allowSelfSigned: parameters.allowSelfSigned,
     });
 
     if (!config.configured) {
@@ -832,12 +879,18 @@ export async function getPortainerContainerLogs(parameters: {
     containerId: string;
     endpointId?: string;
     portainerUrl?: string;
+    authMode?: PortainerAuthMode;
+    username?: string;
+    allowSelfSigned?: boolean;
     tail?: number;
 }): Promise<PortainerContainerLogsPayload> {
     const cleanContainerId = sanitizeDockerContainerId(parameters.containerId);
     const config = await resolvePortainerConfig({
         portainerUrl: parameters.portainerUrl,
         endpointId: parameters.endpointId,
+        authMode: parameters.authMode,
+        username: parameters.username,
+        allowSelfSigned: parameters.allowSelfSigned,
     });
 
     if (!config.configured) {
@@ -893,11 +946,17 @@ export async function getPortainerContainerLogs(parameters: {
 export async function getPortainerStacks(parameters?: {
     portainerUrl?: string;
     endpointId?: string;
+    authMode?: PortainerAuthMode;
+    username?: string;
+    allowSelfSigned?: boolean;
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<PortainerStacksPayload>> {
     const config = await resolvePortainerConfig({
         portainerUrl: parameters?.portainerUrl,
         endpointId: parameters?.endpointId,
+        authMode: parameters?.authMode,
+        username: parameters?.username,
+        allowSelfSigned: parameters?.allowSelfSigned,
     });
 
     if (!config.configured) {
@@ -925,7 +984,7 @@ export async function getPortainerStacks(parameters?: {
 
     const baseUrl = await normalizePortainerBaseUrl(config.portainerUrl);
     const requestedEndpoint = (parameters?.endpointId || config.endpointId || '').trim();
-    const cacheKey = `homelab:portainer:stacks:${baseUrl}:${requestedEndpoint || 'default'}`;
+    const cacheKey = `homelab:portainer:stacks:${baseUrl}:${config.authMode}:${config.username}:${config.allowSelfSigned ? 'insecure' : 'tls'}:${requestedEndpoint || 'default'}`;
 
     return serverCache.getOrLoad(
         cacheKey,
@@ -968,11 +1027,17 @@ export async function executePortainerStackAction(parameters: {
     action: PortainerStackAction;
     endpointId?: string;
     portainerUrl?: string;
+    authMode?: PortainerAuthMode;
+    username?: string;
+    allowSelfSigned?: boolean;
 }): Promise<{ id: string; action: PortainerStackAction; status: 'active' | 'inactive'; demo: boolean }> {
     const cleanStackId = sanitizePortainerStackId(parameters.stackId);
     const config = await resolvePortainerConfig({
         portainerUrl: parameters.portainerUrl,
         endpointId: parameters.endpointId,
+        authMode: parameters.authMode,
+        username: parameters.username,
+        allowSelfSigned: parameters.allowSelfSigned,
     });
 
     if (!config.configured) {
@@ -1035,11 +1100,17 @@ export async function executePortainerStackAction(parameters: {
 export async function getPortainerHostMetrics(parameters?: {
     portainerUrl?: string;
     endpointId?: string;
+    authMode?: PortainerAuthMode;
+    username?: string;
+    allowSelfSigned?: boolean;
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<PortainerHostPayload>> {
     const config = await resolvePortainerConfig({
         portainerUrl: parameters?.portainerUrl,
         endpointId: parameters?.endpointId,
+        authMode: parameters?.authMode,
+        username: parameters?.username,
+        allowSelfSigned: parameters?.allowSelfSigned,
     });
 
     if (!config.configured) {
@@ -1082,7 +1153,7 @@ export async function getPortainerHostMetrics(parameters?: {
 
     const baseUrl = await normalizePortainerBaseUrl(config.portainerUrl);
     const requestedEndpoint = (parameters?.endpointId || config.endpointId || '').trim();
-    const cacheKey = `homelab:portainer:host:${baseUrl}:${requestedEndpoint || 'default'}`;
+    const cacheKey = `homelab:portainer:host:${baseUrl}:${config.authMode}:${config.username}:${config.allowSelfSigned ? 'insecure' : 'tls'}:${requestedEndpoint || 'default'}`;
 
     return serverCache.getOrLoad(
         cacheKey,

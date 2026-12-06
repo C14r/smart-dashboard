@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useI18n } from '@/i18n';
 import { fetchPortainerEndpoints } from '@/packages/homelab/api';
+import { useSecretsVersion } from '@/services/secretsClient';
 import type { PortainerEndpointItem, WidgetSettingsProps } from '@/types/dashboard';
 
 export const HomelabPortainerSettings: React.FC<WidgetSettingsProps> = ({
@@ -9,12 +10,18 @@ export const HomelabPortainerSettings: React.FC<WidgetSettingsProps> = ({
     onUpdateWidget,
 }) => {
     const { t } = useI18n();
+    const secretsVersion = useSecretsVersion();
     const [endpoints, setEndpoints] = useState<PortainerEndpointItem[]>([]);
+
+    const portainerUrl = settings.network.portainerUrl;
+    const authMode = settings.network.portainerAuthMode ?? 'apiKey';
+    const username = settings.network.portainerUsername ?? '';
+    const allowSelfSigned = settings.network.portainerAllowSelfSigned ?? false;
 
     useEffect(() => {
         const controller = new AbortController();
         fetchPortainerEndpoints(
-            { portainerUrl: settings.network.portainerUrl },
+            { portainerUrl, authMode, username, allowSelfSigned },
             controller.signal,
         )
             .then((res) => {
@@ -24,7 +31,7 @@ export const HomelabPortainerSettings: React.FC<WidgetSettingsProps> = ({
             })
             .catch(() => undefined);
         return () => controller.abort();
-    }, [settings.network.portainerUrl]);
+    }, [portainerUrl, authMode, username, allowSelfSigned, secretsVersion]);
 
     const currentConfig = (widget.config ?? {}) as Record<string, unknown>;
     const stackFilter = typeof currentConfig.stackFilter === 'string' ? currentConfig.stackFilter : '';

@@ -38,6 +38,12 @@ export const HomelabPortainerStacks: React.FC<WidgetProps> = ({
 
     const endpointId =
         widget.detailValue?.trim() || settings.network.portainerEndpointId?.trim() || '1';
+    const portainerUrl = settings.network.portainerUrl;
+    const authMode = settings.network.portainerAuthMode ?? 'apiKey';
+    const username = settings.network.portainerUsername ?? '';
+    const allowSelfSigned = settings.network.portainerAllowSelfSigned ?? false;
+    const configKey = `homelab-portainer-stacks:${portainerUrl}:${endpointId}:${authMode}:${username}:${allowSelfSigned ? '1' : '0'}:s${secretsVersion}`;
+
     const widgetConfig = (widget.config ?? {}) as Record<string, unknown>;
     const confirmActions =
         typeof widgetConfig.confirmActions === 'boolean'
@@ -50,13 +56,13 @@ export const HomelabPortainerStacks: React.FC<WidgetProps> = ({
     const [actionError, setActionError] = useState<string | null>(null);
 
     const { data, isDemo, isLoading, isFetching, error, refetch, setData } = useWidgetQuery({
-        queryKey: `homelab-portainer-stacks:${settings.network.portainerUrl}:${endpointId}:s${secretsVersion}`,
-        cacheKey: `homelab-portainer-stacks:${endpointId}`,
+        queryKey: configKey,
+        cacheKey: configKey,
         enabled: widget.visible,
         pollIntervalMs: Math.max(5, settings.network.pingSec) * 1000,
         fetcher: (signal) =>
             fetchPortainerStacks(
-                { endpointId, portainerUrl: settings.network.portainerUrl },
+                { endpointId, portainerUrl, authMode, username, allowSelfSigned },
                 signal,
             ),
     });
@@ -75,7 +81,8 @@ export const HomelabPortainerStacks: React.FC<WidgetProps> = ({
     }
 
     const activeCount = stacks.filter((stack) => stack.status === 'active').length;
-    const showDemoBadge = Boolean(data && isDemo);
+    const showErrorState = Boolean(error && (!data || isDemo));
+    const showDemoBadge = Boolean(data && isDemo && !error);
     const isWide = tileSize.startsWith('3x');
 
     const executeStackAction = async (
@@ -104,7 +111,10 @@ export const HomelabPortainerStacks: React.FC<WidgetProps> = ({
                 stackId: stack.id,
                 action,
                 endpointId: data?.endpointId || endpointId,
-                portainerUrl: settings.network.portainerUrl,
+                portainerUrl,
+                authMode,
+                username,
+                allowSelfSigned,
             });
             refreshAllWidgetQueries();
         } catch (err: unknown) {
@@ -148,7 +158,7 @@ export const HomelabPortainerStacks: React.FC<WidgetProps> = ({
                     <h2 className="text-sm font-semibold truncate">{widgetTitle}</h2>
                     <WidgetStatusDot
                         isFetching={isFetching && !isLoading}
-                        error={data ? error : null}
+                        error={data && !showErrorState ? error : null}
                     />
                 </div>
                 <span className="text-xs tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
@@ -165,7 +175,7 @@ export const HomelabPortainerStacks: React.FC<WidgetProps> = ({
 
             {isLoading && !data ? (
                 <WidgetSkeleton variant="feed" />
-            ) : error && !data ? (
+            ) : showErrorState && error ? (
                 <WidgetError
                     message={error}
                     onRetry={() => void refetch()}

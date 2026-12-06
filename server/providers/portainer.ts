@@ -222,6 +222,138 @@ export async function normalizePortainerBaseUrl(rawUrl: string): Promise<string>
     return safeUrl.toString().replace(/\/+$/, '');
 }
 
+function collectFetchErrorDetails(error: unknown): { codes: string[]; messages: string[] } {
+    const codes: string[] = [];
+    const messages: string[] = [];
+    const visited = new Set<unknown>();
+    const queue: Array<{ item: unknown; depth: number }> = [{ item: error, depth: 0 }];
+
+    while (queue.length > 0) {
+        const current = queue.shift();
+        if (!current || current.depth > 4 || !current.item || visited.has(current.item)) {
+            continue;
+        }
+        visited.add(current.item);
+
+        if (typeof current.item === 'object') {
+            const record = current.item as {
+                code?: unknown;
+                message?: unknown;
+                cause?: unknown;
+                errors?: unknown;
+            };
+            if (typeof record.code === 'string' && record.code.trim()) {
+                codes.push(record.code.trim());
+            }
+            if (
+                typeof record.message === 'string' &&
+                record.message.trim() &&
+                record.message.trim().toLowerCase() !== 'fetch failed'
+            ) {
+                messages.push(record.message.trim());
+            }
+            if (record.cause !== undefined) {
+                queue.push({ item: record.cause, depth: current.depth + 1 });
+            }
+            if (Array.isArray(record.errors)) {
+                for (const nested of record.errors.slice(0, 3)) {
+                    queue.push({ item: nested, depth: current.depth + 1 });
+                }
+            }
+        }
+    }
+
+    return {
+        codes: [...new Set(codes)],
+        messages: [...new Set(messages)],
+    };
+}
+
+export function formatPortainerFetchError(
+    error: unknown,
+    targetUrl: string,
+    allowSelfSigned?: boolean,
+): string {
+    let hostLabel = targetUrl;
+    let hostname = targetUrl;
+    try {
+        const parsed = new URL(targetUrl);
+        hostLabel = parsed.host || targetUrl;
+        hostname = parsed.hostname || targetUrl;
+    } catch {
+        // Keep raw targetUrl
+    }
+
+    const { codes, messages } = collectFetchErrorDetails(error);
+    const combinedText = `${codes.join(' ')} ${messages.join(' ')}`.toLowerCase();
+
+    const isTlsCertError =
+        codes.some((code) =>
+            [
+                'DEPTH_ZERO_SELF_SIGNED_CERT',
+                'SELF_SIGNED_CERT_IN_CHAIN',
+                'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+                'ERR_TLS_CERT_ALTNAME_INVALID',
+                'CERT_HAS_EXPIRED',
+                'ERR_TLS_SELF_SIGNED_CERT',
+            ].includes(code),
+        ) || /self[- ]signed|unable to verify.*certificate|certificate has expired|altnames|hostname\/ip does not match/i.test(combinedText);
+
+    if (isTlsCertError) {
+        const detail = codes[0] || messages[0] || 'TLS';
+        if (!allowSelfSigned) {
+            return `Portainer-TLS-Zertifikat nicht vertrauenswürdig (${detail}) — aktiviere „Selbstsigniertes TLS-Zertifikat erlauben“.`;
+        }
+        return `Portainer-TLS-Zertifikat von ${hostLabel} abgelehnt (${detail}).`;
+    }
+
+    const isWrongSslVersion =
+        codes.some((code) =>
+            ['ERR_SSL_WRONG_VERSION_NUMBER', 'ERR_SSL_PACKET_LENGTH_TOO_LONG', 'EPROTO'].includes(
+                code,
+            ),
+        ) || /wrong version number|packet length too long|ssl routines/i.test(combinedText);
+
+    if (isWrongSslVersion) {
+        const detail = codes[0] || 'ERR_SSL_WRONG_VERSION_NUMBER';
+        return `TLS-Handshake zu ${hostLabel} fehlgeschlagen (${detail}) — läuft Portainer dort per http:// statt https:// (z. B. Port 9000)?`;
+    }
+
+    if (codes.includes('ECONNREFUSED')) {
+        return `Portainer-Verbindung zu ${hostLabel} abgelehnt (ECONNREFUSED — Host, Port und Erreichbarkeit aus dem Container/Server prüfen).`;
+    }
+
+    if (codes.includes('ENOTFOUND') || codes.includes('EAI_AGAIN')) {
+        return `Portainer-Host „${hostname}“ konnte nicht aufgelöst werden (${codes[0]}).`;
+    }
+
+    if (codes.includes('EHOSTUNREACH') || codes.includes('ENETUNREACH')) {
+        return `Portainer-Host ${hostLabel} vom Server nicht erreichbar (${codes[0]}).`;
+    }
+
+    if (codes.includes('ETIMEDOUT') || codes.includes('UND_ERR_CONNECT_TIMEOUT')) {
+        return `Zeitüberschreitung beim Verbindungsaufbau zu ${hostLabel} (${codes[0]}).`;
+    }
+
+    if (
+        codes.includes('ECONNRESET') ||
+        codes.includes('UND_ERR_SOCKET') ||
+        codes.includes('EPIPE')
+    ) {
+        const detail = codes[0] || messages[0] || 'Socket';
+        return `Portainer-Verbindung zu ${hostLabel} unerwartet getrennt (${detail}) — bei Port 9443 https:// und ggf. selbstsigniertes Zertifikat aktivieren.`;
+    }
+
+    const fallbackDetails = [...codes, ...messages].filter(Boolean);
+    if (fallbackDetails.length > 0) {
+        return `Portainer nicht erreichbar: ${fallbackDetails.slice(0, 2).join(' — ')}`;
+    }
+    if (error instanceof Error && error.message) {
+        return `Portainer nicht erreichbar: ${error.message}`;
+    }
+    return 'Verbindung zu Portainer fehlgeschlagen.';
+}
+
 async function portainerFetch(
     targetUrl: string,
     options: {
@@ -269,7 +401,10 @@ async function portainerFetch(
               });
 
         if (response.status >= 300 && response.status < 400) {
-            throw new HttpApiError(502, 'Unerwartete Weiterleitung von Portainer blockiert.');
+            throw new HttpApiError(
+                502,
+                `Unerwartete Weiterleitung von Portainer (HTTP ${response.status}) — bitte http:// bzw. https:// in der URL prüfen.`,
+            );
         }
 
         const contentLengthRaw = response.headers.get('content-length');
@@ -297,11 +432,10 @@ async function portainerFetch(
         if (isTimeoutError(error)) {
             throw new HttpApiError(504, 'Portainer antwortet nicht rechtzeitig (Timeout).');
         }
-        const message =
-            error instanceof Error && error.message
-                ? `Portainer nicht erreichbar: ${error.message}`
-                : 'Verbindung zu Portainer fehlgeschlagen.';
-        throw new HttpApiError(502, message);
+        throw new HttpApiError(
+            502,
+            formatPortainerFetchError(error, targetUrl, options.allowSelfSigned),
+        );
     } finally {
         clearTimeout(timer);
     }

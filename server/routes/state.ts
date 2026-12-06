@@ -6,6 +6,10 @@ import {
     recordSearchHistoryEntry,
 } from '../searchHistoryStore.ts';
 import {
+    invalidatePortainerServerCaches,
+    resetPortainerJwtCache,
+} from '../services/portainerService.ts';
+import {
     StateConflictError,
     StateVersionTooNewError,
     buildBackupBundle,
@@ -115,6 +119,8 @@ export function createStateRouter(): Router {
             }
 
             const saved = await writePersistedState(body, { baseRevision });
+            invalidatePortainerServerCaches();
+            resetPortainerJwtCache();
             res.json({
                 ok: true,
                 updatedAt: saved.updatedAt,
@@ -164,6 +170,8 @@ export function createStateRouter(): Router {
     router.post('/backup', express.json({ limit: '24mb' }), async (req, res) => {
         try {
             const result = await restoreBackupBundle(req.body);
+            invalidatePortainerServerCaches();
+            resetPortainerJwtCache();
             res.json({
                 ok: true,
                 state: result.state,
@@ -180,6 +188,8 @@ export function createStateRouter(): Router {
     router.delete('/', async (_req, res) => {
         try {
             await clearPersistedState();
+            invalidatePortainerServerCaches();
+            resetPortainerJwtCache();
             res.json({ ok: true });
         } catch (error) {
             const message =

@@ -96,7 +96,7 @@ export function useSearchSuggestions(
         [activeScopedBang, asyncProviders, commandContext, disabledPackages, lang, rawQuery, searchSettings],
     );
     const hueCacheKey = `${commandContext.hueSettings?.bridgeIp ?? ''}|${commandContext.hueSettings?.apiUser ?? ''}`;
-    const networkCacheKey = `${commandContext.networkSettings?.portainerUrl ?? ''}|${commandContext.networkSettings?.portainerEndpointId ?? ''}|${commandContext.networkSettings?.portainerAuthMode ?? ''}|${commandContext.networkSettings?.portainerConfirmActions ?? true}`;
+    const networkCacheKey = `${commandContext.networkSettings?.portainerUrl ?? ''}|${commandContext.networkSettings?.portainerEndpointId ?? ''}|${commandContext.networkSettings?.portainerAuthMode ?? ''}|${commandContext.networkSettings?.portainerUsername ?? ''}|${commandContext.networkSettings?.portainerAllowSelfSigned ?? false}|${commandContext.networkSettings?.portainerConfirmActions ?? true}`;
     const currentQueryKey = isEligibleForAsync
         ? `${lang}|${disabledPackagesKey}|${hueCacheKey}|${networkCacheKey}|${trimmedQuery}`
         : '';

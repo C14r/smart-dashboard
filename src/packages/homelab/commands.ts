@@ -7,6 +7,7 @@ import {
     type PortainerContainersPayload,
 } from '@/packages/homelab/api';
 import { MOCK_CONTAINERS } from '@/packages/homelab/mock';
+import { getSecretsVersion } from '@/services/secretsClient';
 import type {
     AppLanguage,
     CommandActionContext,
@@ -66,20 +67,33 @@ interface CachedContainersEntry {
 
 const clientContainersCache = new Map<string, CachedContainersEntry>();
 
-function buildCacheKey(settings: { portainerUrl: string; endpointId: string }): string {
-    return `${settings.portainerUrl.trim()}|${settings.endpointId.trim()}`;
+interface ResolvedDockerCommandSettings {
+    portainerUrl: string;
+    endpointId: string;
+    confirmActions: boolean;
+    authMode: 'apiKey' | 'credentials';
+    username: string;
+    allowSelfSigned: boolean;
+}
+
+function buildCacheKey(settings: ResolvedDockerCommandSettings): string {
+    return [
+        settings.portainerUrl.trim(),
+        settings.endpointId.trim(),
+        settings.authMode,
+        settings.username.trim(),
+        settings.allowSelfSigned ? '1' : '0',
+        String(getSecretsVersion()),
+    ].join('|');
 }
 
 export function invalidateDockerCommandCatalogCache(): void {
     clientContainersCache.clear();
 }
 
-export function resolveDockerCommandSettings(context?: CommandActionContext): {
-    portainerUrl: string;
-    endpointId: string;
-    confirmActions: boolean;
-    authMode: 'apiKey' | 'credentials';
-} {
+export function resolveDockerCommandSettings(
+    context?: CommandActionContext,
+): ResolvedDockerCommandSettings {
     const widgetEndpoint = context?.widgetInstances
         ?.find((w) => w.visible && w.type === 'homelab:portainer' && w.detailValue?.trim())
         ?.detailValue?.trim();
@@ -98,11 +112,13 @@ export function resolveDockerCommandSettings(context?: CommandActionContext): {
             DEFAULT_DOCKER_NETWORK_SETTINGS.portainerConfirmActions ??
             true,
         authMode: context?.networkSettings?.portainerAuthMode ?? 'apiKey',
+        username: context?.networkSettings?.portainerUsername?.trim() ?? '',
+        allowSelfSigned: context?.networkSettings?.portainerAllowSelfSigned ?? false,
     };
 }
 
 async function loadDockerContainersCached(
-    settings: { portainerUrl: string; endpointId: string },
+    settings: ResolvedDockerCommandSettings,
     signal?: AbortSignal,
 ): Promise<PortainerContainersPayload> {
     const key = buildCacheKey(settings);
@@ -115,6 +131,9 @@ async function loadDockerContainersCached(
         {
             portainerUrl: settings.portainerUrl,
             endpointId: settings.endpointId,
+            authMode: settings.authMode,
+            username: settings.username,
+            allowSelfSigned: settings.allowSelfSigned,
         },
         signal,
     );
@@ -125,10 +144,7 @@ async function loadDockerContainersCached(
     return payload;
 }
 
-function readCachedOrMockContainers(settings: {
-    portainerUrl: string;
-    endpointId: string;
-}): ContainerItem[] | null {
+function readCachedOrMockContainers(settings: ResolvedDockerCommandSettings): ContainerItem[] | null {
     const cached = clientContainersCache.get(buildCacheKey(settings));
     if (cached) {
         return cached.data.containers;
@@ -392,6 +408,9 @@ async function performDockerExecution(parameters: {
             action,
             endpointId: settings.endpointId,
             portainerUrl: settings.portainerUrl,
+            authMode: settings.authMode,
+            username: settings.username,
+            allowSelfSigned: settings.allowSelfSigned,
         });
         invalidateDockerCommandCatalogCache();
         refreshAllWidgetQueries();
@@ -556,10 +575,7 @@ async function runDockerCommand(
     let containers: ContainerItem[] | null = null;
     let loadError: Error | null = null;
     try {
-        const payload = await loadDockerContainersCached({
-            portainerUrl: settings.portainerUrl,
-            endpointId: settings.endpointId,
-        });
+        const payload = await loadDockerContainersCached(settings);
         containers = payload.containers;
     } catch (error) {
         loadError = error instanceof Error ? error : new Error('Portainer unavailable');
@@ -694,13 +710,7 @@ export const dockerSuggestionProviders: PackageSuggestionProvider[] = [
                 return [];
             }
             const settings = resolveDockerCommandSettings(context.commandContext);
-            const payload = await loadDockerContainersCached(
-                {
-                    portainerUrl: settings.portainerUrl,
-                    endpointId: settings.endpointId,
-                },
-                context.signal,
-            );
+            const payload = await loadDockerContainersCached(settings, context.signal);
             return buildDockerTargetSuggestions({
                 rawQuery: context.query,
                 lang: context.lang,

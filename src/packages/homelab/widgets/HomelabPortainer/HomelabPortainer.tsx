@@ -53,6 +53,12 @@ export const HomelabPortainer: React.FC<WidgetProps> = ({
 
     const endpointId =
         widget.detailValue?.trim() || settings.network.portainerEndpointId?.trim() || '1';
+    const portainerUrl = settings.network.portainerUrl;
+    const authMode = settings.network.portainerAuthMode ?? 'apiKey';
+    const username = settings.network.portainerUsername ?? '';
+    const allowSelfSigned = settings.network.portainerAllowSelfSigned ?? false;
+    const configKey = `homelab-portainer:${portainerUrl}:${endpointId}:${authMode}:${username}:${allowSelfSigned ? '1' : '0'}:s${secretsVersion}`;
+
     const widgetConfig = (widget.config ?? {}) as Record<string, unknown>;
     const configuredStackFilter =
         typeof widgetConfig.stackFilter === 'string' ? widgetConfig.stackFilter.trim() : '';
@@ -73,13 +79,13 @@ export const HomelabPortainer: React.FC<WidgetProps> = ({
     const showSearchBar = isWide || isTall;
 
     const { data, isDemo, isLoading, isFetching, error, refetch, setData } = useWidgetQuery({
-        queryKey: `homelab-portainer:${settings.network.portainerUrl}:${endpointId}:s${secretsVersion}`,
-        cacheKey: `homelab-portainer:${endpointId}`,
+        queryKey: configKey,
+        cacheKey: configKey,
         enabled: widget.visible,
         pollIntervalMs: Math.max(5, settings.network.pingSec) * 1000,
         fetcher: (signal) =>
             fetchPortainerContainers(
-                { endpointId, portainerUrl: settings.network.portainerUrl },
+                { endpointId, portainerUrl, authMode, username, allowSelfSigned },
                 signal,
             ),
     });
@@ -127,7 +133,8 @@ export const HomelabPortainer: React.FC<WidgetProps> = ({
     }
 
     const runningCount = containers.filter((c) => c.running).length;
-    const showDemoBadge = Boolean(data && isDemo);
+    const showErrorState = Boolean(error && (!data || isDemo));
+    const showDemoBadge = Boolean(data && isDemo && !error);
 
     const executeAction = async (
         container: ContainerItem,
@@ -167,7 +174,10 @@ export const HomelabPortainer: React.FC<WidgetProps> = ({
                 containerId: container.id,
                 action,
                 endpointId: data?.endpointId || endpointId,
-                portainerUrl: settings.network.portainerUrl,
+                portainerUrl,
+                authMode,
+                username,
+                allowSelfSigned,
             });
             refreshAllWidgetQueries();
         } catch (err: unknown) {
@@ -209,7 +219,10 @@ export const HomelabPortainer: React.FC<WidgetProps> = ({
             const payload = await fetchPortainerContainerLogs({
                 containerId: container.id,
                 endpointId: data?.endpointId || endpointId,
-                portainerUrl: settings.network.portainerUrl,
+                portainerUrl,
+                authMode,
+                username,
+                allowSelfSigned,
                 tail: 80,
             });
             setLogModal((current) =>
@@ -351,7 +364,7 @@ export const HomelabPortainer: React.FC<WidgetProps> = ({
                         <h2 className="text-sm font-semibold truncate">{widgetTitle}</h2>
                         <WidgetStatusDot
                             isFetching={isFetching && !isLoading}
-                            error={data ? error : null}
+                            error={data && !showErrorState ? error : null}
                         />
                     </div>
                     <span className="text-xs tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
@@ -368,7 +381,7 @@ export const HomelabPortainer: React.FC<WidgetProps> = ({
 
                 {isLoading && !data ? (
                     <WidgetSkeleton variant="feed" />
-                ) : error && !data ? (
+                ) : showErrorState && error ? (
                     <WidgetError
                         message={error}
                         onRetry={() => void refetch()}

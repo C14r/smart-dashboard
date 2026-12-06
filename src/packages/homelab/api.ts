@@ -20,6 +20,13 @@ import type {
 export type PortainerContainerAction = 'start' | 'stop' | 'restart';
 export type PortainerStackAction = 'start' | 'stop';
 
+export interface PortainerConnectionOverrides {
+    portainerUrl?: string;
+    authMode?: 'apiKey' | 'credentials';
+    username?: string;
+    allowSelfSigned?: boolean;
+}
+
 export interface ProxmoxTelemetryPayload {
     hostIp: string;
     status: string;
@@ -111,20 +118,31 @@ export function fetchProxmoxTelemetry(
 }
 
 export function fetchPortainerConfigStatus(
+    parameters?: PortainerConnectionOverrides | AbortSignal,
     signal?: AbortSignal,
 ): Promise<PortainerConfigStatusPayload> {
+    const resolvedParameters = parameters instanceof AbortSignal ? undefined : parameters;
+    const resolvedSignal = parameters instanceof AbortSignal ? parameters : signal;
     return requestWidgetEndpoint<PortainerConfigStatusPayload>({
         endpoint: '/api/homelab/portainer/status',
-        signal,
+        query: resolvedParameters
+            ? {
+                  portainerUrl: resolvedParameters.portainerUrl,
+                  authMode: resolvedParameters.authMode,
+                  username: resolvedParameters.username,
+                  allowSelfSigned: resolvedParameters.allowSelfSigned,
+              }
+            : undefined,
+        signal: resolvedSignal,
         preferBackend: true,
         mockDelayMs: 120,
         mockResolver: () => ({
-            portainerUrl: 'https://192.168.178.105:9000',
-            authMode: 'apiKey',
-            username: '',
+            portainerUrl: resolvedParameters?.portainerUrl || 'https://192.168.178.105:9000',
+            authMode: resolvedParameters?.authMode || 'apiKey',
+            username: resolvedParameters?.username || '',
             endpointId: '1',
             confirmActions: true,
-            allowSelfSigned: false,
+            allowSelfSigned: resolvedParameters?.allowSelfSigned ?? false,
             hasApiKey: false,
             apiKeySource: 'none',
             hasPassword: false,
@@ -136,12 +154,7 @@ export function fetchPortainerConfigStatus(
 }
 
 export function testPortainerConnection(
-    parameters?: {
-        portainerUrl?: string;
-        authMode?: 'apiKey' | 'credentials';
-        username?: string;
-        allowSelfSigned?: boolean;
-    },
+    parameters?: PortainerConnectionOverrides,
     signal?: AbortSignal,
 ): Promise<PortainerTestPayload> {
     return mutateWidgetEndpoint<PortainerTestPayload, typeof parameters>({
@@ -163,13 +176,16 @@ export function testPortainerConnection(
 }
 
 export function fetchPortainerEndpoints(
-    parameters?: { portainerUrl?: string; refresh?: boolean },
+    parameters?: PortainerConnectionOverrides & { refresh?: boolean },
     signal?: AbortSignal,
 ): Promise<PortainerEndpointsPayload> {
     return requestWidgetEndpoint<PortainerEndpointsPayload>({
         endpoint: '/api/homelab/portainer/endpoints',
         query: {
             portainerUrl: parameters?.portainerUrl,
+            authMode: parameters?.authMode,
+            username: parameters?.username,
+            allowSelfSigned: parameters?.allowSelfSigned,
             refresh: parameters?.refresh ? 'true' : undefined,
         },
         signal,
@@ -183,7 +199,7 @@ export function fetchPortainerEndpoints(
 }
 
 export function fetchPortainerContainers(
-    parameters: { endpointId?: string; portainerUrl?: string; refresh?: boolean },
+    parameters: PortainerConnectionOverrides & { endpointId?: string; refresh?: boolean },
     signal?: AbortSignal,
 ): Promise<PortainerContainersPayload> {
     const requestedEndpoint = (parameters.endpointId || '1').trim() || '1';
@@ -192,6 +208,9 @@ export function fetchPortainerContainers(
         query: {
             endpointId: requestedEndpoint,
             portainerUrl: parameters.portainerUrl,
+            authMode: parameters.authMode,
+            username: parameters.username,
+            allowSelfSigned: parameters.allowSelfSigned,
             refresh: parameters.refresh ? 'true' : undefined,
         },
         signal,
@@ -210,17 +229,16 @@ export function fetchPortainerContainers(
 }
 
 export function runPortainerContainerAction(
-    parameters: {
+    parameters: PortainerConnectionOverrides & {
         containerId: string;
         action: PortainerContainerAction;
         endpointId?: string;
-        portainerUrl?: string;
     },
     signal?: AbortSignal,
 ): Promise<{ id: string; action: PortainerContainerAction; running: boolean; state: string; demo: boolean }> {
     return mutateWidgetEndpoint<
         { id: string; action: PortainerContainerAction; running: boolean; state: string; demo: boolean },
-        { action: PortainerContainerAction; endpointId?: string; portainerUrl?: string }
+        PortainerConnectionOverrides & { action: PortainerContainerAction; endpointId?: string }
     >({
         endpoint: `/api/homelab/portainer/containers/${encodeURIComponent(parameters.containerId)}/action`,
         method: 'POST',
@@ -228,6 +246,9 @@ export function runPortainerContainerAction(
             action: parameters.action,
             endpointId: parameters.endpointId,
             portainerUrl: parameters.portainerUrl,
+            authMode: parameters.authMode,
+            username: parameters.username,
+            allowSelfSigned: parameters.allowSelfSigned,
         },
         signal,
         preferBackend: true,
@@ -244,7 +265,11 @@ export function runPortainerContainerAction(
 }
 
 export function togglePortainerContainer(
-    parameters: { containerId: string; nextRunning: boolean; endpointId?: string },
+    parameters: PortainerConnectionOverrides & {
+        containerId: string;
+        nextRunning: boolean;
+        endpointId?: string;
+    },
     signal?: AbortSignal,
 ): Promise<{ id: string; running: boolean }> {
     return runPortainerContainerAction(
@@ -252,16 +277,19 @@ export function togglePortainerContainer(
             containerId: parameters.containerId,
             action: parameters.nextRunning ? 'start' : 'stop',
             endpointId: parameters.endpointId,
+            portainerUrl: parameters.portainerUrl,
+            authMode: parameters.authMode,
+            username: parameters.username,
+            allowSelfSigned: parameters.allowSelfSigned,
         },
         signal,
     ).then((res) => ({ id: res.id, running: res.running }));
 }
 
 export function fetchPortainerContainerLogs(
-    parameters: {
+    parameters: PortainerConnectionOverrides & {
         containerId: string;
         endpointId?: string;
-        portainerUrl?: string;
         tail?: number;
     },
     signal?: AbortSignal,
@@ -272,6 +300,9 @@ export function fetchPortainerContainerLogs(
         query: {
             endpointId: requestedEndpoint,
             portainerUrl: parameters.portainerUrl,
+            authMode: parameters.authMode,
+            username: parameters.username,
+            allowSelfSigned: parameters.allowSelfSigned,
             tail: parameters.tail ?? 80,
         },
         signal,
@@ -294,7 +325,7 @@ export function fetchPortainerContainerLogs(
 }
 
 export function fetchPortainerStacks(
-    parameters: { endpointId?: string; portainerUrl?: string; refresh?: boolean },
+    parameters: PortainerConnectionOverrides & { endpointId?: string; refresh?: boolean },
     signal?: AbortSignal,
 ): Promise<PortainerStacksPayload> {
     const requestedEndpoint = (parameters.endpointId || '1').trim() || '1';
@@ -303,6 +334,9 @@ export function fetchPortainerStacks(
         query: {
             endpointId: requestedEndpoint,
             portainerUrl: parameters.portainerUrl,
+            authMode: parameters.authMode,
+            username: parameters.username,
+            allowSelfSigned: parameters.allowSelfSigned,
             refresh: parameters.refresh ? 'true' : undefined,
         },
         signal,
@@ -318,17 +352,16 @@ export function fetchPortainerStacks(
 }
 
 export function runPortainerStackAction(
-    parameters: {
+    parameters: PortainerConnectionOverrides & {
         stackId: string;
         action: PortainerStackAction;
         endpointId?: string;
-        portainerUrl?: string;
     },
     signal?: AbortSignal,
 ): Promise<{ id: string; action: PortainerStackAction; status: 'active' | 'inactive'; demo: boolean }> {
     return mutateWidgetEndpoint<
         { id: string; action: PortainerStackAction; status: 'active' | 'inactive'; demo: boolean },
-        { action: PortainerStackAction; endpointId?: string; portainerUrl?: string }
+        PortainerConnectionOverrides & { action: PortainerStackAction; endpointId?: string }
     >({
         endpoint: `/api/homelab/portainer/stacks/${encodeURIComponent(parameters.stackId)}/action`,
         method: 'POST',
@@ -336,6 +369,9 @@ export function runPortainerStackAction(
             action: parameters.action,
             endpointId: parameters.endpointId,
             portainerUrl: parameters.portainerUrl,
+            authMode: parameters.authMode,
+            username: parameters.username,
+            allowSelfSigned: parameters.allowSelfSigned,
         },
         signal,
         preferBackend: true,
@@ -351,7 +387,7 @@ export function runPortainerStackAction(
 }
 
 export function fetchPortainerHostMetrics(
-    parameters: { endpointId?: string; portainerUrl?: string; refresh?: boolean },
+    parameters: PortainerConnectionOverrides & { endpointId?: string; refresh?: boolean },
     signal?: AbortSignal,
 ): Promise<PortainerHostPayload> {
     const requestedEndpoint = (parameters.endpointId || '1').trim() || '1';
@@ -360,6 +396,9 @@ export function fetchPortainerHostMetrics(
         query: {
             endpointId: requestedEndpoint,
             portainerUrl: parameters.portainerUrl,
+            authMode: parameters.authMode,
+            username: parameters.username,
+            allowSelfSigned: parameters.allowSelfSigned,
             refresh: parameters.refresh ? 'true' : undefined,
         },
         signal,

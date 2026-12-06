@@ -1,10 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const { mockSafeOutboundFetch, mockReadSecret, mockReadPersistedState } = vi.hoisted(() => ({
-    mockSafeOutboundFetch: vi.fn(),
-    mockReadSecret: vi.fn(),
-    mockReadPersistedState: vi.fn(),
-}));
+const { mockSafeOutboundFetch, mockUndiciFetch, mockReadSecret, mockReadPersistedState } =
+    vi.hoisted(() => ({
+        mockSafeOutboundFetch: vi.fn(),
+        mockUndiciFetch: vi.fn(),
+        mockReadSecret: vi.fn(),
+        mockReadPersistedState: vi.fn(),
+    }));
+
+vi.mock('undici', async () => {
+    const actual = await vi.importActual<typeof import('undici')>('undici');
+    return {
+        ...actual,
+        fetch: mockUndiciFetch,
+    };
+});
 
 vi.mock('../server/security.ts', async () => {
     const actual = await vi.importActual<typeof import('../server/security.ts')>(
@@ -38,6 +48,7 @@ vi.mock('../server/stateStore.ts', async () => {
 
 import {
     decodeDockerLogsBuffer,
+    formatPortainerFetchError,
     normalizePortainerBaseUrl,
     sanitizeDockerContainerId,
     sanitizePortainerEndpointId,
@@ -111,6 +122,49 @@ describe('Portainer provider validation & log decoding', () => {
 
         const plainDecoded = decodeDockerLogsBuffer(Buffer.from('plain line 1\nplain line 2\n', 'utf8'));
         expect(plainDecoded).toEqual(['plain line 1', 'plain line 2']);
+    });
+
+    it('formats underlying undici fetch causes into actionable TLS, HTTP/HTTPS, and socket diagnostics', () => {
+        const selfSignedErr = new TypeError('fetch failed', {
+            cause: Object.assign(new Error('self-signed certificate'), {
+                code: 'DEPTH_ZERO_SELF_SIGNED_CERT',
+            }),
+        });
+        const selfSignedMsg = formatPortainerFetchError(
+            selfSignedErr,
+            'https://192.168.178.105:9443/api/endpoints',
+            false,
+        );
+        expect(selfSignedMsg).toContain('DEPTH_ZERO_SELF_SIGNED_CERT');
+        expect(selfSignedMsg).toContain('Selbstsigniertes TLS-Zertifikat erlauben');
+
+        const wrongSslErr = new TypeError('fetch failed', {
+            cause: Object.assign(new Error('wrong version number'), {
+                code: 'ERR_SSL_WRONG_VERSION_NUMBER',
+            }),
+        });
+        const wrongSslMsg = formatPortainerFetchError(
+            wrongSslErr,
+            'https://192.168.178.105:9000/api/endpoints',
+            false,
+        );
+        expect(wrongSslMsg).toContain('ERR_SSL_WRONG_VERSION_NUMBER');
+        expect(wrongSslMsg).toContain('http:// statt https://');
+        expect(wrongSslMsg).toContain('Port 9000');
+
+        const aggregateConnRefused = new TypeError('fetch failed', {
+            cause: new AggregateError(
+                [Object.assign(new Error('connect ECONNREFUSED 192.168.178.105:9443'), { code: 'ECONNREFUSED' })],
+                'All connections failed',
+            ),
+        });
+        const refusedMsg = formatPortainerFetchError(
+            aggregateConnRefused,
+            'https://192.168.178.105:9443/api/endpoints',
+            false,
+        );
+        expect(refusedMsg).toContain('ECONNREFUSED');
+        expect(refusedMsg.toLowerCase()).not.toContain('fetch failed');
     });
 });
 
@@ -334,5 +388,167 @@ describe('Portainer service (demo fallback & live API auth flows)', () => {
         expect(result.connected).toBe(true);
         expect(authCalls).toBe(2);
         expect(endpointCalls).toBe(2);
+    });
+
+    it('applies explicit authMode, username, and allowSelfSigned overrides even before state debounce completes', async () => {
+        mockReadPersistedState.mockResolvedValue({
+            settings: {
+                network: {
+                    portainerUrl: 'https://192.168.178.105:9443',
+                    portainerAuthMode: 'apiKey',
+                    portainerEndpointId: '1',
+                    portainerAllowSelfSigned: false,
+                },
+            },
+        });
+        mockReadSecret.mockImplementation(async (key: string) =>
+            key === 'portainer.password' ? 'live-pass' : null,
+        );
+
+        const statusWithOverride = await getPortainerConfigStatus({
+            authMode: 'credentials',
+            username: 'admin',
+            allowSelfSigned: true,
+        });
+        expect(statusWithOverride).toMatchObject({
+            authMode: 'credentials',
+            username: 'admin',
+            allowSelfSigned: true,
+            configured: true,
+            demo: false,
+        });
+
+        const observedDispatchers: Array<unknown> = [];
+        mockUndiciFetch.mockImplementation(
+            async (url: string, init?: { dispatcher?: unknown }) => {
+                observedDispatchers.push(init?.dispatcher);
+                if (url.endsWith('/api/auth')) {
+                    return makeJsonResponse(200, { jwt: 'override-jwt' });
+                }
+                if (url.endsWith('/api/endpoints')) {
+                    return makeJsonResponse(200, [
+                        {
+                            Id: 1,
+                            Name: 'local',
+                            Type: 1,
+                            Status: 1,
+                            Snapshots: [{ TotalCPU: 4, TotalMemory: 8 * 1024 ** 3, DockerVersion: '27.4.1' }],
+                        },
+                    ]);
+                }
+                if (url.includes('/docker/containers/json')) {
+                    return makeJsonResponse(200, []);
+                }
+                if (url.endsWith('/api/stacks')) {
+                    return makeJsonResponse(200, []);
+                }
+                if (url.includes('/docker/info')) {
+                    return makeJsonResponse(200, { Name: 'host-1', NCPU: 4, MemTotal: 8 * 1024 ** 3 });
+                }
+                return makeJsonResponse(404, {});
+            },
+        );
+
+        const containers = await getPortainerContainers({
+            endpointId: '1',
+            authMode: 'credentials',
+            username: 'admin',
+            allowSelfSigned: true,
+        });
+        const stacks = await getPortainerStacks({
+            endpointId: '1',
+            authMode: 'credentials',
+            username: 'admin',
+            allowSelfSigned: true,
+        });
+        const host = await getPortainerHostMetrics({
+            endpointId: '1',
+            authMode: 'credentials',
+            username: 'admin',
+            allowSelfSigned: true,
+        });
+
+        expect(containers.data.demo).toBe(false);
+        expect(stacks.data.demo).toBe(false);
+        expect(host.data.demo).toBe(false);
+        expect(mockSafeOutboundFetch).not.toHaveBeenCalled();
+        expect(observedDispatchers.length).toBeGreaterThan(0);
+        expect(observedDispatchers.every((dispatcher) => Boolean(dispatcher))).toBe(true);
+    });
+
+    it('auto-falls back to env credentials when state has default apiKey without key, while respecting explicit authMode override', async () => {
+        process.env.PORTAINER_URL = 'http://192.168.178.105:9000';
+        process.env.PORTAINER_USERNAME = 'env-admin';
+        process.env.PORTAINER_PASSWORD = 'env-password';
+
+        mockReadPersistedState.mockResolvedValue({
+            settings: {
+                network: {
+                    portainerUrl: 'http://192.168.178.105:9000',
+                    portainerAuthMode: 'apiKey',
+                    portainerEndpointId: '1',
+                },
+            },
+        });
+        mockReadSecret.mockResolvedValue(null);
+
+        const autoStatus = await getPortainerConfigStatus();
+        expect(autoStatus).toMatchObject({
+            authMode: 'credentials',
+            username: 'env-admin',
+            hasPassword: true,
+            passwordSource: 'env',
+            configured: true,
+            demo: false,
+        });
+
+        const explicitApiKeyStatus = await getPortainerConfigStatus({ authMode: 'apiKey' });
+        expect(explicitApiKeyStatus).toMatchObject({
+            authMode: 'apiKey',
+            hasApiKey: false,
+            configured: false,
+            demo: true,
+        });
+    });
+
+    it('separates server cache entries by authMode and allowSelfSigned flags', async () => {
+        mockReadPersistedState.mockResolvedValue({
+            settings: {
+                network: {
+                    portainerUrl: 'https://192.168.178.105:9443',
+                    portainerAuthMode: 'apiKey',
+                    portainerEndpointId: '1',
+                    portainerAllowSelfSigned: false,
+                },
+            },
+        });
+        mockReadSecret.mockImplementation(async (key: string) =>
+            key === 'portainer.apiKey' ? 'ptr_cache_test' : null,
+        );
+
+        const responder = async (url: string) => {
+            if (url.endsWith('/api/endpoints')) {
+                return makeJsonResponse(200, [{ Id: 1, Name: 'local', Type: 1, Status: 1 }]);
+            }
+            if (url.includes('/docker/containers/json')) {
+                return makeJsonResponse(200, []);
+            }
+            return makeJsonResponse(404, {});
+        };
+        mockSafeOutboundFetch.mockImplementation(responder);
+        mockUndiciFetch.mockImplementation(responder);
+
+        const first = await getPortainerContainers({ endpointId: '1', allowSelfSigned: false });
+        expect(first.hit).toBe(false);
+
+        const secondSame = await getPortainerContainers({ endpointId: '1', allowSelfSigned: false });
+        expect(secondSame.hit).toBe(true);
+
+        const thirdDifferentTls = await getPortainerContainers({
+            endpointId: '1',
+            allowSelfSigned: true,
+        });
+        expect(thirdDifferentTls.hit).toBe(false);
+        expect(mockUndiciFetch).toHaveBeenCalled();
     });
 });

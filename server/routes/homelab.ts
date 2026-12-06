@@ -36,6 +36,42 @@ function handleHomelabError(
     res.status(statusCode).json({ error: message });
 }
 
+function parseOptionalBoolean(raw: unknown): boolean | undefined {
+    if (typeof raw === 'boolean') {
+        return raw;
+    }
+    if (typeof raw === 'string') {
+        const normalized = raw.trim().toLowerCase();
+        if (normalized === 'true' || normalized === '1') {
+            return true;
+        }
+        if (normalized === 'false' || normalized === '0') {
+            return false;
+        }
+    }
+    return undefined;
+}
+
+function parsePortainerOverrides(source: Record<string, unknown>): {
+    portainerUrl?: string;
+    endpointId?: string;
+    authMode?: PortainerAuthMode;
+    username?: string;
+    allowSelfSigned?: boolean;
+} {
+    const authMode: PortainerAuthMode | undefined =
+        source.authMode === 'credentials' || source.authMode === 'apiKey'
+            ? source.authMode
+            : undefined;
+    return {
+        portainerUrl: typeof source.portainerUrl === 'string' ? source.portainerUrl : undefined,
+        endpointId: typeof source.endpointId === 'string' ? source.endpointId : undefined,
+        authMode,
+        username: typeof source.username === 'string' ? source.username : undefined,
+        allowSelfSigned: parseOptionalBoolean(source.allowSelfSigned),
+    };
+}
+
 export function createHomelabRouter(): Router {
     const router = Router();
 
@@ -98,9 +134,10 @@ export function createHomelabRouter(): Router {
         }
     });
 
-    router.get('/portainer/status', async (_req, res) => {
+    router.get('/portainer/status', async (req, res) => {
+        const overrides = parsePortainerOverrides(req.query as Record<string, unknown>);
         try {
-            const payload = await getPortainerConfigStatus();
+            const payload = await getPortainerConfigStatus(overrides);
             res.json(payload);
         } catch (error) {
             handleHomelabError(
@@ -112,24 +149,18 @@ export function createHomelabRouter(): Router {
     });
 
     router.post('/portainer/test', async (req, res) => {
-        const body = (req.body || {}) as {
-            portainerUrl?: unknown;
-            authMode?: unknown;
-            username?: unknown;
-            allowSelfSigned?: unknown;
-        };
-        const authMode: PortainerAuthMode | undefined =
-            body.authMode === 'credentials' || body.authMode === 'apiKey'
-                ? body.authMode
-                : undefined;
+        const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
+            string,
+            unknown
+        >;
+        const overrides = parsePortainerOverrides(body);
 
         try {
             const payload = await testPortainerConnection({
-                portainerUrl: typeof body.portainerUrl === 'string' ? body.portainerUrl : undefined,
-                authMode,
-                username: typeof body.username === 'string' ? body.username : undefined,
-                allowSelfSigned:
-                    typeof body.allowSelfSigned === 'boolean' ? body.allowSelfSigned : undefined,
+                portainerUrl: overrides.portainerUrl,
+                authMode: overrides.authMode,
+                username: overrides.username,
+                allowSelfSigned: overrides.allowSelfSigned,
             });
             res.json(payload);
         } catch (error) {
@@ -138,13 +169,15 @@ export function createHomelabRouter(): Router {
     });
 
     router.get('/portainer/endpoints', async (req, res) => {
-        const portainerUrl =
-            typeof req.query.portainerUrl === 'string' ? req.query.portainerUrl : undefined;
+        const overrides = parsePortainerOverrides(req.query as Record<string, unknown>);
         const forceRefresh = parseForceRefresh(req.query.refresh);
 
         try {
             const { data, hit } = await getPortainerEndpointsList({
-                portainerUrl,
+                portainerUrl: overrides.portainerUrl,
+                authMode: overrides.authMode,
+                username: overrides.username,
+                allowSelfSigned: overrides.allowSelfSigned,
                 forceRefresh,
             });
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
@@ -155,16 +188,12 @@ export function createHomelabRouter(): Router {
     });
 
     router.get('/portainer/containers', async (req, res) => {
-        const portainerUrl =
-            typeof req.query.portainerUrl === 'string' ? req.query.portainerUrl : undefined;
-        const endpointId =
-            typeof req.query.endpointId === 'string' ? req.query.endpointId : undefined;
+        const overrides = parsePortainerOverrides(req.query as Record<string, unknown>);
         const forceRefresh = parseForceRefresh(req.query.refresh);
 
         try {
             const { data, hit } = await getPortainerContainers({
-                portainerUrl,
-                endpointId,
+                ...overrides,
                 forceRefresh,
             });
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
@@ -175,23 +204,22 @@ export function createHomelabRouter(): Router {
     });
 
     router.post('/portainer/containers/:containerId/action', async (req, res) => {
-        const body = (req.body || {}) as {
-            action?: unknown;
-            endpointId?: unknown;
-            portainerUrl?: unknown;
-        };
+        const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
+            string,
+            unknown
+        >;
         const action = body.action;
         if (action !== 'start' && action !== 'stop' && action !== 'restart') {
             res.status(400).json({ error: 'Ungültige Container-Aktion (erlaubt: start, stop, restart).' });
             return;
         }
+        const overrides = parsePortainerOverrides(body);
 
         try {
             const payload = await executePortainerContainerAction({
                 containerId: req.params.containerId,
                 action: action as PortainerContainerAction,
-                endpointId: typeof body.endpointId === 'string' ? body.endpointId : undefined,
-                portainerUrl: typeof body.portainerUrl === 'string' ? body.portainerUrl : undefined,
+                ...overrides,
             });
             res.json(payload);
         } catch (error) {
@@ -200,19 +228,18 @@ export function createHomelabRouter(): Router {
     });
 
     router.post('/portainer/containers/:containerId/toggle', async (req, res) => {
-        const body = (req.body || {}) as {
-            nextRunning?: unknown;
-            endpointId?: unknown;
-            portainerUrl?: unknown;
-        };
+        const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
+            string,
+            unknown
+        >;
         const action: PortainerContainerAction = body.nextRunning === false ? 'stop' : 'start';
+        const overrides = parsePortainerOverrides(body);
 
         try {
             const payload = await executePortainerContainerAction({
                 containerId: req.params.containerId,
                 action,
-                endpointId: typeof body.endpointId === 'string' ? body.endpointId : undefined,
-                portainerUrl: typeof body.portainerUrl === 'string' ? body.portainerUrl : undefined,
+                ...overrides,
             });
             res.json(payload);
         } catch (error) {
@@ -221,18 +248,14 @@ export function createHomelabRouter(): Router {
     });
 
     router.get('/portainer/containers/:containerId/logs', async (req, res) => {
-        const endpointId =
-            typeof req.query.endpointId === 'string' ? req.query.endpointId : undefined;
-        const portainerUrl =
-            typeof req.query.portainerUrl === 'string' ? req.query.portainerUrl : undefined;
+        const overrides = parsePortainerOverrides(req.query as Record<string, unknown>);
         const rawTail = Number(req.query.tail);
         const tail = Number.isFinite(rawTail) ? rawTail : undefined;
 
         try {
             const payload = await getPortainerContainerLogs({
                 containerId: req.params.containerId,
-                endpointId,
-                portainerUrl,
+                ...overrides,
                 tail,
             });
             res.json(payload);
@@ -242,16 +265,12 @@ export function createHomelabRouter(): Router {
     });
 
     router.get('/portainer/stacks', async (req, res) => {
-        const portainerUrl =
-            typeof req.query.portainerUrl === 'string' ? req.query.portainerUrl : undefined;
-        const endpointId =
-            typeof req.query.endpointId === 'string' ? req.query.endpointId : undefined;
+        const overrides = parsePortainerOverrides(req.query as Record<string, unknown>);
         const forceRefresh = parseForceRefresh(req.query.refresh);
 
         try {
             const { data, hit } = await getPortainerStacks({
-                portainerUrl,
-                endpointId,
+                ...overrides,
                 forceRefresh,
             });
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
@@ -262,23 +281,22 @@ export function createHomelabRouter(): Router {
     });
 
     router.post('/portainer/stacks/:stackId/action', async (req, res) => {
-        const body = (req.body || {}) as {
-            action?: unknown;
-            endpointId?: unknown;
-            portainerUrl?: unknown;
-        };
+        const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
+            string,
+            unknown
+        >;
         const action = body.action;
         if (action !== 'start' && action !== 'stop') {
             res.status(400).json({ error: 'Ungültige Stack-Aktion (erlaubt: start, stop).' });
             return;
         }
+        const overrides = parsePortainerOverrides(body);
 
         try {
             const payload = await executePortainerStackAction({
                 stackId: req.params.stackId,
                 action: action as PortainerStackAction,
-                endpointId: typeof body.endpointId === 'string' ? body.endpointId : undefined,
-                portainerUrl: typeof body.portainerUrl === 'string' ? body.portainerUrl : undefined,
+                ...overrides,
             });
             res.json(payload);
         } catch (error) {
@@ -287,16 +305,12 @@ export function createHomelabRouter(): Router {
     });
 
     router.get('/portainer/host', async (req, res) => {
-        const portainerUrl =
-            typeof req.query.portainerUrl === 'string' ? req.query.portainerUrl : undefined;
-        const endpointId =
-            typeof req.query.endpointId === 'string' ? req.query.endpointId : undefined;
+        const overrides = parsePortainerOverrides(req.query as Record<string, unknown>);
         const forceRefresh = parseForceRefresh(req.query.refresh);
 
         try {
             const { data, hit } = await getPortainerHostMetrics({
-                portainerUrl,
-                endpointId,
+                ...overrides,
                 forceRefresh,
             });
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
