@@ -51,9 +51,7 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
     );
 
     const stateRef = useRef(state);
-    useEffect(() => {
-        stateRef.current = state;
-    }, [state]);
+    stateRef.current = state;
 
     const finishInteractionsRef = useRef<() => void>(() => undefined);
     const widgetSearchInputRef = useRef<HTMLInputElement | null>(null);

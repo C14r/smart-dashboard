@@ -53,6 +53,7 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
         filteredSettingsWidgets,
         widgetsForScreen,
         visibleWidgetsCount,
+        getTileSize,
         hasCustomTileOrder,
     } = useDashboardDerived();
     const {
@@ -62,7 +63,6 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
         toggleGlassMode,
         setWidgetSettingsSearch,
         setSelectedWidgetId,
-        getTileSize,
         setTileSize: onSetTileSize,
         setScreen,
         closeSettings,

@@ -94,7 +94,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
     );
 
     const renderWidgetTile = (widget: WidgetInstanceConfig) => {
-        const tileSize = actions.getTileSize(state.screen, widget.id);
+        const tileSize = derived.getTileSize(state.screen, widget.id);
         const spanClass = sizeToSpanClass(tileSize);
         const dragClass = tileDragClass(state.screen, widget.id);
         const order = derived.getTileOrderIndex(state.screen, widget.id);

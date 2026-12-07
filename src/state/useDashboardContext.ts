@@ -24,7 +24,10 @@ import {
     resolveVisibleScreenOrder,
 } from '@/services/dashboardCatalogHelpers';
 import {
+    getAllowedSizesForTileFromState,
+    getDefaultSizeForTileFromState,
     getTileOrderIndexFromMap,
+    getTileSizeFromMap,
     hasCustomTileOrderForScreen,
 } from '@/services/dashboardGridHelpers';
 import { getDefaultTileOrdersForProfile } from '@/services/productionPresetHelpers';
@@ -34,7 +37,13 @@ import {
     type DashboardActionsContextValue,
 } from '@/state/DashboardContext';
 import type { DashboardState } from '@/state/dashboardTypes';
-import type { ScreenConfig, ScreenKey, WidgetCatalogItem, WidgetInstanceConfig } from '@/types/dashboard';
+import type {
+    ScreenConfig,
+    ScreenKey,
+    TileSize,
+    WidgetCatalogItem,
+    WidgetInstanceConfig,
+} from '@/types/dashboard';
 
 const HIDDEN_WIDGET_FALLBACK: WidgetInstanceConfig = {
     id: '__hidden__',
@@ -150,6 +159,37 @@ export function useDashboardDerived() {
         (screenKey: ScreenKey, tileId: string): number =>
             getTileOrderIndexFromMap(state.tileOrders, screenKey, tileId),
         [state.tileOrders],
+    );
+
+    const getAllowedSizesForTile = useCallback(
+        (tileId: string): TileSize[] =>
+            getAllowedSizesForTileFromState(
+                tileId,
+                state.widgetInstances,
+                WIDGET_DEFAULTS_MAP,
+            ),
+        [state.widgetInstances],
+    );
+
+    const getDefaultSizeForTile = useCallback(
+        (tileId: string): TileSize =>
+            getDefaultSizeForTileFromState(
+                tileId,
+                state.widgetInstances,
+                WIDGET_DEFAULTS_MAP,
+            ),
+        [state.widgetInstances],
+    );
+
+    const getTileSize = useCallback(
+        (screenKey: ScreenKey, tileId: string): TileSize =>
+            getTileSizeFromMap(
+                state.tileSizes,
+                screenKey,
+                tileId,
+                getDefaultSizeForTile(tileId),
+            ),
+        [getDefaultSizeForTile, state.tileSizes],
     );
 
     const profileDefaultTileOrders = useMemo(
@@ -296,6 +336,9 @@ export function useDashboardDerived() {
         activeScreenWidgets,
         visibleWidgetsCount,
         getTileOrderIndex,
+        getAllowedSizesForTile,
+        getDefaultSizeForTile,
+        getTileSize,
         hasCustomTileOrder,
         profilePackages,
         profileCatalog,
