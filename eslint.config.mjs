@@ -76,21 +76,7 @@ export default tseslint.config(
                     caughtErrorsIgnorePattern: '^_',
                 },
             ],
-            'unicorn/name-replacements': [
-                'warn',
-                {
-                    allowList: {
-                        req: true,
-                        res: true,
-                        props: true,
-                        Props: true,
-                        ref: true,
-                        Ref: true,
-                        refs: true,
-                        Refs: true,
-                    },
-                },
-            ],
+            'unicorn/name-replacements': 'off',
         },
     },
     eslintConfigPrettier,
