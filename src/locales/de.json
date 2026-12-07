@@ -1048,6 +1048,10 @@
         "description": "Kompakter Monatskalender mit Terminmarkierungen und Tagesdetails",
         "detailLabel": "Kalender-Pfad"
       },
+      "cat-calendar-clock-month": {
+        "title": "Uhr & Monatskalender",
+        "description": "Dunkle Uhr mit Tagesverlauf kombiniert mit Monatsübersicht und Terminen (4x2 / 5x2)"
+      },
       "cat-calendar-countdown": {
         "title": "Ereignis-Countdown",
         "description": "Live-Countdown bis zum nächsten Termin oder Meilenstein",

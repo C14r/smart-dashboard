@@ -198,6 +198,7 @@ const TYPE_TO_CATALOG_KEY = new Map<string, CatalogItemKey>([
     ['calendar:events', 'cat-calendar'],
     ['calendar:agenda', 'cat-calendar-agenda'],
     ['calendar:month', 'cat-calendar-month'],
+    ['calendar:clock-month', 'cat-calendar-clock-month'],
     ['calendar:countdown', 'cat-calendar-countdown'],
     ['calendar:waste', 'cat-waste'],
     ['mail:imap', 'cat-imap'],

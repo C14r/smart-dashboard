@@ -1048,6 +1048,10 @@
         "description": "Compact monthly grid with event markers and selected-day details",
         "detailLabel": "Calendar Path"
       },
+      "cat-calendar-clock-month": {
+        "title": "Clock & Month Overview",
+        "description": "Dark clock with day progress combined with monthly grid and day events (4x2 / 5x2)"
+      },
       "cat-calendar-countdown": {
         "title": "Event Countdown",
         "description": "Live countdown to the next upcoming event or milestone",

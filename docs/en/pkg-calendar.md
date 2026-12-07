@@ -20,4 +20,5 @@ Add and organize all household calendars once under **Settings → Calendar & Fa
 ## Per-Tile Filtering & Waste Schedule
 
 - **Combined or Filtered Views**: Calendar tiles automatically show **all active calendars** combined with color dots and calendar labels. Edit any tile to pick a custom subset of calendars.
+- **Clock & Month Overview (4x2 / 5x2)**: Combines the dark clock tile including day progress with an interactive monthly grid and selected-day events in a wide tile.
 - **Waste Collection**: Paste CSV or ICS collection dates and adjust reminder intervals in package or tile settings.

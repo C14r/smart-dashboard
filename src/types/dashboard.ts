@@ -17,7 +17,9 @@ export type TileSize =
     | '3x1'
     | '3x2'
     | '3x3'
-    | '3x4';
+    | '3x4'
+    | '4x2'
+    | '5x2';
 
 export interface ScreenConfig {
     key: ScreenKey;

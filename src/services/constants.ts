@@ -28,6 +28,7 @@ export const CLOCK_SIZES: TileSize[] = ['1x1', '2x1', '3x1', '2x2', '3x2'];
 export const BAR_SIZES: TileSize[] = ['2x1', '3x1', '2x2', '3x2'];
 export const WIDE_BAR_SIZES: TileSize[] = ['2x1', '3x1', '2x2', '3x2'];
 export const CARD_SIZES: TileSize[] = ['2x2', '3x2', '2x3', '3x3'];
+export const WIDE_CALENDAR_SIZES: TileSize[] = ['4x2', '5x2'];
 export const MONITOR_SIZES: TileSize[] = ['2x2', '3x2', '2x3', '3x3'];
 export const RSS_SIZES: TileSize[] = ['2x2', '3x2', '2x3', '3x3', '2x4', '3x4'];
 export const WIDE_BOOKMARK_SIZES: TileSize[] = ['1x1', '2x1', '3x1', '2x2'];
@@ -288,6 +289,10 @@ export function sizeToSpanClass(size: string): string {
             return 'col-span-2 sm:col-span-3 row-span-3';
         case '3x4':
             return 'col-span-2 sm:col-span-3 row-span-4';
+        case '4x2':
+            return 'col-span-2 sm:col-span-4 row-span-2';
+        case '5x2':
+            return 'col-span-2 sm:col-span-4 md:col-span-5 row-span-2';
         default:
             return 'col-span-1 row-span-1';
     }

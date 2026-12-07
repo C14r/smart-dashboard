@@ -2,6 +2,8 @@ import { CalendarPackageSettings } from '@/packages/calendar/PackageSettings';
 import { calendarSearchProvider } from '@/packages/calendar/searchProvider';
 import { CalendarAgenda } from '@/packages/calendar/widgets/CalendarAgenda/CalendarAgenda';
 import { CalendarAgendaSettings } from '@/packages/calendar/widgets/CalendarAgenda/CalendarAgendaSettings';
+import { CalendarClockMonth } from '@/packages/calendar/widgets/CalendarClockMonth/CalendarClockMonth';
+import { CalendarClockMonthSettings } from '@/packages/calendar/widgets/CalendarClockMonth/CalendarClockMonthSettings';
 import { CalendarCountdown } from '@/packages/calendar/widgets/CalendarCountdown/CalendarCountdown';
 import { CalendarCountdownSettings } from '@/packages/calendar/widgets/CalendarCountdown/CalendarCountdownSettings';
 import { CalendarEvents } from '@/packages/calendar/widgets/CalendarEvents/CalendarEvents';
@@ -10,7 +12,7 @@ import { CalendarMonth } from '@/packages/calendar/widgets/CalendarMonth/Calenda
 import { CalendarMonthSettings } from '@/packages/calendar/widgets/CalendarMonth/CalendarMonthSettings';
 import { CalendarWaste } from '@/packages/calendar/widgets/CalendarWaste/CalendarWaste';
 import { CalendarWasteSettings } from '@/packages/calendar/widgets/CalendarWaste/CalendarWasteSettings';
-import { CARD_SIZES, RSS_SIZES, WIDE_BAR_SIZES } from '@/services/constants';
+import { CARD_SIZES, RSS_SIZES, WIDE_BAR_SIZES, WIDE_CALENDAR_SIZES } from '@/services/constants';
 import type { DashboardPackageManifest } from '@/types/dashboard';
 
 export const calendarPackageManifest: DashboardPackageManifest = {
@@ -35,6 +37,7 @@ export const calendarPackageManifest: DashboardPackageManifest = {
         'calendar:events',
         'calendar:agenda',
         'calendar:month',
+        'calendar:clock-month',
         'calendar:countdown',
         'calendar:waste',
     ],
@@ -86,6 +89,21 @@ export const calendarPackageManifest: DashboardPackageManifest = {
             prodReady: true,
         },
         {
+            key: 'cat-calendar-clock-month',
+            type: 'calendar:clock-month',
+            pkg: 'calendar',
+            title: 'Uhr & Monatskalender',
+            description:
+                'Dunkle Uhr mit Tagesverlauf kombiniert mit Monatsübersicht und Terminen (4x2 / 5x2)',
+            keywords: 'clock uhr kalender monat übersicht tagesverlauf events caldav ics',
+            icon: 'ph-duotone ph-clock',
+            iconColor: 'text-accent-400',
+            defaultSize: '4x2',
+            availableSizes: WIDE_CALENDAR_SIZES,
+            config: { timezone: 'Europe/Berlin' },
+            prodReady: true,
+        },
+        {
             key: 'cat-calendar-countdown',
             type: 'calendar:countdown',
             pkg: 'calendar',
@@ -121,6 +139,7 @@ export const calendarPackageManifest: DashboardPackageManifest = {
         'calendar:events': CalendarEvents,
         'calendar:agenda': CalendarAgenda,
         'calendar:month': CalendarMonth,
+        'calendar:clock-month': CalendarClockMonth,
         'calendar:countdown': CalendarCountdown,
         'calendar:waste': CalendarWaste,
     },
@@ -128,6 +147,7 @@ export const calendarPackageManifest: DashboardPackageManifest = {
         'calendar:events': CalendarEventsSettings,
         'calendar:agenda': CalendarAgendaSettings,
         'calendar:month': CalendarMonthSettings,
+        'calendar:clock-month': CalendarClockMonthSettings,
         'calendar:countdown': CalendarCountdownSettings,
         'calendar:waste': CalendarWasteSettings,
     },

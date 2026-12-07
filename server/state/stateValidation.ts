@@ -33,6 +33,8 @@ const VALID_TILE_SIZES = new Set([
     '3x2',
     '3x3',
     '3x4',
+    '4x2',
+    '5x2',
 ]);
 
 const VALID_WASTE_COLORS = VALID_ACCENT_PRESETS;

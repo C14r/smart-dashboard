@@ -20,4 +20,5 @@ Alle Kalenderquellen werden einmalig unter **Einstellungen → Kalender & Famili
 ## Auswahl pro Kachel & Abfallkalender
 
 - **Kombiniert oder gefiltert**: Kalender-Kacheln zeigen standardmäßig **alle aktiven Kalender** mit Farbpunkt und Kalendernamen an. In jeder Kachel kannst du einzelne Kalender gezielt ab- oder auswählen.
+- **Uhr & Monatskalender (4x2 / 5x2)**: Kombiniert die dunkle Uhr-Kachel inkl. Tagesverlauf mit interaktiver Monatsübersicht und Tagesterminen in einer breiten Kachel.
 - **Abfallkalender**: Leerungsdaten lassen sich als CSV oder ICS hinterlegen und pro Kachel oder global feinabstimmen.
