@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useI18n } from '@/i18n';
 import { fetchHueCatalog, type HueLightCatalogItem } from '@/packages/hue/api';
+import { DEFAULT_HUE_WIDGET_ICONS } from '@/packages/hue/hueIcons';
+import { HueIconSettingField } from '@/packages/hue/widgets/HueIconSettingField';
 import { useSecretsVersion } from '@/services/secretsClient';
 import type { WidgetSettingsProps } from '@/types/dashboard';
 
@@ -107,6 +109,12 @@ export const HueLightSettings: React.FC<WidgetSettingsProps> = ({
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs tabular-nums focus:outline-none focus:border-accent-500"
                 />
             </div>
+
+            <HueIconSettingField
+                widget={widget}
+                defaultIcon={DEFAULT_HUE_WIDGET_ICONS['hue:light']}
+                onUpdateWidget={onUpdateWidget}
+            />
         </div>
     );
 };

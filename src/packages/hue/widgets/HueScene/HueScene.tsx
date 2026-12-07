@@ -4,6 +4,10 @@ import { WidgetDemoBadge, WidgetError, WidgetSkeleton } from '@/components/Widge
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import { activateHueScene, fetchHueSceneState } from '@/packages/hue/api';
+import {
+    DEFAULT_HUE_WIDGET_ICONS,
+    resolveHueStaticIconClasses,
+} from '@/packages/hue/hueIcons';
 import { MOCK_HUE_SCENES } from '@/packages/hue/mock';
 import { useSecretsVersion } from '@/services/secretsClient';
 import type { WidgetProps } from '@/types/dashboard';
@@ -53,6 +57,10 @@ export const HueScene: React.FC<WidgetProps> = ({
     const scenes = data?.scenes && data.scenes.length > 0 ? data.scenes : [...MOCK_HUE_SCENES];
     const isMultiCellCard = tileSize === '2x2' || tileSize === '3x2' || tileSize === '2x3';
     const showDemoBadge = Boolean(data && (isDemo || data.demo === true));
+    const sceneIcon = resolveHueStaticIconClasses(
+        widget.icon,
+        DEFAULT_HUE_WIDGET_ICONS['hue:scene'],
+    );
 
     const selectScene = (targetScene: string) => {
         if (!data) {return;}
@@ -117,8 +125,8 @@ export const HueScene: React.FC<WidgetProps> = ({
                 <WidgetSkeleton
                     variant="compact"
                     title={resolved.title}
-                    icon="ph-duotone ph-palette"
-                    iconColor="text-amber-500"
+                    icon={sceneIcon}
+                    iconColor={widget.iconColor || 'text-amber-500'}
                 />
             ) : error && !data ? (
                 <WidgetError
@@ -134,7 +142,7 @@ export const HueScene: React.FC<WidgetProps> = ({
                         }`}
                     >
                         <span className="flex items-center gap-1.5 text-xs font-semibold truncate">
-                            <i className="ph-duotone ph-palette text-lg text-amber-500 shrink-0"></i>
+                            <i className={`${sceneIcon} text-lg text-amber-500 shrink-0`}></i>
                             <span className="truncate">{resolved.title}</span>
                         </span>
                         <span className="text-[11px] font-medium text-amber-600 dark:text-amber-400 truncate">
@@ -166,7 +174,7 @@ export const HueScene: React.FC<WidgetProps> = ({
                 </div>
             ) : (
                 <>
-                    <i className="ph-duotone ph-palette text-2xl mb-1.5 text-amber-500"></i>
+                    <i className={`${sceneIcon} text-2xl mb-1.5 text-amber-500`}></i>
                     <span className="text-xs font-semibold leading-tight truncate max-w-full">
                         {resolved.title}
                     </span>

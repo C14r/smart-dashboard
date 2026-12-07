@@ -4,6 +4,11 @@ import { WidgetDemoBadge, WidgetError, WidgetSkeleton } from '@/components/Widge
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import { fetchHueSwitchState, toggleHueSwitch } from '@/packages/hue/api';
+import {
+    DEFAULT_HUE_WIDGET_ICONS,
+    resolveHueStaticIconClasses,
+    resolveHueSwitchIconClasses,
+} from '@/packages/hue/hueIcons';
 import { useSecretsVersion } from '@/services/secretsClient';
 import type { WidgetProps } from '@/types/dashboard';
 
@@ -58,6 +63,15 @@ export const HueRoom: React.FC<WidgetProps> = ({
     const isOn = data?.on ?? false;
     const briPct = data?.bri ?? 80;
     const showDemoBadge = Boolean(data && (isDemo || data.demo === true));
+    const skeletonIcon = resolveHueStaticIconClasses(
+        widget.icon,
+        DEFAULT_HUE_WIDGET_ICONS['hue:room'],
+    );
+    const tileIcon = resolveHueSwitchIconClasses(
+        widget.icon,
+        DEFAULT_HUE_WIDGET_ICONS['hue:room'],
+        isOn,
+    );
 
     const handleToggle = () => {
         if (!data) {return;}
@@ -133,8 +147,8 @@ export const HueRoom: React.FC<WidgetProps> = ({
                 <WidgetSkeleton
                     variant="compact"
                     title={resolved.title}
-                    icon="ph ph-couch"
-                    iconColor="text-amber-500"
+                    icon={skeletonIcon}
+                    iconColor={widget.iconColor || 'text-amber-500'}
                 />
             ) : error && !data ? (
                 <WidgetError
@@ -144,7 +158,7 @@ export const HueRoom: React.FC<WidgetProps> = ({
                 />
             ) : (
                 <>
-                    <i className={`text-2xl ${isOn ? 'ph-fill ph-couch' : 'ph ph-couch'}`}></i>
+                    <i className={`text-2xl ${tileIcon}`}></i>
                     <span className="text-xs font-semibold leading-tight truncate max-w-full">
                         {resolved.title}
                     </span>
