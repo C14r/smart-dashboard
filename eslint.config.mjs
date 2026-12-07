@@ -52,6 +52,7 @@ export default tseslint.config(
             'dashboard.plugins.ts',
             'vitest.config.ts',
             'tests/**/*.ts',
+            'scripts/**/*.mjs',
             'eslint.config.mjs',
         ],
         languageOptions: {

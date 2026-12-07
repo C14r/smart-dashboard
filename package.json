@@ -27,6 +27,7 @@
     "lint:fix": "eslint . --fix --rule 'unicorn/name-replacements: off'",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "check:lockfile": "node scripts/verify-lockfile.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },

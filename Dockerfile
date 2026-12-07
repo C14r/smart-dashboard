@@ -1,10 +1,11 @@
 # syntax=docker/dockerfile:1
 
 FROM node:22.18.0-slim AS deps
+ARG TARGETARCH
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN --mount=type=cache,target=/root/.npm \
+RUN --mount=type=cache,id=npm-${TARGETARCH:-default},target=/root/.npm,sharing=locked \
     npm ci --no-audit --no-fund --prefer-offline
 
 FROM deps AS prod-deps

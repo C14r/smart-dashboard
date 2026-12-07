@@ -94,7 +94,10 @@ Open `http://localhost:3000`. When `NODE_ENV=development`, `APP_PROFILE` default
 | `npm test` | Runs the Vitest unit & integration test suite (`vitest run`) |
 | `npm run test:watch` | Runs Vitest in interactive watch mode |
 | `npm run format:check` | Checks formatting with Prettier |
+| `npm run check:lockfile` | Verifies `package.json`, `package-lock.json`, and cross-architecture native bindings stay in sync |
 | `npm run clean` | Removes build and dev-SW artifacts (`dist/` and `dev-dist/`) |
+
+> **Dependency & lockfile policy:** Use `npm` (`npm install` / `npm ci`) rather than editing `package.json` manually or mixing lockfiles, and run `npm run check:lockfile` before committing dependency changes so Docker builds stay reproducible on `linux/amd64`, `linux/arm64`, `linux/arm/v7`, macOS, and Windows.
 
 ---
 
