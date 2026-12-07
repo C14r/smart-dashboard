@@ -1,4 +1,8 @@
 import { getMessages, interpolate } from '@/i18n';
+import {
+    isValidTailwindColorFamily,
+    normalizeTailwindColorFamily,
+} from '@/services/tailwindColors';
 import type {
     AppLanguage,
     WasteBinColor,
@@ -44,13 +48,17 @@ export const WASTE_COLOR_OPTIONS: Array<{
     },
 ];
 
-const COLOR_TEXT_MAP: Record<WasteBinColor, string> = {
+const COLOR_TEXT_MAP: Partial<Record<WasteBinColor, string>> = {
     slate: 'text-slate-600 dark:text-slate-300',
     emerald: 'text-emerald-600 dark:text-emerald-400',
     amber: 'text-amber-600 dark:text-amber-400',
     blue: 'text-blue-600 dark:text-blue-400',
     red: 'text-red-600 dark:text-red-400',
 };
+
+export function getWasteBinTextClass(color: WasteBinColor): string {
+    return COLOR_TEXT_MAP[color] || `text-${color}-600 dark:text-${color}-400`;
+}
 
 export function inferWasteBinColor(binType: string): WasteBinColor {
     const lower = binType.toLowerCase();
@@ -139,7 +147,7 @@ export function buildUpcomingWasteItems(
                 type: entry.type,
                 daysLeft,
                 dateLabel: formatWasteDateLabel(parsed, daysLeft, lang),
-                accentColor: COLOR_TEXT_MAP[color] || COLOR_TEXT_MAP.slate,
+                accentColor: getWasteBinTextClass(color),
                 placedOut: Boolean(entry.placedOut),
             };
         })
@@ -287,7 +295,6 @@ export function parseWasteCsvText(csvText: string): {
     const dedup = new Set<string>();
     const entries: WastePickupEntry[] = [];
     let skippedRows = 0;
-    const validColors = new Set<WasteBinColor>(['slate', 'emerald', 'amber', 'blue', 'red']);
 
     for (let index = startRowIndex; index < rows.length; index += 1) {
         const row = rows[index];
@@ -340,8 +347,12 @@ export function parseWasteCsvText(csvText: string): {
 
         let color: WasteBinColor = inferWasteBinColor(cleanType);
         if (colorColIndex >= 0 && colorColIndex < row.length) {
-            const rawColor = row[colorColIndex].trim().toLowerCase() as WasteBinColor;
-            if (validColors.has(rawColor)) {color = rawColor;}
+            const rawColor = row[colorColIndex].trim().toLowerCase();
+            if (isValidTailwindColorFamily(rawColor)) {
+                color = rawColor;
+            } else if (/^#[0-9a-f]{3}([0-9a-f]{3}([0-9a-f]{2})?)?$/.test(rawColor)) {
+                color = normalizeTailwindColorFamily(rawColor, color);
+            }
         }
 
         entries.push({

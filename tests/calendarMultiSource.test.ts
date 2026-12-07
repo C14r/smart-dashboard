@@ -130,7 +130,7 @@ describe('Central calendar state sanitization & secret extraction', () => {
         expect(sanitized.calendar?.sources?.[0]).toEqual({
             id: 'cal-christian',
             name: 'Christian',
-            color: '#3b82f6',
+            color: 'blue',
             kind: 'ics',
             enabled: true,
             icsUrlPlaceholder: '{{secret:calendar.source.cal-christian.icsUrl}}',
@@ -139,7 +139,7 @@ describe('Central calendar state sanitization & secret extraction', () => {
         expect(sanitized.calendar?.sources?.[1]).toEqual({
             id: 'cal-familie',
             name: 'Familie',
-            color: '#f97316',
+            color: 'orange',
             kind: 'caldav-shared',
             enabled: false,
             calendarPath: '/calendars/familie/shared',
@@ -147,7 +147,7 @@ describe('Central calendar state sanitization & secret extraction', () => {
         expect(sanitized.calendar?.sources?.[2]).toEqual({
             id: 'fallback-kind',
             name: 'Unknown',
-            color: '#000000',
+            color: 'taupe',
             kind: 'caldav-shared',
             enabled: true,
         });
@@ -280,10 +280,10 @@ describe('Calendar multi-source aggregation & fault tolerance', () => {
         expect(combined.data.warnings).toBeUndefined();
         expect(combined.data.events.map((e) => e.title)).toEqual(['Kinderarzt', 'Team Standup']);
         expect(combined.data.events[0].calendarName).toBe('Milena');
-        expect(combined.data.events[0].calendarColor).toBe('#ec4899');
+        expect(combined.data.events[0].calendarColor).toBe('pink');
         expect(combined.data.events[0].sourceId).toBe('cal-b');
         expect(combined.data.events[1].calendarName).toBe('Christian');
-        expect(combined.data.events[1].calendarColor).toBe('#3b82f6');
+        expect(combined.data.events[1].calendarColor).toBe('blue');
         expect(combined.data.events[1].sourceId).toBe('cal-a');
 
         const filtered = await getCalendarAgenda({

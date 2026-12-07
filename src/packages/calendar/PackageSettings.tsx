@@ -8,6 +8,13 @@ import {
     type CalendarConfigStatusPayload,
     type CalendarDiscoveryCollection,
 } from '@/packages/calendar/api';
+import { ColorFamilyPicker } from '@/components/ColorFamilyPicker';
+import {
+    CALENDAR_DEFAULT_ACCENT,
+    CALENDAR_QUICK_COLOR_FAMILIES,
+    normalizeCalendarColorFamily,
+    resolveCalendarDotClass,
+} from '@/packages/calendar/calendarColors';
 import {
     deleteSecretValue,
     saveSecretValue,
@@ -25,16 +32,6 @@ const CALENDAR_SECRET_KEY = 'calendar.password';
 const CALENDAR_SECRET_PLACEHOLDER = '{{secret:calendar.password}}';
 const DAYS_AHEAD_OPTIONS = [3, 7, 14] as const;
 const POLL_MINUTES_OPTIONS = [5, 15, 30] as const;
-const SOURCE_COLOR_SWATCHES = [
-    '#f97316',
-    '#3b82f6',
-    '#8b5cf6',
-    '#10b981',
-    '#ec4899',
-    '#f59e0b',
-    '#06b6d4',
-    '#ef4444',
-] as const;
 
 interface SourceDraftState {
     editingId: string | null;
@@ -53,7 +50,7 @@ function createEmptySourceDraft(defaultKind: CalendarSourceKind = 'ics'): Source
         editingId: null,
         kind: defaultKind,
         name: '',
-        color: SOURCE_COLOR_SWATCHES[0],
+        color: CALENDAR_DEFAULT_ACCENT,
         calendarPath: '',
         caldavServer: '',
         username: '',
@@ -80,17 +77,6 @@ function extractUrlHostHint(rawUrl: string): string {
     } catch {
         return '';
     }
-}
-
-function normalizeHexColor(raw: string | undefined): string {
-    const value = (raw || '').trim();
-    if (/^#[0-9a-fA-F]{6}$/.test(value)) {
-        return value;
-    }
-    if (/^#[0-9a-fA-F]{8}$/.test(value)) {
-        return value.slice(0, 7);
-    }
-    return SOURCE_COLOR_SWATCHES[0];
 }
 
 export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
@@ -269,11 +255,13 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
     };
 
     const openNewSourceEditor = () => {
-        const nextColor =
-            SOURCE_COLOR_SWATCHES[configuredSources.length % SOURCE_COLOR_SWATCHES.length];
+        const nextFamily =
+            CALENDAR_QUICK_COLOR_FAMILIES[
+                configuredSources.length % CALENDAR_QUICK_COLOR_FAMILIES.length
+            ];
         setSourceDraft({
             ...createEmptySourceDraft('ics'),
-            color: nextColor,
+            color: nextFamily,
         });
         setSourceMessage(null);
         setSourceEditorOpen(true);
@@ -284,7 +272,7 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
             editingId: source.id,
             kind: source.kind,
             name: source.name,
-            color: normalizeHexColor(source.color),
+            color: normalizeCalendarColorFamily(source.color),
             calendarPath: source.calendarPath || '',
             caldavServer: source.caldavServer || '',
             username: source.username || '',
@@ -498,7 +486,7 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
             const nextSource: CalendarSourceConfig = {
                 id: sourceId,
                 name: cleanName,
-                color: normalizeHexColor(sourceDraft.color),
+                color: normalizeCalendarColorFamily(sourceDraft.color),
                 kind: sourceDraft.kind,
                 enabled: editingExistingSource ? editingExistingSource.enabled : true,
                 ...(sourceDraft.kind === 'ics'
@@ -602,7 +590,7 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
         const nextSource: CalendarSourceConfig = {
             id: createCalendarSourceId(),
             name: calendar.displayName || calendar.path,
-            color: normalizeHexColor(calendar.color),
+            color: normalizeCalendarColorFamily(calendar.color),
             kind: 'caldav-shared',
             enabled: true,
             calendarPath: calendar.path,
@@ -717,8 +705,9 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                 >
                                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
                                         <span
-                                            className="w-2.5 h-2.5 rounded-full shrink-0"
-                                            style={{ backgroundColor: normalizeHexColor(source.color) }}
+                                            className={`w-2.5 h-2.5 rounded-full shrink-0 ${resolveCalendarDotClass(
+                                                source.color,
+                                            )}`}
                                         />
                                         <div className="min-w-0 flex-1">
                                             <div
@@ -827,7 +816,7 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                             ))}
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="space-y-3">
                             <div>
                                 <label className="block text-xs font-medium text-slate-500 mb-1">
                                     {t('packages.calendar.sourceNameLabel')}
@@ -842,38 +831,25 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                         }))
                                     }
                                     placeholder={t('packages.calendar.sourceNamePlaceholder')}
-                                    className="w-full px-3 py-2 rounded-md bg-white dark:bg-slate-800 border border-neutral-300 dark:border-neutral-700 text-xs focus:outline-none focus:border-neutral-950 dark:focus:border-neutral-300"
+                                    className="w-full max-w-sm px-3 py-2 rounded-md bg-white dark:bg-slate-800 border border-neutral-300 dark:border-neutral-700 text-xs focus:outline-none focus:border-neutral-950 dark:focus:border-neutral-300"
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-medium text-slate-500 mb-1">
+                                <label className="block text-xs font-medium text-slate-500 mb-1.5">
                                     {t('packages.calendar.sourceColorLabel')}
                                 </label>
-                                <div className="flex items-center gap-1.5 pt-1.5">
-                                    {SOURCE_COLOR_SWATCHES.map((swatch) => {
-                                        const active =
-                                            sourceDraft.color.toLowerCase() === swatch.toLowerCase();
-                                        return (
-                                            <button
-                                                key={swatch}
-                                                type="button"
-                                                aria-label={swatch}
-                                                onClick={() =>
-                                                    setSourceDraft((prev) => ({
-                                                        ...prev,
-                                                        color: swatch,
-                                                    }))
-                                                }
-                                                className={`w-5 h-5 rounded-full cursor-pointer transition-transform ${
-                                                    active
-                                                        ? 'ring-2 ring-offset-2 ring-neutral-900 dark:ring-white dark:ring-offset-slate-900 scale-110'
-                                                        : 'hover:scale-105'
-                                                }`}
-                                                style={{ backgroundColor: swatch }}
-                                            />
-                                        );
-                                    })}
-                                </div>
+                                <ColorFamilyPicker
+                                    quickFamilies={CALENDAR_QUICK_COLOR_FAMILIES}
+                                    compact
+                                    value={sourceDraft.color}
+                                    ariaLabel={t('packages.calendar.sourceColorLabel')}
+                                    onChange={(color) =>
+                                        setSourceDraft((prev) => ({
+                                            ...prev,
+                                            color,
+                                        }))
+                                    }
+                                />
                             </div>
                         </div>
 
@@ -935,18 +911,15 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                                             prev.name.trim() ||
                                                             calendar.displayName ||
                                                             calendar.path,
-                                                        color: normalizeHexColor(calendar.color),
+                                                        color: normalizeCalendarColorFamily(calendar.color),
                                                     }))
                                                 }
                                                 className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-[11px] font-medium cursor-pointer flex items-center gap-1.5"
                                             >
                                                 <span
-                                                    className="w-2 h-2 rounded-full shrink-0"
-                                                    style={{
-                                                        backgroundColor: normalizeHexColor(
-                                                            calendar.color,
-                                                        ),
-                                                    }}
+                                                    className={`w-2 h-2 rounded-full shrink-0 ${resolveCalendarDotClass(
+                                                        calendar.color,
+                                                    )}`}
                                                 />
                                                 <span>{calendar.displayName}</span>
                                             </button>
@@ -1286,10 +1259,9 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                     >
                                         <span className="flex items-center gap-2 min-w-0">
                                             <span
-                                                className="w-2.5 h-2.5 rounded-full shrink-0"
-                                                style={{
-                                                    backgroundColor: calendar.color || '#f97316',
-                                                }}
+                                                className={`w-2.5 h-2.5 rounded-full shrink-0 ${resolveCalendarDotClass(
+                                                    calendar.color,
+                                                )}`}
                                             />
                                             <span className="text-xs font-medium text-slate-800 dark:text-slate-100 truncate">
                                                 {calendar.displayName}

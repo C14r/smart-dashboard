@@ -1,11 +1,13 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useAnchoredPopover } from '@/components/useAnchoredPopover';
 import { useI18n } from '@/i18n';
 import { resolveWidgetColorOption } from '@/services/constants';
 import {
     TAILWIND_COLOR_FAMILIES,
     TAILWIND_SHADES,
     getTailwindColorLabel,
+    isLightTailwindColorSwatch,
     parseTailwindTextClass,
 } from '@/services/tailwindColors';
 import type { ColorOption } from '@/types/dashboard';
@@ -17,13 +19,6 @@ interface ColorPickerProps {
     ariaLabel?: string;
 }
 
-interface PopoverCoords {
-    top: number;
-    left: number;
-    width: number;
-    openUpward: boolean;
-}
-
 export const ColorPicker: React.FC<ColorPickerProps> = ({
     value,
     options,
@@ -31,121 +26,56 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
     ariaLabel,
 }) => {
     const { t, lang, messages } = useI18n();
-    const [paletteOpen, setPaletteOpen] = useState(false);
     const [filterQuery, setFilterQuery] = useState('');
-    const [coords, setCoords] = useState<PopoverCoords | null>(null);
-    const moreButtonRef = useRef<HTMLButtonElement | null>(null);
-    const popoverRef = useRef<HTMLDivElement | null>(null);
-    const filterInputRef = useRef<HTMLInputElement | null>(null);
+
+    const {
+        open: paletteOpen,
+        setOpen: setPaletteOpen,
+        closePopover,
+        coordinates,
+        triggerRef,
+        popoverRef,
+        searchInputRef,
+    } = useAnchoredPopover({
+        estimatedHeight: 320,
+        maxWidth: 344,
+        onClose: () => setFilterQuery(''),
+    });
 
     const activeOption = resolveWidgetColorOption(value, lang);
     const colorMap = messages.colors as Record<string, string>;
-    const getColorLabel = (opt: ColorOption) => colorMap[opt.value] || opt.label;
+    const getColorLabel = (option: ColorOption) => colorMap[option.value] || option.label;
 
     const isPresetSelected = useMemo(
-        () => options.some((opt) => opt.value === activeOption.value || opt.value === value),
+        () =>
+            options.some(
+                (option) => option.value === activeOption.value || option.value === value,
+            ),
         [activeOption.value, options, value],
     );
     const parsedCustom = useMemo(() => parseTailwindTextClass(value), [value]);
 
     const filteredFamilies = useMemo(() => {
-        const q = filterQuery.trim().toLowerCase();
-        if (!q) {
+        const normalizedQuery = filterQuery.trim().toLowerCase();
+        if (!normalizedQuery) {
             return TAILWIND_COLOR_FAMILIES;
         }
         return TAILWIND_COLOR_FAMILIES.filter(
-            (fam) =>
-                fam.key.includes(q) ||
-                fam.labelDe.toLowerCase().includes(q) ||
-                fam.labelEn.toLowerCase().includes(q),
+            (definition) =>
+                definition.key.includes(normalizedQuery) ||
+                definition.labelDe.toLowerCase().includes(normalizedQuery) ||
+                definition.labelEn.toLowerCase().includes(normalizedQuery),
         );
     }, [filterQuery]);
 
-    useEffect(() => {
-        if (!paletteOpen) {
-            return;
-        }
-
-        const updatePosition = () => {
-            const button = moreButtonRef.current;
-            if (!button) {
-                return;
-            }
-            const rect = button.getBoundingClientRect();
-            const spaceBelow = window.innerHeight - rect.bottom;
-            const estimatedHeight = 320;
-            const openUpward = spaceBelow < estimatedHeight && rect.top > spaceBelow;
-            const width = Math.min(window.innerWidth - 24, 344);
-            const maxLeft = Math.max(12, window.innerWidth - width - 12);
-            const left = Math.min(Math.max(12, rect.right - width), maxLeft);
-            const top = openUpward
-                ? Math.max(12, rect.top - 8)
-                : Math.min(window.innerHeight - 12, rect.bottom + 8);
-
-            setCoords({ top, left, width, openUpward });
-        };
-
-        updatePosition();
-        window.addEventListener('resize', updatePosition);
-        window.addEventListener('scroll', updatePosition, true);
-
-        const raf = window.requestAnimationFrame(() => {
-            filterInputRef.current?.focus();
-        });
-
-        const handlePointerDown = (event: MouseEvent) => {
-            const target = event.target as Node | null;
-            if (!target) {
-                return;
-            }
-            if (moreButtonRef.current?.contains(target) || popoverRef.current?.contains(target)) {
-                return;
-            }
-            setPaletteOpen(false);
-            setFilterQuery('');
-        };
-
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                event.stopImmediatePropagation();
-                setPaletteOpen(false);
-                setFilterQuery('');
-                moreButtonRef.current?.focus();
-            }
-        };
-
-        document.addEventListener('mousedown', handlePointerDown);
-        window.addEventListener('keydown', handleKeyDown, true);
-
-        return () => {
-            window.cancelAnimationFrame(raf);
-            window.removeEventListener('resize', updatePosition);
-            window.removeEventListener('scroll', updatePosition, true);
-            document.removeEventListener('mousedown', handlePointerDown);
-            window.removeEventListener('keydown', handleKeyDown, true);
-        };
-    }, [paletteOpen]);
-
-    const handleSelectCustom = (nextValue: string) => {
+    const handleSelectShade = (nextValue: string) => {
         onChange(nextValue);
-        setPaletteOpen(false);
-        setFilterQuery('');
-        moreButtonRef.current?.focus();
+        closePopover(true);
     };
 
     const customActiveIsDarkText =
-        parsedCustom &&
-        (Number(parsedCustom.shade) <= 300 ||
-            (Number(parsedCustom.shade) === 400 &&
-                (parsedCustom.family === 'yellow' ||
-                    parsedCustom.family === 'lime' ||
-                    parsedCustom.family === 'amber' ||
-                    parsedCustom.family === 'cyan' ||
-                    parsedCustom.family === 'sky' ||
-                    parsedCustom.family === 'emerald' ||
-                    parsedCustom.family === 'teal' ||
-                    parsedCustom.family === 'green')));
+        parsedCustom !== null &&
+        isLightTailwindColorSwatch(parsedCustom.family, parsedCustom.shade);
 
     return (
         <div className="space-y-2">
@@ -154,21 +84,22 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
                 aria-label={ariaLabel || t('pickers.selectColorAria')}
                 className="flex flex-wrap items-center gap-2"
             >
-                {options.map((opt) => {
-                    const isSelected = activeOption.value === opt.value || value === opt.value;
-                    const label = getColorLabel(opt);
+                {options.map((option) => {
+                    const isSelected =
+                        activeOption.value === option.value || value === option.value;
+                    const label = getColorLabel(option);
                     return (
                         <button
-                            key={opt.value}
+                            key={option.value}
                             type="button"
                             role="radio"
                             aria-checked={isSelected}
                             aria-label={label}
                             title={label}
-                            onClick={() => onChange(opt.value)}
-                            className={`${opt.swatchClass} ${
+                            onClick={() => onChange(option.value)}
+                            className={`${option.swatchClass} ${
                                 isSelected
-                                    ? 'ring-2 ring-offset-2 ring-accent-500 dark:ring-offset-slate-900 scale-105'
+                                    ? 'ring-2 ring-offset-2 ring-neutral-950 dark:ring-white dark:ring-offset-slate-900 scale-105'
                                     : 'opacity-85 hover:opacity-100 hover:scale-105'
                             } w-7 h-7 rounded-full flex items-center justify-center text-white transition-all cursor-pointer shadow-xs`}
                         >
@@ -178,7 +109,7 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
                 })}
 
                 <button
-                    ref={moreButtonRef}
+                    ref={triggerRef}
                     type="button"
                     aria-haspopup="dialog"
                     aria-expanded={paletteOpen}
@@ -195,10 +126,10 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
                     }
                     className={`${
                         !isPresetSelected
-                            ? `${activeOption.swatchClass} ring-2 ring-offset-2 ring-accent-500 dark:ring-offset-slate-900 scale-105 ${
+                            ? `${activeOption.swatchClass} ring-2 ring-offset-2 ring-neutral-950 dark:ring-white dark:ring-offset-slate-900 scale-105 ${
                                   customActiveIsDarkText ? 'text-slate-950' : 'text-white'
                               }`
-                            : 'bg-slate-50 dark:bg-slate-800 border border-dashed border-slate-300 dark:border-slate-600 hover:border-accent-500 text-slate-500 dark:text-slate-300 hover:text-accent-600 dark:hover:text-accent-400'
+                            : 'bg-slate-50 dark:bg-slate-800 border border-dashed border-neutral-300 dark:border-neutral-600 hover:border-neutral-950 dark:hover:border-neutral-300 text-slate-500 dark:text-slate-300'
                     } w-7 h-7 rounded-full flex items-center justify-center transition-all cursor-pointer shadow-xs`}
                 >
                     <i
@@ -209,15 +140,20 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
                 </button>
             </div>
 
-            <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                {t('pickers.selectedPrefix')}
-                <span className="font-semibold text-slate-700 dark:text-slate-200">
-                    {getColorLabel(activeOption)}
+            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                <span
+                    className={`w-2.5 h-2.5 rounded-full shrink-0 border border-black/10 dark:border-white/15 ${activeOption.swatchClass}`}
+                />
+                <span>
+                    {t('pickers.selectedPrefix')}
+                    <span className="font-semibold text-slate-700 dark:text-slate-200">
+                        {getColorLabel(activeOption)}
+                    </span>
                 </span>
             </div>
 
             {paletteOpen &&
-                coords &&
+                coordinates &&
                 createPortal(
                     <div
                         ref={popoverRef}
@@ -225,24 +161,21 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
                         aria-label={t('pickers.moreTailwindColorsTitle')}
                         style={{
                             position: 'fixed',
-                            top: coords.top,
-                            left: coords.left,
-                            width: coords.width,
-                            transform: coords.openUpward ? 'translateY(-100%)' : undefined,
+                            top: coordinates.top,
+                            left: coordinates.left,
+                            width: coordinates.width,
+                            transform: coordinates.openUpward ? 'translateY(-100%)' : undefined,
                         }}
-                        className="z-[75] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl overflow-hidden flex flex-col"
+                        className="z-[75] bg-white dark:bg-slate-900 border border-neutral-200 dark:border-neutral-700 rounded-md shadow-2xl overflow-hidden flex flex-col"
                     >
-                        <div className="p-2.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 space-y-2">
+                        <div className="p-2.5 border-b border-neutral-100 dark:border-neutral-800 bg-slate-50/70 dark:bg-slate-950/40 space-y-2">
                             <div className="flex items-center justify-between gap-2">
                                 <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                                     {t('pickers.moreTailwindColorsTitle')}
                                 </span>
                                 <button
                                     type="button"
-                                    onClick={() => {
-                                        setPaletteOpen(false);
-                                        setFilterQuery('');
-                                    }}
+                                    onClick={() => closePopover(true)}
                                     aria-label={t('common.cancel')}
                                     className="w-6 h-6 rounded-md hover:bg-slate-200/70 dark:hover:bg-slate-800 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
                                 >
@@ -252,13 +185,13 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
                             <div className="relative flex items-center">
                                 <i className="ph ph-magnifying-glass text-xs text-slate-400 absolute left-2.5 pointer-events-none"></i>
                                 <input
-                                    ref={filterInputRef}
+                                    ref={searchInputRef}
                                     type="text"
                                     value={filterQuery}
                                     onChange={(event) => setFilterQuery(event.target.value)}
                                     placeholder={t('pickers.filterColorPlaceholder')}
                                     aria-label={t('pickers.filterColorPlaceholder')}
-                                    className="w-full h-8 pl-7 pr-7 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-accent-500"
+                                    className="w-full h-8 pl-7 pr-7 rounded-md bg-white dark:bg-slate-800 border border-neutral-300 dark:border-neutral-700 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-neutral-950 dark:focus:border-neutral-300"
                                 />
                                 {filterQuery && (
                                     <button
@@ -274,26 +207,30 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
                         </div>
 
                         <div className="p-2.5 max-h-72 overflow-y-auto custom-scrollbar space-y-1.5">
-                            {filteredFamilies.map((fam) => {
-                                const famLabel = lang === 'en' ? fam.labelEn : fam.labelDe;
+                            {filteredFamilies.map((definition) => {
+                                const familyLabel =
+                                    lang === 'en' ? definition.labelEn : definition.labelDe;
                                 return (
                                     <div
-                                        key={fam.key}
+                                        key={definition.key}
                                         className="flex items-center justify-between gap-2"
                                     >
                                         <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300 w-20 shrink-0 truncate">
-                                            {famLabel}
+                                            {familyLabel}
                                         </span>
                                         <div className="flex items-center gap-1">
                                             {TAILWIND_SHADES.map((shade) => {
-                                                const classValue = `text-${fam.key}-${shade}`;
+                                                const classValue = `text-${definition.key}-${shade}`;
                                                 const isSelected = value === classValue;
                                                 const label = getTailwindColorLabel(
-                                                    fam.key,
+                                                    definition.key,
                                                     lang,
                                                     shade,
                                                 );
-                                                const isLightSwatch = Number(shade) <= 400;
+                                                const isLightSwatch = isLightTailwindColorSwatch(
+                                                    definition.key,
+                                                    shade,
+                                                );
                                                 return (
                                                     <button
                                                         key={shade}
@@ -301,11 +238,11 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
                                                         aria-label={label}
                                                         title={label}
                                                         onClick={() =>
-                                                            handleSelectCustom(classValue)
+                                                            handleSelectShade(classValue)
                                                         }
-                                                        className={`bg-${fam.key}-${shade} ${
+                                                        className={`bg-${definition.key}-${shade} ${
                                                             isSelected
-                                                                ? 'ring-2 ring-offset-1 ring-accent-500 dark:ring-offset-slate-900 scale-110'
+                                                                ? 'ring-2 ring-offset-1 ring-neutral-950 dark:ring-white dark:ring-offset-slate-900 scale-110'
                                                                 : 'hover:scale-110'
                                                         } w-5 h-5 rounded-md border border-black/10 dark:border-white/15 flex items-center justify-center transition-transform cursor-pointer`}
                                                     >

@@ -27,6 +27,7 @@
     "tests/portainerCommands.test.ts",
     "tests/dashboardUrlRouting.test.ts",
     "tests/calendarClient.test.ts",
+    "tests/calendarColors.test.ts",
     "tests/docsLoader.test.ts",
     "tests/dashboardGridTileSize.test.ts"
   ]

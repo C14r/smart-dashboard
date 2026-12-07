@@ -120,8 +120,6 @@
     "accentColorTitle": "Akzentfarbe",
     "accentColorSubtitle": "Globale Akzentfarbe für Navigation, Fokus, aktive UI-Buttons und das Kern-Paket",
     "accentGroupAria": "Globale Akzentfarbe auswählen",
-    "moreAccentsButton": "Weitere Tailwind-Farben",
-    "tailwindAccentsTitle": "Alle Tailwind-Akzentfarben",
     "glassModeTitle": "Glas-Modus (Frosted Blur)",
     "glassModeSubtitle": "Steuert alle Kachel-Oberflächen zentral mit weichem Blur über dem Hintergrundbild",
     "glassModeActive": "Aktiv",

@@ -1,6 +1,6 @@
 const VALID_LANGUAGES = new Set(['de', 'en']);
 
-const VALID_ACCENT_PRESETS = new Set([
+export const VALID_ACCENT_PRESETS = new Set([
     'red',
     'orange',
     'amber',
@@ -28,6 +28,94 @@ const VALID_ACCENT_PRESETS = new Set([
     'mist',
     'taupe',
 ]);
+
+const TAILWIND_FAMILY_REFERENCE_RGB: Record<string, readonly [number, number, number]> = {
+    red: [239, 68, 68],
+    orange: [249, 115, 22],
+    amber: [245, 158, 11],
+    yellow: [234, 179, 8],
+    lime: [132, 204, 22],
+    green: [34, 197, 94],
+    emerald: [16, 185, 129],
+    teal: [20, 184, 166],
+    cyan: [6, 182, 212],
+    sky: [14, 165, 233],
+    blue: [59, 130, 246],
+    indigo: [99, 102, 241],
+    violet: [139, 92, 246],
+    purple: [168, 85, 247],
+    fuchsia: [217, 70, 239],
+    pink: [236, 72, 153],
+    rose: [244, 63, 94],
+    slate: [100, 116, 139],
+    gray: [107, 114, 128],
+    zinc: [113, 113, 122],
+    neutral: [115, 115, 115],
+    stone: [120, 113, 108],
+    mauve: [113, 107, 120],
+    olive: [116, 117, 105],
+    mist: [106, 116, 120],
+    taupe: [119, 109, 104],
+};
+
+function parseHexColorTuple(rawHex: string): readonly [number, number, number] | null {
+    const clean = rawHex.trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(clean) || /^#[0-9a-fA-F]{8}$/.test(clean)) {
+        return [
+            parseInt(clean.slice(1, 3), 16),
+            parseInt(clean.slice(3, 5), 16),
+            parseInt(clean.slice(5, 7), 16),
+        ];
+    }
+    if (/^#[0-9a-fA-F]{3}$/.test(clean)) {
+        return [
+            parseInt(clean[1] + clean[1], 16),
+            parseInt(clean[2] + clean[2], 16),
+            parseInt(clean[3] + clean[3], 16),
+        ];
+    }
+    return null;
+}
+
+export function parseValidTailwindColorFamily(rawValue: unknown): string | undefined {
+    if (typeof rawValue !== 'string') {
+        return undefined;
+    }
+    const clean = rawValue.trim().toLowerCase();
+    if (!clean) {
+        return undefined;
+    }
+    if (VALID_ACCENT_PRESETS.has(clean)) {
+        return clean;
+    }
+    const classMatch = /^(?:text|bg)-([a-z]+)-(?:50|100|200|300|400|500|600|700|800|900|950)$/.exec(
+        clean,
+    );
+    if (classMatch && VALID_ACCENT_PRESETS.has(classMatch[1])) {
+        return classMatch[1];
+    }
+    const rgb = parseHexColorTuple(clean);
+    if (!rgb) {
+        return undefined;
+    }
+    let bestFamily = 'orange';
+    let bestDistance = Number.POSITIVE_INFINITY;
+    for (const [family, target] of Object.entries(TAILWIND_FAMILY_REFERENCE_RGB)) {
+        const redDelta = rgb[0] - target[0];
+        const greenDelta = rgb[1] - target[1];
+        const blueDelta = rgb[2] - target[2];
+        const distance = redDelta * redDelta + greenDelta * greenDelta + blueDelta * blueDelta;
+        if (distance < bestDistance) {
+            bestDistance = distance;
+            bestFamily = family;
+        }
+    }
+    return bestFamily;
+}
+
+export function normalizeTailwindColorFamily(rawValue: unknown, fallback = 'orange'): string {
+    return parseValidTailwindColorFamily(rawValue) || fallback;
+}
 
 export function isPlainRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -253,8 +341,7 @@ function sanitizeCalendarSources(rawSources: unknown): Array<Record<string, unkn
                 : 'caldav-shared';
 
         const name = cleanString(rawEntry.name, 80).trim() || id;
-        const rawColor = typeof rawEntry.color === 'string' ? rawEntry.color.trim() : '';
-        const color = /^#[0-9a-fA-F]{6}$/.test(rawColor) ? rawColor.toLowerCase() : '#f97316';
+        const color = normalizeTailwindColorFamily(rawEntry.color, 'orange');
         const enabled = typeof rawEntry.enabled === 'boolean' ? rawEntry.enabled : true;
 
         const cleanSource: Record<string, unknown> = {

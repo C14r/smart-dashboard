@@ -1,6 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { refreshAllWidgetQueries } from '@/hooks/useWidgetQuery';
 import { useI18n } from '@/i18n';
+import { ColorFamilyPicker } from '@/components/ColorFamilyPicker';
+import {
+    CALENDAR_DEFAULT_ACCENT,
+    CALENDAR_QUICK_COLOR_FAMILIES,
+    resolveCalendarDotClass,
+    resolveIconColorClassForAccent,
+} from '@/packages/calendar/calendarColors';
 import {
     fetchDiscoveredCalendars,
     resolveCalendarTileSource,
@@ -12,8 +19,6 @@ import type {
     DashboardSettings,
     WidgetInstanceConfig,
 } from '@/types/dashboard';
-
-const ACCENT_COLORS = ['orange', 'blue', 'violet', 'emerald'] as const;
 
 interface CalendarSourceSettingsProps {
     widget: WidgetInstanceConfig;
@@ -126,7 +131,7 @@ export const CalendarSourceSettings: React.FC<CalendarSourceSettingsProps> = ({
                 newSource = {
                     id: newId,
                     name: label,
-                    color: '#f97316',
+                    color: CALENDAR_DEFAULT_ACCENT,
                     kind: 'ics',
                     enabled: true,
                     icsUrlPlaceholder: `{{secret:${secretKey}}}`,
@@ -136,7 +141,7 @@ export const CalendarSourceSettings: React.FC<CalendarSourceSettingsProps> = ({
                 newSource = {
                     id: newId,
                     name: label,
-                    color: '#f97316',
+                    color: CALENDAR_DEFAULT_ACCENT,
                     kind: 'caldav-shared',
                     enabled: true,
                     calendarPath: resolved.calendarPath.trim(),
@@ -238,8 +243,9 @@ export const CalendarSourceSettings: React.FC<CalendarSourceSettingsProps> = ({
                                                 className="rounded border-slate-300 dark:border-slate-600 text-accent-600 focus:ring-accent-500 cursor-pointer"
                                             />
                                             <span
-                                                className="w-2.5 h-2.5 rounded-full shrink-0"
-                                                style={{ backgroundColor: source.color || '#f97316' }}
+                                                className={`w-2.5 h-2.5 rounded-full shrink-0 ${resolveCalendarDotClass(
+                                                    source.color,
+                                                )}`}
                                             />
                                             <span
                                                 className={`font-medium truncate ${
@@ -431,10 +437,9 @@ export const CalendarSourceSettings: React.FC<CalendarSourceSettingsProps> = ({
                                                 }`}
                                             >
                                                 <span
-                                                    className="w-2 h-2 rounded-full shrink-0"
-                                                    style={{
-                                                        backgroundColor: calendar.color || '#f97316',
-                                                    }}
+                                                    className={`w-2 h-2 rounded-full shrink-0 ${resolveCalendarDotClass(
+                                                        calendar.color,
+                                                    )}`}
                                                 />
                                                 <span>{calendar.displayName}</span>
                                             </button>
@@ -478,22 +483,20 @@ export const CalendarSourceSettings: React.FC<CalendarSourceSettingsProps> = ({
                 <label className="block text-xs font-medium text-slate-500 mb-1.5">
                     {t('packages.calendar.accentColorLabel')}
                 </label>
-                <div className="flex flex-wrap gap-2 text-xs">
-                    {ACCENT_COLORS.map((color) => (
-                        <button
-                            key={color}
-                            type="button"
-                            onClick={() => onUpdateWidget({ accent: color })}
-                            className={`${
-                                (widget.accent || 'orange') === color
-                                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
-                                    : 'bg-slate-100 dark:bg-slate-800'
-                            } px-3 py-1.5 rounded-lg font-medium cursor-pointer`}
-                        >
-                            {t(`packages.calendar.accents.${color}`)}
-                        </button>
-                    ))}
-                </div>
+                <ColorFamilyPicker
+                    quickFamilies={CALENDAR_QUICK_COLOR_FAMILIES}
+                    compact
+                    value={widget.accent || CALENDAR_DEFAULT_ACCENT}
+                    fallbackFamily={CALENDAR_DEFAULT_ACCENT}
+                    ariaLabel={t('packages.calendar.accentColorLabel')}
+                    onChange={(accent) => {
+                        const iconColor = resolveIconColorClassForAccent(accent);
+                        onUpdateWidget({
+                            accent,
+                            iconColor,
+                        });
+                    }}
+                />
             </div>
         </div>
     );

@@ -564,7 +564,7 @@ export interface MailItem {
     unread: boolean;
 }
 
-export type WasteBinColor = 'slate' | 'emerald' | 'amber' | 'blue' | 'red';
+export type WasteBinColor = TailwindColorFamily;
 
 export interface WastePickupEntry {
     id: string;

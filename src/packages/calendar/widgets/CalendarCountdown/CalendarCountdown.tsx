@@ -5,8 +5,9 @@ import { useWidgetQuery } from '@/hooks/useWidgetQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import {
     buildCalendarSourcesSignature,
-    calendarAccentTextClass,
     fetchCalendarCountdown,
+    resolveCalendarAccentPresentation,
+    resolveCalendarDotClass,
     resolveCalendarWidgetFetchParams,
 } from '@/packages/calendar/api';
 import { parseTileSize } from '@/services/constants';
@@ -163,6 +164,7 @@ export const CalendarCountdown: React.FC<WidgetProps> = ({
     }
 
     const countdown = nextEvent ? formatCountdownRemaining(nextEvent, nowMs, lang) : null;
+    const accentPresentation = resolveCalendarAccentPresentation(widget.accent);
 
     return (
         <div
@@ -175,12 +177,10 @@ export const CalendarCountdown: React.FC<WidgetProps> = ({
         >
             <header className="flex items-center justify-between gap-2">
                 <h2
-                    className={`font-semibold text-xs flex items-center gap-1.5 min-w-0 ${calendarAccentTextClass(
-                        widget.accent,
-                    )}`}
+                    className={`font-semibold text-xs flex items-center gap-1.5 min-w-0 ${accentPresentation.textClassName}`}
                 >
                     <i className="ph-duotone ph-hourglass-medium text-sm shrink-0"></i>
-                    <span className="truncate">{widgetTitle}</span>
+                    <span className="truncate" title={widgetTitle}>{widgetTitle}</span>
                     <WidgetStatusDot isFetching={isFetching && !isLoading} error={data ? error : null} />
                 </h2>
                 {countdown?.isOngoing ? (
@@ -188,7 +188,10 @@ export const CalendarCountdown: React.FC<WidgetProps> = ({
                         {t('packages.calendar.ongoingNowLabel')}
                     </span>
                 ) : source.titleFilter ? (
-                    <span className="text-[11px] text-slate-400 dark:text-slate-500 truncate max-w-[110px]">
+                    <span
+                        className="text-[11px] text-slate-400 dark:text-slate-500 truncate max-w-[110px]"
+                        title={source.titleFilter}
+                    >
                         {source.titleFilter}
                     </span>
                 ) : null}
@@ -245,10 +248,13 @@ export const CalendarCountdown: React.FC<WidgetProps> = ({
                     </div>
                     <div className="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate flex items-center gap-2">
                         <span
-                            className="w-2 h-2 rounded-full shrink-0"
-                            style={{ backgroundColor: nextEvent.calendarColor || '#f97316' }}
+                            className={`w-2 h-2 rounded-full shrink-0 ${resolveCalendarDotClass(
+                                nextEvent.calendarColor,
+                            )}`}
                         />
-                        <span className="truncate">{nextEvent.title}</span>
+                        <span className="truncate" title={nextEvent.title}>
+                            {nextEvent.title}
+                        </span>
                     </div>
                     <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         <span>
@@ -259,12 +265,16 @@ export const CalendarCountdown: React.FC<WidgetProps> = ({
                             )}
                         </span>
                         {source.showCalendarName && nextEvent.calendarName && (
-                            <span className="truncate">· {nextEvent.calendarName}</span>
+                            <span className="truncate" title={nextEvent.calendarName}>
+                                · {nextEvent.calendarName}
+                            </span>
                         )}
                         {nextEvent.location && (
                             <span className="flex items-center gap-1 truncate">
                                 <i className="ph ph-map-pin text-[11px] shrink-0"></i>
-                                <span className="truncate">{nextEvent.location}</span>
+                                <span className="truncate" title={nextEvent.location}>
+                                    {nextEvent.location}
+                                </span>
                             </span>
                         )}
                     </div>
@@ -274,21 +284,33 @@ export const CalendarCountdown: React.FC<WidgetProps> = ({
                     <div className="min-w-0 flex-1">
                         <div className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 truncate flex items-center gap-1.5">
                             <span
-                                className="w-2 h-2 rounded-full shrink-0"
-                                style={{ backgroundColor: nextEvent.calendarColor || '#f97316' }}
+                                className={`w-2 h-2 rounded-full shrink-0 ${resolveCalendarDotClass(
+                                    nextEvent.calendarColor,
+                                )}`}
                             />
-                            <span className="truncate">{nextEvent.title}</span>
+                            <span className="truncate" title={nextEvent.title}>
+                                {nextEvent.title}
+                            </span>
                         </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums truncate mt-0.5">
-                            {formatEventTargetTime(
+                        {(() => {
+                            const compactSubline = `${formatEventTargetTime(
                                 nextEvent,
                                 intlLocale,
                                 t('packages.calendar.allDayShort'),
-                            )}
-                            {source.showCalendarName && nextEvent.calendarName
-                                ? ` · ${nextEvent.calendarName}`
-                                : ''}
-                        </div>
+                            )}${
+                                source.showCalendarName && nextEvent.calendarName
+                                    ? ` · ${nextEvent.calendarName}`
+                                    : ''
+                            }`;
+                            return (
+                                <div
+                                    className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums truncate mt-0.5"
+                                    title={compactSubline}
+                                >
+                                    {compactSubline}
+                                </div>
+                            );
+                        })()}
                     </div>
                     <div
                         className={`font-display font-bold tabular-nums tracking-tight text-slate-900 dark:text-white shrink-0 leading-none ${

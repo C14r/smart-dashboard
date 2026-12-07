@@ -38,7 +38,7 @@ export interface PersistedWidgetInstance {
         id: string;
         date: string;
         type: string;
-        color?: 'slate' | 'emerald' | 'amber' | 'blue' | 'red';
+        color?: string;
         placedOut?: boolean;
     }>;
     config?: Record<string, unknown>;

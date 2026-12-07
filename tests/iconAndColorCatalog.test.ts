@@ -13,7 +13,10 @@ import {
     TAILWIND_COLOR_FAMILY_KEYS,
     buildAccentCssVariables,
     getTailwindColorLabel,
+    isLightTailwindColorSwatch,
     isValidTailwindColorFamily,
+    mapHexToTailwindColorFamily,
+    normalizeTailwindColorFamily,
     parseTailwindTextClass,
 } from '../src/services/tailwindColors.ts';
 
@@ -88,6 +91,14 @@ describe('tailwindColors & widget/accent resolution', () => {
 
         expect(getTailwindColorLabel('rose', 'de')).toBe('Rosé');
         expect(getTailwindColorLabel('rose', 'en', '500')).toBe('Rose 500');
+
+        expect(mapHexToTailwindColorFamily('#3b82f6')).toBe('blue');
+        expect(normalizeTailwindColorFamily('text-emerald-700')).toBe('emerald');
+        expect(normalizeTailwindColorFamily('#f97316')).toBe('orange');
+        expect(normalizeTailwindColorFamily('unknown', 'blue')).toBe('blue');
+        expect(isLightTailwindColorSwatch('amber', '500')).toBe(true);
+        expect(isLightTailwindColorSwatch('blue', '500')).toBe(false);
+        expect(isLightTailwindColorSwatch('blue', '200')).toBe(true);
     });
 
     it('accepts extended Tailwind accent colors in server settings sanitizer', () => {

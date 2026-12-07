@@ -5,9 +5,9 @@ import { useWidgetQuery } from '@/hooks/useWidgetQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import {
     buildCalendarSourcesSignature,
-    calendarAccentDotClass,
-    calendarAccentTextClass,
     fetchCalendarMonthOverview,
+    resolveCalendarAccentPresentation,
+    resolveCalendarDotClass,
     resolveCalendarWidgetFetchParams,
 } from '@/packages/calendar/api';
 import { parseTileSize } from '@/services/constants';
@@ -160,7 +160,7 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
         });
     })();
 
-    const accentDot = calendarAccentDotClass(widget.accent);
+    const accentPresentation = resolveCalendarAccentPresentation(widget.accent);
 
     return (
         <div
@@ -173,12 +173,10 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
         >
             <header className="border-b border-slate-100 dark:border-slate-800 pb-2 flex items-center justify-between gap-2">
                 <h2
-                    className={`font-semibold text-sm flex items-center gap-2 min-w-0 ${calendarAccentTextClass(
-                        widget.accent,
-                    )}`}
+                    className={`font-semibold text-sm flex items-center gap-2 min-w-0 ${accentPresentation.textClassName}`}
                 >
                     <i className="ph-duotone ph-calendar-check text-base shrink-0"></i>
-                    <span className="truncate">{widgetTitle}</span>
+                    <span className="truncate" title={widgetTitle}>{widgetTitle}</span>
                     <WidgetStatusDot isFetching={isFetching && !isLoading} error={data ? error : null} />
                 </h2>
                 <div className="flex items-center gap-0.5 text-xs text-slate-500 shrink-0">
@@ -348,12 +346,13 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
                                                     ? dotColors.map((dotColor, dotIndex) => (
                                                           <span
                                                               key={`${dotColor}-${dotIndex}`}
-                                                              className={`w-1 h-1 rounded-full ${
+                                                              className={`w-1 h-1 rounded-full ${resolveCalendarDotClass(
+                                                                  dotColor,
+                                                              )} ${
                                                                   isSelected
                                                                       ? 'ring-1 ring-white/40 dark:ring-slate-900/30'
                                                                       : ''
                                                               }`}
-                                                              style={{ backgroundColor: dotColor }}
                                                           />
                                                       ))
                                                     : Array.from({ length: fallbackDotCount }).map(
@@ -363,7 +362,7 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
                                                                   className={`w-1 h-1 rounded-full ${
                                                                       isSelected
                                                                           ? 'bg-white dark:bg-slate-900'
-                                                                          : accentDot
+                                                                          : accentPresentation.dotClassName
                                                                   }`}
                                                               />
                                                           ),
@@ -398,21 +397,26 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
                                         className="py-1 flex items-center gap-2 text-xs min-w-0"
                                     >
                                         <span
-                                            className="w-1.5 h-1.5 rounded-full shrink-0"
-                                            style={{
-                                                backgroundColor: event.calendarColor || '#f97316',
-                                            }}
+                                            className={`w-1.5 h-1.5 rounded-full shrink-0 ${resolveCalendarDotClass(
+                                                event.calendarColor,
+                                            )}`}
                                         />
                                         <span className="tabular-nums text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
                                             {event.allDay
                                                 ? t('packages.calendar.allDayShort')
                                                 : event.time}
                                         </span>
-                                        <span className="font-medium text-slate-800 dark:text-slate-200 truncate">
+                                        <span
+                                            className="font-medium text-slate-800 dark:text-slate-200 truncate"
+                                            title={event.title}
+                                        >
                                             {event.title}
                                         </span>
                                         {source.showCalendarName && event.calendarName && (
-                                            <span className="text-[11px] text-slate-400 dark:text-slate-500 truncate shrink-0">
+                                            <span
+                                                className="text-[11px] text-slate-400 dark:text-slate-500 truncate shrink-0"
+                                                title={event.calendarName}
+                                            >
                                                 · {event.calendarName}
                                             </span>
                                         )}

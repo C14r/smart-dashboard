@@ -1,15 +1,21 @@
 import React, { useMemo, useState } from 'react';
+import { ColorFamilyPicker } from '@/components/ColorFamilyPicker';
 import { getMessages, useI18n } from '@/i18n';
 import {
-    WASTE_COLOR_OPTIONS,
+    CALENDAR_QUICK_COLOR_FAMILIES,
+    resolveIconColorClassForAccent,
+} from '@/packages/calendar/calendarColors';
+import {
     buildSampleWasteCsvText,
     buildSampleWasteEntries,
     formatWasteFullDateDe,
+    getWasteBinTextClass,
     inferWasteBinColor,
     parseWasteCsvText,
     serializeWasteCsvText,
     toLocalIsoDate,
 } from '@/packages/calendar/wasteCsv';
+import type { TailwindColorFamily } from '@/services/tailwindColors';
 import type { WasteBinColor, WastePickupEntry, WidgetSettingsProps } from '@/types/dashboard';
 
 function triggerCsvDownload(filename: string, content: string): void {
@@ -183,7 +189,15 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
 
     const colorClassFor = (entry: WastePickupEntry) => {
         const col = entry.color || inferWasteBinColor(entry.type);
-        return WASTE_COLOR_OPTIONS.find((c) => c.value === col)?.textClass || 'text-slate-500';
+        return getWasteBinTextClass(col);
+    };
+
+    const resolveWasteBinLabel = (family: TailwindColorFamily): string | undefined => {
+        const wasteColorsMap = messages.packages.calendar.wasteColors as Record<
+            string,
+            string | undefined
+        >;
+        return wasteColorsMap[family];
     };
 
     return (
@@ -381,29 +395,19 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
                     </button>
                 </div>
 
-                <div className="flex items-center gap-2 pt-0.5">
-                    <span className="text-[11px] text-slate-400">
+                <div className="space-y-1.5 pt-0.5">
+                    <span className="block text-[11px] text-slate-400">
                         {t('packages.calendar.wasteBinColorLabel')}
                     </span>
-                    <div className="flex items-center gap-1.5">
-                        {WASTE_COLOR_OPTIONS.map((opt) => {
-                            const colorLabel = t(`packages.calendar.wasteColors.${opt.value}`);
-                            return (
-                                <button
-                                    key={opt.value}
-                                    type="button"
-                                    title={colorLabel}
-                                    aria-label={colorLabel}
-                                    onClick={() => setNewColor(opt.value)}
-                                    className={`w-5 h-5 rounded-full ${opt.swatchClass} cursor-pointer transition-transform ${
-                                        newColor === opt.value
-                                            ? 'ring-2 ring-offset-2 ring-accent-500 dark:ring-offset-slate-900 scale-110'
-                                            : 'opacity-70 hover:opacity-100'
-                                    }`}
-                                />
-                            );
-                        })}
-                    </div>
+                    <ColorFamilyPicker
+                        quickFamilies={CALENDAR_QUICK_COLOR_FAMILIES}
+                        compact
+                        value={newColor}
+                        fallbackFamily="slate"
+                        ariaLabel={t('packages.calendar.wasteBinColorAria')}
+                        customLabelLookup={resolveWasteBinLabel}
+                        onChange={(color) => setNewColor(color)}
+                    />
                 </div>
             </form>
 
@@ -556,6 +560,26 @@ export const CalendarWasteSettings: React.FC<WidgetSettingsProps> = ({
                         </button>
                     </div>
                 )}
+            </div>
+
+            <div>
+                <label className="block text-xs font-medium text-slate-500 mb-1.5">
+                    {t('packages.calendar.accentColorLabel')}
+                </label>
+                <ColorFamilyPicker
+                    quickFamilies={CALENDAR_QUICK_COLOR_FAMILIES}
+                    compact
+                    value={widget.accent || widget.iconColor || 'emerald'}
+                    fallbackFamily="emerald"
+                    ariaLabel={t('packages.calendar.accentColorLabel')}
+                    onChange={(accent) => {
+                        const iconColor = resolveIconColorClassForAccent(accent);
+                        onUpdateWidget({
+                            accent,
+                            iconColor,
+                        });
+                    }}
+                />
             </div>
         </div>
     );

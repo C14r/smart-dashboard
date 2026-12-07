@@ -3,7 +3,11 @@ import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/WidgetState';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
-import { fetchWasteSchedule, toggleWasteBinPlaced } from '@/packages/calendar/api';
+import {
+    fetchWasteSchedule,
+    resolveCalendarAccentPresentation,
+    toggleWasteBinPlaced,
+} from '@/packages/calendar/api';
 import { buildUpcomingWasteItems, formatWasteDateLabel } from '@/packages/calendar/wasteCsv';
 import type { WasteItem, WidgetProps } from '@/types/dashboard';
 
@@ -111,6 +115,10 @@ export const CalendarWaste: React.FC<WidgetProps> = ({
         );
     };
 
+    const accentPresentation = widget.accent
+        ? resolveCalendarAccentPresentation(widget.accent)
+        : null;
+
     return (
         <div
             data-screen={screen}
@@ -124,11 +132,20 @@ export const CalendarWaste: React.FC<WidgetProps> = ({
                 <div className="flex items-center gap-2 min-w-0">
                     <i
                         className={`${widget.icon || 'ph-duotone ph-trash'} ${
-                            widget.iconColor || 'text-emerald-600 dark:text-emerald-400'
+                            accentPresentation
+                                ? accentPresentation.textClassName
+                                : widget.iconColor || 'text-emerald-600 dark:text-emerald-400'
                         } text-lg shrink-0`}
                     ></i>
                     <div className="min-w-0">
-                        <h2 className="text-sm font-semibold truncate">{widgetTitle}</h2>
+                        <h2
+                            title={widgetTitle}
+                            className={`text-sm font-semibold truncate ${
+                                accentPresentation ? accentPresentation.textClassName : ''
+                            }`}
+                        >
+                            {widgetTitle}
+                        </h2>
                     </div>
                     {!hasCustomEntries && (
                         <WidgetStatusDot
@@ -137,7 +154,10 @@ export const CalendarWaste: React.FC<WidgetProps> = ({
                         />
                     )}
                 </div>
-                <span className="text-[11px] text-slate-400 shrink-0 truncate max-w-[110px]">
+                <span
+                    title={hasCustomEntries ? source : undefined}
+                    className="text-[11px] text-slate-400 shrink-0 truncate max-w-[110px]"
+                >
                     {hasCustomEntries
                         ? source
                         : settings.calendar.wasteReminder
@@ -197,6 +217,7 @@ export const CalendarWaste: React.FC<WidgetProps> = ({
                                         }`}
                                     ></i>
                                     <span
+                                        title={bin.type}
                                         className={`font-medium truncate ${
                                             bin.placedOut ? 'line-through text-slate-400' : ''
                                         }`}

@@ -29,8 +29,10 @@ export type {
 } from '@/types/dashboard';
 
 export { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
+export { ColorFamilyPicker } from '@/components/ColorFamilyPicker';
 export { ColorPicker } from '@/components/ColorPicker';
-export { IconPickerDropdown } from '@/components/IconPickerDropdown';
+export { IconPicker, IconPicker as IconPickerDropdown } from '@/components/IconPicker';
+export type { IconPickerProps } from '@/components/IconPicker';
 export {
     WidgetError,
     WidgetSkeleton,

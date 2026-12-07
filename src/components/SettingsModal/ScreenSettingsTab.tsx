@@ -1,6 +1,6 @@
 import React from 'react';
 import { ColorPicker } from '@/components/ColorPicker';
-import { IconPickerDropdown } from '@/components/IconPickerDropdown';
+import { IconPicker } from '@/components/IconPicker';
 import {
     getLocalizedPackageName,
     resolveLocalizedWidgetAppearance,
@@ -253,7 +253,7 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                             <label className="block text-xs font-medium text-slate-500 mb-1.5">
                                 {t('screens.screenIconLabel')}
                             </label>
-                            <IconPickerDropdown
+                            <IconPicker
                                 value={activeSettingsScreen.icon}
                                 options={SCREEN_ICON_OPTIONS}
                                 valueFormat="screen"
@@ -798,7 +798,7 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                             <label className="block text-xs font-medium text-slate-500 mb-1.5">
                                                 {t('screens.iconFieldLabel')}
                                             </label>
-                                            <IconPickerDropdown
+                                            <IconPicker
                                                 value={selectedWidget.icon}
                                                 options={WIDGET_ICON_OPTIONS}
                                                 iconColorClass={selectedWidget.iconColor}

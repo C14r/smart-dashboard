@@ -1,6 +1,6 @@
 import React from 'react';
 import { ColorPicker } from '@/components/ColorPicker';
-import { IconPickerDropdown } from '@/components/IconPickerDropdown';
+import { IconPicker } from '@/components/IconPicker';
 import { resolveScreenTitle, useI18n } from '@/i18n';
 import {
     WIDGET_COLOR_OPTIONS,
@@ -64,7 +64,7 @@ export const DashboardLinkSettings: React.FC<WidgetSettingsProps> = ({
                         {t('packages.core.dashboardLinkIconDesc')}
                     </div>
                 </div>
-                <IconPickerDropdown
+                <IconPicker
                     value={widget.icon}
                     options={WIDGET_ICON_OPTIONS}
                     iconColorClass={widget.iconColor}

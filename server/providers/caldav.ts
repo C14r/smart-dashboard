@@ -1,6 +1,7 @@
 import type { Response as UndiciResponse } from 'undici';
 import { applyOutboundUserAgent, HttpApiError, isTimeoutError } from './http.ts';
 import { assertSafeTargetUrl, decodeHtmlEntities, safeOutboundFetch } from '../security.ts';
+import { parseValidTailwindColorFamily } from '../state/sanitizers.ts';
 
 export interface CaldavConnectionConfig {
     caldavServer: string;
@@ -376,17 +377,7 @@ export function parseDavMultistatusXml(xml: string): DavResponseBlock[] {
 }
 
 function normalizeCalendarColor(rawColor?: string): string | undefined {
-    if (!rawColor) {
-        return undefined;
-    }
-    const trimmed = rawColor.trim();
-    if (/^#[0-9a-f]{6}$/i.test(trimmed)) {
-        return trimmed;
-    }
-    if (/^#[0-9a-f]{8}$/i.test(trimmed)) {
-        return trimmed.slice(0, 7);
-    }
-    return undefined;
+    return parseValidTailwindColorFamily(rawColor);
 }
 
 function buildPropfindBody(propertiesXml: string): string {

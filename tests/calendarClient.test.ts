@@ -95,4 +95,21 @@ describe('Client calendar tile source & fetch parameter resolution', () => {
         const sig2 = buildCalendarSourcesSignature(settings, 2);
         expect(sig1).not.toBe(sig2);
     });
+
+    it('hides calendar names on entries by default unless explicitly enabled', () => {
+        const defaultTile = resolveCalendarTileSource({ detailValue: '', config: {} });
+        expect(defaultTile.showCalendarName).toBe(false);
+
+        const disabledTile = resolveCalendarTileSource({
+            detailValue: '',
+            config: { showCalendarName: false },
+        });
+        expect(disabledTile.showCalendarName).toBe(false);
+
+        const enabledTile = resolveCalendarTileSource({
+            detailValue: '',
+            config: { showCalendarName: true },
+        });
+        expect(enabledTile.showCalendarName).toBe(true);
+    });
 });

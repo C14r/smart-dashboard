@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { IconPicker } from '@/components/IconPicker';
 import { useI18n } from '@/i18n';
 import {
     fetchHueCatalog,
     type HueRoomCatalogItem,
     type HueSceneCatalogItem,
 } from '@/packages/hue/api';
-import { DEFAULT_HUE_WIDGET_ICONS } from '@/packages/hue/hueIcons';
-import { HueIconSettingField } from '@/packages/hue/widgets/HueIconSettingField';
+import { DEFAULT_HUE_WIDGET_ICONS, HUE_ICON_OPTIONS } from '@/packages/hue/hueIcons';
 import { useSecretsVersion } from '@/services/secretsClient';
 import type { WidgetSettingsProps } from '@/types/dashboard';
 
@@ -121,10 +121,14 @@ export const HueSceneSettings: React.FC<WidgetSettingsProps> = ({
                 />
             </div>
 
-            <HueIconSettingField
-                widget={widget}
-                defaultIcon={DEFAULT_HUE_WIDGET_ICONS['hue:scene']}
-                onUpdateWidget={onUpdateWidget}
+            <IconPicker
+                label={t('quickEdit.iconLabel')}
+                value={widget.icon}
+                fallbackValue={DEFAULT_HUE_WIDGET_ICONS['hue:scene']}
+                options={HUE_ICON_OPTIONS}
+                iconColorClass={widget.iconColor || 'text-amber-500'}
+                ariaLabel={t('quickEdit.selectIconAria')}
+                onChange={(icon) => onUpdateWidget({ icon })}
             />
         </div>
     );

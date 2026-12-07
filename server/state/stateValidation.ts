@@ -1,4 +1,5 @@
 import {
+    VALID_ACCENT_PRESETS,
     clampNumber,
     cleanString,
     isPlainRecord,
@@ -34,7 +35,7 @@ const VALID_TILE_SIZES = new Set([
     '3x4',
 ]);
 
-const VALID_WASTE_COLORS = new Set(['slate', 'emerald', 'amber', 'blue', 'red']);
+const VALID_WASTE_COLORS = VALID_ACCENT_PRESETS;
 
 function validateScreensSection(raw: Record<string, unknown>): {
     screenOrder: string[];
@@ -155,7 +156,7 @@ function sanitizeWidgetWasteEntries(
             const id = cleanString(entry.id, 64).trim() || `waste-${date}-${index}`;
             const color =
                 typeof entry.color === 'string' && VALID_WASTE_COLORS.has(entry.color)
-                    ? (entry.color as 'slate' | 'emerald' | 'amber' | 'blue' | 'red')
+                    ? entry.color
                     : undefined;
             return {
                 id,

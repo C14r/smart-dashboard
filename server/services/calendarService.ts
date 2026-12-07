@@ -16,9 +16,10 @@ import {
 } from '../providers/caldav.ts';
 import { HttpApiError } from '../providers/http.ts';
 import { readSecret } from '../secretStore.ts';
+import { normalizeTailwindColorFamily } from '../state/sanitizers.ts';
 import { getDataDir, readPersistedState } from '../stateStore.ts';
 
-export type WasteBinColor = 'slate' | 'emerald' | 'amber' | 'blue' | 'red';
+export type WasteBinColor = string;
 
 export interface WastePickupRecord {
     id: string;
@@ -186,13 +187,23 @@ const WEEKDAY_SHORT_DE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'] as const;
 const WASTE_PLACED_STATE_FILE = 'waste-placed-state.json';
 const MAX_WASTE_PLACED_KEYS = 50;
 
-const COLOR_TO_CLASS: Record<WasteBinColor, string> = {
+const COLOR_TO_CLASS: Record<string, string> = {
     slate: 'text-slate-600 dark:text-slate-300',
     emerald: 'text-emerald-600 dark:text-emerald-400',
     amber: 'text-amber-600 dark:text-amber-400',
     blue: 'text-blue-600 dark:text-blue-400',
     red: 'text-red-600 dark:text-red-400',
 };
+
+function resolveWasteAccentClass(color: string): string {
+    if (COLOR_TO_CLASS[color]) {
+        return COLOR_TO_CLASS[color];
+    }
+    if (/^[a-z]+$/.test(color)) {
+        return `text-${color}-600 dark:text-${color}-400`;
+    }
+    return COLOR_TO_CLASS.slate;
+}
 
 const CANONICAL_DEMO_WASTE_BINS: Record<string, string> = {
     restmüll: 'Restmüll',
@@ -325,8 +336,7 @@ function normalizeConfiguredSources(rawSources: unknown): CalendarSourceRecord[]
             typeof item.name === 'string' && item.name.trim()
                 ? item.name.trim().slice(0, 80)
                 : id;
-        const rawColor = typeof item.color === 'string' ? item.color.trim() : '';
-        const color = /^#[0-9a-fA-F]{6}$/.test(rawColor) ? rawColor.toLowerCase() : '#f97316';
+        const color = normalizeTailwindColorFamily(item.color, 'orange');
         const enabled = typeof item.enabled === 'boolean' ? item.enabled : true;
 
         results.push({
@@ -438,17 +448,17 @@ function buildDemoDiscoveryCalendars(): CalendarDiscoveryCollection[] {
         {
             path: '/calendars/christian/personal',
             displayName: 'Christian',
-            color: '#f97316',
+            color: 'orange',
         },
         {
             path: '/calendars/joas/schule',
             displayName: 'Joas (Schule)',
-            color: '#3b82f6',
+            color: 'blue',
         },
         {
             path: '/calendars/familie/shared',
             displayName: 'Familie & Gemeinsam',
-            color: '#8b5cf6',
+            color: 'violet',
         },
     ];
 }
@@ -559,7 +569,7 @@ const DEMO_TEMPLATES_BY_PERSON: Record<
 > = {
     christian: {
         calendarName: 'Christian',
-        calendarColor: '#f97316',
+        calendarColor: 'orange',
         events: [
             { dayOffset: -1, time: '09:00', endTime: '10:00', title: 'Architektur-Review', location: 'Studio / Call' },
             { dayOffset: -1, time: '14:00', endTime: '15:00', title: 'Server-Backup prüfen' },
@@ -580,7 +590,7 @@ const DEMO_TEMPLATES_BY_PERSON: Record<
     },
     joas: {
         calendarName: 'Joas',
-        calendarColor: '#3b82f6',
+        calendarColor: 'blue',
         events: [
             { dayOffset: -1, time: '07:45', endTime: '13:15', title: 'Schule (Mathe-Arbeit)' },
             { dayOffset: -1, time: '15:30', endTime: '17:30', title: 'Freunde besuchen' },
@@ -597,7 +607,7 @@ const DEMO_TEMPLATES_BY_PERSON: Record<
     },
     milena: {
         calendarName: 'Familie & Gemeinsam',
-        calendarColor: '#8b5cf6',
+        calendarColor: 'violet',
         events: [
             { dayOffset: -1, time: '10:00', endTime: '11:00', title: 'Kinderarzt U-Termin' },
             { dayOffset: -1, time: '16:00', endTime: '17:30', title: 'Elterncafé' },
@@ -1558,7 +1568,7 @@ export function buildUpcomingWasteSchedule(
                 type: record.type,
                 daysLeft,
                 dateLabel: formatWasteDateLabel(parsed, daysLeft),
-                accentColor: COLOR_TO_CLASS[color] || COLOR_TO_CLASS.slate,
+                accentColor: resolveWasteAccentClass(color),
                 placedOut: Boolean(record.placedOut),
             };
         })

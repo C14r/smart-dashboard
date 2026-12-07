@@ -5,8 +5,9 @@ import { useWidgetQuery } from '@/hooks/useWidgetQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import {
     buildCalendarSourcesSignature,
-    calendarAccentTextClass,
     fetchCalendarEvents,
+    resolveCalendarAccentPresentation,
+    resolveCalendarDotClass,
     resolveCalendarWidgetFetchParams,
 } from '@/packages/calendar/api';
 import { parseTileSize } from '@/services/constants';
@@ -78,6 +79,7 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
     const warnings = data?.warnings ?? [];
     const allDayEntries = entries.filter((entry) => entry.allDay);
     const timedEntries = entries.filter((entry) => !entry.allDay);
+    const accentPresentation = resolveCalendarAccentPresentation(widget.accent);
 
     return (
         <div
@@ -90,12 +92,10 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
         >
             <header className="border-b border-slate-100 dark:border-slate-800 pb-2.5 flex items-center justify-between gap-2">
                 <h2
-                    className={`font-semibold text-sm flex items-center gap-2 min-w-0 ${calendarAccentTextClass(
-                        widget.accent,
-                    )}`}
+                    className={`font-semibold text-sm flex items-center gap-2 min-w-0 ${accentPresentation.textClassName}`}
                 >
                     <i className="ph-duotone ph-calendar text-base shrink-0"></i>
-                    <span className="truncate">{widgetTitle}</span>
+                    <span className="truncate" title={widgetTitle}>{widgetTitle}</span>
                     <WidgetStatusDot isFetching={isFetching && !isLoading} error={data ? error : null} />
                 </h2>
                 <div className="flex items-center gap-0.5 text-xs text-slate-500 shrink-0">
@@ -215,16 +215,21 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
                                 >
                                     <span className="flex items-center gap-2 min-w-0">
                                         <span
-                                            className="w-2 h-2 rounded-full shrink-0"
-                                            style={{
-                                                backgroundColor: entry.calendarColor || '#f97316',
-                                            }}
+                                            className={`w-2 h-2 rounded-full shrink-0 ${resolveCalendarDotClass(
+                                                entry.calendarColor,
+                                            )}`}
                                         />
-                                        <span className="font-medium text-slate-800 dark:text-slate-100 truncate">
+                                        <span
+                                            className="font-medium text-slate-800 dark:text-slate-100 truncate"
+                                            title={entry.title}
+                                        >
                                             {entry.title}
                                         </span>
                                         {source.showCalendarName && entry.calendarName && (
-                                            <span className="text-[11px] text-slate-400 dark:text-slate-500 truncate shrink-0">
+                                            <span
+                                                className="text-[11px] text-slate-400 dark:text-slate-500 truncate shrink-0"
+                                                title={entry.calendarName}
+                                            >
                                                 · {entry.calendarName}
                                             </span>
                                         )}
@@ -250,10 +255,9 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
                                     className="py-2 flex items-start gap-2 text-xs"
                                 >
                                     <span
-                                        className="w-1.5 h-1.5 rounded-full shrink-0 mt-1.5"
-                                        style={{
-                                            backgroundColor: entry.calendarColor || '#f97316',
-                                        }}
+                                        className={`w-1.5 h-1.5 rounded-full shrink-0 mt-1.5 ${resolveCalendarDotClass(
+                                            entry.calendarColor,
+                                        )}`}
                                     />
                                     <span className="tabular-nums text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 pt-0.5">
                                         {showDetailedMeta && entry.endTime
@@ -261,13 +265,18 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
                                             : entry.time}
                                     </span>
                                     <div className="min-w-0 flex-1">
-                                        <div className="font-medium text-slate-800 dark:text-slate-200 truncate">
+                                        <div
+                                            className="font-medium text-slate-800 dark:text-slate-200 truncate"
+                                            title={entry.title}
+                                        >
                                             {entry.title}
                                         </div>
                                         {(calendarLabel || locationLabel) && (
                                             <div className="text-[11px] text-slate-400 dark:text-slate-500 truncate mt-0.5 flex items-center gap-1.5">
                                                 {calendarLabel && (
-                                                    <span className="truncate">{calendarLabel}</span>
+                                                    <span className="truncate" title={calendarLabel}>
+                                                        {calendarLabel}
+                                                    </span>
                                                 )}
                                                 {calendarLabel && locationLabel && (
                                                     <span aria-hidden="true">·</span>
@@ -275,7 +284,7 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
                                                 {locationLabel && (
                                                     <span className="flex items-center gap-1 truncate min-w-0">
                                                         <i className="ph ph-map-pin text-[10px] shrink-0"></i>
-                                                        <span className="truncate">
+                                                        <span className="truncate" title={locationLabel}>
                                                             {locationLabel}
                                                         </span>
                                                     </span>

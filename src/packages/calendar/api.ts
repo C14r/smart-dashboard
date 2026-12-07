@@ -1,4 +1,8 @@
 import {
+    resolveCalendarAccentPresentation,
+    resolveCalendarDotClass,
+} from '@/packages/calendar/calendarColors';
+import {
     MOCK_CALENDAR_COLLECTIONS,
     buildMockCalendarRange,
     buildMockDayEvents,
@@ -156,7 +160,7 @@ export function resolveCalendarTileSource(
         calendarMode = 'all';
     }
 
-    const showCalendarName = config.showCalendarName !== false;
+    const showCalendarName = config.showCalendarName === true;
 
     return {
         calendarMode,
@@ -257,30 +261,14 @@ export function resolveCalendarWidgetFetchParams(
 }
 
 export function calendarAccentTextClass(color?: string): string {
-    switch (color) {
-        case 'blue':
-            return 'text-blue-600 dark:text-blue-400';
-        case 'violet':
-            return 'text-violet-600 dark:text-violet-400';
-        case 'emerald':
-            return 'text-emerald-600 dark:text-emerald-400';
-        default:
-            return 'text-orange-600 dark:text-orange-400';
-    }
+    return resolveCalendarAccentPresentation(color).textClassName;
 }
 
 export function calendarAccentDotClass(color?: string): string {
-    switch (color) {
-        case 'blue':
-            return 'bg-blue-500';
-        case 'violet':
-            return 'bg-violet-500';
-        case 'emerald':
-            return 'bg-emerald-500';
-        default:
-            return 'bg-orange-500';
-    }
+    return resolveCalendarAccentPresentation(color).dotClassName;
 }
+
+export { resolveCalendarAccentPresentation, resolveCalendarDotClass };
 
 export function resolveCalendarPersonKey(
     widgetId: string,

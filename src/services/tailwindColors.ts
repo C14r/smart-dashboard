@@ -634,6 +634,129 @@ export function getTailwindColorLabel(
     return shade ? `${base} ${shade}` : base;
 }
 
+export function isLightTailwindColorSwatch(
+    family: TailwindColorFamily,
+    shade: TailwindShade = '500',
+): boolean {
+    const numericShade = Number(shade);
+    if (numericShade <= 300) {
+        return true;
+    }
+    const isBrightFamily = family === 'yellow' || family === 'lime' || family === 'amber';
+    if (numericShade === 400) {
+        return (
+            isBrightFamily ||
+            family === 'cyan' ||
+            family === 'sky' ||
+            family === 'emerald' ||
+            family === 'teal' ||
+            family === 'green'
+        );
+    }
+    if (numericShade === 500) {
+        return isBrightFamily;
+    }
+    return false;
+}
+
+const TAILWIND_FAMILY_REFERENCE_RGB: Record<
+    TailwindColorFamily,
+    readonly [number, number, number]
+> = {
+    red: [239, 68, 68],
+    orange: [249, 115, 22],
+    amber: [245, 158, 11],
+    yellow: [234, 179, 8],
+    lime: [132, 204, 22],
+    green: [34, 197, 94],
+    emerald: [16, 185, 129],
+    teal: [20, 184, 166],
+    cyan: [6, 182, 212],
+    sky: [14, 165, 233],
+    blue: [59, 130, 246],
+    indigo: [99, 102, 241],
+    violet: [139, 92, 246],
+    purple: [168, 85, 247],
+    fuchsia: [217, 70, 239],
+    pink: [236, 72, 153],
+    rose: [244, 63, 94],
+    slate: [100, 116, 139],
+    gray: [107, 114, 128],
+    zinc: [113, 113, 122],
+    neutral: [115, 115, 115],
+    stone: [120, 113, 108],
+    mauve: [113, 107, 120],
+    olive: [116, 117, 105],
+    mist: [106, 116, 120],
+    taupe: [119, 109, 104],
+};
+
+function parseHexToRgbTuple(rawHex: string): readonly [number, number, number] | null {
+    const clean = rawHex.trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(clean) || /^#[0-9a-fA-F]{8}$/.test(clean)) {
+        return [
+            parseInt(clean.slice(1, 3), 16),
+            parseInt(clean.slice(3, 5), 16),
+            parseInt(clean.slice(5, 7), 16),
+        ];
+    }
+    if (/^#[0-9a-fA-F]{3}$/.test(clean)) {
+        return [
+            parseInt(clean[1] + clean[1], 16),
+            parseInt(clean[2] + clean[2], 16),
+            parseInt(clean[3] + clean[3], 16),
+        ];
+    }
+    return null;
+}
+
+export function mapHexToTailwindColorFamily(rawHex: string): TailwindColorFamily | null {
+    const rgb = parseHexToRgbTuple(rawHex);
+    if (!rgb) {
+        return null;
+    }
+    let bestFamily: TailwindColorFamily = 'orange';
+    let bestDistance = Number.POSITIVE_INFINITY;
+    for (const family of TAILWIND_COLOR_FAMILY_KEYS) {
+        const target = TAILWIND_FAMILY_REFERENCE_RGB[family];
+        const redDelta = rgb[0] - target[0];
+        const greenDelta = rgb[1] - target[1];
+        const blueDelta = rgb[2] - target[2];
+        const distance = redDelta * redDelta + greenDelta * greenDelta + blueDelta * blueDelta;
+        if (distance < bestDistance) {
+            bestDistance = distance;
+            bestFamily = family;
+        }
+    }
+    return bestFamily;
+}
+
+export function normalizeTailwindColorFamily(
+    rawValue?: string,
+    fallback: TailwindColorFamily = 'orange',
+): TailwindColorFamily {
+    const clean = (rawValue || '').trim().toLowerCase();
+    if (!clean) {
+        return fallback;
+    }
+    if (isValidTailwindColorFamily(clean)) {
+        return clean;
+    }
+    const parsedClass = parseTailwindTextClass(clean);
+    if (parsedClass) {
+        return parsedClass.family;
+    }
+    const bgMatch = /^bg-([a-z]+)-(50|100|200|300|400|500|600|700|800|900|950)$/.exec(clean);
+    if (bgMatch && isValidTailwindColorFamily(bgMatch[1])) {
+        return bgMatch[1];
+    }
+    const hexMatch = mapHexToTailwindColorFamily(clean);
+    if (hexMatch) {
+        return hexMatch;
+    }
+    return fallback;
+}
+
 export function getSolidCardClassesForColor(
     family: TailwindColorFamily,
     shade: TailwindShade,

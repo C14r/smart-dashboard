@@ -6,17 +6,17 @@ export const MOCK_CALENDAR_COLLECTIONS = [
     {
         path: '/calendars/christian/personal',
         displayName: 'Christian',
-        color: '#f97316',
+        color: 'orange',
     },
     {
         path: '/calendars/joas/schule',
         displayName: 'Joas (Schule)',
-        color: '#3b82f6',
+        color: 'blue',
     },
     {
         path: '/calendars/familie/shared',
         displayName: 'Familie & Gemeinsam',
-        color: '#8b5cf6',
+        color: 'violet',
     },
 ];
 
@@ -66,7 +66,7 @@ const MOCK_TEMPLATES_BY_PERSON: Record<
 > = {
     christian: {
         calendarName: 'Christian',
-        calendarColor: '#f97316',
+        calendarColor: 'orange',
         events: [
             { dayOffset: -1, time: '09:00', endTime: '10:00', title: 'Architektur-Review', location: 'Studio / Call' },
             { dayOffset: -1, time: '14:00', endTime: '15:00', title: 'Server-Backup prüfen' },
@@ -87,7 +87,7 @@ const MOCK_TEMPLATES_BY_PERSON: Record<
     },
     joas: {
         calendarName: 'Joas',
-        calendarColor: '#3b82f6',
+        calendarColor: 'blue',
         events: [
             { dayOffset: -1, time: '07:45', endTime: '13:15', title: 'Schule (Mathe-Arbeit)' },
             { dayOffset: -1, time: '15:30', endTime: '17:30', title: 'Freunde besuchen' },
@@ -104,7 +104,7 @@ const MOCK_TEMPLATES_BY_PERSON: Record<
     },
     milena: {
         calendarName: 'Familie & Gemeinsam',
-        calendarColor: '#8b5cf6',
+        calendarColor: 'violet',
         events: [
             { dayOffset: -1, time: '10:00', endTime: '11:00', title: 'Kinderarzt U-Termin' },
             { dayOffset: -1, time: '16:00', endTime: '17:30', title: 'Elterncafé' },

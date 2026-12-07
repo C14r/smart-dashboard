@@ -120,8 +120,6 @@
     "accentColorTitle": "Accent Color",
     "accentColorSubtitle": "Global accent color for navigation, focus rings, active buttons, and the Core package",
     "accentGroupAria": "Choose global accent color",
-    "moreAccentsButton": "More Tailwind colors",
-    "tailwindAccentsTitle": "All Tailwind accent colors",
     "glassModeTitle": "Glass Mode (Frosted Blur)",
     "glassModeSubtitle": "Applies soft translucent blur across all tile surfaces over wallpaper",
     "glassModeActive": "Active",

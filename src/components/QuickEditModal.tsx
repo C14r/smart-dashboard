@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { ColorPicker } from '@/components/ColorPicker';
-import { IconPickerDropdown } from '@/components/IconPickerDropdown';
+import { IconPicker } from '@/components/IconPicker';
 import {
     getLocalizedPackageName,
     resolveLocalizedWidgetAppearance,
@@ -190,7 +190,7 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
                                 <label className="block text-xs font-medium text-slate-500 mb-1.5">
                                     {t('quickEdit.iconLabel')}
                                 </label>
-                                <IconPickerDropdown
+                                <IconPicker
                                     value={widget.icon}
                                     options={WIDGET_ICON_OPTIONS}
                                     iconColorClass={widget.iconColor}
