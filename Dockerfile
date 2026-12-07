@@ -1,17 +1,14 @@
 # syntax=docker/dockerfile:1
 
-FROM node:22.18.0-slim AS deps
-ARG TARGETARCH
+FROM --platform=$BUILDPLATFORM node:22.18.0-slim AS builder-deps
+ARG BUILDARCH
 WORKDIR /app
 
-COPY package.json package-lock.json ./
-RUN --mount=type=cache,id=npm-${TARGETARCH:-default},target=/root/.npm,sharing=locked \
+COPY package.json package-lock.json .npmrc ./
+RUN --mount=type=cache,id=npm-${BUILDARCH:-default},target=/root/.npm,sharing=locked \
     npm ci --no-audit --no-fund --prefer-offline
 
-FROM deps AS prod-deps
-RUN npm prune --omit=dev --no-audit --no-fund
-
-FROM deps AS builder
+FROM builder-deps AS builder
 
 COPY index.html tsconfig.json vite.config.ts vite-plugin-dashboard-plugins.ts dashboard.plugins.ts ./
 COPY public ./public
@@ -26,6 +23,14 @@ ENV VITE_USE_BACKEND=${VITE_USE_BACKEND}
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 
 RUN npm run build
+
+FROM node:22.18.0-slim AS prod-deps
+ARG TARGETARCH
+WORKDIR /app
+
+COPY package.json package-lock.json .npmrc ./
+RUN --mount=type=cache,id=npm-${TARGETARCH:-default},target=/root/.npm,sharing=locked \
+    npm ci --omit=dev --no-audit --no-fund --prefer-offline
 
 FROM node:22.18.0-slim AS runner
 WORKDIR /app
