@@ -138,6 +138,7 @@ export function mergeSettingsWithDefaults(
                 accounts: [],
             },
             mailShop: { ...DEFAULT_SETTINGS.mailShop },
+            shop: { ...DEFAULT_SETTINGS.shop },
             packageConfigs: mergePackageConfigs(DEFAULT_SETTINGS.packageConfigs, undefined),
         };
     }
@@ -250,6 +251,38 @@ export function mergeSettingsWithDefaults(
             accounts: Array.isArray(partial.mail?.accounts) ? partial.mail.accounts : [],
         },
         mailShop: { ...DEFAULT_SETTINGS.mailShop, ...(partial.mailShop || {}) },
+        shop: {
+            storeDomain:
+                typeof partial.shop?.storeDomain === 'string' && partial.shop.storeDomain.trim()
+                    ? partial.shop.storeDomain.trim()
+                    : typeof partial.mailShop?.shopifyDomain === 'string' &&
+                        partial.mailShop.shopifyDomain.trim()
+                      ? partial.mailShop.shopifyDomain.trim()
+                      : DEFAULT_SETTINGS.shop.storeDomain,
+            apiVersion:
+                typeof partial.shop?.apiVersion === 'string' && partial.shop.apiVersion.trim()
+                    ? partial.shop.apiVersion.trim()
+                    : DEFAULT_SETTINGS.shop.apiVersion,
+            pollMin:
+                partial.shop &&
+                typeof partial.shop.pollMin === 'number' &&
+                Number.isFinite(partial.shop.pollMin)
+                    ? partial.shop.pollMin
+                    : typeof partial.mailShop?.shopifyPollMin === 'number' &&
+                        Number.isFinite(partial.mailShop.shopifyPollMin)
+                      ? partial.mailShop.shopifyPollMin
+                      : DEFAULT_SETTINGS.shop.pollMin,
+            lowStockThreshold:
+                partial.shop &&
+                typeof partial.shop.lowStockThreshold === 'number' &&
+                Number.isFinite(partial.shop.lowStockThreshold)
+                    ? Math.max(1, Math.min(500, Math.round(partial.shop.lowStockThreshold)))
+                    : DEFAULT_SETTINGS.shop.lowStockThreshold,
+            ...(typeof partial.shop?.tokenPlaceholder === 'string' &&
+            partial.shop.tokenPlaceholder.trim()
+                ? { tokenPlaceholder: partial.shop.tokenPlaceholder.trim() }
+                : {}),
+        },
         packageConfigs: mergePackageConfigs(
             DEFAULT_SETTINGS.packageConfigs,
             partial.packageConfigs,

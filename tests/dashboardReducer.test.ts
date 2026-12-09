@@ -79,6 +79,12 @@ function makeSettings(overrides: Partial<DashboardSettings> = {}): DashboardSett
             shopifyDomain: '',
             shopifyPollMin: 30,
         },
+        shop: {
+            storeDomain: 'mein-shop.myshopify.com',
+            apiVersion: '2025-01',
+            pollMin: 5,
+            lowStockThreshold: 5,
+        },
         ...overrides,
     };
 }

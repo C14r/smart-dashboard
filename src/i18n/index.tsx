@@ -202,6 +202,10 @@ const TYPE_TO_CATALOG_KEY = new Map<string, CatalogItemKey>([
     ['household:waste', 'cat-waste'],
     ['mail:imap', 'cat-imap'],
     ['shop:shopify', 'cat-shopify'],
+    ['shop:orders', 'cat-shop-orders'],
+    ['shop:inventory', 'cat-shop-inventory'],
+    ['shop:bestsellers', 'cat-shop-bestsellers'],
+    ['shop:customers', 'cat-shop-customers'],
 ]);
 
 const LEGACY_WIDGET_TITLES_BY_TYPE: Record<string, string[]> = {

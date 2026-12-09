@@ -1,4 +1,4 @@
-export const CURRENT_STATE_VERSION = 15 as const;
+export const CURRENT_STATE_VERSION = 16 as const;
 export const OLDEST_MIGRATABLE_STATE_VERSION = 11 as const;
 
 export interface StateMigration {
@@ -606,11 +606,79 @@ const STATE_MIGRATION_14_TO_15: StateMigration = {
     },
 };
 
+const STATE_MIGRATION_15_TO_16: StateMigration = {
+    fromVersion: 15,
+    toVersion: 16,
+    migrate(rawState) {
+        const nextState: Record<string, unknown> = { ...rawState };
+
+        if (isPlainRecord(rawState.settings)) {
+            const nextSettings: Record<string, unknown> = { ...rawState.settings };
+            const existingShop = isPlainRecord(nextSettings.shop) ? nextSettings.shop : {};
+            const legacyMailShop = isPlainRecord(nextSettings.mailShop)
+                ? nextSettings.mailShop
+                : null;
+
+            const legacyDomain =
+                legacyMailShop && typeof legacyMailShop.shopifyDomain === 'string'
+                    ? legacyMailShop.shopifyDomain.trim()
+                    : '';
+            const existingDomain =
+                typeof existingShop.storeDomain === 'string'
+                    ? existingShop.storeDomain.trim()
+                    : '';
+
+            const legacyPollMin =
+                legacyMailShop &&
+                typeof legacyMailShop.shopifyPollMin === 'number' &&
+                Number.isFinite(legacyMailShop.shopifyPollMin)
+                    ? Math.max(1, Math.min(60, Math.round(legacyMailShop.shopifyPollMin)))
+                    : 5;
+            const existingPollMin =
+                typeof existingShop.pollMin === 'number' &&
+                Number.isFinite(existingShop.pollMin)
+                    ? Math.max(1, Math.min(60, Math.round(existingShop.pollMin)))
+                    : legacyPollMin;
+
+            const existingApiVersion =
+                typeof existingShop.apiVersion === 'string' && existingShop.apiVersion.trim()
+                    ? existingShop.apiVersion.trim()
+                    : '2025-01';
+
+            const existingThreshold =
+                typeof existingShop.lowStockThreshold === 'number' &&
+                Number.isFinite(existingShop.lowStockThreshold)
+                    ? Math.max(1, Math.min(500, Math.round(existingShop.lowStockThreshold)))
+                    : 5;
+
+            const migratedShop: Record<string, unknown> = {
+                storeDomain: existingDomain || legacyDomain || 'mein-shop.myshopify.com',
+                apiVersion: existingApiVersion,
+                pollMin: existingPollMin,
+                lowStockThreshold: existingThreshold,
+            };
+
+            if (
+                typeof existingShop.tokenPlaceholder === 'string' &&
+                existingShop.tokenPlaceholder.trim()
+            ) {
+                migratedShop.tokenPlaceholder = existingShop.tokenPlaceholder.trim();
+            }
+
+            nextSettings.shop = migratedShop;
+            nextState.settings = nextSettings;
+        }
+
+        return nextState;
+    },
+};
+
 export const STATE_MIGRATIONS: readonly StateMigration[] = [
     STATE_MIGRATION_11_TO_12,
     STATE_MIGRATION_12_TO_13,
     STATE_MIGRATION_13_TO_14,
     STATE_MIGRATION_14_TO_15,
+    STATE_MIGRATION_15_TO_16,
 ];
 
 function buildMigrationStepMap(

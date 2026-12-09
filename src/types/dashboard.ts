@@ -462,6 +462,170 @@ export interface MailShopSettings {
     shopifyPollMin: number;
 }
 
+export interface ShopSettings {
+    storeDomain: string;
+    apiVersion: string;
+    pollMin: number;
+    lowStockThreshold: number;
+    tokenPlaceholder?: string;
+}
+
+export type ShopifyPeriod = 'today' | 'week';
+export type ShopifyOrderFilterMode = 'open' | 'unfulfilled' | 'all';
+export type ShopifyCredentialSource = 'settings' | 'env' | 'none';
+
+export interface ShopifyScopeCapabilities {
+    orders: boolean;
+    products: boolean;
+    customers: boolean;
+}
+
+export interface ShopifyConfigStatusPayload {
+    configured: boolean;
+    demo: boolean;
+    storeDomain: string;
+    apiVersion: string;
+    hasToken: boolean;
+    credentialSource: ShopifyCredentialSource;
+    pollMin: number;
+    lowStockThreshold: number;
+    scopes: {
+        orders: boolean | null;
+        products: boolean | null;
+        customers: boolean | null;
+    };
+}
+
+export interface ShopifyConnectionTestResult {
+    connected: boolean;
+    storeName: string;
+    storeDomain: string;
+    customDomain: string;
+    currency: string;
+    timezone: string;
+    apiVersion: string;
+    scopes: ShopifyScopeCapabilities;
+}
+
+export interface ShopifyOrderLineItemSummary {
+    id: string;
+    title: string;
+    variantTitle: string;
+    sku: string;
+    quantity: number;
+    priceAmount: number;
+    formattedPrice: string;
+    totalAmount: number;
+    formattedTotal: string;
+}
+
+export interface ShopifyOrderSummary {
+    id: number;
+    orderNumber: string;
+    createdAtIso: string;
+    customerDisplay: string;
+    customerEmail: string;
+    shippingCity: string;
+    shippingCountry: string;
+    financialStatus: string;
+    fulfillmentStatus: string;
+    totalAmount: number;
+    formattedTotal: string;
+    currency: string;
+    itemsCount: number;
+    note: string;
+    tags: string[];
+    adminUrl: string;
+    lineItems: ShopifyOrderLineItemSummary[];
+}
+
+export interface ShopifyOrdersPayload {
+    configured: boolean;
+    isDemo: boolean;
+    storeName: string;
+    storeDomain: string;
+    filter: ShopifyOrderFilterMode;
+    openOrdersCount: number;
+    unfulfilledCount: number;
+    currency: string;
+    orders: ShopifyOrderSummary[];
+    scopeMissing?: string;
+    fetchedAt: number;
+}
+
+export interface ShopifyInventoryItem {
+    productId: number;
+    variantId: number;
+    productTitle: string;
+    variantTitle: string;
+    sku: string;
+    inventoryQuantity: number;
+    priceAmount: number;
+    formattedPrice: string;
+    status: 'out_of_stock' | 'low_stock';
+    adminUrl: string;
+}
+
+export interface ShopifyInventoryPayload {
+    configured: boolean;
+    isDemo: boolean;
+    storeName: string;
+    storeDomain: string;
+    threshold: number;
+    outOfStockCount: number;
+    lowStockCount: number;
+    trackedVariantsCount: number;
+    items: ShopifyInventoryItem[];
+    scopeMissing?: string;
+    fetchedAt: number;
+}
+
+export interface ShopifyBestsellerItem {
+    key: string;
+    productId: number | null;
+    title: string;
+    variantTitle: string;
+    unitsSold: number;
+    ordersCount: number;
+    revenueAmount: number;
+    formattedRevenue: string;
+    sharePercent: number;
+}
+
+export interface ShopifyBestsellersPayload {
+    configured: boolean;
+    isDemo: boolean;
+    storeName: string;
+    storeDomain: string;
+    period: ShopifyPeriod;
+    currency: string;
+    totalUnitsSold: number;
+    totalRevenueAmount: number;
+    formattedTotalRevenue: string;
+    items: ShopifyBestsellerItem[];
+    scopeMissing?: string;
+    fetchedAt: number;
+}
+
+export interface ShopifyCustomersPayload {
+    configured: boolean;
+    isDemo: boolean;
+    storeName: string;
+    storeDomain: string;
+    totalCustomers: number | null;
+    newCustomers7d: number | null;
+    orders7dCount: number;
+    repeatOrders7dCount: number;
+    repeatCustomerSharePercent: number;
+    fulfilledOrders7dCount: number;
+    fulfillmentRatePercent: number;
+    averageOrderValueAmount: number;
+    averageOrderValue: string;
+    currency: string;
+    scopeMissing?: string;
+    fetchedAt: number;
+}
+
 export type SportsLeagueMode = 'auto' | 'bl1' | 'bl2' | 'bl3' | 'dfb' | 'intl';
 
 export interface SportsSettings {
@@ -498,6 +662,7 @@ export interface DashboardSettings {
     household: HouseholdSettings;
     mail: MailSettings;
     mailShop: MailShopSettings;
+    shop: ShopSettings;
     packageConfigs?: Record<string, Record<string, unknown>>;
 }
 

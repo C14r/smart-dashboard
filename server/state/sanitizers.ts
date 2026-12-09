@@ -444,6 +444,27 @@ function sanitizeMailAccounts(rawAccounts: unknown): Array<Record<string, unknow
     return cleanAccounts;
 }
 
+function sanitizeShopSettings(rawShop: Record<string, unknown>): Record<string, unknown> {
+    const storeDomain = cleanString(rawShop.storeDomain, 256).trim() || 'mein-shop.myshopify.com';
+    const rawApiVersion = cleanString(rawShop.apiVersion, 16).trim();
+    const apiVersion = /^\d{4}-\d{2}$/.test(rawApiVersion) ? rawApiVersion : '2025-01';
+    const pollMin = clampNumber(rawShop.pollMin, 1, 60, 5);
+    const lowStockThreshold = clampNumber(rawShop.lowStockThreshold, 1, 500, 5);
+
+    const sanitizedShop: Record<string, unknown> = {
+        storeDomain,
+        apiVersion,
+        pollMin,
+        lowStockThreshold,
+    };
+
+    if (typeof rawShop.tokenPlaceholder === 'string' && rawShop.tokenPlaceholder.trim()) {
+        sanitizedShop.tokenPlaceholder = rawShop.tokenPlaceholder.trim().slice(0, 256);
+    }
+
+    return sanitizedShop;
+}
+
 export function sanitizeSettingsObject(raw: unknown): Record<string, unknown> {
     if (!isPlainRecord(raw)) {
         throw new Error('Ungültige Einstellungen');
@@ -478,6 +499,10 @@ export function sanitizeSettingsObject(raw: unknown): Record<string, unknown> {
         }
         if (key === 'packageConfigs') {
             clean[key] = sanitizePackageConfigsMap(value);
+            continue;
+        }
+        if (key === 'shop' && isPlainRecord(value)) {
+            clean[key] = sanitizeShopSettings(value);
             continue;
         }
         if (isPlainRecord(value)) {

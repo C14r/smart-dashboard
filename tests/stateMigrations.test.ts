@@ -246,7 +246,7 @@ describe('server/stateMigrations', () => {
             }
 
             expect(result.fromVersion).toBe(11);
-            expect(result.toVersion).toBe(15);
+            expect(result.toVersion).toBe(16);
             expect(result.state.screenOrder).toEqual(['main', 'docker']);
             expect((result.state.screensConfig as Record<string, unknown>).homelab).toBeUndefined();
             expect((result.state.screensConfig as Record<string, { key: string; title: string }>).docker).toMatchObject({
@@ -347,7 +347,7 @@ describe('server/stateMigrations', () => {
             }
 
             expect(result.fromVersion).toBe(12);
-            expect(result.toVersion).toBe(15);
+            expect(result.toVersion).toBe(16);
             expect(result.state.screenOrder).toEqual(['main', 'news', 'finance', 'calendar', 'mail', 'shop']);
 
             const screens = result.state.screensConfig as Record<string, { title: string; description?: string }>;
@@ -398,7 +398,7 @@ describe('server/stateMigrations', () => {
             }
 
             expect(result.fromVersion).toBe(13);
-            expect(result.toVersion).toBe(15);
+            expect(result.toVersion).toBe(16);
             const screens = result.state.screensConfig as Record<string, { title: string; description?: string }>;
             expect(screens.sports.title).toBe('Sport');
             expect(screens.sports.description).toBe('Alle Widgets des Pakets Sport im Überblick');
@@ -448,7 +448,7 @@ describe('server/stateMigrations', () => {
             }
 
             expect(result.fromVersion).toBe(14);
-            expect(result.toVersion).toBe(15);
+            expect(result.toVersion).toBe(16);
             const settings = result.state.settings as Record<string, unknown>;
             expect(settings.mailShop).toEqual(stateV14.settings.mailShop);
             expect(settings.mail).toEqual({
@@ -466,6 +466,71 @@ describe('server/stateMigrations', () => {
                     },
                 ],
             });
+            expect(settings.shop).toEqual({
+                storeDomain: 'shop.example.myshopify.com',
+                apiVersion: '2025-01',
+                pollMin: 10,
+                lowStockThreshold: 5,
+            });
+        });
+
+        it('migrates v15 mailShop Shopify settings to v16 settings.shop while keeping mailShop', () => {
+            const stateV15 = {
+                version: 15,
+                settings: {
+                    mailShop: {
+                        shopifyDomain: 'legacy-brand.myshopify.com',
+                        shopifyPollMin: 15,
+                    },
+                },
+            };
+
+            const result = migrateState(stateV15);
+            expect(result.outcome).toBe('migrated');
+            if (result.outcome !== 'migrated') {
+                return;
+            }
+
+            expect(result.fromVersion).toBe(15);
+            expect(result.toVersion).toBe(16);
+            const settings = result.state.settings as Record<string, unknown>;
+            expect(settings.mailShop).toEqual(stateV15.settings.mailShop);
+            expect(settings.shop).toEqual({
+                storeDomain: 'legacy-brand.myshopify.com',
+                apiVersion: '2025-01',
+                pollMin: 15,
+                lowStockThreshold: 5,
+            });
+
+            const stateWithExistingShop = {
+                version: 15,
+                settings: {
+                    mailShop: {
+                        shopifyDomain: 'legacy-brand.myshopify.com',
+                        shopifyPollMin: 15,
+                    },
+                    shop: {
+                        storeDomain: 'active-store.myshopify.com',
+                        apiVersion: '2025-04',
+                        pollMin: 10,
+                        lowStockThreshold: 8,
+                        tokenPlaceholder: '{{secret:shop.adminToken}}',
+                    },
+                },
+            };
+
+            const preservedResult = migrateState(stateWithExistingShop);
+            expect(preservedResult.outcome).toBe('migrated');
+            if (preservedResult.outcome === 'migrated') {
+                const preservedSettings = preservedResult.state.settings as Record<string, unknown>;
+                expect(preservedSettings.shop).toEqual({
+                    storeDomain: 'active-store.myshopify.com',
+                    apiVersion: '2025-04',
+                    pollMin: 10,
+                    lowStockThreshold: 8,
+                    tokenPlaceholder: '{{secret:shop.adminToken}}',
+                });
+            }
         });
     });
 });

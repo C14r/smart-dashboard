@@ -646,6 +646,39 @@ function applyShowcaseDemoVariant(
             return next;
         }
 
+        case 'shop:orders': {
+            const filters = ['open', 'unfulfilled', 'all'] as const;
+            const filter = filters[sizeIndex % filters.length];
+            next.title = `Bestellungen (${size})`;
+            next.detailValue = 'mein-shop.myshopify.com';
+            next.config = { defaultFilter: filter, maxOrders: size.endsWith('3') ? 10 : 6 };
+            return next;
+        }
+
+        case 'shop:inventory': {
+            const thresholds = [3, 5, 10, 15];
+            const threshold = thresholds[sizeIndex % thresholds.length];
+            next.title = `Lagerbestand (${size})`;
+            next.detailValue = 'mein-shop.myshopify.com';
+            next.config = { thresholdOverride: threshold };
+            return next;
+        }
+
+        case 'shop:bestsellers': {
+            const periods = ['week', 'today'] as const;
+            const period = periods[sizeIndex % periods.length];
+            next.title = `Bestseller (${size})`;
+            next.detailValue = 'mein-shop.myshopify.com';
+            next.config = { defaultPeriod: period, maxItems: size.endsWith('3') ? 8 : 5 };
+            return next;
+        }
+
+        case 'shop:customers': {
+            next.title = `Kunden & KPIs (${size})`;
+            next.detailValue = 'mein-shop.myshopify.com';
+            return next;
+        }
+
         case 'section': {
             next.title = `Abschnitt (${size})`;
             next.subtitle = 'Struktur-Überschrift über volle Breite';

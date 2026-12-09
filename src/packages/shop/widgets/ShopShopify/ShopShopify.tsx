@@ -27,10 +27,15 @@ export const ShopShopify: React.FC<WidgetProps> = ({
 }) => {
     const { lang, intlLocale, t } = useI18n();
     const { title: widgetTitle } = resolveWidgetText(widget, lang);
-    const [period, setPeriod] = useState<'today' | 'week'>('today');
+    const initialPeriod = widget.config?.defaultPeriod === 'week' ? 'week' : 'today';
+    const [period, setPeriod] = useState<'today' | 'week'>(initialPeriod);
     const forceRefreshRef = useRef(false);
-    const domain = widget.detailValue || settings.mailShop.shopifyDomain;
-    const pollMin = settings.mailShop.shopifyPollMin;
+    const domain =
+        widget.detailValue ||
+        settings.shop?.storeDomain ||
+        settings.mailShop?.shopifyDomain ||
+        'mein-shop.myshopify.com';
+    const pollMin = settings.shop?.pollMin ?? settings.mailShop?.shopifyPollMin ?? 5;
 
     const { data, isDemo, isLoading, isFetching, error, refetch } = useWidgetQuery({
         queryKey: `shop-shopify:${domain}:${period}:${pollMin}`,
@@ -44,7 +49,9 @@ export const ShopShopify: React.FC<WidgetProps> = ({
         },
     });
 
-    if (!widget.visible) {return null;}
+    if (!widget.visible) {
+        return null;
+    }
 
     const handleTogglePeriod = () => {
         if (!arrangeMode) {

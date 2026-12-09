@@ -462,6 +462,13 @@ export function collectRequiredSecretKeys(state: {
         }
     }
 
+    if (state.settings && isPlainRecord(state.settings.shop)) {
+        const tokenPlaceholder = state.settings.shop.tokenPlaceholder;
+        if (isSecretPlaceholderReference(tokenPlaceholder, 'shop.adminToken')) {
+            keys.add('shop.adminToken');
+        }
+    }
+
     const portainerSettings =
         state.settings && isPlainRecord(state.settings.docker)
             ? state.settings.docker
