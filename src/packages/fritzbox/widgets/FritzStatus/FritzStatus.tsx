@@ -239,7 +239,7 @@ export const FritzStatus: React.FC<WidgetProps> = ({
         );
     }
 
-    const formattedIp = formatFritzIpAddress(data.externalIp, settings.network.maskPublicIp);
+    const formattedIp = formatFritzIpAddress(data.externalIp, settings.core.maskPublicIp);
 
     return (
         <div

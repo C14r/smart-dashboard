@@ -192,5 +192,189 @@ describe('server/stateMigrations', () => {
                 foundVersion: 9,
             });
         });
+
+        it('migrates v11 homelab & calendar:waste state through v12 to v13 core/docker/household without proxmox', () => {
+            const legacyState = {
+                version: 11,
+                screenOrder: ['main', 'homelab'],
+                screensConfig: {
+                    main: { key: 'main', title: 'Smart Home' },
+                    homelab: { key: 'homelab', title: 'Homelab & Netzwerk' },
+                },
+                tileOrders: {
+                    main: ['w-waste'],
+                    homelab: ['w-portainer', 'w-pve', 'w-uptime'],
+                },
+                tileSizes: {
+                    main: { 'w-waste': '2x2' },
+                    homelab: { 'w-portainer': '2x2', 'w-pve': '2x2', 'w-uptime': '2x1' },
+                },
+                widgetInstances: [
+                    { id: 'w-portainer', type: 'homelab:portainer', screen: 'homelab' },
+                    { id: 'w-stacks', type: 'homelab:portainer-stacks', screen: 'homelab' },
+                    { id: 'w-host', type: 'homelab:portainer-host', screen: 'homelab' },
+                    { id: 'w-pve', type: 'homelab:proxmox', screen: 'homelab' },
+                    { id: 'w-uptime', type: 'homelab:uptime', screen: 'homelab' },
+                    { id: 'w-ip', type: 'homelab:ip', screen: 'homelab' },
+                    { id: 'w-waste', type: 'calendar:waste', screen: 'main' },
+                    { id: 'w-link', type: 'dashboard', screen: 'main', detailValue: 'homelab' },
+                ],
+                directJumps: [
+                    { id: 'j-1', prefix: '!hl', title: 'Homelab', targetType: 'dashboard', target: 'homelab' },
+                ],
+                settings: {
+                    disabledPackages: ['homelab'],
+                    network: {
+                        portainerUrl: 'https://192.168.1.10:9443',
+                        portainerAuthMode: 'apiKey',
+                        portainerEndpointId: '2',
+                        portainerConfirmActions: false,
+                        pingSec: 30,
+                        maskPublicIp: false,
+                    },
+                    calendar: {
+                        caldavServer: 'https://cloud.example/dav',
+                        wasteReminder: false,
+                    },
+                },
+            };
+
+            const result = migrateState(legacyState);
+            expect(result.outcome).toBe('migrated');
+            if (result.outcome !== 'migrated') {
+                return;
+            }
+
+            expect(result.fromVersion).toBe(11);
+            expect(result.toVersion).toBe(13);
+            expect(result.state.screenOrder).toEqual(['main', 'docker']);
+            expect((result.state.screensConfig as Record<string, unknown>).homelab).toBeUndefined();
+            expect((result.state.screensConfig as Record<string, { key: string; title: string }>).docker).toMatchObject({
+                key: 'docker',
+                title: 'Docker & Container',
+            });
+            expect((result.state.tileOrders as Record<string, string[]>).docker).toEqual([
+                'w-portainer',
+                'w-uptime',
+            ]);
+            expect((result.state.tileSizes as Record<string, unknown>).homelab).toBeUndefined();
+
+            const migratedWidgets = result.state.widgetInstances as Array<{
+                id: string;
+                type: string;
+                screen: string;
+                detailValue?: string;
+            }>;
+            expect(migratedWidgets.map((widget) => [widget.id, widget.type, widget.screen])).toEqual([
+                ['w-portainer', 'docker:containers', 'docker'],
+                ['w-stacks', 'docker:stacks', 'docker'],
+                ['w-host', 'docker:host', 'docker'],
+                ['w-uptime', 'uptime', 'docker'],
+                ['w-ip', 'ip', 'docker'],
+                ['w-waste', 'household:waste', 'main'],
+                ['w-link', 'dashboard', 'main'],
+            ]);
+            expect(migratedWidgets.find((widget) => widget.id === 'w-link')?.detailValue).toBe('docker');
+
+            const migratedJumps = result.state.directJumps as Array<{ target: string }>;
+            expect(migratedJumps[0].target).toBe('docker');
+
+            const migratedSettings = result.state.settings as Record<string, unknown>;
+            expect(migratedSettings.network).toBeUndefined();
+            expect(migratedSettings.proxmox).toBeUndefined();
+            expect(migratedSettings.disabledPackages).toEqual(['docker']);
+            expect(migratedSettings.core).toEqual({ pingSec: 30, maskPublicIp: false });
+            expect(migratedSettings.docker).toEqual({
+                pollSec: 30,
+                portainerUrl: 'https://192.168.1.10:9443',
+                portainerAuthMode: 'apiKey',
+                portainerEndpointId: '2',
+                portainerConfirmActions: false,
+            });
+            expect(migratedSettings.calendar).toEqual({ caldavServer: 'https://cloud.example/dav' });
+            expect(migratedSettings.household).toEqual({ wasteReminder: false });
+        });
+
+        it('migrates v12 state to v13 by removing proxmox and simplifying default screen names', () => {
+            const stateV12 = {
+                version: 12,
+                screenOrder: ['main', 'proxmox', 'news', 'finance', 'calendar', 'mail', 'shop'],
+                screensConfig: {
+                    main: { key: 'main', title: 'Smart Home' },
+                    proxmox: { key: 'proxmox', title: 'Proxmox VE' },
+                    news: {
+                        key: 'news',
+                        title: 'Nachrichten & Wissen',
+                        description: 'Alle Widgets des Pakets Nachrichten & Wissen im Überblick',
+                    },
+                    finance: { key: 'finance', title: 'Finanzen & Kurse' },
+                    calendar: { key: 'calendar', title: 'Kalender & Familie' },
+                    mail: { key: 'mail', title: 'E-Mail (IMAP)' },
+                    shop: { key: 'shop', title: 'Shopify Shop' },
+                },
+                tileOrders: {
+                    main: ['w-clock', 'w-pve-main', 'm-nav-proxmox'],
+                    proxmox: ['w-pve-1'],
+                    news: ['w-rss'],
+                },
+                tileSizes: {
+                    main: { 'w-clock': '2x1', 'w-pve-main': '2x2', 'm-nav-proxmox': '1x1' },
+                    proxmox: { 'w-pve-1': '2x2' },
+                    news: { 'w-rss': '3x4' },
+                },
+                widgetInstances: [
+                    { id: 'w-clock', type: 'clock', screen: 'main' },
+                    { id: 'w-pve-main', type: 'proxmox:host', screen: 'main' },
+                    { id: 'm-nav-proxmox', type: 'dashboard', screen: 'main', detailValue: 'proxmox' },
+                    { id: 'w-pve-1', type: 'proxmox:host', screen: 'proxmox' },
+                    { id: 'w-rss', type: 'news:rss', screen: 'news' },
+                ],
+                directJumps: [
+                    { id: 'j-pve', prefix: '!pve', title: 'Proxmox', targetType: 'dashboard', target: 'proxmox' },
+                    { id: 'j-news', prefix: '!news', title: 'News', targetType: 'dashboard', target: 'news' },
+                ],
+                settings: {
+                    disabledPackages: ['proxmox', 'mail'],
+                    proxmox: { pollSec: 15 },
+                    core: { pingSec: 15, maskPublicIp: true },
+                },
+            };
+
+            const result = migrateState(stateV12);
+            expect(result.outcome).toBe('migrated');
+            if (result.outcome !== 'migrated') {
+                return;
+            }
+
+            expect(result.fromVersion).toBe(12);
+            expect(result.toVersion).toBe(13);
+            expect(result.state.screenOrder).toEqual(['main', 'news', 'finance', 'calendar', 'mail', 'shop']);
+
+            const screens = result.state.screensConfig as Record<string, { title: string; description?: string }>;
+            expect(screens.proxmox).toBeUndefined();
+            expect(screens.news.title).toBe('Nachrichten');
+            expect(screens.news.description).toBe('Alle Widgets des Pakets Nachrichten im Überblick');
+            expect(screens.finance.title).toBe('Finanzen');
+            expect(screens.calendar.title).toBe('Kalender');
+            expect(screens.mail.title).toBe('E-Mails');
+            expect(screens.shop.title).toBe('Shopify');
+
+            expect((result.state.tileOrders as Record<string, unknown>).proxmox).toBeUndefined();
+            expect((result.state.tileOrders as Record<string, string[]>).main).toEqual(['w-clock']);
+            expect((result.state.tileSizes as Record<string, unknown>).proxmox).toBeUndefined();
+            expect((result.state.tileSizes as Record<string, Record<string, string>>).main).toEqual({
+                'w-clock': '2x1',
+            });
+
+            const widgets = result.state.widgetInstances as Array<{ id: string }>;
+            expect(widgets.map((widget) => widget.id)).toEqual(['w-clock', 'w-rss']);
+
+            const jumps = result.state.directJumps as Array<{ id: string }>;
+            expect(jumps.map((jump) => jump.id)).toEqual(['j-news']);
+
+            const settings = result.state.settings as Record<string, unknown>;
+            expect(settings.proxmox).toBeUndefined();
+            expect(settings.disabledPackages).toEqual(['mail']);
+        });
     });
 });

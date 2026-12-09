@@ -23,7 +23,7 @@ import {
 
 function createMinimalRawState(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     return {
-        version: 11,
+        version: CURRENT_STATE_VERSION,
         screenOrder: ['main'],
         screensConfig: {
             main: {

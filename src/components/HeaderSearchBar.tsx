@@ -15,8 +15,8 @@ import type {
     CommandActionContext,
     DashboardSettings,
     DirectJump,
+    DockerSettings,
     HueSettings,
-    NetworkSettings,
     ScreenConfig,
     ScreenKey,
     SearchBang,
@@ -38,7 +38,7 @@ interface HeaderSearchBarProps {
     disabledPackages: string[];
     searchSettings: DashboardSettings['search'];
     hueSettings?: HueSettings;
-    networkSettings?: NetworkSettings;
+    dockerSettings?: DockerSettings;
     openLinksNewTab: boolean;
     searchBangs: SearchBang[];
     directJumps: DirectJump[];
@@ -71,7 +71,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
     disabledPackages,
     searchSettings,
     hueSettings,
-    networkSettings,
+    dockerSettings,
     openLinksNewTab,
     searchBangs,
     directJumps,
@@ -329,7 +329,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
             arrangeMode,
             isFullscreen,
             hueSettings,
-            networkSettings,
+            dockerSettings,
             widgetInstances,
             onSelectScreen,
             onOpenSettings,
@@ -351,7 +351,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
             arrangeMode,
             darkMode,
             hueSettings,
-            networkSettings,
+            dockerSettings,
             isFullscreen,
             lang,
             onClearHistory,

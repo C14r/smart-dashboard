@@ -45,15 +45,15 @@ describe('state version alignment & client normalization regression', () => {
     });
 
     it('keeps CURRENT_STATE_VERSION identical on client and server', () => {
-        expect(CLIENT_CURRENT_STATE_VERSION).toBe(11);
-        expect(SERVER_CURRENT_STATE_VERSION).toBe(11);
+        expect(CLIENT_CURRENT_STATE_VERSION).toBe(13);
+        expect(SERVER_CURRENT_STATE_VERSION).toBe(13);
         expect(CLIENT_CURRENT_STATE_VERSION).toBe(SERVER_CURRENT_STATE_VERSION);
         expect(OLDEST_MIGRATABLE_STATE_VERSION).toBe(11);
     });
 
-    it('preserves version 11 and keeps deleted demo widgets deleted after save and reload', async () => {
+    it('preserves version 13 and keeps deleted demo widgets deleted after save and reload', async () => {
         const demoPreset = buildPresetDashboardState('demo');
-        expect(demoPreset.version).toBe(11);
+        expect(demoPreset.version).toBe(13);
 
         const deletedIds = new Set([
             'pkg-core-host-info',
@@ -96,21 +96,21 @@ describe('state version alignment & client normalization regression', () => {
             searchBangs: demoPreset.searchBangs,
             directJumps: demoPreset.directJumps,
         });
-        expect(snapshot.version).toBe(11);
+        expect(snapshot.version).toBe(13);
 
         const saved = await writePersistedState(snapshot);
-        expect(saved.version).toBe(11);
+        expect(saved.version).toBe(13);
 
         const reloaded = await readPersistedState();
         expect(reloaded).not.toBeNull();
-        expect(reloaded?.version).toBe(11);
+        expect(reloaded?.version).toBe(13);
 
         const hydrated = normalizeHydratedStateWithMeta(
             reloaded as unknown as Parameters<typeof normalizeHydratedStateWithMeta>[0],
             'demo',
         );
         expect(hydrated.migrated).toBe(false);
-        expect(hydrated.state.version).toBe(11);
+        expect(hydrated.state.version).toBe(13);
 
         for (const id of deletedIds) {
             expect(
@@ -141,7 +141,7 @@ describe('state version alignment & client normalization regression', () => {
             translate('de', 'errors.backupUnsupportedVersion'),
         );
 
-        const rawOldStateText = JSON.stringify({ ...validState, version: 12 });
+        const rawOldStateText = JSON.stringify({ ...validState, version: 14 });
         expect(() => parseBackupFileText(rawOldStateText, 'en')).toThrow(
             translate('en', 'errors.backupUnsupportedVersion'),
         );
@@ -191,5 +191,56 @@ describe('state version alignment & client normalization regression', () => {
         expect(hydratedTodo?.availableSizes).not.toContain('2x1');
         expect(hydratedTodo?.availableSizes).not.toContain('1x2');
         expect(hydrated.migrated).toBe(false);
+    });
+
+    it('strips removed proxmox screens, widgets, and direct jumps during client normalization', () => {
+        const demoPreset = buildPresetDashboardState('demo');
+        const hydrated = normalizeHydratedStateWithMeta(
+            {
+                ...demoPreset,
+                screenOrder: [...demoPreset.screenOrder, 'proxmox'],
+                screensConfig: {
+                    ...demoPreset.screensConfig,
+                    proxmox: {
+                        key: 'proxmox',
+                        title: 'Proxmox VE',
+                        icon: 'ph-hard-drives',
+                        description: 'Legacy',
+                        tileSize: 116,
+                        gridGap: 14,
+                    },
+                },
+                widgetInstances: [
+                    ...demoPreset.widgetInstances,
+                    {
+                        id: 'legacy-pve',
+                        type: 'proxmox:host',
+                        screen: 'main',
+                        title: 'PVE',
+                        icon: 'ph-duotone ph-hard-drives',
+                        iconColor: 'text-emerald-500',
+                        visible: true,
+                        size: '2x2',
+                        availableSizes: ['2x2'],
+                    },
+                ],
+                directJumps: [
+                    ...demoPreset.directJumps,
+                    {
+                        id: 'dj-pve',
+                        prefix: '!pve',
+                        title: 'Proxmox',
+                        targetType: 'dashboard',
+                        target: 'proxmox',
+                    },
+                ],
+            },
+            'demo',
+        );
+
+        expect(hydrated.state.screenOrder).not.toContain('proxmox');
+        expect(hydrated.state.screensConfig.proxmox).toBeUndefined();
+        expect(hydrated.state.widgetInstances.some((widget) => widget.id === 'legacy-pve')).toBe(false);
+        expect(hydrated.state.directJumps.some((jump) => jump.id === 'dj-pve')).toBe(false);
     });
 });

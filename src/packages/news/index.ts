@@ -20,7 +20,7 @@ import type { DashboardPackageManifest } from '@/types/dashboard';
 
 export const newsPackageManifest: DashboardPackageManifest = {
     slug: 'news',
-    name: 'Nachrichten & Wissen',
+    name: 'Nachrichten',
     icon: 'ph ph-rss',
     description: 'RSS-Nachrichtenfeeds, Wikipedia-Wissenskacheln und Bibelvers des Tages.',
     origin: 'builtin',

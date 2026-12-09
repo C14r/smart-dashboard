@@ -15,11 +15,11 @@ import {
     updateHueSwitchState,
 } from '../server/services/hueService.ts';
 import { setSecret } from '../server/secretStore.ts';
-import { writePersistedState } from '../server/stateStore.ts';
+import { CURRENT_STATE_VERSION, writePersistedState } from '../server/stateStore.ts';
 
 function createMinimalStateWithHueBridge(bridgeIp: string): Record<string, unknown> {
     return {
-        version: 11,
+        version: CURRENT_STATE_VERSION,
         screenOrder: ['main'],
         screensConfig: {
             main: {

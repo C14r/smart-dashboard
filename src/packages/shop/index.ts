@@ -6,7 +6,7 @@ import type { DashboardPackageManifest } from '@/types/dashboard';
 
 export const shopPackageManifest: DashboardPackageManifest = {
     slug: 'shop',
-    name: 'Shopify Shop',
+    name: 'Shopify',
     icon: 'ph ph-storefront',
     description: 'Tagesumsatz, 7-Tage-Ansicht und offene Bestellungen im Shopify Store.',
     origin: 'builtin',

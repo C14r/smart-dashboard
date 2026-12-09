@@ -17,9 +17,11 @@ import {
 } from './server/httpSecurity.ts';
 import { createCalendarRouter } from './server/routes/calendar.ts';
 import { createCoreRouter } from './server/routes/core.ts';
+import { createDockerRouter } from './server/routes/docker.ts';
 import { createFinanceRouter } from './server/routes/finance.ts';
 import { createFritzboxRouter } from './server/routes/fritzbox.ts';
 import { createHomelabRouter } from './server/routes/homelab.ts';
+import { createHouseholdRouter } from './server/routes/household.ts';
 import { createHueRouter } from './server/routes/hue.ts';
 import { createBibleRouter, createNewsRouter } from './server/routes/news.ts';
 import { createSecretsRouter } from './server/routes/secrets.ts';
@@ -81,6 +83,8 @@ async function startServer() {
     app.use('/api/weather', createWeatherRouter());
     app.use('/api/news', createNewsRouter());
     app.use('/api/bible', createBibleRouter());
+    app.use('/api/docker', createDockerRouter());
+    app.use('/api/household', createHouseholdRouter());
     app.use('/api/homelab', createHomelabRouter());
     app.use('/api/finance', createFinanceRouter());
     app.use('/api/sports', createSportsRouter());

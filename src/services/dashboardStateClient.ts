@@ -123,14 +123,16 @@ export function mergeSettingsWithDefaults(
             ...DEFAULT_SETTINGS,
             search: { ...DEFAULT_SETTINGS.search },
             clock: { ...DEFAULT_SETTINGS.clock },
+            core: { ...DEFAULT_SETTINGS.core },
             hue: { ...DEFAULT_SETTINGS.hue },
             fritz: { ...DEFAULT_SETTINGS.fritz },
             weather: { ...DEFAULT_SETTINGS.weather },
             news: { ...DEFAULT_SETTINGS.news },
-            network: { ...DEFAULT_SETTINGS.network },
+            docker: { ...DEFAULT_SETTINGS.docker },
             finance: { ...DEFAULT_SETTINGS.finance },
             sports: { ...DEFAULT_SETTINGS.sports },
             calendar: { ...DEFAULT_SETTINGS.calendar },
+            household: { ...DEFAULT_SETTINGS.household },
             mailShop: { ...DEFAULT_SETTINGS.mailShop },
             packageConfigs: mergePackageConfigs(DEFAULT_SETTINGS.packageConfigs, undefined),
         };
@@ -147,19 +149,39 @@ export function mergeSettingsWithDefaults(
             ? partial.language
             : DEFAULT_SETTINGS.language;
 
-    const knownPackageSlugs = new Set(WIDGET_PACKAGES.map((p) => p.slug));
+    const knownPackageSlugs = new Set(WIDGET_PACKAGES.map((packageItem) => packageItem.slug));
     const disabledPackages = Array.isArray(partial.disabledPackages)
         ? Array.from(
               new Set(
-                  partial.disabledPackages.filter(
-                      (slug): slug is string =>
-                          typeof slug === 'string' &&
-                          slug !== 'core' &&
-                          knownPackageSlugs.has(slug),
-                  ),
+                  partial.disabledPackages
+                      .flatMap((slug) => (slug === 'homelab' ? ['docker'] : [slug]))
+                      .filter(
+                          (slug): slug is string =>
+                              typeof slug === 'string' &&
+                              slug !== 'core' &&
+                              knownPackageSlugs.has(slug),
+                      ),
               ),
           )
         : [...DEFAULT_SETTINGS.disabledPackages];
+
+    const legacyRecord = partial as Record<string, unknown>;
+    const legacyNetwork = isPlainRecord(legacyRecord.network) ? legacyRecord.network : null;
+    const legacyCalendar = isPlainRecord(legacyRecord.calendar) ? legacyRecord.calendar : null;
+    const legacyPingSec =
+        legacyNetwork && typeof legacyNetwork.pingSec === 'number'
+            ? legacyNetwork.pingSec
+            : undefined;
+    const legacyMaskPublicIp =
+        legacyNetwork && typeof legacyNetwork.maskPublicIp === 'boolean'
+            ? legacyNetwork.maskPublicIp
+            : undefined;
+
+    const calendarSettings: DashboardSettings['calendar'] = {
+        ...DEFAULT_SETTINGS.calendar,
+        ...(partial.calendar || {}),
+    };
+    delete (calendarSettings as unknown as Record<string, unknown>).wasteReminder;
 
     return {
         language,
@@ -185,14 +207,32 @@ export function mergeSettingsWithDefaults(
         disabledPackages,
         search: { ...DEFAULT_SETTINGS.search, ...(partial.search || {}) },
         clock: { ...DEFAULT_SETTINGS.clock, ...(partial.clock || {}) },
+        core: {
+            ...DEFAULT_SETTINGS.core,
+            ...(legacyPingSec !== undefined ? { pingSec: legacyPingSec } : {}),
+            ...(legacyMaskPublicIp !== undefined ? { maskPublicIp: legacyMaskPublicIp } : {}),
+            ...(partial.core || {}),
+        },
         hue: { ...DEFAULT_SETTINGS.hue, ...(partial.hue || {}) },
         fritz: { ...DEFAULT_SETTINGS.fritz, ...(partial.fritz || {}) },
         weather: { ...DEFAULT_SETTINGS.weather, ...(partial.weather || {}) },
         news: { ...DEFAULT_SETTINGS.news, ...(partial.news || {}) },
-        network: { ...DEFAULT_SETTINGS.network, ...(partial.network || {}) },
+        docker: {
+            ...DEFAULT_SETTINGS.docker,
+            ...(legacyNetwork ? (legacyNetwork as Partial<DashboardSettings['docker']>) : {}),
+            ...(legacyPingSec !== undefined ? { pollSec: legacyPingSec } : {}),
+            ...(partial.docker || {}),
+        },
         finance: { ...DEFAULT_SETTINGS.finance, ...(partial.finance || {}) },
         sports: { ...DEFAULT_SETTINGS.sports, ...(partial.sports || {}) },
-        calendar: { ...DEFAULT_SETTINGS.calendar, ...(partial.calendar || {}) },
+        calendar: calendarSettings,
+        household: {
+            ...DEFAULT_SETTINGS.household,
+            ...(legacyCalendar && typeof legacyCalendar.wasteReminder === 'boolean'
+                ? { wasteReminder: legacyCalendar.wasteReminder }
+                : {}),
+            ...(partial.household || {}),
+        },
         mailShop: { ...DEFAULT_SETTINGS.mailShop, ...(partial.mailShop || {}) },
         packageConfigs: mergePackageConfigs(
             DEFAULT_SETTINGS.packageConfigs,
@@ -270,12 +310,12 @@ export function buildPresetDashboardState(profile: AppProfile): PersistedDashboa
                 target: buildShowcaseScreenKey('fritzbox', 'fritzbox:status'),
             },
             {
-                id: 'sc-dj-homelab',
-                prefix: '!homelab',
-                aliases: ['proxmox', 'pve'],
-                title: 'Homelab: Proxmox',
+                id: 'sc-dj-docker',
+                prefix: '!docker',
+                aliases: ['containers', 'portainer'],
+                title: 'Docker: Container',
                 targetType: 'dashboard',
-                target: buildShowcaseScreenKey('homelab', 'homelab:proxmox'),
+                target: buildShowcaseScreenKey('docker', 'docker:containers'),
             },
         ];
 
@@ -315,7 +355,11 @@ export function buildDefaultDashboardState(
     return buildPresetDashboardState(profile);
 }
 
-const REMOVED_LEGACY_SCREENS = new Set<string>(['bible']);
+const REMOVED_LEGACY_SCREENS = new Set<string>(['bible', 'proxmox']);
+
+function isRemovedLegacyScreen(screenKey: string): boolean {
+    return REMOVED_LEGACY_SCREENS.has(screenKey) || screenKey.startsWith('show-proxmox-');
+}
 
 export function normalizeHydratedStateWithMeta(
     remote: UnvalidatedDashboardState | null | undefined,
@@ -337,7 +381,7 @@ export function normalizeHydratedStateWithMeta(
         remote.screensConfig && Object.keys(remote.screensConfig).length > 0
             ? Object.fromEntries(
                   Object.entries(remote.screensConfig)
-                      .filter(([key]) => !REMOVED_LEGACY_SCREENS.has(key))
+                      .filter(([key]) => !isRemovedLegacyScreen(key))
                       .map(([key, config]) => [key, { ...config }]),
               )
             : { ...fallback.screensConfig };
@@ -346,7 +390,7 @@ export function normalizeHydratedStateWithMeta(
         Array.isArray(remote.screenOrder) && remote.screenOrder.length > 0
             ? remote.screenOrder.filter(
                   (screenKey) =>
-                      !REMOVED_LEGACY_SCREENS.has(screenKey) && Boolean(screensConfig[screenKey]),
+                      !isRemovedLegacyScreen(screenKey) && Boolean(screensConfig[screenKey]),
               )
             : [...fallback.screenOrder];
 
@@ -357,7 +401,7 @@ export function normalizeHydratedStateWithMeta(
         remote.tileOrders && typeof remote.tileOrders === 'object'
             ? Object.fromEntries(
                   Object.entries(remote.tileOrders)
-                      .filter(([key]) => !REMOVED_LEGACY_SCREENS.has(key))
+                      .filter(([key]) => !isRemovedLegacyScreen(key))
                       .map(([key, list]) => [key, Array.isArray(list) ? [...list] : []]),
               )
             : { ...fallback.tileOrders };
@@ -366,7 +410,7 @@ export function normalizeHydratedStateWithMeta(
         remote.tileSizes && typeof remote.tileSizes === 'object'
             ? Object.fromEntries(
                   Object.entries(remote.tileSizes)
-                      .filter(([key]) => !REMOVED_LEGACY_SCREENS.has(key))
+                      .filter(([key]) => !isRemovedLegacyScreen(key))
                       .map(([key, sizeMap]) => [
                           key,
                           sizeMap && typeof sizeMap === 'object' ? { ...sizeMap } : {},
@@ -379,11 +423,20 @@ export function normalizeHydratedStateWithMeta(
             ? remote.widgetInstances
                   .filter(
                       (widget) =>
-                          !REMOVED_LEGACY_SCREENS.has(widget.screen) &&
+                          !isRemovedLegacyScreen(widget.screen) &&
                           widget.id !== 'm-nav-bible' &&
+                          widget.id !== 'm-nav-proxmox' &&
+                          widget.id !== 'show-sec-proxmox' &&
                           widget.type !== 'bible:filter' &&
                           widget.type !== 'bible:verse' &&
-                          widget.type !== 'bible:book',
+                          widget.type !== 'bible:book' &&
+                          widget.type !== 'proxmox:host' &&
+                          widget.type !== 'homelab:proxmox' &&
+                          !(
+                              widget.type === 'dashboard' &&
+                              typeof widget.detailValue === 'string' &&
+                              isRemovedLegacyScreen(widget.detailValue)
+                          ),
                   )
                   .map((widget) => ({
                       ...widget,
@@ -412,7 +465,12 @@ export function normalizeHydratedStateWithMeta(
         : fallback.searchBangs;
 
     const directJumps: DirectJump[] = Array.isArray(remote.directJumps)
-        ? remote.directJumps.map((jump) => ({ ...jump }))
+        ? remote.directJumps
+              .filter(
+                  (jump) =>
+                      !(jump.targetType === 'dashboard' && isRemovedLegacyScreen(jump.target)),
+              )
+              .map((jump) => ({ ...jump }))
         : fallback.directJumps;
 
     const revision =
@@ -714,6 +772,22 @@ function collectFallbackRequiredSecrets(candidateState: Record<string, unknown>)
                             keys.add(key);
                         }
                     }
+                }
+            }
+        }
+    }
+
+    const portainerSettings = isPlainRecord(settingsRecord?.docker)
+        ? settingsRecord.docker
+        : isPlainRecord(settingsRecord?.network)
+          ? settingsRecord.network
+          : null;
+    if (portainerSettings) {
+        for (const fieldName of ['portainerApiKeyPlaceholder', 'portainerPasswordPlaceholder']) {
+            const rawField = portainerSettings[fieldName];
+            if (typeof rawField === 'string') {
+                for (const key of extractSecretPlaceholders(rawField)) {
+                    keys.add(key);
                 }
             }
         }

@@ -44,7 +44,8 @@ function makeSettings(overrides: Partial<DashboardSettings> = {}): DashboardSett
             pollMin: 15,
         },
         news: { pollMin: 15, maxCacheItems: 10, showImages: true, wikiLang: 'de' },
-        network: { portainerUrl: '', pingSec: 60, maskPublicIp: false },
+        core: { pingSec: 60, maskPublicIp: false },
+        docker: { portainerUrl: '', pollSec: 15 },
         finance: {
             provider: 'yahoo',
             baseCurrency: 'EUR',
@@ -63,6 +64,8 @@ function makeSettings(overrides: Partial<DashboardSettings> = {}): DashboardSett
             caldavServer: '',
             pollMin: 30,
             daysAhead: 7,
+        },
+        household: {
             wasteReminder: true,
         },
         mailShop: {

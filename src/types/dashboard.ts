@@ -232,7 +232,7 @@ export interface CommandActionContext {
     arrangeMode: boolean;
     isFullscreen?: boolean;
     hueSettings?: HueSettings;
-    networkSettings?: NetworkSettings;
+    dockerSettings?: DockerSettings;
     widgetInstances?: WidgetInstanceConfig[];
     onSelectScreen: (screen: ScreenKey) => void;
     onOpenSettings: (tab?: string, searchSubTab?: 'general' | 'bangs' | 'jumps') => void;
@@ -370,7 +370,12 @@ export interface NewsSettings {
     wikiLang: 'de' | 'en';
 }
 
-export interface NetworkSettings {
+export interface CoreSettings {
+    pingSec: number;
+    maskPublicIp: boolean;
+}
+
+export interface DockerSettings {
     portainerUrl: string;
     portainerAuthMode?: 'apiKey' | 'credentials';
     portainerUsername?: string;
@@ -379,8 +384,11 @@ export interface NetworkSettings {
     portainerEndpointId?: string;
     portainerConfirmActions?: boolean;
     portainerAllowSelfSigned?: boolean;
-    pingSec: number;
-    maskPublicIp: boolean;
+    pollSec: number;
+}
+
+export interface HouseholdSettings {
+    wasteReminder: boolean;
 }
 
 export interface FinanceSettings {
@@ -422,7 +430,6 @@ export interface CalendarSettings {
     sources?: CalendarSourceConfig[];
     pollMin: number;
     daysAhead: number;
-    wasteReminder: boolean;
 }
 
 export interface MailShopSettings {
@@ -457,14 +464,16 @@ export interface DashboardSettings {
     disabledPackages: string[];
     search: SearchSettings;
     clock: ClockSettings;
+    core: CoreSettings;
     hue: HueSettings;
     fritz: FritzSettings;
     weather: WeatherSettings;
     news: NewsSettings;
-    network: NetworkSettings;
+    docker: DockerSettings;
     finance: FinanceSettings;
     sports: SportsSettings;
     calendar: CalendarSettings;
+    household: HouseholdSettings;
     mailShop: MailShopSettings;
     packageConfigs?: Record<string, Record<string, unknown>>;
 }

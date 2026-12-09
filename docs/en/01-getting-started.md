@@ -15,7 +15,7 @@ Smart Dashboard brings your daily services, bookmarks, smart-home controls, and 
 ## Switching & Managing Dashboards
 
 1. **Switch dashboards**: Click the active dashboard title in the top-left header to jump between your dashboards.
-2. **Create new dashboards**: Open **Settings → Dashboards → New** to add dedicated pages (for example *Smart Home*, *Homelab*, or *Family*).
+2. **Create new dashboards**: Open **Settings → Dashboards → New** to add dedicated pages (for example *Smart Home*, *Docker*, or *Household*).
 3. **Per-dashboard layout**: Each dashboard tab in Settings lets you adjust its title, icon, tile size, grid spacing, and optional custom background wallpaper.
 
 ## Arrange Mode & Tile Customization

@@ -7,8 +7,8 @@ import { normalizeScreenIconClass } from '@/services/phosphorIcons';
 import type {
     DashboardSettings,
     DirectJump,
+    DockerSettings,
     HueSettings,
-    NetworkSettings,
     ScreenConfig,
     ScreenKey,
     SearchBang,
@@ -29,7 +29,7 @@ interface DashboardHeaderProps {
     disabledPackages: string[];
     searchSettings: DashboardSettings['search'];
     hueSettings?: HueSettings;
-    networkSettings?: NetworkSettings;
+    dockerSettings?: DockerSettings;
     openLinksNewTab: boolean;
     searchBangs: SearchBang[];
     directJumps: DirectJump[];
@@ -65,7 +65,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
     disabledPackages,
     searchSettings,
     hueSettings,
-    networkSettings,
+    dockerSettings,
     openLinksNewTab,
     searchBangs,
     directJumps,
@@ -305,7 +305,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                 disabledPackages={disabledPackages}
                 searchSettings={searchSettings}
                 hueSettings={hueSettings}
-                networkSettings={networkSettings}
+                dockerSettings={dockerSettings}
                 openLinksNewTab={openLinksNewTab}
                 searchBangs={searchBangs}
                 directJumps={directJumps}

@@ -2,9 +2,10 @@ import { externalPackageManifests } from 'virtual:dashboard-plugins';
 import { registerI18nPackageLookup, registerI18nWidgetPackageLookup } from '@/i18n';
 import { calendarPackageManifest } from '@/packages/calendar';
 import { corePackageManifest } from '@/packages/core';
+import { dockerPackageManifest } from '@/packages/docker';
 import { financePackageManifest } from '@/packages/finance';
 import { fritzboxPackageManifest } from '@/packages/fritzbox';
-import { homelabPackageManifest } from '@/packages/homelab';
+import { householdPackageManifest } from '@/packages/household';
 import { huePackageManifest } from '@/packages/hue';
 import { mailPackageManifest } from '@/packages/mail';
 import { newsPackageManifest } from '@/packages/news';
@@ -24,10 +25,11 @@ const BUILTIN_PACKAGE_MANIFESTS: DashboardPackageManifest[] = [
     fritzboxPackageManifest,
     weatherPackageManifest,
     newsPackageManifest,
-    homelabPackageManifest,
+    dockerPackageManifest,
     financePackageManifest,
     sportsPackageManifest,
     calendarPackageManifest,
+    householdPackageManifest,
     mailPackageManifest,
     shopPackageManifest,
 ];

@@ -34,6 +34,8 @@ const RESERVED_SLUGS = new Set([
     'fritzbox',
     'weather',
     'news',
+    'docker',
+    'household',
     'homelab',
     'finance',
     'sports',

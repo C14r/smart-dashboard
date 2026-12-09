@@ -23,7 +23,7 @@ const dynamicTileSurface = (w: WidgetInstanceConfig): string => {
     if (w.type === 'empty') {return 'empty';}
     if (w.type === 'recessed') {return 'recessed';}
     if (w.type === 'back') {return 'inverse';}
-    if (w.type === 'clock' || w.type === 'homelab:proxmox') {return 'dark';}
+    if (w.type === 'clock') {return 'dark';}
     return 'default';
 };
 
@@ -40,9 +40,6 @@ const dynamicTileClass = (sk: ScreenKey, currentScreen: ScreenKey, arrangeMode: 
     }
     if (w.type === 'back') {
         return 'tile-interactive bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90 rounded-2xl p-3.5 flex flex-col items-center justify-center text-center cursor-pointer';
-    }
-    if (w.type === 'homelab:proxmox') {
-        return 'tile-interactive bg-slate-900 text-white border border-slate-800 hover:border-accent-500/60 rounded-2xl p-3.5 flex flex-col justify-between text-left cursor-pointer';
     }
     return 'tile-interactive bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-accent-400 dark:hover:border-accent-500 rounded-2xl p-3.5 flex flex-col justify-between text-left cursor-pointer';
 };
@@ -86,11 +83,9 @@ export const FallbackTile: React.FC<FallbackTileProps> = ({
                     <span className="flex items-center justify-between w-full">
                         <span
                             className={`text-xs font-medium truncate ${
-                                w.type === 'homelab:proxmox'
-                                    ? 'text-slate-400'
-                                    : w.type === 'back'
-                                        ? 'opacity-80'
-                                        : 'text-slate-500 dark:text-slate-400'
+                                w.type === 'back'
+                                    ? 'opacity-80'
+                                    : 'text-slate-500 dark:text-slate-400'
                             }`}
                         >
                             {resolved.title}
@@ -100,22 +95,18 @@ export const FallbackTile: React.FC<FallbackTileProps> = ({
                     <span className="w-full min-w-0">
                         <span
                             className={`block text-sm font-bold tabular-nums truncate ${
-                                w.type === 'homelab:proxmox'
-                                    ? 'text-white'
-                                    : w.type === 'back'
-                                        ? ''
-                                        : 'text-slate-900 dark:text-slate-100'
+                                w.type === 'back'
+                                    ? ''
+                                    : 'text-slate-900 dark:text-slate-100'
                             }`}
                         >
                             {resolved.subtitle || w.detailValue || resolved.title}
                         </span>
                         <span
                             className={`block text-[11px] truncate mt-0.5 ${
-                                w.type === 'homelab:proxmox'
-                                    ? 'text-slate-300'
-                                    : w.type === 'back'
-                                        ? 'opacity-70'
-                                        : 'text-slate-500 dark:text-slate-400'
+                                w.type === 'back'
+                                    ? 'opacity-70'
+                                    : 'text-slate-500 dark:text-slate-400'
                             }`}
                         >
                             {packageLabel} · {w.type}

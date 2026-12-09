@@ -104,10 +104,11 @@ export const BUILTIN_SCREENS = [
     'fritzbox',
     'weather',
     'news',
-    'homelab',
+    'docker',
     'finance',
     'sports',
     'calendar',
+    'household',
     'mail',
     'shop',
 ] as const;
@@ -205,15 +206,18 @@ export const DEFAULT_SETTINGS: DashboardSettings = {
         showImages: true,
         wikiLang: 'de',
     },
-    network: {
+    core: {
+        pingSec: 15,
+        maskPublicIp: true,
+    },
+    docker: {
         portainerUrl: 'https://192.168.178.105:9000',
         portainerAuthMode: 'apiKey',
         portainerUsername: '',
         portainerEndpointId: '1',
         portainerConfirmActions: true,
         portainerAllowSelfSigned: false,
-        pingSec: 15,
-        maskPublicIp: true,
+        pollSec: 10,
     },
     finance: {
         provider: 'Yahoo Finance / ECB',
@@ -236,6 +240,8 @@ export const DEFAULT_SETTINGS: DashboardSettings = {
         sources: [],
         pollMin: 5,
         daysAhead: 7,
+    },
+    household: {
         wasteReminder: true,
     },
     mailShop: {
@@ -352,14 +358,14 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
         id: 'm-nav-network',
         type: 'dashboard',
         screen: 'main',
-        title: 'Netzwerk',
-        icon: 'ph-duotone ph-hard-drives',
+        title: 'Docker',
+        icon: 'ph-duotone ph-cube',
         iconColor: 'text-accent-500',
         visible: true,
         size: '1x1',
         availableSizes: COMPACT_SIZES,
         detailLabel: 'Ziel-Dashboard',
-        detailValue: 'homelab',
+        detailValue: 'docker',
     },
     {
         id: 'm-nav-bookmarks',
@@ -400,7 +406,7 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
     },
     {
         id: 'm-waste',
-        type: 'calendar:waste',
+        type: 'household:waste',
         screen: 'main',
         title: 'Müllabholung',
         icon: 'ph-duotone ph-trash',
@@ -408,7 +414,7 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
         visible: true,
         size: '2x2',
         availableSizes: CARD_SIZES,
-        detailLabel: 'Kalender-Quelle',
+        detailLabel: 'Abfuhr-Quelle',
         detailValue: 'AWM Münster',
     },
     {
@@ -440,7 +446,7 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
     },
     {
         id: 'm-portainer',
-        type: 'homelab:portainer',
+        type: 'docker:containers',
         screen: 'main',
         title: 'Portainer',
         icon: 'ph-duotone ph-cube',
@@ -532,7 +538,7 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
     },
     {
         id: 'm-ip',
-        type: 'homelab:ip',
+        type: 'ip',
         screen: 'main',
         title: 'IP & Standort',
         icon: 'ph-duotone ph-map-pin',
@@ -545,7 +551,7 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
     },
     {
         id: 'm-services',
-        type: 'homelab:uptime',
+        type: 'uptime',
         screen: 'main',
         title: 'Dienste Online',
         icon: 'ph-duotone ph-globe',
@@ -725,7 +731,7 @@ function buildPackageDashboardWidgets(): WidgetInstanceConfig[] {
 
             const safeTypeId = item.type.replace(/[:]/g, '-');
             const size =
-                item.type === 'homelab:uptime'
+                item.type === 'uptime'
                     ? '2x2'
                     : item.defaultSize;
             result.push({

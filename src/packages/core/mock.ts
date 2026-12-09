@@ -1,4 +1,4 @@
-import type { DirectJump, SearchBang, TodoItem } from '@/types/dashboard';
+import type { DirectJump, SearchBang, ServiceCheck, TodoItem } from '@/types/dashboard';
 
 export const MOCK_SEARCH_BANGS: SearchBang[] = [
     { prefix: '?g', aliases: ['google'], name: 'Google', icon: 'ph ph-magnifying-glass', urlTemplate: 'https://www.google.com/search?q={query}', baseUrl: 'https://www.google.com', hint: 'Websuche' },
@@ -14,7 +14,7 @@ export const MOCK_SEARCH_BANGS: SearchBang[] = [
 export const MOCK_DIRECT_JUMPS: DirectJump[] = [
     { id: 'dj-nas', prefix: '!nas', aliases: ['synology'], title: 'Synology NAS', targetType: 'url', target: 'https://192.168.178.100:5001' },
     { id: 'dj-fritz', prefix: '!fritz', aliases: ['fritzbox', 'router'], title: 'FRITZ!Box', targetType: 'url', target: 'http://fritz.box' },
-    { id: 'dj-net', prefix: '!net', aliases: ['homelab', 'network'], title: 'Homelab & Netzwerk', targetType: 'dashboard', target: 'homelab' },
+    { id: 'dj-docker', prefix: '!docker', aliases: ['containers', 'portainer'], title: 'Docker & Container', targetType: 'dashboard', target: 'docker' },
 ];
 
 export const MOCK_TODO_ITEMS: TodoItem[] = [
@@ -22,3 +22,14 @@ export const MOCK_TODO_ITEMS: TodoItem[] = [
     { id: 't-2', text: 'DNS-Eintrag aktualisieren', done: false },
     { id: 't-3', text: 'Hue Firmware-Update', done: true },
 ];
+
+export const MOCK_SERVICES: ServiceCheck[] = [
+    { name: 'Synology NAS', url: 'nas.home.arpa', online: true, latencyMs: 4 },
+    { name: 'Pi-hole DNS', url: 'dns.home.arpa', online: true, latencyMs: 2 },
+    { name: 'Blog Prod', url: 'c14r.de', online: true, latencyMs: 28 },
+];
+
+export const MOCK_NETWORK_IP = {
+    fallbackLocalIp: '192.168.178.42',
+    publicWanIp: '84.142.19.108',
+};

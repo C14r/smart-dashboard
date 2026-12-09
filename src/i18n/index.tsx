@@ -186,12 +186,11 @@ const TYPE_TO_CATALOG_KEY = new Map<string, CatalogItemKey>([
     ['news:wiki-news', 'cat-wiki-news'],
     ['news:joke', 'cat-news-joke'],
     ['news:quote', 'cat-news-quote'],
-    ['homelab:proxmox', 'cat-proxmox'],
-    ['homelab:portainer', 'cat-portainer'],
-    ['homelab:portainer-stacks', 'cat-portainer-stacks'],
-    ['homelab:portainer-host', 'cat-portainer-host'],
-    ['homelab:uptime', 'cat-services'],
-    ['homelab:ip', 'cat-ip'],
+    ['docker:containers', 'cat-docker-containers'],
+    ['docker:stacks', 'cat-docker-stacks'],
+    ['docker:host', 'cat-docker-host'],
+    ['uptime', 'cat-services'],
+    ['ip', 'cat-ip'],
     ['finance:stocks', 'cat-stocks'],
     ['finance:fx', 'cat-fx'],
     ['sports:club', 'cat-sports-club'],
@@ -200,7 +199,7 @@ const TYPE_TO_CATALOG_KEY = new Map<string, CatalogItemKey>([
     ['calendar:month', 'cat-calendar-month'],
     ['calendar:clock-month', 'cat-calendar-clock-month'],
     ['calendar:countdown', 'cat-calendar-countdown'],
-    ['calendar:waste', 'cat-waste'],
+    ['household:waste', 'cat-waste'],
     ['mail:imap', 'cat-imap'],
     ['shop:shopify', 'cat-shopify'],
 ]);
@@ -223,6 +222,37 @@ function matchesAnyLocaleValue(
     return candidates.some((candidate) => typeof candidate === 'string' && candidate === value);
 }
 
+const LEGACY_BUILTIN_SCREEN_TITLES: Partial<Record<BuiltinScreenKey, string[]>> = {
+    news: ['Nachrichten & Wissen', 'News & Knowledge'],
+    finance: ['Finanzen & Kurse', 'Finance & Markets'],
+    calendar: ['Kalender & Familie', 'Calendar & Family'],
+    mail: ['E-Mail (IMAP)', 'Email (IMAP)'],
+    shop: ['Shopify Shop', 'Shopify Store'],
+};
+
+const LEGACY_BUILTIN_SCREEN_DESCRIPTIONS: Partial<Record<BuiltinScreenKey, string[]>> = {
+    news: [
+        'Alle Widgets des Pakets Nachrichten & Wissen im Überblick',
+        'Overview of all widgets in the News & Knowledge package',
+    ],
+    finance: [
+        'Alle Widgets des Pakets Finanzen & Kurse im Überblick',
+        'Overview of all widgets in the Finance & Markets package',
+    ],
+    calendar: [
+        'Alle Widgets des Pakets Kalender & Familie im Überblick',
+        'Overview of all widgets in the Calendar & Family package',
+    ],
+    mail: [
+        'Alle Widgets des Pakets E-Mail (IMAP) im Überblick',
+        'Overview of all widgets in the Email (IMAP) package',
+    ],
+    shop: [
+        'Alle Widgets des Pakets Shopify Shop im Überblick',
+        'Overview of all widgets in the Shopify Store package',
+    ],
+};
+
 export function resolveScreenTitle(
     screen: Pick<ScreenConfig, 'key' | 'title'>,
     lang: AppLanguage,
@@ -232,7 +262,8 @@ export function resolveScreenTitle(
     if (key in deJson.screens.builtin) {
         const deTitle = deJson.screens.builtin[key].title;
         const enTitle = enMessages.screens.builtin[key].title;
-        if (matchesAnyLocaleValue(screen.title, [deTitle, enTitle])) {
+        const legacyTitles = LEGACY_BUILTIN_SCREEN_TITLES[key] ?? [];
+        if (matchesAnyLocaleValue(screen.title, [deTitle, enTitle, ...legacyTitles])) {
             return messages.screens.builtin[key].title;
         }
         if (
@@ -277,7 +308,8 @@ export function resolveScreenDescription(
     if (key in deJson.screens.builtin) {
         const deDesc = deJson.screens.builtin[key].description;
         const enDesc = enMessages.screens.builtin[key].description;
-        if (matchesAnyLocaleValue(screen.description, [deDesc, enDesc])) {
+        const legacyDescs = LEGACY_BUILTIN_SCREEN_DESCRIPTIONS[key] ?? [];
+        if (matchesAnyLocaleValue(screen.description, [deDesc, enDesc, ...legacyDescs])) {
             return messages.screens.builtin[key].description;
         }
         if (

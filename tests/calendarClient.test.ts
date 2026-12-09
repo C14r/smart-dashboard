@@ -13,7 +13,6 @@ describe('Client calendar tile source & fetch parameter resolution', () => {
         defaultCalendarPath: '/calendars/family/shared',
         pollMin: 15,
         daysAhead: 7,
-        wasteReminder: true,
         sources: [
             {
                 id: 's-1',

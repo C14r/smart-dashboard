@@ -9,7 +9,7 @@ import {
     resolveCalendarDotClass,
     resolveIconColorClassForAccent,
 } from '../src/packages/calendar/calendarColors.ts';
-import { getWasteBinTextClass, parseWasteCsvText } from '../src/packages/calendar/wasteCsv.ts';
+import { getWasteBinTextClass, parseWasteCsvText } from '../src/packages/household/wasteCsv.ts';
 import { TAILWIND_COLOR_FAMILY_KEYS } from '../src/services/tailwindColors.ts';
 
 describe('Calendar unified Tailwind color family catalog & resolution', () => {
@@ -111,7 +111,7 @@ describe('Calendar unified Tailwind color family catalog & resolution', () => {
             widgetInstances: [
                 {
                     id: 'w-waste',
-                    type: 'calendar:waste',
+                    type: 'household:waste',
                     screen: 'main',
                     title: 'Abfall',
                     icon: 'ph-duotone ph-trash',

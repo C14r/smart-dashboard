@@ -15,7 +15,7 @@ Smart Dashboard bündelt deine wichtigsten Dienste, Lesezeichen, Smart-Home-Steu
 ## Dashboards wechseln & verwalten
 
 1. **Dashboard wechseln**: Klicke oben links auf den aktuellen Dashboard-Titel, um zwischen deinen eingerichteten Seiten umzuschalten.
-2. **Neue Dashboards anlegen**: Über **Einstellungen → Dashboards → Neu** erstellst du beliebig viele eigene Seiten (z. B. *Smart Home*, *Homelab*, *Familie*).
+2. **Neue Dashboards anlegen**: Über **Einstellungen → Dashboards → Neu** erstellst du beliebig viele eigene Seiten (z. B. *Smart Home*, *Docker*, *Haushalt*).
 3. **Eigenschaften pro Dashboard**: In den jeweiligen Dashboard-Einstellungen passt du Namen, Icon, Spalten-/Kachelgrößen, Abstände sowie ein optionales eigenes Hintergrundbild an.
 
 ## Anpassen-Modus & Kacheln gestalten

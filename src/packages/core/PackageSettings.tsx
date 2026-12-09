@@ -23,6 +23,7 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
     const showProductivity = activeSection === 'all' || activeSection === 'Aufgaben & Notizen';
     const showNavigation = activeSection === 'all' || activeSection === 'Navigation & Links';
     const showAutomation = activeSection === 'all' || activeSection === 'APIs & Webhooks';
+    const showNetwork = activeSection === 'all' || activeSection === 'Netzwerk & Dienste';
     const showSystem = activeSection === 'all' || activeSection === 'System & Layout';
 
     return (
@@ -274,6 +275,70 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
                                 </div>
                                 <div className="text-xs text-slate-500 mt-0.5">
                                     {t('packages.core.automationWebhookDesc')}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {showNetwork && (
+                    <div>
+                        <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                            {t('packages.core.sectionNetworkHeader')}
+                        </h4>
+                        <div className="divide-y divide-slate-100 dark:divide-slate-800 border-y border-slate-100 dark:border-slate-800">
+                            <div className="py-3.5 flex items-center justify-between gap-4">
+                                <div>
+                                    <div className="font-medium">{t('packages.core.maskWanLabel')}</div>
+                                    <div className="text-xs text-slate-500">
+                                        {t('packages.core.maskWanDesc')}
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        onUpdateSettings((previous) => ({
+                                            ...previous,
+                                            core: {
+                                                ...previous.core,
+                                                maskPublicIp: !previous.core.maskPublicIp,
+                                            },
+                                        }))
+                                    }
+                                    className={`px-3.5 py-1.5 rounded-md text-xs font-medium cursor-pointer shrink-0 transition-colors ${
+                                        settings.core.maskPublicIp
+                                            ? 'bg-neutral-950 text-white dark:bg-white dark:text-neutral-950'
+                                            : 'border border-neutral-300 dark:border-neutral-700 text-slate-700 dark:text-slate-200'
+                                    }`}
+                                >
+                                    {settings.core.maskPublicIp ? t('common.active') : t('common.off')}
+                                </button>
+                            </div>
+                            <div className="py-3.5 flex flex-wrap items-center justify-between gap-4">
+                                <span className="font-medium">{t('packages.core.checkIntervalLabel')}</span>
+                                <div className="flex gap-1.5">
+                                    {[5, 10, 15, 30].map((seconds) => (
+                                        <button
+                                            key={seconds}
+                                            type="button"
+                                            onClick={() =>
+                                                onUpdateSettings((previous) => ({
+                                                    ...previous,
+                                                    core: {
+                                                        ...previous.core,
+                                                        pingSec: seconds,
+                                                    },
+                                                }))
+                                            }
+                                            className={`px-3 py-1.5 rounded-md text-xs tabular-nums font-medium cursor-pointer transition-colors ${
+                                                settings.core.pingSec === seconds
+                                                    ? 'bg-neutral-950 text-white dark:bg-white dark:text-neutral-950'
+                                                    : 'border border-neutral-300 dark:border-neutral-700 text-slate-700 dark:text-slate-200'
+                                            }`}
+                                        >
+                                            {t('common.everySeconds', { sec: seconds })}
+                                        </button>
+                                    ))}
                                 </div>
                             </div>
                         </div>

@@ -35,10 +35,11 @@ const PACKAGE_ACCENT_COLORS: Record<string, string> = {
     fritzbox: 'text-red-500',
     weather: 'text-sky-500',
     news: 'text-blue-500',
-    homelab: 'text-teal-500',
+    docker: 'text-sky-500',
     finance: 'text-emerald-500',
     sports: 'text-orange-500',
     calendar: 'text-violet-500',
+    household: 'text-teal-500',
     mail: 'text-indigo-500',
     shop: 'text-pink-500',
 };
@@ -148,7 +149,7 @@ function applyShowcaseDemoVariant(
         case 'notes': {
             const notes = [
                 '- **2x1 Notiz**: Kurzcheck am Morgen\n- Docker-Logs prüfen',
-                '### 1x2 Spickzettel\n- `Ctrl+K` Suche\n- `?gh` GitHub\n- `!net` Homelab',
+                '### 1x2 Spickzettel\n- `Ctrl+K` Suche\n- `?gh` GitHub\n- `!docker` Docker',
                 '- **Backup** heute 22:00 Uhr\n- TLS-Zertifikate gültig\n- Smart-Home Szenen aktualisieren',
                 '### Homelab Kurzbefehle\n`docker compose up -d --build` · `docker stats --no-stream` · `systemctl status`',
                 '### Wochenplanung\n- [x] Dashboard-Backup anlegen\n- [ ] DNS-Cache auf Pi-hole leeren\n- [ ] FRITZ!OS Update prüfen',
@@ -472,20 +473,7 @@ function applyShowcaseDemoVariant(
             return next;
         }
 
-        case 'homelab:proxmox': {
-            const nodes = [
-                { title: 'PVE Node 01', ip: '192.168.178.105' },
-                { title: 'PVE Storage', ip: '192.168.178.106' },
-                { title: 'PVE Backup', ip: '192.168.178.107' },
-                { title: 'PVE Edge', ip: '192.168.178.108' },
-            ];
-            const node = nodes[sizeIndex % nodes.length];
-            next.title = `${node.title} (${size})`;
-            next.detailValue = node.ip;
-            return next;
-        }
-
-        case 'homelab:portainer': {
+        case 'docker:containers': {
             const endpoints = ['1', '2'];
             const endpoint = endpoints[sizeIndex % endpoints.length];
             const labels = ['Docker Main', 'RPi5 Edge', 'NAS Compose', 'Cluster'];
@@ -494,21 +482,21 @@ function applyShowcaseDemoVariant(
             return next;
         }
 
-        case 'homelab:portainer-stacks': {
+        case 'docker:stacks': {
             const endpoints = ['1', '2'];
             next.title = `Stacks (${size})`;
             next.detailValue = endpoints[sizeIndex % endpoints.length];
             return next;
         }
 
-        case 'homelab:portainer-host': {
+        case 'docker:host': {
             const endpoints = ['1', '2'];
             next.title = `Docker Host (${size})`;
             next.detailValue = endpoints[sizeIndex % endpoints.length];
             return next;
         }
 
-        case 'homelab:uptime': {
+        case 'uptime': {
             const targetSets = [
                 [
                     { name: 'Pi-hole DNS', url: 'https://pi-hole.net' },
@@ -538,7 +526,7 @@ function applyShowcaseDemoVariant(
             return next;
         }
 
-        case 'homelab:ip': {
+        case 'ip': {
             const ips = ['192.168.178.42', '10.10.0.14', '172.16.20.8', '192.168.178.105'];
             next.title = `IP & Standort (${size})`;
             next.detailValue = ips[sizeIndex % ips.length];
@@ -595,7 +583,7 @@ function applyShowcaseDemoVariant(
             return next;
         }
 
-        case 'calendar:waste': {
+        case 'household:waste': {
             const configs = [
                 {
                     source: 'AWM Münster',

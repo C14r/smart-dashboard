@@ -18,6 +18,7 @@ function invalidateDependentCaches(secretKey: string): void {
     } else if (secretKey === 'calendar.password' || secretKey.startsWith('calendar.source.')) {
         serverCache.deleteByPrefix('calendar:');
     } else if (secretKey === 'portainer.apiKey' || secretKey === 'portainer.password') {
+        serverCache.deleteByPrefix('docker:portainer:');
         serverCache.deleteByPrefix('homelab:portainer:');
         resetPortainerJwtCache();
     } else {

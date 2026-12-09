@@ -27,6 +27,8 @@ import { FullscreenTile } from '@/packages/core/widgets/FullscreenTile/Fullscree
 import { GlassTile } from '@/packages/core/widgets/GlassTile/GlassTile';
 import { HostInfo } from '@/packages/core/widgets/HostInfo/HostInfo';
 import { HostInfoSettings } from '@/packages/core/widgets/HostInfo/HostInfoSettings';
+import { IpAddress } from '@/packages/core/widgets/IpAddress/IpAddress';
+import { IpAddressSettings } from '@/packages/core/widgets/IpAddress/IpAddressSettings';
 import { LanguageTile } from '@/packages/core/widgets/LanguageTile/LanguageTile';
 import { Notes } from '@/packages/core/widgets/Notes/Notes';
 import { NotesSettings } from '@/packages/core/widgets/Notes/NotesSettings';
@@ -45,10 +47,13 @@ import { ThemeTile } from '@/packages/core/widgets/ThemeTile/ThemeTile';
 import { ThemeTileSettings } from '@/packages/core/widgets/ThemeTile/ThemeTileSettings';
 import { Todo } from '@/packages/core/widgets/Todo/Todo';
 import { TodoSettings } from '@/packages/core/widgets/Todo/TodoSettings';
+import { Uptime } from '@/packages/core/widgets/Uptime/Uptime';
+import { UptimeSettings } from '@/packages/core/widgets/Uptime/UptimeSettings';
 import { Webhook } from '@/packages/core/widgets/Webhook/Webhook';
 import { WebhookSettings } from '@/packages/core/widgets/Webhook/WebhookSettings';
 import {
     BAR_SIZES,
+    CARD_SIZES,
     CLOCK_SIZES,
     COMPACT_SIZES,
     CUSTOM_API_SIZES,
@@ -66,6 +71,10 @@ export const corePackageManifest: DashboardPackageManifest = {
     description: 'Basis-Paket für Uhr & Timer, Aufgaben & Notizen, Navigation und System-Kacheln.',
     origin: 'builtin',
     defaultSettings: {
+        core: {
+            pingSec: 15,
+            maskPublicIp: true,
+        },
         clock: {
             showSeconds: true,
             format24h: true,
@@ -73,7 +82,7 @@ export const corePackageManifest: DashboardPackageManifest = {
             locale: 'de-DE',
         },
     },
-    customDetailUiTypes: ['clock', 'dashboard', 'bookmark', 'custom-api', 'webhook', 'host-info'],
+    customDetailUiTypes: ['clock', 'dashboard', 'bookmark', 'custom-api', 'webhook', 'host-info', 'uptime'],
     commands: coreCommands,
     searchProvider: coreSearchProvider,
     suggestionProviders: coreSuggestionProviders,
@@ -257,6 +266,38 @@ export const corePackageManifest: DashboardPackageManifest = {
             defaultSize: '2x1',
             availableSizes: CUSTOM_API_SIZES,
             config: { ...DEFAULT_WEBHOOK_CONFIG },
+            prodReady: true,
+        },
+        {
+            key: 'cat-services',
+            type: 'uptime',
+            pkg: 'core',
+            category: 'Netzwerk & Dienste',
+            title: 'Dienst-Checks',
+            description: 'Online-Status und Antwortzeiten überwachter Dienste',
+            keywords: 'kern netzwerk ping uptime online dienste check monitor',
+            icon: 'ph-duotone ph-globe',
+            iconColor: 'text-emerald-500',
+            defaultSize: '2x1',
+            availableSizes: CARD_SIZES,
+            detailLabel: 'Timeout (ms)',
+            detailValue: '2500',
+            prodReady: true,
+        },
+        {
+            key: 'cat-ip',
+            type: 'ip',
+            pkg: 'core',
+            category: 'Netzwerk & Dienste',
+            title: 'IP & Standort',
+            description: 'Lokale IP-Adresse mit Ein-Klick-Kopierfunktion',
+            keywords: 'kern netzwerk ip adresse lan standort',
+            icon: 'ph-duotone ph-map-pin',
+            iconColor: 'text-blue-500',
+            defaultSize: '2x1',
+            availableSizes: BAR_SIZES,
+            detailLabel: 'Lokale IP',
+            detailValue: '192.168.178.42',
             prodReady: true,
         },
         {
@@ -518,6 +559,8 @@ export const corePackageManifest: DashboardPackageManifest = {
         'custom-api': CustomApi,
         webhook: Webhook,
         'host-info': HostInfo,
+        uptime: Uptime,
+        ip: IpAddress,
     },
     widgetSettingsComponents: {
         clock: ClockSettings,
@@ -532,5 +575,7 @@ export const corePackageManifest: DashboardPackageManifest = {
         'custom-api': CustomApiSettings,
         webhook: WebhookSettings,
         'host-info': HostInfoSettings,
+        uptime: UptimeSettings,
+        ip: IpAddressSettings,
     },
 };

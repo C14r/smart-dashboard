@@ -9,7 +9,7 @@ import type { DashboardPackageManifest } from '@/types/dashboard';
 
 export const financePackageManifest: DashboardPackageManifest = {
     slug: 'finance',
-    name: 'Finanzen & Kurse',
+    name: 'Finanzen',
     icon: 'ph ph-trend-up',
     description: 'Börsenkurse (DAX, MSCI World, Apple) und Währungsumrechner.',
     origin: 'builtin',

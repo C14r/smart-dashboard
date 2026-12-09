@@ -8,9 +8,10 @@ import {
 const EXPECTED_PACKAGE_SLUGS = [
     'calendar',
     'core',
+    'docker',
     'finance',
     'fritzbox',
-    'homelab',
+    'household',
     'hue',
     'mail',
     'news',
@@ -24,7 +25,7 @@ describe('docsLoader bilingual user & package documentation', () => {
         const deDocuments = getDocsForLanguage('de');
         const enDocuments = getDocsForLanguage('en');
 
-        expect(deDocuments.length).toBeGreaterThanOrEqual(14);
+        expect(deDocuments.length).toBeGreaterThanOrEqual(15);
         expect(enDocuments.length).toBe(deDocuments.length);
         expect(deDocuments.every((entry) => entry.lang === 'de')).toBe(true);
         expect(enDocuments.every((entry) => entry.lang === 'en')).toBe(true);
@@ -49,7 +50,9 @@ describe('docsLoader bilingual user & package documentation', () => {
         ];
 
         for (const entry of ALL_DOC_ENTRIES) {
-            expect(entry.slug).not.toMatch(/docker|migration/i);
+            if (entry.slug !== 'pkg-docker') {
+                expect(entry.slug).not.toMatch(/docker|migration/i);
+            }
             for (const pattern of forbiddenPatterns) {
                 expect(entry.body).not.toMatch(pattern);
             }

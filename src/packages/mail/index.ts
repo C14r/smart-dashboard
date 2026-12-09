@@ -6,7 +6,7 @@ import type { DashboardPackageManifest } from '@/types/dashboard';
 
 export const mailPackageManifest: DashboardPackageManifest = {
     slug: 'mail',
-    name: 'E-Mail (IMAP)',
+    name: 'E-Mails',
     icon: 'ph ph-envelope',
     description: 'IMAP Posteingang mit ungelesenen E-Mails und Statuswechsel.',
     origin: 'builtin',

@@ -292,7 +292,7 @@ export const FritzTraffic: React.FC<WidgetProps> = ({
                 </span>
                 {isExpanded && (
                     <span className="truncate">
-                        {`${formatFritzIpAddress(data.externalIp, settings.network.maskPublicIp)} · ${formatFritzUptime(data.uptimeSeconds)}`}
+                        {`${formatFritzIpAddress(data.externalIp, settings.core.maskPublicIp)} · ${formatFritzUptime(data.uptimeSeconds)}`}
                     </span>
                 )}
             </div>

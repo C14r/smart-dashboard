@@ -10,17 +10,15 @@ import { CalendarEvents } from '@/packages/calendar/widgets/CalendarEvents/Calen
 import { CalendarEventsSettings } from '@/packages/calendar/widgets/CalendarEvents/CalendarEventsSettings';
 import { CalendarMonth } from '@/packages/calendar/widgets/CalendarMonth/CalendarMonth';
 import { CalendarMonthSettings } from '@/packages/calendar/widgets/CalendarMonth/CalendarMonthSettings';
-import { CalendarWaste } from '@/packages/calendar/widgets/CalendarWaste/CalendarWaste';
-import { CalendarWasteSettings } from '@/packages/calendar/widgets/CalendarWaste/CalendarWasteSettings';
 import { CARD_SIZES, RSS_SIZES, WIDE_BAR_SIZES, WIDE_CALENDAR_SIZES } from '@/services/constants';
 import type { DashboardPackageManifest } from '@/types/dashboard';
 
 export const calendarPackageManifest: DashboardPackageManifest = {
     slug: 'calendar',
-    name: 'Kalender & Familie',
+    name: 'Kalender',
     icon: 'ph ph-calendar',
     description:
-        'CalDAV & ICS-Kalender mit Tagesansicht, Mehr-Tage-Agenda, Monatsübersicht, Countdown und Müllabholung.',
+        'CalDAV & ICS-Kalender mit Tagesansicht, Mehr-Tage-Agenda, Monatsübersicht und Countdown.',
     origin: 'builtin',
     defaultSettings: {
         calendar: {
@@ -30,7 +28,6 @@ export const calendarPackageManifest: DashboardPackageManifest = {
             sources: [],
             pollMin: 5,
             daysAhead: 7,
-            wasteReminder: true,
         },
     },
     customDetailUiTypes: [
@@ -39,7 +36,6 @@ export const calendarPackageManifest: DashboardPackageManifest = {
         'calendar:month',
         'calendar:clock-month',
         'calendar:countdown',
-        'calendar:waste',
     ],
     searchProvider: calendarSearchProvider,
     widgets: [
@@ -118,21 +114,6 @@ export const calendarPackageManifest: DashboardPackageManifest = {
             detailValue: '/calendars/familie/shared',
             prodReady: true,
         },
-        {
-            key: 'cat-waste',
-            type: 'calendar:waste',
-            pkg: 'calendar',
-            title: 'Müllabholung',
-            description: 'Anstehende Abfuhrtermine inkl. Rausgestellt-Haken',
-            keywords: 'calendar müll abfall kalender biotonne restmüll',
-            icon: 'ph-duotone ph-trash',
-            iconColor: 'text-emerald-500',
-            defaultSize: '2x2',
-            availableSizes: CARD_SIZES,
-            detailLabel: 'Kalender-Quelle',
-            detailValue: 'AWM Münster',
-            prodReady: true,
-        },
     ],
     PackageSettings: CalendarPackageSettings,
     widgetComponents: {
@@ -141,7 +122,6 @@ export const calendarPackageManifest: DashboardPackageManifest = {
         'calendar:month': CalendarMonth,
         'calendar:clock-month': CalendarClockMonth,
         'calendar:countdown': CalendarCountdown,
-        'calendar:waste': CalendarWaste,
     },
     widgetSettingsComponents: {
         'calendar:events': CalendarEventsSettings,
@@ -149,6 +129,5 @@ export const calendarPackageManifest: DashboardPackageManifest = {
         'calendar:month': CalendarMonthSettings,
         'calendar:clock-month': CalendarClockMonthSettings,
         'calendar:countdown': CalendarCountdownSettings,
-        'calendar:waste': CalendarWasteSettings,
     },
 };

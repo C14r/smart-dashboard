@@ -14,7 +14,7 @@ import {
     mergeDockerTargets,
     parseDockerArguments,
     parseDockerCommandInput,
-} from '../src/packages/homelab/commands.ts';
+} from '../src/packages/docker/commands.ts';
 import {
     executeAsyncSuggestionProviders,
     getEligibleAsyncProviders,
@@ -61,13 +61,12 @@ function createCommandContext(
         },
         darkMode: false,
         arrangeMode: false,
-        networkSettings: {
+        dockerSettings: {
             portainerUrl: 'https://192.168.178.105:9000',
             portainerAuthMode: 'apiKey',
             portainerEndpointId: '1',
             portainerConfirmActions: true,
-            pingSec: 15,
-            maskPublicIp: true,
+            pollSec: 15,
         },
         widgetInstances: [],
         onSelectScreen: vi.fn(),
@@ -195,7 +194,7 @@ describe('Portainer /docker: search bar commands', () => {
             searchEngineLabel: 'Google',
         });
 
-        expect(syncSuggestions.some((item) => item.key === 'cmd-homelab.docker')).toBe(true);
+        expect(syncSuggestions.some((item) => item.key === 'cmd-docker.docker')).toBe(true);
         expect(syncSuggestions.some((item) => item.key === 'docker-cmd-c1-traefik')).toBe(true);
 
         const asyncProvider: PackageSuggestionProvider = {
@@ -294,8 +293,8 @@ describe('Portainer /docker: search bar commands', () => {
             'docker:restart',
         ]);
         expect(dockerSuggestionProviders.map((p) => p.id)).toEqual([
-            'homelab.docker-targets-sync',
-            'homelab.docker-targets-async',
+            'docker.docker-targets-sync',
+            'docker.docker-targets-async',
         ]);
     });
 });

@@ -1,4 +1,6 @@
+import { MOCK_NETWORK_IP, MOCK_SERVICES } from '@/packages/core/mock';
 import { mutateWidgetEndpoint, requestWidgetEndpoint } from '@/services/widgetClient';
+import type { ServiceCheck } from '@/types/dashboard';
 
 export type CustomApiThresholdMode = 'none' | 'above' | 'below';
 export type CustomApiThresholdState = 'normal' | 'warn' | 'crit';
@@ -357,6 +359,69 @@ export function fetchHostInfo(
             },
             temperatureC: 46,
             fetchedAt: Date.now(),
+        }),
+    });
+}
+
+export interface NetworkIpPayload {
+    localIp: string | null;
+    publicWanIp: string;
+    city: string;
+    countryCode: string;
+    region?: string;
+}
+
+export function fetchUptimeChecks(
+    parameters: {
+        timeoutMs: number;
+        widgetId?: string;
+        targets?: Array<{ name: string; url: string }>;
+    },
+    signal?: AbortSignal,
+): Promise<ServiceCheck[]> {
+    const customTargets =
+        parameters.targets && parameters.targets.length > 0 ? parameters.targets : undefined;
+    return requestWidgetEndpoint<ServiceCheck[]>({
+        endpoint: '/api/core/uptime',
+        query: {
+            timeoutMs: parameters.timeoutMs,
+            ...(parameters.widgetId ? { widgetId: parameters.widgetId } : {}),
+            ...(customTargets ? { targets: JSON.stringify(customTargets) } : {}),
+        },
+        signal,
+        preferBackend: true,
+        mockDelayMs: 520,
+        mockResolver: () => {
+            const source = customTargets
+                ? customTargets.map((target) => ({
+                      name: target.name,
+                      url: target.url,
+                      online: true,
+                      latencyMs: 12,
+                  }))
+                : MOCK_SERVICES;
+            return source.map((service) => ({
+                ...service,
+                latencyMs: Math.max(1, service.latencyMs + Math.floor(Math.random() * 7) - 3),
+            }));
+        },
+    });
+}
+
+export function fetchNetworkIpInfo(
+    parameters: { fallbackLocalIp?: string },
+    signal?: AbortSignal,
+): Promise<NetworkIpPayload> {
+    return requestWidgetEndpoint<NetworkIpPayload>({
+        endpoint: '/api/core/ip',
+        signal,
+        preferBackend: true,
+        mockDelayMs: 360,
+        mockResolver: () => ({
+            localIp: parameters.fallbackLocalIp || MOCK_NETWORK_IP.fallbackLocalIp,
+            publicWanIp: MOCK_NETWORK_IP.publicWanIp,
+            city: 'Münster',
+            countryCode: 'DE',
         }),
     });
 }

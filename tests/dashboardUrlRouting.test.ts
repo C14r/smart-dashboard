@@ -43,7 +43,7 @@ describe('buildDashboardUrlMap', () => {
             main: makeScreen('main', 'Smart Home'),
             hue: makeScreen('hue', 'Philips Hue'),
             fritzbox: makeScreen('fritzbox', 'FRITZ!Box'),
-            news: makeScreen('news', 'Nachrichten & Wissen'),
+            news: makeScreen('news', 'Nachrichten'),
         };
 
         const germanMap = buildDashboardUrlMap({
@@ -57,7 +57,7 @@ describe('buildDashboardUrlMap', () => {
         expect(germanMap.slugByScreen.main).toBe('');
         expect(germanMap.pathByScreen.hue).toBe('/philips-hue');
         expect(germanMap.pathByScreen.fritzbox).toBe('/fritz-box');
-        expect(germanMap.pathByScreen.news).toBe('/nachrichten-wissen');
+        expect(germanMap.pathByScreen.news).toBe('/nachrichten');
         expect(germanMap.screenBySlug['philips-hue']).toBe('hue');
 
         const englishMap = buildDashboardUrlMap({
@@ -66,7 +66,7 @@ describe('buildDashboardUrlMap', () => {
             lang: 'en',
         });
 
-        expect(englishMap.pathByScreen.news).toBe('/news-knowledge');
+        expect(englishMap.pathByScreen.news).toBe('/news');
     });
 
     it('uses the first visible screen as "/" even when main is not first', () => {

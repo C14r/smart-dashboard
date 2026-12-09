@@ -12,7 +12,7 @@ import type {
     TimezoneOption,
 } from '@/types/dashboard';
 
-export const CURRENT_STATE_VERSION = 11 as const;
+export const CURRENT_STATE_VERSION = 13 as const;
 
 export const DEMO_WALLPAPER_URL = '/src/assets/images/dashboard_demo_wallpaper_1795070321503.jpg';
 
@@ -52,6 +52,7 @@ export const CORE_SUBCATEGORIES = [
     { key: 'Aufgaben & Notizen', label: 'Aufgaben & Notizen', icon: 'ph ph-check-square' },
     { key: 'Navigation & Links', label: 'Navigation & Links', icon: 'ph ph-compass' },
     { key: 'APIs & Webhooks', label: 'APIs & Webhooks', icon: 'ph ph-plugs-connected' },
+    { key: 'Netzwerk & Dienste', label: 'Netzwerk & Dienste', icon: 'ph ph-network' },
     { key: 'System & Layout', label: 'System & Layout', icon: 'ph ph-sliders' },
 ] as const;
 
@@ -62,7 +63,7 @@ export const SCREEN_ICON_OPTIONS: IconOption[] = [
     { value: 'ph-broadcast', label: 'Router / Funk' },
     { value: 'ph-cloud-sun', label: 'Wetter' },
     { value: 'ph-rss', label: 'News / RSS' },
-    { value: 'ph-cube', label: 'Homelab / Container' },
+    { value: 'ph-cube', label: 'Docker / Container' },
     { value: 'ph-trend-up', label: 'Finanzen' },
     { value: 'ph-trophy', label: 'Sport' },
     { value: 'ph-calendar', label: 'Kalender' },

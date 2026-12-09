@@ -1,4 +1,4 @@
-export const CURRENT_STATE_VERSION = 11 as const;
+export const CURRENT_STATE_VERSION = 13 as const;
 export const OLDEST_MIGRATABLE_STATE_VERSION = 11 as const;
 
 export interface StateMigration {
@@ -51,11 +51,457 @@ export class StateVersionTooNewError extends Error {
     }
 }
 
-export const STATE_MIGRATIONS: readonly StateMigration[] = [];
+const WIDGET_TYPE_MIGRATION_11_TO_12: Record<string, string> = {
+    'homelab:portainer': 'docker:containers',
+    'homelab:portainer-stacks': 'docker:stacks',
+    'homelab:portainer-host': 'docker:host',
+    'homelab:proxmox': 'proxmox:host',
+    'homelab:uptime': 'uptime',
+    'homelab:ip': 'ip',
+    'calendar:waste': 'household:waste',
+};
+
+const PORTAINER_SETTING_KEYS = [
+    'portainerUrl',
+    'portainerAuthMode',
+    'portainerUsername',
+    'portainerApiKeyPlaceholder',
+    'portainerPasswordPlaceholder',
+    'portainerEndpointId',
+    'portainerConfirmActions',
+    'portainerAllowSelfSigned',
+] as const;
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
+
+function migrateScreenMapKey<T>(
+    record: unknown,
+    sourceKey: string,
+    targetKey: string,
+): Record<string, T> | undefined {
+    if (!isPlainRecord(record)) {
+        return undefined;
+    }
+    const nextRecord: Record<string, T> = {};
+    for (const [entryKey, entryValue] of Object.entries(record)) {
+        if (entryKey === sourceKey) {
+            nextRecord[targetKey] = entryValue as T;
+        } else {
+            nextRecord[entryKey] = entryValue as T;
+        }
+    }
+    return nextRecord;
+}
+
+const STATE_MIGRATION_11_TO_12: StateMigration = {
+    fromVersion: 11,
+    toVersion: 12,
+    migrate(rawState) {
+        const nextState: Record<string, unknown> = { ...rawState };
+
+        const rawScreenOrder = Array.isArray(rawState.screenOrder) ? rawState.screenOrder : [];
+        const rawScreensConfig = isPlainRecord(rawState.screensConfig)
+            ? rawState.screensConfig
+            : {};
+        const hasHomelabScreen =
+            rawScreenOrder.includes('homelab') || 'homelab' in rawScreensConfig;
+        const hasDockerScreen =
+            rawScreenOrder.includes('docker') || 'docker' in rawScreensConfig;
+        const shouldRemapHomelabScreen = hasHomelabScreen && !hasDockerScreen;
+
+        if (shouldRemapHomelabScreen) {
+            if (Array.isArray(rawState.screenOrder)) {
+                const remappedOrder: unknown[] = [];
+                const seenScreens = new Set<string>();
+                for (const screenKey of rawState.screenOrder) {
+                    const resolvedKey = screenKey === 'homelab' ? 'docker' : screenKey;
+                    if (typeof resolvedKey === 'string') {
+                        if (seenScreens.has(resolvedKey)) {
+                            continue;
+                        }
+                        seenScreens.add(resolvedKey);
+                    }
+                    remappedOrder.push(resolvedKey);
+                }
+                nextState.screenOrder = remappedOrder;
+            }
+
+            const nextScreensConfig: Record<string, unknown> = {};
+            for (const [screenKey, screenValue] of Object.entries(rawScreensConfig)) {
+                if (screenKey === 'homelab' && isPlainRecord(screenValue)) {
+                    const nextScreenEntry: Record<string, unknown> = {
+                        ...screenValue,
+                        key: 'docker',
+                    };
+                    if (
+                        nextScreenEntry.title === 'Homelab & Netzwerk' ||
+                        nextScreenEntry.title === 'Homelab & Network' ||
+                        nextScreenEntry.title === 'Homelab'
+                    ) {
+                        nextScreenEntry.title = 'Docker & Container';
+                    }
+                    nextScreensConfig.docker = nextScreenEntry;
+                } else {
+                    nextScreensConfig[screenKey] = screenValue;
+                }
+            }
+            nextState.screensConfig = nextScreensConfig;
+
+            const remappedTileOrders = migrateScreenMapKey<unknown>(
+                rawState.tileOrders,
+                'homelab',
+                'docker',
+            );
+            if (remappedTileOrders) {
+                nextState.tileOrders = remappedTileOrders;
+            }
+
+            const remappedTileSizes = migrateScreenMapKey<unknown>(
+                rawState.tileSizes,
+                'homelab',
+                'docker',
+            );
+            if (remappedTileSizes) {
+                nextState.tileSizes = remappedTileSizes;
+            }
+        }
+
+        if (Array.isArray(rawState.widgetInstances)) {
+            nextState.widgetInstances = rawState.widgetInstances.map((rawWidget) => {
+                if (!isPlainRecord(rawWidget)) {
+                    return rawWidget;
+                }
+                const widgetCopy: Record<string, unknown> = { ...rawWidget };
+                const currentType = typeof widgetCopy.type === 'string' ? widgetCopy.type : '';
+                if (currentType in WIDGET_TYPE_MIGRATION_11_TO_12) {
+                    widgetCopy.type = WIDGET_TYPE_MIGRATION_11_TO_12[currentType];
+                }
+                if (shouldRemapHomelabScreen) {
+                    if (widgetCopy.screen === 'homelab') {
+                        widgetCopy.screen = 'docker';
+                    }
+                    if (widgetCopy.type === 'dashboard' && widgetCopy.detailValue === 'homelab') {
+                        widgetCopy.detailValue = 'docker';
+                    }
+                }
+                return widgetCopy;
+            });
+        }
+
+        if (shouldRemapHomelabScreen && Array.isArray(rawState.directJumps)) {
+            nextState.directJumps = rawState.directJumps.map((rawJump) => {
+                if (!isPlainRecord(rawJump)) {
+                    return rawJump;
+                }
+                if (rawJump.targetType === 'dashboard' && rawJump.target === 'homelab') {
+                    return {
+                        ...rawJump,
+                        target: 'docker',
+                    };
+                }
+                return rawJump;
+            });
+        }
+
+        if (isPlainRecord(rawState.settings)) {
+            const nextSettings: Record<string, unknown> = { ...rawState.settings };
+
+            if (Array.isArray(nextSettings.disabledPackages)) {
+                const remappedDisabled: string[] = [];
+                const seenDisabled = new Set<string>();
+                for (const item of nextSettings.disabledPackages) {
+                    if (typeof item !== 'string') {
+                        continue;
+                    }
+                    const targets = item === 'homelab' ? ['docker', 'proxmox'] : [item];
+                    for (const targetSlug of targets) {
+                        if (!seenDisabled.has(targetSlug)) {
+                            seenDisabled.add(targetSlug);
+                            remappedDisabled.push(targetSlug);
+                        }
+                    }
+                }
+                nextSettings.disabledPackages = remappedDisabled;
+            }
+
+            const legacyNetwork = isPlainRecord(nextSettings.network) ? nextSettings.network : null;
+            const legacyPingSec =
+                legacyNetwork &&
+                typeof legacyNetwork.pingSec === 'number' &&
+                Number.isFinite(legacyNetwork.pingSec)
+                    ? legacyNetwork.pingSec
+                    : 15;
+            const legacyMaskPublicIp =
+                legacyNetwork && typeof legacyNetwork.maskPublicIp === 'boolean'
+                    ? legacyNetwork.maskPublicIp
+                    : true;
+
+            const existingCore = isPlainRecord(nextSettings.core) ? nextSettings.core : {};
+            nextSettings.core = {
+                pingSec: legacyPingSec,
+                maskPublicIp: legacyMaskPublicIp,
+                ...existingCore,
+            };
+
+            const existingDocker = isPlainRecord(nextSettings.docker) ? nextSettings.docker : {};
+            const migratedDocker: Record<string, unknown> = {
+                pollSec: legacyPingSec,
+            };
+            if (legacyNetwork) {
+                for (const portainerKey of PORTAINER_SETTING_KEYS) {
+                    if (portainerKey in legacyNetwork && legacyNetwork[portainerKey] !== undefined) {
+                        migratedDocker[portainerKey] = legacyNetwork[portainerKey];
+                    }
+                }
+            }
+            nextSettings.docker = {
+                ...migratedDocker,
+                ...existingDocker,
+            };
+
+            const existingProxmox = isPlainRecord(nextSettings.proxmox) ? nextSettings.proxmox : {};
+            nextSettings.proxmox = {
+                pollSec: legacyPingSec,
+                ...existingProxmox,
+            };
+
+            delete nextSettings.network;
+
+            const existingCalendar = isPlainRecord(nextSettings.calendar)
+                ? { ...nextSettings.calendar }
+                : null;
+            const legacyWasteReminder =
+                existingCalendar && typeof existingCalendar.wasteReminder === 'boolean'
+                    ? existingCalendar.wasteReminder
+                    : true;
+            if (existingCalendar) {
+                delete existingCalendar.wasteReminder;
+                nextSettings.calendar = existingCalendar;
+            }
+
+            const existingHousehold = isPlainRecord(nextSettings.household)
+                ? nextSettings.household
+                : {};
+            nextSettings.household = {
+                wasteReminder: legacyWasteReminder,
+                ...existingHousehold,
+            };
+
+            nextState.settings = nextSettings;
+        }
+
+        return nextState;
+    },
+};
+
+const REMOVED_PROXMOX_SCREEN_PREFIX = 'show-proxmox-';
+
+const LEGACY_SCREEN_TITLE_MIGRATIONS: Record<string, Record<string, string>> = {
+    news: {
+        'Nachrichten & Wissen': 'Nachrichten',
+        'News & Knowledge': 'News',
+    },
+    finance: {
+        'Finanzen & Kurse': 'Finanzen',
+        'Finance & Markets': 'Finance',
+    },
+    calendar: {
+        'Kalender & Familie': 'Kalender',
+        'Calendar & Family': 'Calendar',
+    },
+    mail: {
+        'E-Mail (IMAP)': 'E-Mails',
+        'Email (IMAP)': 'Emails',
+    },
+    shop: {
+        'Shopify Shop': 'Shopify',
+        'Shopify Store': 'Shopify',
+    },
+};
+
+const LEGACY_SCREEN_DESCRIPTION_MIGRATIONS: Record<string, Record<string, string>> = {
+    news: {
+        'Alle Widgets des Pakets Nachrichten & Wissen im Überblick':
+            'Alle Widgets des Pakets Nachrichten im Überblick',
+        'Overview of all widgets in the News & Knowledge package':
+            'Overview of all widgets in the News package',
+    },
+    finance: {
+        'Alle Widgets des Pakets Finanzen & Kurse im Überblick':
+            'Alle Widgets des Pakets Finanzen im Überblick',
+        'Overview of all widgets in the Finance & Markets package':
+            'Overview of all widgets in the Finance package',
+    },
+    calendar: {
+        'Alle Widgets des Pakets Kalender & Familie im Überblick':
+            'Alle Widgets des Pakets Kalender im Überblick',
+        'Overview of all widgets in the Calendar & Family package':
+            'Overview of all widgets in the Calendar package',
+    },
+    mail: {
+        'Alle Widgets des Pakets E-Mail (IMAP) im Überblick':
+            'Alle Widgets des Pakets E-Mails im Überblick',
+        'Overview of all widgets in the Email (IMAP) package':
+            'Overview of all widgets in the Emails package',
+    },
+    shop: {
+        'Alle Widgets des Pakets Shopify Shop im Überblick':
+            'Alle Widgets des Pakets Shopify im Überblick',
+        'Overview of all widgets in the Shopify Store package':
+            'Overview of all widgets in the Shopify package',
+    },
+};
+
+function isRemovedProxmoxScreenKey(screenKey: string): boolean {
+    return screenKey === 'proxmox' || screenKey.startsWith(REMOVED_PROXMOX_SCREEN_PREFIX);
+}
+
+const STATE_MIGRATION_12_TO_13: StateMigration = {
+    fromVersion: 12,
+    toVersion: 13,
+    migrate(rawState) {
+        const nextState: Record<string, unknown> = { ...rawState };
+        const removedWidgetIds = new Set<string>();
+
+        if (Array.isArray(rawState.screenOrder)) {
+            const filteredOrder = rawState.screenOrder.filter(
+                (screenKey) =>
+                    typeof screenKey !== 'string' || !isRemovedProxmoxScreenKey(screenKey),
+            );
+            nextState.screenOrder = filteredOrder;
+        }
+
+        if (isPlainRecord(rawState.screensConfig)) {
+            const nextScreensConfig: Record<string, unknown> = {};
+            for (const [screenKey, screenValue] of Object.entries(rawState.screensConfig)) {
+                if (isRemovedProxmoxScreenKey(screenKey)) {
+                    continue;
+                }
+                if (!isPlainRecord(screenValue)) {
+                    nextScreensConfig[screenKey] = screenValue;
+                    continue;
+                }
+                const nextScreenEntry: Record<string, unknown> = { ...screenValue };
+                const titleMap = LEGACY_SCREEN_TITLE_MIGRATIONS[screenKey];
+                if (
+                    titleMap &&
+                    typeof nextScreenEntry.title === 'string' &&
+                    nextScreenEntry.title in titleMap
+                ) {
+                    nextScreenEntry.title = titleMap[nextScreenEntry.title];
+                }
+                const descriptionMap = LEGACY_SCREEN_DESCRIPTION_MIGRATIONS[screenKey];
+                if (
+                    descriptionMap &&
+                    typeof nextScreenEntry.description === 'string' &&
+                    nextScreenEntry.description in descriptionMap
+                ) {
+                    nextScreenEntry.description = descriptionMap[nextScreenEntry.description];
+                }
+                nextScreensConfig[screenKey] = nextScreenEntry;
+            }
+            nextState.screensConfig = nextScreensConfig;
+        }
+
+        if (Array.isArray(rawState.widgetInstances)) {
+            nextState.widgetInstances = rawState.widgetInstances.filter((rawWidget) => {
+                if (!isPlainRecord(rawWidget)) {
+                    return true;
+                }
+                const widgetId = typeof rawWidget.id === 'string' ? rawWidget.id : '';
+                const widgetType = typeof rawWidget.type === 'string' ? rawWidget.type : '';
+                const widgetScreen = typeof rawWidget.screen === 'string' ? rawWidget.screen : '';
+                const detailValue =
+                    typeof rawWidget.detailValue === 'string' ? rawWidget.detailValue : '';
+
+                const shouldRemove =
+                    widgetType === 'proxmox:host' ||
+                    widgetType === 'homelab:proxmox' ||
+                    isRemovedProxmoxScreenKey(widgetScreen) ||
+                    (widgetType === 'dashboard' && isRemovedProxmoxScreenKey(detailValue)) ||
+                    widgetId === 'm-nav-proxmox' ||
+                    widgetId === 'show-sec-proxmox';
+
+                if (shouldRemove && widgetId) {
+                    removedWidgetIds.add(widgetId);
+                }
+                return !shouldRemove;
+            });
+        }
+
+        if (isPlainRecord(rawState.tileOrders)) {
+            const nextTileOrders: Record<string, unknown> = {};
+            for (const [screenKey, list] of Object.entries(rawState.tileOrders)) {
+                if (isRemovedProxmoxScreenKey(screenKey)) {
+                    continue;
+                }
+                if (Array.isArray(list)) {
+                    nextTileOrders[screenKey] = list.filter(
+                        (widgetId) =>
+                            typeof widgetId !== 'string' || !removedWidgetIds.has(widgetId),
+                    );
+                } else {
+                    nextTileOrders[screenKey] = list;
+                }
+            }
+            nextState.tileOrders = nextTileOrders;
+        }
+
+        if (isPlainRecord(rawState.tileSizes)) {
+            const nextTileSizes: Record<string, unknown> = {};
+            for (const [screenKey, sizeMap] of Object.entries(rawState.tileSizes)) {
+                if (isRemovedProxmoxScreenKey(screenKey)) {
+                    continue;
+                }
+                if (isPlainRecord(sizeMap)) {
+                    const nextSizeMap: Record<string, unknown> = {};
+                    for (const [widgetId, sizeValue] of Object.entries(sizeMap)) {
+                        if (!removedWidgetIds.has(widgetId)) {
+                            nextSizeMap[widgetId] = sizeValue;
+                        }
+                    }
+                    nextTileSizes[screenKey] = nextSizeMap;
+                } else {
+                    nextTileSizes[screenKey] = sizeMap;
+                }
+            }
+            nextState.tileSizes = nextTileSizes;
+        }
+
+        if (Array.isArray(rawState.directJumps)) {
+            nextState.directJumps = rawState.directJumps.filter((rawJump) => {
+                if (!isPlainRecord(rawJump)) {
+                    return true;
+                }
+                return !(
+                    rawJump.targetType === 'dashboard' &&
+                    typeof rawJump.target === 'string' &&
+                    isRemovedProxmoxScreenKey(rawJump.target)
+                );
+            });
+        }
+
+        if (isPlainRecord(rawState.settings)) {
+            const nextSettings: Record<string, unknown> = { ...rawState.settings };
+            if (Array.isArray(nextSettings.disabledPackages)) {
+                nextSettings.disabledPackages = nextSettings.disabledPackages.filter(
+                    (slug) => slug !== 'proxmox',
+                );
+            }
+            delete nextSettings.proxmox;
+            nextState.settings = nextSettings;
+        }
+
+        return nextState;
+    },
+};
+
+export const STATE_MIGRATIONS: readonly StateMigration[] = [
+    STATE_MIGRATION_11_TO_12,
+    STATE_MIGRATION_12_TO_13,
+];
 
 function buildMigrationStepMap(
     migrations: readonly StateMigration[],

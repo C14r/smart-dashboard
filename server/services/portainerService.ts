@@ -332,10 +332,13 @@ async function resolvePortainerConfig(overrides?: {
     allowSelfSigned?: boolean;
 }): Promise<ResolvedPortainerConfig> {
     const state = await readPersistedState().catch(() => null);
+    const settingsRecord = state && isPlainRecord(state.settings) ? state.settings : null;
     const networkRaw =
-        state && isPlainRecord(state.settings) && isPlainRecord(state.settings.network)
-            ? state.settings.network
-            : {};
+        settingsRecord && isPlainRecord(settingsRecord.docker)
+            ? settingsRecord.docker
+            : settingsRecord && isPlainRecord(settingsRecord.network)
+              ? settingsRecord.network
+              : {};
 
     const stateUrl =
         typeof networkRaw.portainerUrl === 'string' ? networkRaw.portainerUrl.trim() : '';
@@ -535,7 +538,7 @@ async function resolveLiveEndpoint(
     config: ResolvedPortainerConfig,
     requestedEndpointId?: string,
 ): Promise<{ endpointId: string; endpointName: string; endpoints: PortainerEndpointInfo[] }> {
-    const cacheKey = `homelab:portainer:endpoints:${baseUrl}:${config.authMode}:${config.username}`;
+    const cacheKey = `docker:portainer:endpoints:${baseUrl}:${config.authMode}:${config.username}`;
     const { data: endpoints } = await serverCache.getOrLoad<PortainerEndpointInfo[]>(
         cacheKey,
         { ttlMs: PORTAINER_ENDPOINTS_TTL_MS },
@@ -599,6 +602,7 @@ function enrichStacksWithContainers(
 }
 
 export function invalidatePortainerServerCaches(): void {
+    serverCache.deleteByPrefix('docker:portainer:');
     serverCache.deleteByPrefix('homelab:portainer:');
 }
 
@@ -707,7 +711,7 @@ export async function getPortainerEndpointsList(parameters?: {
     }
 
     const baseUrl = await normalizePortainerBaseUrl(config.portainerUrl);
-    const cacheKey = `homelab:portainer:endpoints-payload:${baseUrl}:${config.authMode}:${config.username}:${config.allowSelfSigned ? 'insecure' : 'tls'}`;
+    const cacheKey = `docker:portainer:endpoints-payload:${baseUrl}:${config.authMode}:${config.username}:${config.allowSelfSigned ? 'insecure' : 'tls'}`;
     return serverCache.getOrLoad(
         cacheKey,
         { ttlMs: PORTAINER_ENDPOINTS_TTL_MS, forceRefresh: parameters?.forceRefresh },
@@ -759,7 +763,7 @@ export async function getPortainerContainers(parameters?: {
 
     const baseUrl = await normalizePortainerBaseUrl(config.portainerUrl);
     const requestedEndpoint = (parameters?.endpointId || config.endpointId || '').trim();
-    const cacheKey = `homelab:portainer:containers:${baseUrl}:${config.authMode}:${config.username}:${config.allowSelfSigned ? 'insecure' : 'tls'}:${requestedEndpoint || 'default'}`;
+    const cacheKey = `docker:portainer:containers:${baseUrl}:${config.authMode}:${config.username}:${config.allowSelfSigned ? 'insecure' : 'tls'}:${requestedEndpoint || 'default'}`;
 
     return serverCache.getOrLoad(
         cacheKey,
@@ -984,7 +988,7 @@ export async function getPortainerStacks(parameters?: {
 
     const baseUrl = await normalizePortainerBaseUrl(config.portainerUrl);
     const requestedEndpoint = (parameters?.endpointId || config.endpointId || '').trim();
-    const cacheKey = `homelab:portainer:stacks:${baseUrl}:${config.authMode}:${config.username}:${config.allowSelfSigned ? 'insecure' : 'tls'}:${requestedEndpoint || 'default'}`;
+    const cacheKey = `docker:portainer:stacks:${baseUrl}:${config.authMode}:${config.username}:${config.allowSelfSigned ? 'insecure' : 'tls'}:${requestedEndpoint || 'default'}`;
 
     return serverCache.getOrLoad(
         cacheKey,
@@ -1153,7 +1157,7 @@ export async function getPortainerHostMetrics(parameters?: {
 
     const baseUrl = await normalizePortainerBaseUrl(config.portainerUrl);
     const requestedEndpoint = (parameters?.endpointId || config.endpointId || '').trim();
-    const cacheKey = `homelab:portainer:host:${baseUrl}:${config.authMode}:${config.username}:${config.allowSelfSigned ? 'insecure' : 'tls'}:${requestedEndpoint || 'default'}`;
+    const cacheKey = `docker:portainer:host:${baseUrl}:${config.authMode}:${config.username}:${config.allowSelfSigned ? 'insecure' : 'tls'}:${requestedEndpoint || 'default'}`;
 
     return serverCache.getOrLoad(
         cacheKey,

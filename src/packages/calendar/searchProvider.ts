@@ -1,4 +1,4 @@
-import { resolveScreenTitle, resolveWidgetText, translate } from '@/i18n';
+import { resolveScreenTitle, resolveWidgetText } from '@/i18n';
 import type { PackageSearchContext, PackageSearchEntry } from '@/types/dashboard';
 
 export function calendarSearchProvider(context: PackageSearchContext): PackageSearchEntry[] {
@@ -12,9 +12,6 @@ export function calendarSearchProvider(context: PackageSearchContext): PackageSe
         const screenConfig = screensConfig[widget.screen];
         const screenTitle = screenConfig ? resolveScreenTitle(screenConfig, lang) : widget.screen;
         const resolved = resolveWidgetText(widget, lang);
-        const wasteKeywords = Array.isArray(widget.wasteEntries)
-            ? widget.wasteEntries.map((entry) => `${entry.type} ${entry.date}`).join(' ')
-            : '';
 
         const calendarPath =
             typeof widget.config?.calendarPath === 'string' && widget.config.calendarPath.trim()
@@ -38,14 +35,6 @@ export function calendarSearchProvider(context: PackageSearchContext): PackageSe
                 ? icsHost
                 : titleFilter || calendarPath;
 
-        const collectionLabel = translate(lang, 'packages.calendar.searchCollectionLabel');
-        const wasteDetails = Array.isArray(widget.wasteEntries)
-            ? widget.wasteEntries.map((entry) => ({
-                  label: collectionLabel,
-                  text: `${entry.type} (${entry.date})`,
-              }))
-            : [];
-
         entries.push({
             id: `widget:${widget.id}`,
             widgetId: widget.id,
@@ -54,13 +43,12 @@ export function calendarSearchProvider(context: PackageSearchContext): PackageSe
             title: resolved.title,
             subtitle,
             searchText:
-                `${resolved.title} ${widget.title} ${calendarPath} ${icsUrl} ${titleFilter} ${wasteKeywords} ${screenTitle}`.toLowerCase(),
+                `${resolved.title} ${widget.title} ${calendarPath} ${icsUrl} ${titleFilter} ${screenTitle}`.toLowerCase(),
             screenKey: widget.screen,
             screenTitle,
             originLabel: screenTitle,
             icon: widget.icon || 'ph-duotone ph-calendar',
             iconColor: widget.iconColor || 'text-orange-500',
-            searchableDetails: wasteDetails,
         });
     }
 

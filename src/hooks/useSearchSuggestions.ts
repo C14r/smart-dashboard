@@ -96,9 +96,9 @@ export function useSearchSuggestions(
         [activeScopedBang, asyncProviders, commandContext, disabledPackages, lang, rawQuery, searchSettings],
     );
     const hueCacheKey = `${commandContext.hueSettings?.bridgeIp ?? ''}|${commandContext.hueSettings?.apiUser ?? ''}`;
-    const networkCacheKey = `${commandContext.networkSettings?.portainerUrl ?? ''}|${commandContext.networkSettings?.portainerEndpointId ?? ''}|${commandContext.networkSettings?.portainerAuthMode ?? ''}|${commandContext.networkSettings?.portainerUsername ?? ''}|${commandContext.networkSettings?.portainerAllowSelfSigned ?? false}|${commandContext.networkSettings?.portainerConfirmActions ?? true}`;
+    const dockerCacheKey = `${commandContext.dockerSettings?.portainerUrl ?? ''}|${commandContext.dockerSettings?.portainerEndpointId ?? ''}|${commandContext.dockerSettings?.portainerAuthMode ?? ''}|${commandContext.dockerSettings?.portainerUsername ?? ''}|${commandContext.dockerSettings?.portainerAllowSelfSigned ?? false}|${commandContext.dockerSettings?.portainerConfirmActions ?? true}`;
     const currentQueryKey = isEligibleForAsync
-        ? `${lang}|${disabledPackagesKey}|${hueCacheKey}|${networkCacheKey}|${trimmedQuery}`
+        ? `${lang}|${disabledPackagesKey}|${hueCacheKey}|${dockerCacheKey}|${trimmedQuery}`
         : '';
 
     const [asyncState, setAsyncState] = useState<{

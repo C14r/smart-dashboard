@@ -439,12 +439,19 @@ export function collectRequiredSecretKeys(state: {
         }
     }
 
-    if (state.settings && isPlainRecord(state.settings.network)) {
-        const apiKeyPlaceholder = state.settings.network.portainerApiKeyPlaceholder;
+    const portainerSettings =
+        state.settings && isPlainRecord(state.settings.docker)
+            ? state.settings.docker
+            : state.settings && isPlainRecord(state.settings.network)
+              ? state.settings.network
+              : null;
+
+    if (portainerSettings) {
+        const apiKeyPlaceholder = portainerSettings.portainerApiKeyPlaceholder;
         if (isSecretPlaceholderReference(apiKeyPlaceholder, 'portainer.apiKey')) {
             keys.add('portainer.apiKey');
         }
-        const passwordPlaceholder = state.settings.network.portainerPasswordPlaceholder;
+        const passwordPlaceholder = portainerSettings.portainerPasswordPlaceholder;
         if (isSecretPlaceholderReference(passwordPlaceholder, 'portainer.password')) {
             keys.add('portainer.password');
         }

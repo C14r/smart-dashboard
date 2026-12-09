@@ -208,6 +208,41 @@ export function coreSearchProvider(context: PackageSearchContext): PackageSearch
                       ]
                     : undefined,
             });
+            continue;
+        }
+
+        if (w.type === 'uptime' || w.type === 'ip') {
+            const targetNames = Array.isArray(w.uptimeTargets)
+                ? w.uptimeTargets.map((target) => `${target.name} ${target.url}`).join(' ')
+                : '';
+            const serviceLabel = translate(lang, 'packages.core.searchServiceLabel');
+            const targetDetails = Array.isArray(w.uptimeTargets)
+                ? w.uptimeTargets.map((target) => ({
+                      label: serviceLabel,
+                      text: `${target.name} (${target.url})`,
+                  }))
+                : [];
+
+            entries.push({
+                id: `widget:${w.id}`,
+                widgetId: w.id,
+                widgetType: w.type,
+                kind: 'widget',
+                title: resolved.title,
+                subtitle:
+                    w.type === 'uptime' && w.uptimeTargets?.length
+                        ? w.uptimeTargets.map((target) => target.name).join(' · ')
+                        : w.detailValue || '',
+                searchText:
+                    `${resolved.title} ${w.title} ${w.detailValue || ''} ${targetNames} ${screenTitle} ${w.type}`.toLowerCase(),
+                screenKey: w.screen,
+                screenTitle,
+                originLabel: screenTitle,
+                icon: w.icon || (w.type === 'ip' ? 'ph-duotone ph-map-pin' : 'ph-duotone ph-globe'),
+                iconColor:
+                    w.iconColor || (w.type === 'ip' ? 'text-blue-500' : 'text-emerald-500'),
+                searchableDetails: targetDetails,
+            });
         }
     }
 

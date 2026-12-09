@@ -136,7 +136,7 @@
     "openLinksActive": "Aktiv",
     "openLinksSameTab": "Gleicher Tab",
     "mockModeTitle": "Demo-Modus (Mock-Daten)",
-    "mockModeSubtitle": "Verwendet Beispieldaten für Kacheln mit Zugangsdaten (Shop, Hue, Mail, Homelab)",
+    "mockModeSubtitle": "Verwendet Beispieldaten für Kacheln mit Zugangsdaten (Shop, Hue, Mail, Docker)",
     "mockModeActive": "Aktiv",
     "mockModeOff": "Aus",
     "mockModeUrlActive": "Per URL-Parameter ?mock=1 erzwungen – Umschalten entfernt ?mock aus der URL.",
@@ -250,15 +250,16 @@
     "emptyFilter": "Keine passenden Pakete gefunden.",
     "nonDestructiveHint": "Deaktivierte Pakete blenden ihre Kacheln, Paket-Dashboards und Einstellungen aus, ohne bestehende Konfigurationen oder Kacheln zu löschen.",
     "descriptions": {
-      "core": "Uhr, Timer, Stoppuhr, Aufgaben, Notizen, Lesezeichen, Dashboard-Links und Layout-Helfer.",
+      "core": "Uhr, Timer, Stoppuhr, Aufgaben, Notizen, Lesezeichen, Dienst-Checks, IP-Status, Dashboard-Links und Layout-Helfer.",
       "hue": "Raumschalter, Einzellampen, Dimm-Slider und Lichtszenen für Philips Hue.",
       "fritzbox": "Live-Routerstatus, verbundene Mesh-Geräte, Anrufliste, FRITZ!Smart Home, Gast-WLAN mit QR-Code und DSL-Traffic.",
       "weather": "Aktuelle Wetterlage, Standort-Ortung per IP und 3-Tage-Vorhersage.",
       "news": "Individuelle RSS-Feeds, Wikipedia-Artikel des Tages und Bibelvers des Tages.",
-      "homelab": "Proxmox-Host-Monitor, Portainer-Container, Dienst-Checks und IP-Status.",
+      "docker": "Docker-Container, Compose/Swarm-Stacks und Host-Metriken über Portainer.",
+      "household": "Alltagshelfer für den Haushalt wie Müllabholung und Abfuhrkalender.",
       "finance": "Aktien- und ETF-Watchlist sowie schneller Währungsrechner.",
       "sports": "Lieblingsverein, Tabellenstand, Formkurve und kommende Spieltermine.",
-      "calendar": "CalDAV-Tagestermine und Müllabfuhr-Kalender inkl. CSV-Import.",
+      "calendar": "CalDAV- & ICS-Kalender mit Tagesansicht, Mehr-Tage-Agenda, Monatsübersicht und Countdown.",
       "mail": "Ungelesene E-Mails im IMAP-Posteingang direkt prüfen.",
       "shop": "Shopify-Tagesumsatz und offene Bestellungen im Überblick."
     }
@@ -292,32 +293,36 @@
         "description": "Alle Widgets des Pakets Wetter im Überblick"
       },
       "news": {
-        "title": "Nachrichten & Wissen",
-        "description": "Alle Widgets des Pakets Nachrichten & Wissen im Überblick"
+        "title": "Nachrichten",
+        "description": "Alle Widgets des Pakets Nachrichten im Überblick"
       },
-      "homelab": {
-        "title": "Homelab & Netzwerk",
-        "description": "Alle Widgets des Pakets Homelab & Netzwerk im Überblick"
+      "docker": {
+        "title": "Docker",
+        "description": "Alle Widgets des Pakets Docker im Überblick"
+      },
+      "household": {
+        "title": "Haushalt",
+        "description": "Alle Widgets des Pakets Haushalt im Überblick"
       },
       "finance": {
-        "title": "Finanzen & Kurse",
-        "description": "Alle Widgets des Pakets Finanzen & Kurse im Überblick"
+        "title": "Finanzen",
+        "description": "Alle Widgets des Pakets Finanzen im Überblick"
       },
       "sports": {
         "title": "Sport & Vereine",
         "description": "Alle Widgets des Pakets Sport & Vereine im Überblick"
       },
       "calendar": {
-        "title": "Kalender & Familie",
-        "description": "Alle Widgets des Pakets Kalender & Familie im Überblick"
+        "title": "Kalender",
+        "description": "Alle Widgets des Pakets Kalender im Überblick"
       },
       "mail": {
-        "title": "E-Mail (IMAP)",
-        "description": "Alle Widgets des Pakets E-Mail (IMAP) im Überblick"
+        "title": "E-Mails",
+        "description": "Alle Widgets des Pakets E-Mails im Überblick"
       },
       "shop": {
-        "title": "Shopify Shop",
-        "description": "Alle Widgets des Pakets Shopify Shop im Überblick"
+        "title": "Shopify",
+        "description": "Alle Widgets des Pakets Shopify im Überblick"
       }
     },
     "tabGeneral": "Allgemein & Raster",
@@ -506,7 +511,7 @@
     "enableJumpsTitle": "Schnellsprünge mit „!“ aktivieren",
     "enableJumpsDesc": "Springt mit vorangestelltem „!“ ohne Umweg zum gewünschten Ziel",
     "includeLocalTitle": "Dashboards & Lesezeichen als Schnellsprung einbeziehen",
-    "includeLocalDesc": "Erkennt z. B. „!homelab“ oder „!github“ zusätzlich zu eigenen Kürzeln",
+    "includeLocalDesc": "Erkennt z. B. „!docker“ oder „!github“ zusätzlich zu eigenen Kürzeln",
     "jumpPrefixAria": "Schnellsprung-Kürzel",
     "jumpTitlePlaceholder": "Bezeichnung",
     "jumpTitleAria": "Bezeichnung",
@@ -675,7 +680,7 @@
     "ph-broadcast": "Router / Funk",
     "ph-cloud-sun": "Wetter",
     "ph-rss": "News / RSS",
-    "ph-cube": "Homelab / Container",
+    "ph-cube": "Docker / Container",
     "ph-trend-up": "Finanzen",
     "ph-trophy": "Sport",
     "ph-calendar": "Kalender",
@@ -782,6 +787,7 @@
     "Aufgaben & Notizen": "Aufgaben & Notizen",
     "Navigation & Links": "Navigation & Links",
     "APIs & Webhooks": "APIs & Webhooks",
+    "Netzwerk & Dienste": "Netzwerk & Dienste",
     "System & Layout": "System & Layout"
   },
   "catalog": {
@@ -988,23 +994,18 @@
         "title": "Zitat des Tages",
         "description": "Tägliches Zitat mit Autor in Deutsch oder Englisch"
       },
-      "cat-proxmox": {
-        "title": "Proxmox Host-Monitor",
-        "description": "CPU, Arbeitsspeicher und Speicherbelegung des Hosts",
-        "detailLabel": "Host-IP"
-      },
-      "cat-portainer": {
-        "title": "Portainer Container",
+      "cat-docker-containers": {
+        "title": "Docker Container",
         "description": "Docker-Container mit Start/Stopp/Neustart, Filter und Logs",
         "detailLabel": "Endpoint-ID"
       },
-      "cat-portainer-stacks": {
-        "title": "Portainer Stacks",
+      "cat-docker-stacks": {
+        "title": "Docker Stacks",
         "description": "Compose- und Swarm-Stacks mit Service-Status starten und stoppen",
         "detailLabel": "Endpoint-ID"
       },
-      "cat-portainer-host": {
-        "title": "Portainer Host-Metriken",
+      "cat-docker-host": {
+        "title": "Docker Host-Metriken",
         "description": "CPU, RAM, Container-Status, Images und Volumes des Docker-Hosts",
         "detailLabel": "Endpoint-ID"
       },
@@ -1060,7 +1061,7 @@
       "cat-waste": {
         "title": "Müllabholung",
         "description": "Anstehende Abfuhrtermine inkl. Rausgestellt-Haken",
-        "detailLabel": "Kalender-Quelle"
+        "detailLabel": "Abfuhr-Quelle"
       },
       "cat-imap": {
         "title": "IMAP Posteingang",
@@ -1082,11 +1083,11 @@
       "m-countdown": { "title": "Countdown" },
       "m-todo": { "title": "Aufgaben", "subtitle": "Checkliste" },
       "m-notes": { "title": "Notizen" },
-      "m-nav-network": { "title": "Netzwerk", "detailLabel": "Ziel-Dashboard" },
+      "m-nav-network": { "title": "Docker", "detailLabel": "Ziel-Dashboard" },
       "m-nav-bookmarks": { "title": "Lesezeichen", "detailLabel": "Ziel-Dashboard" },
       "m-nav-settings": { "title": "Einstellungen" },
       "w-weather": { "title": "Wetter", "detailLabel": "Standort-Override" },
-      "m-waste": { "title": "Müllabholung", "detailLabel": "Kalender-Quelle" },
+      "m-waste": { "title": "Müllabholung", "detailLabel": "Abfuhr-Quelle" },
       "w-rss-welt": { "title": "WELT Top-Nachrichten", "detailLabel": "Feed-URL" },
       "w-fritz": { "title": "FRITZ!Box 7590", "detailLabel": "Anzeige-Label" },
       "m-portainer": { "title": "Portainer", "detailLabel": "Endpoint-ID" },
@@ -1128,13 +1129,54 @@
   "packages": {
     "core": {
       "name": "Kern",
-      "description": "Basis-Paket unterteilt in Uhr & Timer, Aufgaben & Notizen, Navigation und System.",
+      "description": "Basis-Paket unterteilt in Uhr & Timer, Aufgaben & Notizen, Navigation, Netzwerk & Dienste und System.",
       "allSections": "Alle Bereiche",
       "sectionClockHeader": "Uhr & Timer (clock · stopwatch · countdown)",
       "sectionProductivityHeader": "Aufgaben & Notizen (todo · notes)",
       "sectionNavigationHeader": "Navigation & Links (bookmark · dashboard · screen-switcher · search-trigger · back)",
       "sectionAutomationHeader": "APIs & Webhooks (custom-api · webhook)",
+      "sectionNetworkHeader": "Netzwerk & Dienste (uptime · ip)",
       "sectionSystemHeader": "System & Layout (host-info · settings · theme · arrange · fullscreen · packages · docs · language · glass · add-tile · refresh · slideshow · empty · recessed · divider)",
+      "maskWanLabel": "Öffentliche WAN-IP maskieren",
+      "maskWanDesc": "Blendet die WAN-IP als 84.142.•••.••• aus (gilt auch für FRITZ!Box)",
+      "checkIntervalLabel": "Dienst-Check Intervall",
+      "loadingData": "Lade...",
+      "localIpBadge": "Lokal",
+      "wanReveal": "WAN anzeigen",
+      "wanMask": "WAN maskieren",
+      "wanMaskedValue": "84.142.•••.•••",
+      "ipSettingsLabel": "Manuelle LAN-IP (Fallback / Anzeige)",
+      "ipSettingsPlaceholder": "192.168.178.42",
+      "ipSettingsMaskTitle": "Öffentliche WAN-IP maskieren",
+      "ipSettingsMaskDesc": "Blendet die WAN-IP als 84.142.•••.••• aus",
+      "uptimeOnlineSummary": "{online}/{total} online",
+      "uptimeChecking": "Prüft...",
+      "uptimeCheckNow": "Prüfen",
+      "uptimeRecheck": "Neu prüfen",
+      "uptimeCheckAria": "Dienste jetzt prüfen",
+      "uptimeAvgLatency": "Ø {ms} ms",
+      "uptimeOffline": "Offline",
+      "uptimeDown": "Down",
+      "uptimeResponseTimeout": "Antwort-Timeout",
+      "uptimeTargetsLabel": "Überwachte Dienste ({count})",
+      "uptimeMonitoredLimit": "Überwachte Dienste ({count}/8)",
+      "uptimeResetDefaults": "Standard wiederherstellen",
+      "uptimeServicePlaceholder": "Dienstname (z. B. Home Assistant)",
+      "uptimeUrlPlaceholder": "https://... oder nas.home.arpa",
+      "uptimeRemoveTargetAria": "Dienst entfernen",
+      "uptimeRemoveServiceAria": "{name} entfernen",
+      "uptimeNoTargets": "Keine eigenen Ziele konfiguriert — es werden Standard-Dienste geprüft.",
+      "uptimeAddTargetTitle": "Dienst hinzufügen",
+      "uptimeNamePlaceholder": "Name (z. B. Plex)",
+      "uptimeNewNamePlaceholder": "Name (z. B. Proxmox)",
+      "uptimeNewNameAria": "Dienstname",
+      "uptimeAddressPlaceholder": "https://192.168.178.20:32400",
+      "uptimeNewUrlPlaceholder": "Host / URL (z. B. 192.168.178.10:8006)",
+      "uptimeNewUrlAria": "Dienst-URL oder Host",
+      "uptimeTimeoutLabel": "Timeout in Millisekunden",
+      "uptimeTimeoutPlaceholder": "2500",
+      "uptimeAddError": "Bitte Dienstname und URL/Host angeben.",
+      "searchServiceLabel": "Dienst",
       "showSeconds": "Sekunden anzeigen",
       "showSecondsDesc": "Standard für Uhrzeit-Widgets",
       "showSecondsTileDesc": "Sekundenanzeige in der Uhrzeit-Kachel",
@@ -1748,7 +1790,7 @@
       }
     },
     "news": {
-      "name": "Nachrichten & Wissen",
+      "name": "Nachrichten",
       "showImages": "Artikelbilder laden",
       "showImagesDesc": "Vorschaubilder in allen RSS-Feeds anzeigen",
       "feedRefresh": "Feed-Refresh (Cache)",
@@ -1827,20 +1869,10 @@
       "quoteCuratedSource": "Tagesauswahl",
       "quoteSourceHint": "Datenquelle: Wikiquote (DE) und ZenQuotes (EN) mit tagesstabilem Server-Cache."
     },
-    "homelab": {
-      "name": "Homelab & Netzwerk",
+    "docker": {
+      "name": "Docker",
       "portainerUrlLabel": "Portainer API URL",
-      "maskWanLabel": "Öffentliche WAN-IP maskieren",
-      "checkIntervalLabel": "Dienst-Check Intervall",
-      "loadingData": "Lade...",
-      "localIpBadge": "Lokal",
-      "wanReveal": "WAN anzeigen",
-      "wanMask": "WAN maskieren",
-      "wanMaskedValue": "84.142.•••.•••",
-      "ipSettingsLabel": "Manuelle LAN-IP (Fallback / Anzeige)",
-      "ipSettingsPlaceholder": "192.168.178.42",
-      "ipSettingsMaskTitle": "Öffentliche WAN-IP maskieren",
-      "ipSettingsMaskDesc": "Blendet die WAN-IP als 84.142.•••.••• aus",
+      "pollIntervalLabel": "Abruf-Intervall",
       "containersActiveCount": "{running}/{total} aktiv",
       "containerActionStop": "Stopp",
       "containerActionStart": "Start",
@@ -1849,44 +1881,6 @@
       "containerAriaStart": "{name} starten",
       "portainerEndpointLabel": "Portainer Endpoint-ID",
       "portainerEndpointPlaceholder": "local-docker",
-      "proxmoxStatusActive": "Aktiv",
-      "proxmoxCpuLoad": "CPU Last",
-      "proxmoxTemp": "Temperatur",
-      "proxmoxHostIpLabel": "Proxmox Host-IP / Name",
-      "proxmoxHostIpPlaceholder": "192.168.178.105",
-      "uptimeOnlineSummary": "{online}/{total} online",
-      "uptimeChecking": "Prüft...",
-      "uptimeCheckNow": "Prüfen",
-      "uptimeRecheck": "Neu prüfen",
-      "uptimeCheckAria": "Dienste jetzt prüfen",
-      "uptimeAvgLatency": "Ø {ms} ms",
-      "uptimeOffline": "Offline",
-      "uptimeDown": "Down",
-      "uptimeResponseTimeout": "Antwort-Timeout",
-      "uptimeTargetsLabel": "Überwachte Dienste ({count})",
-      "uptimeMonitoredLimit": "Überwachte Dienste ({count}/8)",
-      "uptimeResetDefaults": "Standard wiederherstellen",
-      "uptimeServicePlaceholder": "Dienstname (z. B. Home Assistant)",
-      "uptimeUrlPlaceholder": "https://... oder nas.home.arpa",
-      "uptimeRemoveTargetAria": "Dienst entfernen",
-      "uptimeRemoveServiceAria": "{name} entfernen",
-      "uptimeNoTargets": "Keine eigenen Ziele konfiguriert — es werden Standard-Dienste geprüft.",
-      "uptimeAddTargetTitle": "Dienst hinzufügen",
-      "uptimeNamePlaceholder": "Name (z. B. Plex)",
-      "uptimeNewNamePlaceholder": "Name (z. B. Proxmox)",
-      "uptimeNewNameAria": "Dienstname",
-      "uptimeAddressPlaceholder": "https://192.168.178.20:32400",
-      "uptimeNewUrlPlaceholder": "Host / URL (z. B. 192.168.178.10:8006)",
-      "uptimeNewUrlAria": "Dienst-URL oder Host",
-      "uptimeTimeoutLabel": "Timeout in Millisekunden",
-      "uptimeTimeoutPlaceholder": "2500",
-      "uptimeAddError": "Bitte Dienstname und URL/Host angeben.",
-      "proxmoxTelemetryStatus": {
-        "Online": "Online",
-        "Offline": "Offline",
-        "Aktiv": "Aktiv"
-      },
-      "searchServiceLabel": "Dienst",
       "defaultEndpointLabel": "Standard-Endpoint-ID",
       "authModeLabel": "Portainer-Authentifizierung",
       "authModeApiKey": "API-Key",
@@ -1981,7 +1975,7 @@
       "hostHealthWarning": "{unhealthy} Unhealthy",
       "hostHealthOk": "{healthy} Healthy",
       "commands": {
-        "category": "Homelab & Docker",
+        "category": "Docker",
         "containerTypeLabel": "Container",
         "confirmBadge": "Bestätigen",
         "root": {
@@ -2012,7 +2006,7 @@
       }
     },
     "finance": {
-      "name": "Finanzen & Kurse",
+      "name": "Finanzen",
       "dataSource": "Datenquelle",
       "defaultTicker": "Standard-Ticker",
       "fxPair": "Währungspaar",
@@ -2109,7 +2103,7 @@
       "demoProvider": "Demo-Daten"
     },
     "calendar": {
-      "name": "Kalender & Familie",
+      "name": "Kalender",
       "caldavUrl": "CalDAV Basis-URL",
       "usernameLabel": "Benutzername",
       "defaultCalendarPathLabel": "Standard-Kalenderpfad",
@@ -2192,7 +2186,6 @@
       "daysAheadDesc": "Wie viele Tage die Mehr-Tage-Agenda standardmäßig anzeigt",
       "daysCountShort": "{days} Tage",
       "cacheRefresh": "Cache-Aktualisierung",
-      "wasteReminderLabel": "Müllabholung-Erinnerung am Vortag",
       "prevDayAria": "Vorheriger Tag",
       "nextDayAria": "Nächster Tag",
       "prevMonthAria": "Vorheriger Monat",
@@ -2222,7 +2215,13 @@
         "blue": "Blau",
         "violet": "Violett",
         "emerald": "Smaragd"
-      },
+      }
+    },
+    "household": {
+      "name": "Haushalt",
+      "wasteReminderLabel": "Müllabholung-Erinnerung am Vortag",
+      "wasteReminderDesc": "Hebt am Vortag und Abholtag fällige Tonnen auf der Kachel hervor",
+      "accentColorLabel": "Akzentfarbe",
       "reminderOn": "Erinnerung an",
       "reminderMuted": "Stumm",
       "wastePlacedOutBadge": "Steht draußen",
@@ -2318,7 +2317,7 @@
       "searchCollectionLabel": "Abfuhr"
     },
     "mail": {
-      "name": "E-Mail (IMAP)",
+      "name": "E-Mails",
       "imapServer": "IMAP Server",
       "imapPolling": "IMAP Cache-Polling",
       "unreadCount": "{count} ungelesen",
@@ -2329,7 +2328,7 @@
       "yesterday": "Gestern"
     },
     "shop": {
-      "name": "Shopify Shop",
+      "name": "Shopify",
       "storeDomain": "Shopify Store Domain",
       "pollingInterval": "Shop Polling-Intervall",
       "switchPeriodTitle": "Zeitraum wechseln",
