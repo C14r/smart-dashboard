@@ -244,6 +244,10 @@ export const DEFAULT_SETTINGS: DashboardSettings = {
     household: {
         wasteReminder: true,
     },
+    mail: {
+        pollSec: 60,
+        accounts: [],
+    },
     mailShop: {
         imapHost: 'imap.ionos.de',
         imapPort: 993,

@@ -133,6 +133,10 @@ export function mergeSettingsWithDefaults(
             sports: { ...DEFAULT_SETTINGS.sports },
             calendar: { ...DEFAULT_SETTINGS.calendar },
             household: { ...DEFAULT_SETTINGS.household },
+            mail: {
+                ...DEFAULT_SETTINGS.mail,
+                accounts: [],
+            },
             mailShop: { ...DEFAULT_SETTINGS.mailShop },
             packageConfigs: mergePackageConfigs(DEFAULT_SETTINGS.packageConfigs, undefined),
         };
@@ -232,6 +236,18 @@ export function mergeSettingsWithDefaults(
                 ? { wasteReminder: legacyCalendar.wasteReminder }
                 : {}),
             ...(partial.household || {}),
+        },
+        mail: {
+            pollSec:
+                partial.mail &&
+                typeof partial.mail.pollSec === 'number' &&
+                Number.isFinite(partial.mail.pollSec)
+                    ? partial.mail.pollSec
+                    : typeof partial.mailShop?.imapPollSec === 'number' &&
+                        Number.isFinite(partial.mailShop.imapPollSec)
+                      ? partial.mailShop.imapPollSec
+                      : DEFAULT_SETTINGS.mail.pollSec,
+            accounts: Array.isArray(partial.mail?.accounts) ? partial.mail.accounts : [],
         },
         mailShop: { ...DEFAULT_SETTINGS.mailShop, ...(partial.mailShop || {}) },
         packageConfigs: mergePackageConfigs(

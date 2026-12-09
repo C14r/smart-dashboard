@@ -23,6 +23,7 @@ import { createFritzboxRouter } from './server/routes/fritzbox.ts';
 import { createHomelabRouter } from './server/routes/homelab.ts';
 import { createHouseholdRouter } from './server/routes/household.ts';
 import { createHueRouter } from './server/routes/hue.ts';
+import { createMailRouter } from './server/routes/mail.ts';
 import { createBibleRouter, createNewsRouter } from './server/routes/news.ts';
 import { createSecretsRouter } from './server/routes/secrets.ts';
 import { createShopRouter } from './server/routes/shopify.ts';
@@ -91,6 +92,7 @@ async function startServer() {
     app.use('/api/hue', createHueRouter());
     app.use('/api/fritzbox', createFritzboxRouter());
     app.use('/api/calendar', createCalendarRouter());
+    app.use('/api/mail', createMailRouter());
     app.use('/api/shop', createShopRouter());
 
     await mountExternalServerPlugins(app, __dirname);

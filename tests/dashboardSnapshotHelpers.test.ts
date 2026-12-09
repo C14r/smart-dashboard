@@ -67,6 +67,10 @@ const TEST_SETTINGS: DashboardSettings = {
     household: {
         wasteReminder: true,
     },
+    mail: {
+        pollSec: 60,
+        accounts: [],
+    },
     mailShop: {
         imapHost: '',
         imapPort: 993,

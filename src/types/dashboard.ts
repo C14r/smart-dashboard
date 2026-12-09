@@ -432,6 +432,28 @@ export interface CalendarSettings {
     daysAhead: number;
 }
 
+export type MailAccountSecurity = 'tls' | 'starttls' | 'auto';
+export type MailFilterMode = 'all' | 'unread';
+
+export interface MailAccountConfig {
+    id: string;
+    name: string;
+    color: string;
+    enabled: boolean;
+    host: string;
+    port: number;
+    security: MailAccountSecurity;
+    username: string;
+    allowSelfSigned?: boolean;
+    passwordPlaceholder?: string;
+    discoveredFolders?: string[];
+}
+
+export interface MailSettings {
+    pollSec: number;
+    accounts: MailAccountConfig[];
+}
+
 export interface MailShopSettings {
     imapHost: string;
     imapPort: number;
@@ -474,6 +496,7 @@ export interface DashboardSettings {
     sports: SportsSettings;
     calendar: CalendarSettings;
     household: HouseholdSettings;
+    mail: MailSettings;
     mailShop: MailShopSettings;
     packageConfigs?: Record<string, Record<string, unknown>>;
 }
@@ -569,10 +592,86 @@ export interface BibleVerse {
 
 export interface MailItem {
     id: number;
+    uid?: number;
+    uidValidity?: string;
+    accountId?: string;
+    accountName?: string;
+    accountColor?: string;
+    folder?: string;
     sender: string;
+    senderEmail?: string;
     subject: string;
     time: string;
+    dateIso?: string;
     unread: boolean;
+    hasAttachments?: boolean;
+    snippet?: string;
+}
+
+export interface MailAttachmentSummary {
+    filename: string;
+    contentType: string;
+    size: number;
+}
+
+export type SafeMailTag =
+    | 'p'
+    | 'br'
+    | 'strong'
+    | 'em'
+    | 'u'
+    | 's'
+    | 'code'
+    | 'pre'
+    | 'blockquote'
+    | 'ul'
+    | 'ol'
+    | 'li'
+    | 'h1'
+    | 'h2'
+    | 'h3'
+    | 'a'
+    | 'img'
+    | 'hr'
+    | 'div'
+    | 'table'
+    | 'thead'
+    | 'tbody'
+    | 'tr'
+    | 'th'
+    | 'td';
+
+export interface SafeMailNode {
+    type: 'text' | 'element';
+    text?: string;
+    tag?: SafeMailTag;
+    href?: string;
+    src?: string;
+    isRemoteImage?: boolean;
+    alt?: string;
+    children?: SafeMailNode[];
+}
+
+export interface MailMessageDetail extends MailItem {
+    to: string[];
+    cc: string[];
+    textBody: string;
+    contentNodes: SafeMailNode[];
+    hasRemoteImages: boolean;
+    attachments: MailAttachmentSummary[];
+}
+
+export interface MailInboxPayload {
+    demo: boolean;
+    configured: boolean;
+    accountId?: string;
+    accountName?: string;
+    accountColor?: string;
+    folder: string;
+    uidValidity?: string;
+    unreadCount: number;
+    totalCount: number;
+    messages: MailItem[];
 }
 
 export type WasteBinColor = TailwindColorFamily;

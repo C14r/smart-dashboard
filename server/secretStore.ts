@@ -439,6 +439,29 @@ export function collectRequiredSecretKeys(state: {
         }
     }
 
+    if (state.settings && isPlainRecord(state.settings.mail)) {
+        if (Array.isArray(state.settings.mail.accounts)) {
+            for (const account of state.settings.mail.accounts) {
+                if (!isPlainRecord(account) || typeof account.id !== 'string') {
+                    continue;
+                }
+                const accountId = account.id.trim();
+                if (!accountId) {
+                    continue;
+                }
+                const accountPasswordKey = `mail.account.${accountId}.password`;
+                if (
+                    isSecretPlaceholderReference(
+                        account.passwordPlaceholder,
+                        accountPasswordKey,
+                    )
+                ) {
+                    keys.add(accountPasswordKey);
+                }
+            }
+        }
+    }
+
     const portainerSettings =
         state.settings && isPlainRecord(state.settings.docker)
             ? state.settings.docker

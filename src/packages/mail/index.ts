@@ -10,7 +10,12 @@ export const mailPackageManifest: DashboardPackageManifest = {
     icon: 'ph ph-envelope',
     description: 'IMAP Posteingang mit ungelesenen E-Mails und Statuswechsel.',
     origin: 'builtin',
+    customDetailUiTypes: ['mail:imap'],
     defaultSettings: {
+        mail: {
+            pollSec: 60,
+            accounts: [],
+        },
         mailShop: {
             imapHost: 'imap.ionos.de',
             imapPort: 993,
@@ -25,7 +30,7 @@ export const mailPackageManifest: DashboardPackageManifest = {
             type: 'mail:imap',
             pkg: 'mail',
             title: 'IMAP Posteingang',
-            description: 'Ungelesene E-Mails im Überblick mit Statuswechsel',
+            description: 'Ungelesene & aktuelle E-Mails im Überblick mit Vorschau',
             keywords: 'mail email imap posteingang inbox nachrichten',
             icon: 'ph-duotone ph-envelope',
             iconColor: 'text-blue-500',
@@ -33,7 +38,11 @@ export const mailPackageManifest: DashboardPackageManifest = {
             availableSizes: CARD_SIZES,
             detailLabel: 'Ordnername',
             detailValue: 'INBOX',
-            prodReady: false,
+            articleLimit: 10,
+            config: {
+                filterMode: 'all',
+            },
+            prodReady: true,
         },
     ],
     PackageSettings: MailPackageSettings,

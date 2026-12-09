@@ -1,7 +1,7 @@
 ---
 docId: pkg-sports
 lang: en
-title: Sports & Clubs
+title: Sports
 summary: Pick your favorite club, league, and form strip options for live scores and standings.
 icon: ph-soccer-ball
 category: packages

@@ -246,7 +246,7 @@ describe('server/stateMigrations', () => {
             }
 
             expect(result.fromVersion).toBe(11);
-            expect(result.toVersion).toBe(13);
+            expect(result.toVersion).toBe(15);
             expect(result.state.screenOrder).toEqual(['main', 'docker']);
             expect((result.state.screensConfig as Record<string, unknown>).homelab).toBeUndefined();
             expect((result.state.screensConfig as Record<string, { key: string; title: string }>).docker).toMatchObject({
@@ -347,7 +347,7 @@ describe('server/stateMigrations', () => {
             }
 
             expect(result.fromVersion).toBe(12);
-            expect(result.toVersion).toBe(13);
+            expect(result.toVersion).toBe(15);
             expect(result.state.screenOrder).toEqual(['main', 'news', 'finance', 'calendar', 'mail', 'shop']);
 
             const screens = result.state.screensConfig as Record<string, { title: string; description?: string }>;
@@ -375,6 +375,97 @@ describe('server/stateMigrations', () => {
             const settings = result.state.settings as Record<string, unknown>;
             expect(settings.proxmox).toBeUndefined();
             expect(settings.disabledPackages).toEqual(['mail']);
+        });
+
+        it('migrates v13 state to v14 by simplifying default sports screen names while preserving custom titles', () => {
+            const stateV13 = {
+                version: 13,
+                screenOrder: ['main', 'sports'],
+                screensConfig: {
+                    main: { key: 'main', title: 'Smart Home' },
+                    sports: {
+                        key: 'sports',
+                        title: 'Sport & Vereine',
+                        description: 'Alle Widgets des Pakets Sport & Vereine im Überblick',
+                    },
+                },
+            };
+
+            const result = migrateState(stateV13);
+            expect(result.outcome).toBe('migrated');
+            if (result.outcome !== 'migrated') {
+                return;
+            }
+
+            expect(result.fromVersion).toBe(13);
+            expect(result.toVersion).toBe(15);
+            const screens = result.state.screensConfig as Record<string, { title: string; description?: string }>;
+            expect(screens.sports.title).toBe('Sport');
+            expect(screens.sports.description).toBe('Alle Widgets des Pakets Sport im Überblick');
+
+            const customStateV13 = {
+                version: 13,
+                screenOrder: ['main', 'sports'],
+                screensConfig: {
+                    main: { key: 'main', title: 'Smart Home' },
+                    sports: {
+                        key: 'sports',
+                        title: 'Mein BVB Dashboard',
+                        description: 'Eigene Beschreibung',
+                    },
+                },
+            };
+            const customResult = migrateState(customStateV13);
+            expect(customResult.outcome).toBe('migrated');
+            if (customResult.outcome === 'migrated') {
+                const customScreens = customResult.state.screensConfig as Record<
+                    string,
+                    { title: string; description?: string }
+                >;
+                expect(customScreens.sports.title).toBe('Mein BVB Dashboard');
+                expect(customScreens.sports.description).toBe('Eigene Beschreibung');
+            }
+        });
+
+        it('migrates v14 mailShop IMAP settings to v15 settings.mail without dropping mailShop', () => {
+            const stateV14 = {
+                version: 14,
+                settings: {
+                    mailShop: {
+                        imapHost: 'imap.custom-server.example',
+                        imapPort: 143,
+                        imapPollSec: 180,
+                        shopifyDomain: 'shop.example.myshopify.com',
+                        shopifyPollMin: 10,
+                    },
+                },
+            };
+
+            const result = migrateState(stateV14);
+            expect(result.outcome).toBe('migrated');
+            if (result.outcome !== 'migrated') {
+                return;
+            }
+
+            expect(result.fromVersion).toBe(14);
+            expect(result.toVersion).toBe(15);
+            const settings = result.state.settings as Record<string, unknown>;
+            expect(settings.mailShop).toEqual(stateV14.settings.mailShop);
+            expect(settings.mail).toEqual({
+                pollSec: 180,
+                accounts: [
+                    {
+                        id: 'mail-migrated-1',
+                        name: 'imap.custom-server.example',
+                        color: 'blue',
+                        enabled: false,
+                        host: 'imap.custom-server.example',
+                        port: 143,
+                        security: 'starttls',
+                        username: '',
+                    },
+                ],
+            });
         });
     });
 });

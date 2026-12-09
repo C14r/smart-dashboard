@@ -225,6 +225,7 @@ function matchesAnyLocaleValue(
 const LEGACY_BUILTIN_SCREEN_TITLES: Partial<Record<BuiltinScreenKey, string[]>> = {
     news: ['Nachrichten & Wissen', 'News & Knowledge'],
     finance: ['Finanzen & Kurse', 'Finance & Markets'],
+    sports: ['Sport & Vereine', 'Sports & Clubs'],
     calendar: ['Kalender & Familie', 'Calendar & Family'],
     mail: ['E-Mail (IMAP)', 'Email (IMAP)'],
     shop: ['Shopify Shop', 'Shopify Store'],
@@ -238,6 +239,10 @@ const LEGACY_BUILTIN_SCREEN_DESCRIPTIONS: Partial<Record<BuiltinScreenKey, strin
     finance: [
         'Alle Widgets des Pakets Finanzen & Kurse im Überblick',
         'Overview of all widgets in the Finance & Markets package',
+    ],
+    sports: [
+        'Alle Widgets des Pakets Sport & Vereine im Überblick',
+        'Overview of all widgets in the Sports & Clubs package',
     ],
     calendar: [
         'Alle Widgets des Pakets Kalender & Familie im Überblick',

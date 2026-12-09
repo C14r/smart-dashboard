@@ -382,6 +382,68 @@ function sanitizeCalendarSources(rawSources: unknown): Array<Record<string, unkn
     return cleanSources;
 }
 
+function sanitizeMailAccounts(rawAccounts: unknown): Array<Record<string, unknown>> {
+    if (!Array.isArray(rawAccounts)) {
+        return [];
+    }
+    const seenIds = new Set<string>();
+    const cleanAccounts: Array<Record<string, unknown>> = [];
+    for (const rawEntry of rawAccounts.slice(0, 25)) {
+        if (!isPlainRecord(rawEntry)) {
+            continue;
+        }
+        const id = cleanString(rawEntry.id, 64).trim();
+        if (!id || !/^[a-zA-Z0-9_-]{1,64}$/.test(id) || seenIds.has(id)) {
+            continue;
+        }
+        seenIds.add(id);
+
+        const name = cleanString(rawEntry.name, 80).trim() || id;
+        const color = normalizeTailwindColorFamily(rawEntry.color, 'blue');
+        const enabled = typeof rawEntry.enabled === 'boolean' ? rawEntry.enabled : true;
+        const host = cleanString(rawEntry.host, 256).trim();
+        const port = clampNumber(rawEntry.port, 1, 65535, 993);
+        const security =
+            rawEntry.security === 'tls' ||
+            rawEntry.security === 'starttls' ||
+            rawEntry.security === 'auto'
+                ? rawEntry.security
+                : 'tls';
+        const username = cleanString(rawEntry.username, 256).trim();
+
+        const cleanAccount: Record<string, unknown> = {
+            id,
+            name,
+            color,
+            enabled,
+            host,
+            port,
+            security,
+            username,
+        };
+
+        if (typeof rawEntry.allowSelfSigned === 'boolean') {
+            cleanAccount.allowSelfSigned = rawEntry.allowSelfSigned;
+        }
+        if (
+            typeof rawEntry.passwordPlaceholder === 'string' &&
+            rawEntry.passwordPlaceholder.trim()
+        ) {
+            cleanAccount.passwordPlaceholder = rawEntry.passwordPlaceholder.trim().slice(0, 256);
+        }
+        if (Array.isArray(rawEntry.discoveredFolders)) {
+            cleanAccount.discoveredFolders = rawEntry.discoveredFolders
+                .filter((folder): folder is string => typeof folder === 'string')
+                .map((folder) => folder.trim().slice(0, 128))
+                .filter((folder) => folder.length > 0)
+                .slice(0, 50);
+        }
+
+        cleanAccounts.push(cleanAccount);
+    }
+    return cleanAccounts;
+}
+
 export function sanitizeSettingsObject(raw: unknown): Record<string, unknown> {
     if (!isPlainRecord(raw)) {
         throw new Error('Ungültige Einstellungen');
@@ -430,6 +492,10 @@ export function sanitizeSettingsObject(raw: unknown): Record<string, unknown> {
                 }
                 if (key === 'calendar' && nestedKey === 'sources') {
                     nested.sources = sanitizeCalendarSources(nestedValue);
+                    continue;
+                }
+                if (key === 'mail' && nestedKey === 'accounts') {
+                    nested.accounts = sanitizeMailAccounts(nestedValue);
                     continue;
                 }
                 if (

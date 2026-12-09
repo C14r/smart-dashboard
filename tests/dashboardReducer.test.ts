@@ -68,6 +68,10 @@ function makeSettings(overrides: Partial<DashboardSettings> = {}): DashboardSett
         household: {
             wasteReminder: true,
         },
+        mail: {
+            pollSec: 60,
+            accounts: [],
+        },
         mailShop: {
             imapHost: '',
             imapPort: 993,

@@ -6,7 +6,7 @@ import type { DashboardPackageManifest } from '@/types/dashboard';
 
 export const sportsPackageManifest: DashboardPackageManifest = {
     slug: 'sports',
-    name: 'Sport & Vereine',
+    name: 'Sport',
     icon: 'ph ph-trophy',
     description: 'Aktuelle Spielergebnisse, Tabellenstand, Formkurve und nächste Partien deines Lieblingsvereins.',
     origin: 'builtin',

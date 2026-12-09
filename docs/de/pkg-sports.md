@@ -1,7 +1,7 @@
 ---
 docId: pkg-sports
 lang: de
-title: Sport & Vereine
+title: Sport
 summary: Lieblingsverein, Liga und Form-Anzeige für Live-Ergebnisse und Tabellen konfigurieren.
 icon: ph-soccer-ball
 category: packages

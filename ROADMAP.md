@@ -11,7 +11,7 @@
 - [ ] Proxmox (`homelab:proxmox`) – Host- & VM/LXC-Telemetrie
 - [ ] Portainer (`homelab:portainer`) – Container-Status & Start/Stop
 - [x] Kalender-Termine (`calendar:events`, `agenda`, `month`, `countdown`) – CalDAV Auto-Discovery & ICS-Feeds
-- [ ] IMAP Mail (`mail:imap`) – Posteingang & Gelesen-Status
+- [x] IMAP Mail (`mail:imap`) – Posteingang, Multi-Konto, sichere Vorschau & Gelesen-Status
 - [ ] Optional: Persistenz für Müllabholung („Rausgestellt“) & Hue-Live-Ausbau
 
 ## Weitere Integrations-Ideen

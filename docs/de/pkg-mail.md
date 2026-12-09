@@ -2,16 +2,23 @@
 docId: pkg-mail
 lang: de
 title: E-Mails
-summary: UI-Vorschau für den IMAP-Posteingang im Demo-Profil konfigurieren.
+summary: Mehrere IMAP-Postfächer verbinden, pro Kachel zuweisen, filtern und E-Mails sicher in der Vorschau lesen.
 icon: ph-envelope-simple
 category: packages
 pkg: mail
 order: 20
 ---
 
-## Status & Vorschau-Einstellungen
+## Überblick & Live-Einrichtung
 
-Das E-Mails-Paket befindet sich aktuell im Vorschau-Modus (`Demo`-Profil) zur Demonstration eines kompakten Posteingangs auf dem Dashboard:
+Das **E-Mails**-Paket unterstützt beliebig viele IMAP-Konten (z. B. *Privat* und *Arbeit*), die jeweils einer eigenen Dashboard-Kachel zugewiesen werden können:
 
-1. **Server & Abrufintervall**: Unter **Einstellungen → E-Mails** lassen sich der gewünschte IMAP-Servername sowie das Abrufintervall testweise eintragen.
-2. **Vorschau-Hinweis**: Die Kachel arbeitet derzeit mit Beispiel-Nachrichten; eine produktive IMAP-Serveranbindung ist noch nicht aktiv.
+1. **IMAP-Konto anlegen**: Unter **Einstellungen → Pakete → E-Mails** auf **Konto hinzufügen** klicken.
+2. **Zugangsdaten & Verschlüsselung**: Host, Port (Standard `993` mit `TLS / SSL` oder `143` mit `STARTTLS`), Benutzername und Passwort bzw. App-Passwort eingeben. Passwörter werden ausschließlich serverseitig im geschützten Secret Store gespeichert.
+3. **Verbindung testen & Ordner laden**: Mit **Verbindung testen** prüft das Backend Login und TLS-Zertifikat und lädt verfügbare IMAP-Ordner (`INBOX`, `Sent`, `Archive`, ...).
+
+## Kachel-Einstellungen & Vorschau
+
+- **Konto & Ordner pro Kachel**: Im Bearbeiten-Dialog einer `IMAP Posteingang`-Kachel lassen sich das gewünschte Konto, der Zielordner (inkl. Schnellauswahl der erkannten Ordner), die maximale Nachrichtenanzahl und der Standardfilter (**Alle** / **Ungelesen**) festlegen.
+- **Filter im Widget**: Über den Umschalter in der Kachel-Kopfzeile kann jederzeit zwischen allen neuesten und nur ungelesenen E-Mails gewechselt werden.
+- **Sichere Vorschau**: Ein Klick auf eine E-Mail öffnet den Vorschau-Dialog mit bereinigtem Inhalt (Skripte werden entfernt, externe Bilder nur auf Knopfdruck geladen), Anhang-Übersicht und einem Schalter zum Synchronisieren des `\Seen`-Status (**Als gelesen / ungelesen markieren**).

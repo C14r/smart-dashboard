@@ -45,15 +45,15 @@ describe('state version alignment & client normalization regression', () => {
     });
 
     it('keeps CURRENT_STATE_VERSION identical on client and server', () => {
-        expect(CLIENT_CURRENT_STATE_VERSION).toBe(13);
-        expect(SERVER_CURRENT_STATE_VERSION).toBe(13);
+        expect(CLIENT_CURRENT_STATE_VERSION).toBe(15);
+        expect(SERVER_CURRENT_STATE_VERSION).toBe(15);
         expect(CLIENT_CURRENT_STATE_VERSION).toBe(SERVER_CURRENT_STATE_VERSION);
         expect(OLDEST_MIGRATABLE_STATE_VERSION).toBe(11);
     });
 
-    it('preserves version 13 and keeps deleted demo widgets deleted after save and reload', async () => {
+    it('preserves version 15 and keeps deleted demo widgets deleted after save and reload', async () => {
         const demoPreset = buildPresetDashboardState('demo');
-        expect(demoPreset.version).toBe(13);
+        expect(demoPreset.version).toBe(15);
 
         const deletedIds = new Set([
             'pkg-core-host-info',
@@ -96,21 +96,21 @@ describe('state version alignment & client normalization regression', () => {
             searchBangs: demoPreset.searchBangs,
             directJumps: demoPreset.directJumps,
         });
-        expect(snapshot.version).toBe(13);
+        expect(snapshot.version).toBe(15);
 
         const saved = await writePersistedState(snapshot);
-        expect(saved.version).toBe(13);
+        expect(saved.version).toBe(15);
 
         const reloaded = await readPersistedState();
         expect(reloaded).not.toBeNull();
-        expect(reloaded?.version).toBe(13);
+        expect(reloaded?.version).toBe(15);
 
         const hydrated = normalizeHydratedStateWithMeta(
             reloaded as unknown as Parameters<typeof normalizeHydratedStateWithMeta>[0],
             'demo',
         );
         expect(hydrated.migrated).toBe(false);
-        expect(hydrated.state.version).toBe(13);
+        expect(hydrated.state.version).toBe(15);
 
         for (const id of deletedIds) {
             expect(
@@ -141,7 +141,7 @@ describe('state version alignment & client normalization regression', () => {
             translate('de', 'errors.backupUnsupportedVersion'),
         );
 
-        const rawOldStateText = JSON.stringify({ ...validState, version: 14 });
+        const rawOldStateText = JSON.stringify({ ...validState, version: 16 });
         expect(() => parseBackupFileText(rawOldStateText, 'en')).toThrow(
             translate('en', 'errors.backupUnsupportedVersion'),
         );

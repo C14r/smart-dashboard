@@ -21,6 +21,8 @@ function invalidateDependentCaches(secretKey: string): void {
         serverCache.deleteByPrefix('docker:portainer:');
         serverCache.deleteByPrefix('homelab:portainer:');
         resetPortainerJwtCache();
+    } else if (secretKey === 'mail.password' || secretKey.startsWith('mail.account.')) {
+        serverCache.deleteByPrefix('mail:');
     } else {
         serverCache.deleteByPrefix('core:custom-api:');
     }

@@ -1,4 +1,4 @@
-export const CURRENT_STATE_VERSION = 13 as const;
+export const CURRENT_STATE_VERSION = 15 as const;
 export const OLDEST_MIGRATABLE_STATE_VERSION = 11 as const;
 
 export interface StateMigration {
@@ -498,9 +498,119 @@ const STATE_MIGRATION_12_TO_13: StateMigration = {
     },
 };
 
+const LEGACY_SPORTS_SCREEN_TITLES: Record<string, string> = {
+    'Sport & Vereine': 'Sport',
+    'Sports & Clubs': 'Sports',
+};
+
+const LEGACY_SPORTS_SCREEN_DESCRIPTIONS: Record<string, string> = {
+    'Alle Widgets des Pakets Sport & Vereine im Überblick':
+        'Alle Widgets des Pakets Sport im Überblick',
+    'Overview of all widgets in the Sports & Clubs package':
+        'Overview of all widgets in the Sports package',
+};
+
+const STATE_MIGRATION_13_TO_14: StateMigration = {
+    fromVersion: 13,
+    toVersion: 14,
+    migrate(rawState) {
+        const nextState: Record<string, unknown> = { ...rawState };
+
+        if (isPlainRecord(rawState.screensConfig) && isPlainRecord(rawState.screensConfig.sports)) {
+            const sportsScreen = { ...rawState.screensConfig.sports };
+            if (
+                typeof sportsScreen.title === 'string' &&
+                sportsScreen.title in LEGACY_SPORTS_SCREEN_TITLES
+            ) {
+                sportsScreen.title = LEGACY_SPORTS_SCREEN_TITLES[sportsScreen.title];
+            }
+            if (
+                typeof sportsScreen.description === 'string' &&
+                sportsScreen.description in LEGACY_SPORTS_SCREEN_DESCRIPTIONS
+            ) {
+                sportsScreen.description = LEGACY_SPORTS_SCREEN_DESCRIPTIONS[sportsScreen.description];
+            }
+            nextState.screensConfig = {
+                ...rawState.screensConfig,
+                sports: sportsScreen,
+            };
+        }
+
+        return nextState;
+    },
+};
+
+const STATE_MIGRATION_14_TO_15: StateMigration = {
+    fromVersion: 14,
+    toVersion: 15,
+    migrate(rawState) {
+        const nextState: Record<string, unknown> = { ...rawState };
+
+        if (isPlainRecord(rawState.settings)) {
+            const nextSettings: Record<string, unknown> = { ...rawState.settings };
+            const existingMail = isPlainRecord(nextSettings.mail) ? nextSettings.mail : {};
+            const legacyMailShop = isPlainRecord(nextSettings.mailShop) ? nextSettings.mailShop : null;
+
+            const legacyPollSec =
+                legacyMailShop &&
+                typeof legacyMailShop.imapPollSec === 'number' &&
+                Number.isFinite(legacyMailShop.imapPollSec)
+                    ? Math.max(30, Math.min(900, Math.round(legacyMailShop.imapPollSec)))
+                    : 60;
+
+            const existingAccounts = Array.isArray(existingMail.accounts)
+                ? existingMail.accounts
+                : [];
+
+            let migratedAccounts = existingAccounts;
+            if (migratedAccounts.length === 0 && legacyMailShop) {
+                const legacyHost =
+                    typeof legacyMailShop.imapHost === 'string'
+                        ? legacyMailShop.imapHost.trim()
+                        : '';
+                const legacyPort =
+                    typeof legacyMailShop.imapPort === 'number' &&
+                    Number.isFinite(legacyMailShop.imapPort)
+                        ? Math.max(1, Math.min(65535, Math.round(legacyMailShop.imapPort)))
+                        : 993;
+
+                if (legacyHost && legacyHost !== 'imap.ionos.de') {
+                    migratedAccounts = [
+                        {
+                            id: 'mail-migrated-1',
+                            name: legacyHost,
+                            color: 'blue',
+                            enabled: false,
+                            host: legacyHost,
+                            port: legacyPort,
+                            security: legacyPort === 143 ? 'starttls' : 'tls',
+                            username: '',
+                        },
+                    ];
+                }
+            }
+
+            nextSettings.mail = {
+                pollSec:
+                    typeof existingMail.pollSec === 'number' &&
+                    Number.isFinite(existingMail.pollSec)
+                        ? Math.max(30, Math.min(900, Math.round(existingMail.pollSec)))
+                        : legacyPollSec,
+                accounts: migratedAccounts,
+            };
+
+            nextState.settings = nextSettings;
+        }
+
+        return nextState;
+    },
+};
+
 export const STATE_MIGRATIONS: readonly StateMigration[] = [
     STATE_MIGRATION_11_TO_12,
     STATE_MIGRATION_12_TO_13,
+    STATE_MIGRATION_13_TO_14,
+    STATE_MIGRATION_14_TO_15,
 ];
 
 function buildMigrationStepMap(
