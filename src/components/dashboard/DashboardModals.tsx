@@ -85,6 +85,9 @@ export const DashboardModals: React.FC<DashboardModalsProps> = ({
                         onUpdateWidget={(patch) => actions.updateWidgetById(widget.id, patch)}
                         onUpdateSettings={actions.setSettings}
                         onUpdateTodos={actions.updateTodos}
+                        onToggleGlassMode={(screenKey) =>
+                            actions.toggleGlassMode(screenKey ?? widget.screen)
+                        }
                     />
                 </PluginSettingsErrorBoundary>
             );

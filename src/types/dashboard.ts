@@ -30,6 +30,7 @@ export interface ScreenConfig {
     gridGap: number;
     backgroundImage?: string;
     backgroundDim?: number;
+    glassMode?: boolean;
 }
 
 export type PackageOrigin = 'builtin' | 'external';
@@ -740,7 +741,7 @@ export interface WidgetProps {
     onToggleDarkMode: () => void;
     onCycleThemeMode?: () => void;
     onToggleLanguage?: () => void;
-    onToggleGlassMode?: () => void;
+    onToggleGlassMode?: (screenKey?: ScreenKey) => void;
     onOpenAddWidgetModal?: (screen: ScreenKey) => void;
     onRefreshDashboard?: () => void;
     onToggleSlideshow?: (intervalSec?: number) => void;
@@ -1018,6 +1019,7 @@ export interface WidgetSettingsProps {
     onUpdateWidget: (patch: Partial<WidgetInstanceConfig>) => void;
     onUpdateSettings: (updater: (previous: DashboardSettings) => DashboardSettings) => void;
     onUpdateTodos?: (updater: (previous: TodoItem[]) => TodoItem[]) => void;
+    onToggleGlassMode?: (screenKey?: ScreenKey) => void;
 }
 
 export interface PackageSettingsProps {

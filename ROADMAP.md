@@ -1,13 +1,5 @@
 # Roadmap & TODO
 
-## Styling
-- [x] Corner-shape squircle vor all rounded corners
-
-## Refactor
-- [ ] Demo Daten nur im Demo Mode, sonst empty State oder nicht konfiguriert State
-- [ ] DRY-Componenten für widgets (z.B. Filter)
-- [ ] DRY-Componenten für settings
-
 ## Core & Display
 - [ ] Core-Widgets: Bild, Gallery, Datei, Dateien
 - [ ] Blättern-Modus (Carousel / Auto-Rotate zwischen Screens)

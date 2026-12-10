@@ -3,10 +3,14 @@ import { useI18n } from '@/i18n';
 import type { WidgetSettingsProps } from '@/types/dashboard';
 
 export const ThemeTileSettings: React.FC<WidgetSettingsProps> = ({
+    widget,
     settings,
+    screensConfig,
     onUpdateSettings,
+    onToggleGlassMode,
 }) => {
     const { t } = useI18n();
+    const activeGlassMode = screensConfig?.[widget.screen]?.glassMode ?? settings.glassMode;
 
     return (
         <div className="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 px-4">
@@ -56,17 +60,21 @@ export const ThemeTileSettings: React.FC<WidgetSettingsProps> = ({
                 </div>
                 <button
                     type="button"
-                    onClick={() =>
-                        onUpdateSettings((previous) => ({
-                            ...previous,
-                            glassMode: !previous.glassMode,
-                        }))
-                    }
+                    onClick={() => {
+                        if (onToggleGlassMode) {
+                            onToggleGlassMode(widget.screen);
+                        } else {
+                            onUpdateSettings((previous) => ({
+                                ...previous,
+                                glassMode: !previous.glassMode,
+                            }));
+                        }
+                    }}
                     className={`px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
-                        settings.glassMode ? 'bg-accent-600 text-accent-contrast' : 'bg-slate-100 dark:bg-slate-800'
+                        activeGlassMode ? 'bg-accent-600 text-accent-contrast' : 'bg-slate-100 dark:bg-slate-800'
                     }`}
                 >
-                    {settings.glassMode ? t('common.on') : t('common.off')}
+                    {activeGlassMode ? t('common.on') : t('common.off')}
                 </button>
             </div>
         </div>

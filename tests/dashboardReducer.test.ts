@@ -362,5 +362,50 @@ describe('src/state/dashboardReducer', () => {
         });
         expect(switched.searchSettingsTab).toBe('jumps');
     });
+
+    it('manages global default and per-dashboard glass mode overrides', () => {
+        const initial = makeState({
+            settings: makeSettings({ glassMode: true }),
+        });
+
+        const toggledGlobal = dashboardReducer(initial, { type: 'TOGGLE_GLASS_MODE' });
+        expect(toggledGlobal.settings.glassMode).toBe(false);
+        expect(toggledGlobal.screensConfig.main.glassMode).toBeUndefined();
+
+        const toggledMain = dashboardReducer(toggledGlobal, {
+            type: 'TOGGLE_GLASS_MODE',
+            screenKey: 'main',
+        });
+        expect(toggledMain.settings.glassMode).toBe(false);
+        expect(toggledMain.screensConfig.main.glassMode).toBe(true);
+        expect(toggledMain.screensConfig.news.glassMode).toBeUndefined();
+
+        const toggledMainAgain = dashboardReducer(toggledMain, {
+            type: 'TOGGLE_GLASS_MODE',
+            screenKey: 'main',
+        });
+        expect(toggledMainAgain.screensConfig.main.glassMode).toBe(false);
+
+        const clearedMain = dashboardReducer(toggledMainAgain, {
+            type: 'SET_SCREEN_GLASS_MODE',
+            screenKey: 'main',
+            glassMode: undefined,
+        });
+        expect(clearedMain.screensConfig.main.glassMode).toBeUndefined();
+
+        const withOverrides = dashboardReducer(clearedMain, {
+            type: 'SET_SCREEN_GLASS_MODE',
+            screenKey: 'news',
+            glassMode: true,
+        });
+        expect(withOverrides.screensConfig.news.glassMode).toBe(true);
+
+        const appliedAll = dashboardReducer(withOverrides, {
+            type: 'APPLY_GLASS_MODE_TO_ALL_SCREENS',
+        });
+        expect(appliedAll.settings.glassMode).toBe(false);
+        expect(appliedAll.screensConfig.main.glassMode).toBeUndefined();
+        expect(appliedAll.screensConfig.news.glassMode).toBeUndefined();
+    });
 });
 

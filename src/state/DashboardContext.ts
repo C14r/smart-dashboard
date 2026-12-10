@@ -79,7 +79,9 @@ export interface DashboardActionsContextValue {
     setThemeMode: (mode: 'system' | 'light' | 'dark') => void;
     setAccentColor: (accentColor: AccentPreset) => void;
     cycleThemeMode: () => void;
-    toggleGlassMode: (force?: boolean) => void;
+    toggleGlassMode: (screenKey?: ScreenKey, force?: boolean) => void;
+    setScreenGlassMode: (screenKey: ScreenKey, glassMode?: boolean) => void;
+    applyGlassModeToAllScreens: (glassMode?: boolean) => void;
     toggleClockSeconds: () => void;
     togglePackageEnabled: (slug: string) => void;
     enableAllPackages: () => void;

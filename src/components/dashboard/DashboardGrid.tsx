@@ -147,7 +147,9 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
                         onToggleDarkMode={onToggleDarkMode}
                         onCycleThemeMode={actions.cycleThemeMode}
                         onToggleLanguage={actions.toggleLanguage}
-                        onToggleGlassMode={() => actions.toggleGlassMode()}
+                        onToggleGlassMode={(screenKey) =>
+                            actions.toggleGlassMode(screenKey ?? state.screen)
+                        }
                         onOpenAddWidgetModal={actions.openAddWidgetModal}
                         onRefreshDashboard={onRefreshDashboard}
                         onToggleSlideshow={onToggleSlideshow}

@@ -431,7 +431,13 @@ export function normalizeHydratedStateWithMeta(
             ? Object.fromEntries(
                   Object.entries(remote.screensConfig)
                       .filter(([key]) => !isRemovedLegacyScreen(key))
-                      .map(([key, config]) => [key, { ...config }]),
+                      .map(([key, config]) => {
+                          const nextConfig: ScreenConfig = { ...config };
+                          if (typeof nextConfig.glassMode !== 'boolean') {
+                              delete nextConfig.glassMode;
+                          }
+                          return [key, nextConfig];
+                      }),
               )
             : { ...fallback.screensConfig };
 

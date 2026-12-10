@@ -460,7 +460,30 @@ export function dashboardReducer(
             };
         }
 
-        case 'TOGGLE_GLASS_MODE':
+        case 'TOGGLE_GLASS_MODE': {
+            if (action.screenKey) {
+                const existing = state.screensConfig[action.screenKey];
+                if (!existing) {
+                    return state;
+                }
+                const currentEffective =
+                    typeof existing.glassMode === 'boolean'
+                        ? existing.glassMode
+                        : state.settings.glassMode;
+                const nextGlassMode =
+                    typeof action.force === 'boolean' ? action.force : !currentEffective;
+                return {
+                    ...state,
+                    screensConfig: {
+                        ...state.screensConfig,
+                        [action.screenKey]: {
+                            ...existing,
+                            glassMode: nextGlassMode,
+                        },
+                    },
+                };
+            }
+
             return {
                 ...state,
                 settings: {
@@ -471,6 +494,49 @@ export function dashboardReducer(
                             : !state.settings.glassMode,
                 },
             };
+        }
+
+        case 'SET_SCREEN_GLASS_MODE': {
+            const existing = state.screensConfig[action.screenKey];
+            if (!existing) {
+                return state;
+            }
+            const nextConfig = { ...existing };
+            if (typeof action.glassMode === 'boolean') {
+                nextConfig.glassMode = action.glassMode;
+            } else {
+                delete nextConfig.glassMode;
+            }
+            return {
+                ...state,
+                screensConfig: {
+                    ...state.screensConfig,
+                    [action.screenKey]: nextConfig,
+                },
+            };
+        }
+
+        case 'APPLY_GLASS_MODE_TO_ALL_SCREENS': {
+            const nextGlassMode =
+                typeof action.glassMode === 'boolean'
+                    ? action.glassMode
+                    : state.settings.glassMode;
+            const nextScreensConfig = Object.fromEntries(
+                Object.entries(state.screensConfig).map(([key, config]) => {
+                    const cleanedConfig = { ...config };
+                    delete cleanedConfig.glassMode;
+                    return [key, cleanedConfig];
+                }),
+            );
+            return {
+                ...state,
+                settings: {
+                    ...state.settings,
+                    glassMode: nextGlassMode,
+                },
+                screensConfig: nextScreensConfig,
+            };
+        }
 
         case 'TOGGLE_CLOCK_SECONDS':
             return {

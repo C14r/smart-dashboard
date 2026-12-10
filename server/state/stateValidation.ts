@@ -80,6 +80,7 @@ function validateScreensSection(raw: Record<string, unknown>): {
             gridGap: clampNumber(entry.gridGap, 8, 28, 14),
             backgroundImage: sanitizeImageOrUrl(entry.backgroundImage),
             backgroundDim: clampNumber(entry.backgroundDim, 0, 80, 35),
+            ...(typeof entry.glassMode === 'boolean' ? { glassMode: entry.glassMode } : {}),
         };
     }
 

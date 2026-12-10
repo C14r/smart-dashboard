@@ -60,6 +60,8 @@ function createStubActions(
         setAccentColor: noop,
         cycleThemeMode: noop,
         toggleGlassMode: noop,
+        setScreenGlassMode: noop,
+        applyGlassModeToAllScreens: noop,
         toggleClockSeconds: noop,
         togglePackageEnabled: noop,
         enableAllPackages: noop,

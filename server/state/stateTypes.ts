@@ -10,6 +10,7 @@ export interface PersistedScreenConfig {
     gridGap: number;
     backgroundImage?: string;
     backgroundDim?: number;
+    glassMode?: boolean;
 }
 
 export interface PersistedWidgetInstance {

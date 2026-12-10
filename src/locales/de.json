@@ -116,7 +116,7 @@
   },
   "design": {
     "title": "Design",
-    "subtitle": "Globales Farbschema, Akzentfarbe und Glas-Modus für alle Dashboards.",
+    "subtitle": "Globales Farbschema, Akzentfarbe und Standard-Glas-Modus für alle Dashboards.",
     "themeModeTitle": "Farbmodus",
     "themeModeSubtitle": "Automatisch nach System oder manuell festlegen",
     "themeSystem": "System",
@@ -125,8 +125,10 @@
     "accentColorTitle": "Akzentfarbe",
     "accentColorSubtitle": "Globale Akzentfarbe für Navigation, Fokus, aktive UI-Buttons und das Kern-Paket",
     "accentGroupAria": "Globale Akzentfarbe auswählen",
-    "glassModeTitle": "Glas-Modus (Frosted Blur)",
-    "glassModeSubtitle": "Steuert alle Kachel-Oberflächen zentral mit weichem Blur über dem Hintergrundbild",
+    "glassModeTitle": "Standard-Glas-Modus (Frosted Blur)",
+    "glassModeSubtitle": "Standard für Dashboards ohne eigene Glas-Einstellung über dem Hintergrundbild",
+    "glassModeOverridesHint": "{count} Dashboard(s) verwenden eine individuelle Einstellung.",
+    "glassModeApplyAll": "Auf alle anwenden",
     "glassModeActive": "Aktiv",
     "glassModeOff": "Aus"
   },
@@ -369,7 +371,9 @@
     "dimLabel": "Abblendung",
     "dimAria": "Hintergrund-Abblendung",
     "glassModeTitle": "Glas-Modus (Frosted Blur)",
-    "glassModeDesc": "Zentrale milchige Kachel-Oberfläche für alle Dashboards – ohne Mehraufwand in einzelnen Widgets",
+    "glassModeDesc": "Gilt individuell für „{title}“",
+    "glassModeInheritedDesc": "Nutzt Design-Standard ({state})",
+    "glassModeUseDefault": "Standard nutzen",
     "filterTilesPlaceholder": "Kacheln filtern...",
     "filterTilesAria": "Kacheln auf diesem Dashboard filtern",
     "clearFilterAria": "Filter leeren",
@@ -869,7 +873,7 @@
       },
       "cat-glass": {
         "title": "Glas-Modus",
-        "description": "Schaltet den transluzenten Frosted-Blur-Effekt für Kacheln um"
+        "description": "Schaltet den transluzenten Frosted-Blur-Effekt für dieses Dashboard um"
       },
       "cat-add-tile": {
         "title": "Kachel hinzufügen",
@@ -1231,8 +1235,8 @@
       "searchHintPath": "Allgemein → Suchfeld",
       "searchHintSuffix": " verwaltet.",
       "goToSearchBtn": "Zum Suchfeld →",
-      "glassModeTitle": "Glas-Modus (Frosted Blur)",
-      "glassModeDesc": "Transluzente Kachel-Oberflächen über Hintergrundbildern",
+      "glassModeTitle": "Standard-Glas-Modus (Frosted Blur)",
+      "glassModeDesc": "Standard-Oberfläche über Hintergrundbildern (pro Dashboard überschreibbar)",
       "spacerHintPrefix": "Mit ",
       "spacerHintEmpty": "Leere Kachel",
       "spacerHintAnd": " und ",
@@ -1350,7 +1354,7 @@
       "themeSwitchLabel": "Wechselt zwischen System-, Hell- und Dunkel-Modus",
       "themeToggleBtn": "Umschalten",
       "themeGlassLabel": "Glas-Modus (Frosted Blur)",
-      "themeGlassDesc": "Halbtransparente Kacheln mit Unschärfe",
+      "themeGlassDesc": "Halbtransparente Kacheln mit Unschärfe für dieses Dashboard",
       "themeTileSchemaTitle": "Farbschema",
       "themeTileSchemaDesc": "Hell, Dunkel oder Systemvorgabe",
       "fullscreenEnter": "Vollbild",

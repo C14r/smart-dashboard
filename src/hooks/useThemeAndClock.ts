@@ -46,7 +46,11 @@ function formatHeaderDateString(now: Date, locale: string): string {
     });
 }
 
-export function useDocumentThemeSync(settings: DashboardSettings, syncDom = true): boolean {
+export function useDocumentThemeSync(
+    settings: DashboardSettings,
+    syncDom = true,
+    glassModeOverride?: boolean,
+): boolean {
     const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() =>
         typeof window !== 'undefined' && window.matchMedia
             ? window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -76,12 +80,15 @@ export function useDocumentThemeSync(settings: DashboardSettings, syncDom = true
         return () => mediaQuery.removeEventListener('change', onChange);
     }, []);
 
+    const effectiveGlassMode =
+        typeof glassModeOverride === 'boolean' ? glassModeOverride : settings.glassMode;
+
     useEffect(() => {
         if (!syncDom) {
             return;
         }
-        document.documentElement.classList.toggle('glass-mode', settings.glassMode);
-    }, [settings.glassMode, syncDom]);
+        document.documentElement.classList.toggle('glass-mode', effectiveGlassMode);
+    }, [effectiveGlassMode, syncDom]);
 
     useEffect(() => {
         if (!syncDom) {

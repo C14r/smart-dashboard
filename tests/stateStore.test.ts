@@ -216,6 +216,24 @@ describe('server/stateStore', () => {
             expect(normalized.directJumps).toHaveLength(1);
             expect(normalized.directJumps[0].prefix).toBe('!home');
             expect(normalized.directJumps[0].target).toBe('mainbad');
+            expect(normalized.screensConfig.main.glassMode).toBeUndefined();
+
+            const withScreenGlass = validateAndNormalizeState(
+                createMinimalRawState({
+                    screensConfig: {
+                        main: {
+                            key: 'main',
+                            title: 'Start',
+                            icon: 'ph-house',
+                            description: 'Main screen',
+                            tileSize: 112,
+                            gridGap: 14,
+                            glassMode: false,
+                        },
+                    },
+                }),
+            );
+            expect(withScreenGlass.screensConfig.main.glassMode).toBe(false);
         });
 
         it('strips prototype-pollution keys from settings and widget configs', () => {

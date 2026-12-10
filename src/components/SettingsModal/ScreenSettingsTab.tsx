@@ -61,6 +61,7 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
         setConfirmDeleteScreenKey,
         setBgImageLoadError,
         toggleGlassMode,
+        setScreenGlassMode,
         setWidgetSettingsSearch,
         setSelectedWidgetId,
         setTileSize: onSetTileSize,
@@ -82,9 +83,10 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
         duplicateWidget: onDuplicateWidget,
         deleteWidget: onDeleteWidget,
     } = useDashboardActions();
-    const glassMode = settings.glassMode;
+    const hasCustomGlassMode = typeof activeSettingsScreen.glassMode === 'boolean';
+    const glassMode = activeSettingsScreen.glassMode ?? settings.glassMode;
     const disabledPackages = settings.disabledPackages || [];
-    const onToggleGlassMode = () => toggleGlassMode();
+    const onToggleGlassMode = () => toggleGlassMode(activeSettingsScreenKey);
     const onOpenScreen = (screenKey: ScreenKey) => {
         setScreen(screenKey);
         closeSettings();
@@ -510,26 +512,45 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                 {t('screens.glassModeTitle')}
                             </span>
                             <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                                {t('screens.glassModeDesc')}
+                                {hasCustomGlassMode
+                                    ? t('screens.glassModeDesc', { title: screenTitle })
+                                    : t('screens.glassModeInheritedDesc', {
+                                          state: settings.glassMode
+                                              ? t('common.active')
+                                              : t('common.off'),
+                                      })}
                             </span>
                         </div>
-                        <button
-                            type="button"
-                            role="switch"
-                            aria-checked={glassMode}
-                            onClick={onToggleGlassMode}
-                            className={`${
-                                glassMode
-                                    ? 'bg-accent-600'
-                                    : 'bg-slate-300 dark:bg-slate-700'
-                            } w-10 h-6 rounded-full p-0.5 transition-colors cursor-pointer shrink-0 flex items-center`}
-                        >
-                            <span
+                        <div className="flex items-center gap-2 shrink-0">
+                            {hasCustomGlassMode && (
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setScreenGlassMode(activeSettingsScreenKey, undefined)
+                                    }
+                                    className="px-2.5 py-1 rounded-md border border-neutral-300 dark:border-neutral-700 text-[11px] font-medium text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+                                >
+                                    {t('screens.glassModeUseDefault')}
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                role="switch"
+                                aria-checked={glassMode}
+                                onClick={onToggleGlassMode}
                                 className={`${
-                                    glassMode ? 'translate-x-4' : 'translate-x-0'
-                                } w-5 h-5 rounded-full bg-white shadow transition-transform block`}
-                            ></span>
-                        </button>
+                                    glassMode
+                                        ? 'bg-accent-600'
+                                        : 'bg-slate-300 dark:bg-slate-700'
+                                } w-10 h-6 rounded-full p-0.5 transition-colors cursor-pointer shrink-0 flex items-center`}
+                            >
+                                <span
+                                    className={`${
+                                        glassMode ? 'translate-x-4' : 'translate-x-0'
+                                    } w-5 h-5 rounded-full bg-white shadow transition-transform block`}
+                                ></span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}

@@ -572,8 +572,14 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
             cycleThemeMode: () => {
                 dispatch({ type: 'CYCLE_THEME_MODE' });
             },
-            toggleGlassMode: (force) => {
-                dispatch({ type: 'TOGGLE_GLASS_MODE', force });
+            toggleGlassMode: (screenKey, force) => {
+                dispatch({ type: 'TOGGLE_GLASS_MODE', screenKey, force });
+            },
+            setScreenGlassMode: (screenKey, glassMode) => {
+                dispatch({ type: 'SET_SCREEN_GLASS_MODE', screenKey, glassMode });
+            },
+            applyGlassModeToAllScreens: (glassMode) => {
+                dispatch({ type: 'APPLY_GLASS_MODE_TO_ALL_SCREENS', glassMode });
             },
             toggleClockSeconds: () => {
                 dispatch({ type: 'TOGGLE_CLOCK_SECONDS' });

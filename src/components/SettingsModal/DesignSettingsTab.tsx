@@ -6,13 +6,22 @@ import { useDashboardActions, useDashboardState } from '@/state/useDashboardCont
 
 export const DesignSettingsTab: React.FC = () => {
     const { t } = useI18n();
-    const { settings } = useDashboardState();
+    const { settings, screensConfig } = useDashboardState();
     const {
         setThemeMode: onSetThemeMode,
         setAccentColor: onSetAccentColor,
         toggleGlassMode,
+        applyGlassModeToAllScreens,
     } = useDashboardActions();
     const onToggleGlassMode = () => toggleGlassMode();
+
+    const overriddenDashboardCount = useMemo(
+        () =>
+            Object.values(screensConfig).filter(
+                (screen) => typeof screen.glassMode === 'boolean',
+            ).length,
+        [screensConfig],
+    );
 
     const quickAccentFamilies = useMemo(
         () => ACCENT_PRESETS.map((preset) => preset.key),
@@ -98,18 +107,36 @@ export const DesignSettingsTab: React.FC = () => {
                     <div>
                         <div className="font-medium">{t('design.glassModeTitle')}</div>
                         <div className="text-xs text-slate-500">{t('design.glassModeSubtitle')}</div>
+                        {overriddenDashboardCount > 0 && (
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                                {t('design.glassModeOverridesHint', {
+                                    count: overriddenDashboardCount,
+                                })}
+                            </div>
+                        )}
                     </div>
-                    <button
-                        type="button"
-                        onClick={onToggleGlassMode}
-                        className={`${
-                            settings.glassMode
-                                ? 'bg-accent-600 text-accent-contrast'
-                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                        } px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 transition-colors`}
-                    >
-                        {settings.glassMode ? t('design.glassModeActive') : t('design.glassModeOff')}
-                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                        {overriddenDashboardCount > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => applyGlassModeToAllScreens()}
+                                className="px-2.5 py-1.5 rounded-md border border-neutral-300 dark:border-neutral-700 text-xs font-medium text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer transition-colors"
+                            >
+                                {t('design.glassModeApplyAll')}
+                            </button>
+                        )}
+                        <button
+                            type="button"
+                            onClick={onToggleGlassMode}
+                            className={`${
+                                settings.glassMode
+                                    ? 'bg-accent-600 text-accent-contrast'
+                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                            } px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 transition-colors`}
+                        >
+                            {settings.glassMode ? t('design.glassModeActive') : t('design.glassModeOff')}
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

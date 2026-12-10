@@ -141,7 +141,9 @@ export type DashboardAction =
     | { type: 'SET_THEME_MODE'; themeMode: 'system' | 'light' | 'dark' }
     | { type: 'SET_ACCENT_COLOR'; accentColor: AccentPreset }
     | { type: 'CYCLE_THEME_MODE' }
-    | { type: 'TOGGLE_GLASS_MODE'; force?: boolean }
+    | { type: 'TOGGLE_GLASS_MODE'; screenKey?: ScreenKey; force?: boolean }
+    | { type: 'SET_SCREEN_GLASS_MODE'; screenKey: ScreenKey; glassMode?: boolean }
+    | { type: 'APPLY_GLASS_MODE_TO_ALL_SCREENS'; glassMode?: boolean }
     | { type: 'TOGGLE_CLOCK_SECONDS' }
     | { type: 'TOGGLE_PACKAGE_ENABLED'; slug: string }
     | { type: 'ENABLE_ALL_PACKAGES' }

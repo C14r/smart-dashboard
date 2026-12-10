@@ -116,7 +116,7 @@
   },
   "design": {
     "title": "Design",
-    "subtitle": "Global color scheme, accent color, and frosted glass mode for all dashboards.",
+    "subtitle": "Global color scheme, accent color, and default frosted glass mode for dashboards.",
     "themeModeTitle": "Color Mode",
     "themeModeSubtitle": "Follow system preference automatically or set manually",
     "themeSystem": "System",
@@ -125,8 +125,10 @@
     "accentColorTitle": "Accent Color",
     "accentColorSubtitle": "Global accent color for navigation, focus rings, active buttons, and the Core package",
     "accentGroupAria": "Choose global accent color",
-    "glassModeTitle": "Glass Mode (Frosted Blur)",
-    "glassModeSubtitle": "Applies soft translucent blur across all tile surfaces over wallpaper",
+    "glassModeTitle": "Default Glass Mode (Frosted Blur)",
+    "glassModeSubtitle": "Default for dashboards without a custom glass setting over wallpaper",
+    "glassModeOverridesHint": "{count} dashboard(s) use an individual setting.",
+    "glassModeApplyAll": "Apply to all",
     "glassModeActive": "Active",
     "glassModeOff": "Off"
   },
@@ -369,7 +371,9 @@
     "dimLabel": "Dimming",
     "dimAria": "Wallpaper dimming",
     "glassModeTitle": "Glass Mode (Frosted Blur)",
-    "glassModeDesc": "Central frosted tile surface across all dashboards without per-widget setup",
+    "glassModeDesc": "Applies individually to “{title}”",
+    "glassModeInheritedDesc": "Uses Design default ({state})",
+    "glassModeUseDefault": "Use default",
     "filterTilesPlaceholder": "Filter tiles...",
     "filterTilesAria": "Filter tiles on this dashboard",
     "clearFilterAria": "Clear filter",
@@ -869,7 +873,7 @@
       },
       "cat-glass": {
         "title": "Glass Mode",
-        "description": "Toggles the translucent frosted-blur tile surface"
+        "description": "Toggles the translucent frosted-blur surface for this dashboard"
       },
       "cat-add-tile": {
         "title": "Add Tile",
@@ -1231,8 +1235,8 @@
       "searchHintPath": "General → Search Bar",
       "searchHintSuffix": ".",
       "goToSearchBtn": "Go to Search Bar →",
-      "glassModeTitle": "Glass Mode (Frosted Blur)",
-      "glassModeDesc": "Translucent frosted tile surfaces over background images",
+      "glassModeTitle": "Default Glass Mode (Frosted Blur)",
+      "glassModeDesc": "Default translucent tile surface over background images (overridable per dashboard)",
       "spacerHintPrefix": "Use ",
       "spacerHintEmpty": "Empty Spacer",
       "spacerHintAnd": " and ",
@@ -1350,7 +1354,7 @@
       "themeSwitchLabel": "Cycles between system, light, and dark mode",
       "themeToggleBtn": "Toggle",
       "themeGlassLabel": "Glass Mode (Frosted Blur)",
-      "themeGlassDesc": "Semi-transparent tiles with blur",
+      "themeGlassDesc": "Semi-transparent tiles with blur for this dashboard",
       "themeTileSchemaTitle": "Color scheme",
       "themeTileSchemaDesc": "Light, dark, or system default",
       "fullscreenEnter": "Fullscreen",
