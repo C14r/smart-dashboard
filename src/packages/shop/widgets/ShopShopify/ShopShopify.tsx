@@ -1,14 +1,15 @@
 import React, { useRef, useState } from 'react';
-import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import {
-    WidgetDemoBadge,
+    WidgetCardShell,
     WidgetError,
+    WidgetHeader,
     WidgetSkeleton,
     WidgetStatusDot,
-} from '@/components/WidgetState';
-import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+    WidgetUnconfiguredState,
+} from '@/components/widgets';
+import { useIntegrationQuery } from '@/hooks/useIntegrationQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
-import { fetchShopifyMetrics } from '@/packages/shop/api';
+import { fetchShopifyMetrics, type ShopifyMetricsPayload } from '@/packages/shop/api';
 import type { WidgetProps } from '@/types/dashboard';
 
 export const ShopShopify: React.FC<WidgetProps> = ({
@@ -24,28 +25,43 @@ export const ShopShopify: React.FC<WidgetProps> = ({
     onResizePointerDown,
     onEdit,
     onDelete,
+    onOpenSettings,
 }) => {
     const { lang, intlLocale, t } = useI18n();
     const { title: widgetTitle } = resolveWidgetText(widget, lang);
     const initialPeriod = widget.config?.defaultPeriod === 'week' ? 'week' : 'today';
     const [period, setPeriod] = useState<'today' | 'week'>(initialPeriod);
-    const forceRefreshRef = useRef(false);
+    const forceRefreshReference = useRef(false);
     const domain =
         widget.detailValue ||
         settings.shop?.storeDomain ||
         settings.mailShop?.shopifyDomain ||
         'mein-shop.myshopify.com';
-    const pollMin = settings.shop?.pollMin ?? settings.mailShop?.shopifyPollMin ?? 5;
+    const pollMinutes = settings.shop?.pollMin ?? settings.mailShop?.shopifyPollMin ?? 5;
 
-    const { data, isDemo, isLoading, isFetching, error, refetch } = useWidgetQuery({
-        queryKey: `shop-shopify:${domain}:${period}:${pollMin}`,
+    const {
+        data,
+        isLoading,
+        isFetching,
+        isFetchingBackground,
+        backgroundError,
+        error,
+        refetch,
+        isUnconfigured,
+        showDemoBadge,
+    } = useIntegrationQuery<ShopifyMetricsPayload>({
+        queryKey: `shop-shopify:${domain}:${period}:${pollMinutes}`,
         cacheKey: `shop-shopify:${domain}:${period}`,
         enabled: widget.visible,
-        pollIntervalMs: pollMin * 60 * 1000,
+        mockMode: settings.mockMode,
+        pollIntervalMs: pollMinutes * 60 * 1000,
         fetcher: (signal) => {
-            const forceRefresh = forceRefreshRef.current;
-            forceRefreshRef.current = false;
-            return fetchShopifyMetrics({ domain, period, pollMin, forceRefresh }, signal);
+            const forceRefresh = forceRefreshReference.current;
+            forceRefreshReference.current = false;
+            return fetchShopifyMetrics(
+                { domain, period, pollMin: pollMinutes, forceRefresh },
+                signal,
+            );
         },
     });
 
@@ -54,43 +70,52 @@ export const ShopShopify: React.FC<WidgetProps> = ({
     }
 
     const handleTogglePeriod = () => {
-        if (!arrangeMode) {
+        if (!arrangeMode && !isUnconfigured && data) {
             setPeriod((previous) => (previous === 'today' ? 'week' : 'today'));
         }
     };
 
     const handleForceRefresh = () => {
-        forceRefreshRef.current = true;
+        if (arrangeMode) {
+            return;
+        }
+        forceRefreshReference.current = true;
         void refetch();
     };
 
     const resolvedOrdersLabel = (() => {
-        if (!data) {return '';}
+        if (!data) {
+            return '';
+        }
         if (typeof data.ordersCount === 'number') {
             return t('packages.shop.ordersCount', { count: String(data.ordersCount) });
         }
-        const m = /^(\d+)\s+(?:Orders|Bestellungen)$/i.exec(data.ordersLabel.trim());
-        return m ? t('packages.shop.ordersCount', { count: m[1] }) : data.ordersLabel;
+        const match = /^(\d+)\s+(?:Orders|Bestellungen)$/i.exec(data.ordersLabel.trim());
+        return match ? t('packages.shop.ordersCount', { count: match[1] }) : data.ordersLabel;
     })();
 
     const resolvedOpenOrdersLabel = (() => {
-        if (!data) {return '';}
+        if (!data) {
+            return '';
+        }
         if (typeof data.openOrdersCount === 'number') {
             return t('packages.shop.openOrdersCount', { count: String(data.openOrdersCount) });
         }
-        const m = /^(\d+)\s+offen$/i.exec(data.openOrdersLabel.trim());
-        return m ? t('packages.shop.openOrdersCount', { count: m[1] }) : data.openOrdersLabel;
+        const match = /^(\d+)\s+offen$/i.exec(data.openOrdersLabel.trim());
+        return match
+            ? t('packages.shop.openOrdersCount', { count: match[1] })
+            : data.openOrdersLabel;
     })();
 
     const displayTitle =
         data?.storeName && (widgetTitle === 'Shopify Store' || widgetTitle === 'Shopify')
             ? data.storeName
             : widgetTitle;
-    const isDemoMode = Boolean(data && (isDemo || data.isDemo === true) && !error);
     const isCard = tileSize === '2x2' || tileSize === '3x2';
     const isWideBar = tileSize === '3x1';
+    const isCompactTile = tileSize === '1x1' || tileSize.endsWith('x1');
     const trend = data?.dailyTrend || [];
-    const maxTrendRevenue = Math.max(1, ...trend.map((pt) => pt.revenueAmount));
+    const maxTrendRevenue = Math.max(1, ...trend.map((point) => point.revenueAmount));
     const status = data?.statusBreakdown;
     const periodText = data
         ? data.label === 'Heute'
@@ -101,46 +126,64 @@ export const ShopShopify: React.FC<WidgetProps> = ({
         : '';
 
     const formatShortWeekday = (isoDate: string): string => {
-        const d = new Date(`${isoDate}T12:00:00Z`);
-        if (Number.isNaN(d.getTime())) {return isoDate.slice(8, 10);}
+        const parsedDate = new Date(`${isoDate}T12:00:00Z`);
+        if (Number.isNaN(parsedDate.getTime())) {
+            return isoDate.slice(8, 10);
+        }
         return new Intl.DateTimeFormat(intlLocale, { weekday: 'short' })
-            .format(d)
+            .format(parsedDate)
             .replace(/\.$/, '');
     };
 
+    const isInteractive = !isUnconfigured && Boolean(data) && !(isLoading && !data) && !(error && !data);
+
     return (
-        <div
-            role="button"
-            tabIndex={0}
-            data-screen={screen}
-            data-tile-id={widget.id}
-            data-tile-surface="default"
-            title={!arrangeMode ? t('packages.shop.switchPeriodTitle') : undefined}
-            onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
-            style={{ order }}
-            onClick={handleTogglePeriod}
-            onKeyDown={(e) => {
-                if (
-                    e.target === e.currentTarget &&
-                    (e.key === 'Enter' || e.key === ' ') &&
-                    !arrangeMode
-                ) {
-                    e.preventDefault();
-                    handleTogglePeriod();
-                }
-            }}
-            className={`${spanClass} ${dragClass} relative tile-interactive bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-400/70 rounded-2xl p-3.5 ${
-                isCard
-                    ? 'flex flex-col justify-between gap-2 overflow-hidden'
-                    : 'flex items-center justify-between gap-2 overflow-hidden'
-            } text-left cursor-pointer`.trim()}
+        <WidgetCardShell
+            widget={widget}
+            screen={screen}
+            tileSize={tileSize}
+            spanClass={spanClass}
+            dragClass={dragClass}
+            order={order}
+            arrangeMode={arrangeMode}
+            onPointerDown={onPointerDown}
+            onResizePointerDown={onResizePointerDown}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            showDemoBadge={showDemoBadge}
+            demoBadgeTitle={t('packages.shop.demoBadgeTooltip')}
+            paddingClass="p-3.5"
+            role={isInteractive ? 'button' : undefined}
+            tabIndex={isInteractive ? 0 : undefined}
+            onClick={isInteractive ? handleTogglePeriod : undefined}
+            onKeyDown={
+                isInteractive
+                    ? (event) => {
+                          if (
+                              event.target === event.currentTarget &&
+                              (event.key === 'Enter' || event.key === ' ') &&
+                              !arrangeMode
+                          ) {
+                              event.preventDefault();
+                              handleTogglePeriod();
+                          }
+                      }
+                    : undefined
+            }
+            className={`${
+                isInteractive ? 'tile-interactive hover:border-green-400/70 cursor-pointer' : ''
+            } ${
+                isCard || isUnconfigured
+                    ? 'gap-2 text-left'
+                    : 'flex-row items-center gap-2 text-left'
+            }`.trim()}
         >
             {isLoading && !data ? (
                 <WidgetSkeleton
                     variant={isCard ? 'card' : 'bar'}
                     title={widgetTitle}
                     icon="ph-duotone ph-storefront"
-                    iconColor="text-emerald-600 dark:text-emerald-400"
+                    iconColor="text-green-600 dark:text-green-400"
                 />
             ) : error && !data ? (
                 <WidgetError
@@ -149,6 +192,54 @@ export const ShopShopify: React.FC<WidgetProps> = ({
                     onRetry={handleForceRefresh}
                     arrangeMode={arrangeMode}
                 />
+            ) : isUnconfigured ? (
+                !isCard ? (
+                    <div className="flex items-center justify-between gap-3 w-full min-w-0">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <i className="ph-duotone ph-storefront text-xl text-green-600 dark:text-green-400 shrink-0"></i>
+                            <div className="min-w-0">
+                                <h2 className="text-sm font-semibold truncate">{widgetTitle}</h2>
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                    {t('packages.shop.unconfigured')}
+                                </p>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onPointerDown={(event) => {
+                                if (!arrangeMode) {
+                                    event.stopPropagation();
+                                }
+                            }}
+                            onClick={(event) => {
+                                if (arrangeMode) {
+                                    return;
+                                }
+                                event.stopPropagation();
+                                onOpenSettings('pkg-shop');
+                            }}
+                            className="px-2.5 py-1 rounded-md border border-neutral-300 dark:border-neutral-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer shrink-0"
+                        >
+                            {t('common.configureAction')}
+                        </button>
+                    </div>
+                ) : (
+                    <>
+                        <WidgetHeader
+                            title={widgetTitle}
+                            icon="ph-duotone ph-storefront"
+                            iconColor="text-green-600 dark:text-green-400"
+                            arrangeMode={arrangeMode}
+                        />
+                        <WidgetUnconfiguredState
+                            iconClass="ph ph-storefront"
+                            message={t('packages.shop.unconfigured')}
+                            onOpenSettings={() => onOpenSettings('pkg-shop')}
+                            arrangeMode={arrangeMode}
+                            compact={isCompactTile}
+                        />
+                    </>
+                )
             ) : (
                 data &&
                 (isCard ? (
@@ -156,11 +247,14 @@ export const ShopShopify: React.FC<WidgetProps> = ({
                         <div className="flex items-start justify-between gap-2 w-full">
                             <div className="min-w-0">
                                 <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                                    <i className="ph-duotone ph-storefront text-base text-emerald-600 dark:text-emerald-400 shrink-0"></i>
+                                    <i className="ph-duotone ph-storefront text-base text-green-600 dark:text-green-400 shrink-0"></i>
                                     <span className="truncate font-medium">{displayTitle}</span>
                                     <span aria-hidden="true">·</span>
                                     <span className="shrink-0">{periodText}</span>
-                                    <WidgetStatusDot isFetching={isFetching} error={error} />
+                                    <WidgetStatusDot
+                                        isFetching={isFetchingBackground}
+                                        error={backgroundError}
+                                    />
                                 </div>
                                 <div className="flex items-baseline gap-2 mt-1.5">
                                     <span className="font-display text-2xl font-bold tabular-nums tracking-tight truncate">
@@ -178,7 +272,7 @@ export const ShopShopify: React.FC<WidgetProps> = ({
 
                             <div
                                 className={`flex items-center gap-1.5 shrink-0 ${
-                                    isDemoMode && !arrangeMode ? 'mt-4' : ''
+                                    showDemoBadge && !arrangeMode ? 'mt-4' : ''
                                 }`}
                             >
                                 {!arrangeMode && (
@@ -186,12 +280,12 @@ export const ShopShopify: React.FC<WidgetProps> = ({
                                         type="button"
                                         aria-label={t('packages.shop.refreshAria')}
                                         title={t('packages.shop.refreshAria')}
-                                        onPointerDown={(e) => e.stopPropagation()}
-                                        onClick={(e) => {
-                                            e.stopPropagation();
+                                        onPointerDown={(event) => event.stopPropagation()}
+                                        onClick={(event) => {
+                                            event.stopPropagation();
                                             handleForceRefresh();
                                         }}
-                                        className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                        className="w-7 h-7 rounded-md flex items-center justify-center text-slate-400 hover:text-green-600 dark:hover:text-green-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
                                     >
                                         <i
                                             className={`ph ph-arrows-clockwise text-sm ${
@@ -209,30 +303,32 @@ export const ShopShopify: React.FC<WidgetProps> = ({
                                     <span>{t('packages.shop.trend7Days')}</span>
                                     <span className="tabular-nums">
                                         {resolvedOrdersLabel} ·{' '}
-                                        <span className="text-amber-600 dark:text-amber-400 font-medium">
+                                        <span className="text-yellow-600 dark:text-yellow-400 font-medium">
                                             {resolvedOpenOrdersLabel}
                                         </span>
                                     </span>
                                 </div>
                                 <div className="grid grid-cols-7 gap-1.5 items-end h-12 pt-1">
-                                    {trend.map((pt, index) => {
+                                    {trend.map((point, index) => {
                                         const isTodayBar = index === trend.length - 1;
-                                        const pct = Math.max(
+                                        const percent = Math.max(
                                             10,
-                                            Math.round((pt.revenueAmount / maxTrendRevenue) * 100),
+                                            Math.round(
+                                                (point.revenueAmount / maxTrendRevenue) * 100,
+                                            ),
                                         );
                                         return (
                                             <div
-                                                key={pt.date}
-                                                title={`${pt.date}: ${pt.revenue} (${pt.ordersCount})`}
+                                                key={point.date}
+                                                title={`${point.date}: ${point.revenue} (${point.ordersCount})`}
                                                 className="flex flex-col items-center justify-end h-full gap-0.5"
                                             >
                                                 <div className="w-full flex-1 flex items-end">
                                                     <div
-                                                        style={{ height: `${pct}%` }}
+                                                        style={{ height: `${percent}%` }}
                                                         className={`w-full rounded-sm transition-all ${
                                                             isTodayBar || period === 'week'
-                                                                ? 'bg-emerald-500/85 dark:bg-emerald-400/85'
+                                                                ? 'bg-green-500/85 dark:bg-green-400/85'
                                                                 : 'bg-slate-200 dark:bg-slate-700'
                                                         }`}
                                                     />
@@ -240,11 +336,11 @@ export const ShopShopify: React.FC<WidgetProps> = ({
                                                 <span
                                                     className={`text-[10px] tabular-nums leading-none ${
                                                         isTodayBar
-                                                            ? 'font-semibold text-emerald-600 dark:text-emerald-400'
+                                                            ? 'font-semibold text-green-600 dark:text-green-400'
                                                             : 'text-slate-400'
                                                     }`}
                                                 >
-                                                    {formatShortWeekday(pt.date)}
+                                                    {formatShortWeekday(point.date)}
                                                 </span>
                                             </div>
                                         );
@@ -254,19 +350,19 @@ export const ShopShopify: React.FC<WidgetProps> = ({
                         )}
 
                         {status && (
-                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px]">
+                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-neutral-100 dark:border-neutral-800 text-[11px]">
                                 <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 tabular-nums">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                    <span className="w-1.5 h-1.5 rounded-full bg-green-500"></span>
                                     <span>{t('packages.shop.statusPaid')}</span>
                                     <strong className="font-semibold">{status.paid}</strong>
                                 </span>
                                 <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 tabular-nums">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                    <span className="w-1.5 h-1.5 rounded-full bg-yellow-500"></span>
                                     <span>{t('packages.shop.statusPending')}</span>
                                     <strong className="font-semibold">{status.pending}</strong>
                                 </span>
                                 <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 tabular-nums">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                                    <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
                                     <span>{t('packages.shop.statusRefunded')}</span>
                                     <strong className="font-semibold">{status.refunded}</strong>
                                 </span>
@@ -277,11 +373,14 @@ export const ShopShopify: React.FC<WidgetProps> = ({
                     <>
                         <div className="min-w-0">
                             <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                                <i className="ph-duotone ph-storefront text-base text-emerald-600 dark:text-emerald-400 shrink-0"></i>
+                                <i className="ph-duotone ph-storefront text-base text-green-600 dark:text-green-400 shrink-0"></i>
                                 <span className="truncate">{displayTitle}</span>
                                 <span aria-hidden="true">·</span>
                                 <span className="shrink-0">{periodText}</span>
-                                <WidgetStatusDot isFetching={isFetching} error={error} />
+                                <WidgetStatusDot
+                                    isFetching={isFetchingBackground}
+                                    error={backgroundError}
+                                />
                             </div>
                             <div className="flex items-baseline gap-2 mt-1">
                                 <span className="font-display text-xl font-bold tabular-nums truncate">
@@ -299,20 +398,20 @@ export const ShopShopify: React.FC<WidgetProps> = ({
 
                         {isWideBar && trend.length > 0 && (
                             <div className="hidden sm:flex items-end gap-1 h-9 px-2 shrink-0">
-                                {trend.map((pt, index) => {
-                                    const pct = Math.max(
+                                {trend.map((point, index) => {
+                                    const percent = Math.max(
                                         15,
-                                        Math.round((pt.revenueAmount / maxTrendRevenue) * 100),
+                                        Math.round((point.revenueAmount / maxTrendRevenue) * 100),
                                     );
                                     const isTodayBar = index === trend.length - 1;
                                     return (
                                         <div
-                                            key={pt.date}
-                                            title={`${pt.date}: ${pt.revenue}`}
-                                            style={{ height: `${pct}%` }}
+                                            key={point.date}
+                                            title={`${point.date}: ${point.revenue}`}
+                                            style={{ height: `${percent}%` }}
                                             className={`w-1.5 rounded-sm ${
                                                 isTodayBar
-                                                    ? 'bg-emerald-500'
+                                                    ? 'bg-green-500'
                                                     : 'bg-slate-200 dark:bg-slate-700'
                                             }`}
                                         />
@@ -323,16 +422,18 @@ export const ShopShopify: React.FC<WidgetProps> = ({
 
                         <div
                             className={`flex items-center gap-2 shrink-0 ${
-                                isDemoMode && !arrangeMode ? 'mt-3' : ''
+                                showDemoBadge && !arrangeMode ? 'mt-3' : ''
                             }`}
                         >
                             <div className="text-right text-xs">
                                 <div className="tabular-nums font-semibold text-slate-800 dark:text-slate-200">
                                     {resolvedOrdersLabel}
                                 </div>
-                                <div className="text-amber-600 dark:text-amber-400 tabular-nums">
+                                <div className="text-yellow-600 dark:text-yellow-400 tabular-nums">
                                     {resolvedOpenOrdersLabel}
-                                    {isWideBar && status ? ` · ${t('packages.shop.statusPaidShort', { count: status.paid })}` : ''}
+                                    {isWideBar && status
+                                        ? ` · ${t('packages.shop.statusPaidShort', { count: status.paid })}`
+                                        : ''}
                                 </div>
                             </div>
                             {!arrangeMode && (
@@ -340,12 +441,12 @@ export const ShopShopify: React.FC<WidgetProps> = ({
                                     type="button"
                                     aria-label={t('packages.shop.refreshAria')}
                                     title={t('packages.shop.refreshAria')}
-                                    onPointerDown={(e) => e.stopPropagation()}
-                                    onClick={(e) => {
-                                        e.stopPropagation();
+                                    onPointerDown={(event) => event.stopPropagation()}
+                                    onClick={(event) => {
+                                        event.stopPropagation();
                                         handleForceRefresh();
                                     }}
-                                    className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                    className="w-7 h-7 rounded-md flex items-center justify-center text-slate-400 hover:text-green-600 dark:hover:text-green-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
                                 >
                                     <i
                                         className={`ph ph-arrows-clockwise text-sm ${
@@ -358,22 +459,6 @@ export const ShopShopify: React.FC<WidgetProps> = ({
                     </>
                 ))
             )}
-
-            <WidgetDemoBadge
-                visible={isDemoMode}
-                arrangeMode={arrangeMode}
-                title={t('packages.shop.demoBadgeTooltip')}
-            />
-
-            <ArrangeTileOverlay
-                widget={widget}
-                screen={screen}
-                tileSize={tileSize}
-                arrangeMode={arrangeMode}
-                onEdit={onEdit}
-                onDelete={onDelete}
-                onResizePointerDown={onResizePointerDown}
-            />
-        </div>
+        </WidgetCardShell>
     );
 };

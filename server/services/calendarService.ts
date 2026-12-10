@@ -18,6 +18,7 @@ import { HttpApiError } from '../providers/http.ts';
 import { readSecret } from '../secretStore.ts';
 import { normalizeTailwindColorFamily } from '../state/sanitizers.ts';
 import { getDataDir, readPersistedState } from '../stateStore.ts';
+import { isEnvironmentDemoOverrideEnabled, isStateDemoModeEnabled } from './demoMode.ts';
 
 export type WasteBinColor = string;
 
@@ -108,6 +109,7 @@ export interface CalendarSourceTestPayload {
 
 export interface CalendarDayEventsPayload {
     demo: boolean;
+    configured?: boolean;
     source: 'caldav' | 'ics' | 'demo';
     dateIso: string;
     calendarName?: string;
@@ -122,6 +124,7 @@ export interface CalendarAgendaDayGroup {
 
 export interface CalendarAgendaPayload {
     demo: boolean;
+    configured?: boolean;
     source: 'caldav' | 'ics' | 'demo';
     daysAhead: number;
     startDateIso: string;
@@ -140,6 +143,7 @@ export interface CalendarMonthDaySummary {
 
 export interface CalendarMonthPayload {
     demo: boolean;
+    configured?: boolean;
     source: 'caldav' | 'ics' | 'demo';
     year: number;
     month: number;
@@ -151,6 +155,7 @@ export interface CalendarMonthPayload {
 
 export interface CalendarCountdownPayload {
     demo: boolean;
+    configured?: boolean;
     source: 'caldav' | 'ics' | 'demo';
     nextEvent: CalendarEventOutput | null;
     searchedUntilIso: string;
@@ -169,6 +174,7 @@ interface CalendarResolvedConfig {
     passwordSource: 'secret' | 'env' | 'none';
     caldavConfigured: boolean;
     configured: boolean;
+    mockMode: boolean;
 }
 
 export interface CalendarSourceQuery {
@@ -412,6 +418,8 @@ async function resolveCalendarConfig(overrides?: {
     const enabledSources = sources.filter((source) => source.enabled);
     const configured = caldavConfigured || enabledSources.length > 0;
 
+    const mockMode = isEnvironmentDemoOverrideEnabled() || isStateDemoModeEnabled(state);
+
     return {
         caldavServer,
         username,
@@ -424,6 +432,7 @@ async function resolveCalendarConfig(overrides?: {
         passwordSource,
         caldavConfigured,
         configured,
+        mockMode,
     };
 }
 
@@ -439,7 +448,7 @@ export async function getCalendarConfigStatus(): Promise<CalendarConfigStatusPay
         configuredSourceCount: config.sources.length,
         enabledSourceCount,
         configured: config.configured,
-        demo: !config.configured,
+        demo: config.mockMode || !config.configured,
     };
 }
 
@@ -504,9 +513,15 @@ export async function listDiscoveredCalendars(
 ): Promise<{ demo: boolean; calendars: CalendarDiscoveryCollection[] }> {
     const config = await resolveCalendarConfig();
     if (!config.caldavConfigured) {
+        if (config.mockMode) {
+            return {
+                demo: true,
+                calendars: buildDemoDiscoveryCalendars(),
+            };
+        }
         return {
-            demo: true,
-            calendars: buildDemoDiscoveryCalendars(),
+            demo: false,
+            calendars: [],
         };
     }
 
@@ -757,6 +772,7 @@ function toOutputEvent(
 
 interface LoadedEventsRange {
     demo: boolean;
+    configured: boolean;
     source: 'caldav' | 'ics' | 'demo';
     calendarName?: string;
     events: CalendarEventOutput[];
@@ -976,6 +992,7 @@ async function loadEventsForSourceRange(
             );
         return {
             demo: false,
+            configured: true,
             source: 'ics',
             calendarName: cached.data.calendarName,
             events: cached.data.events,
@@ -992,6 +1009,7 @@ async function loadEventsForSourceRange(
             if (targetSources.length === 0) {
                 return {
                     demo: false,
+                    configured: true,
                     source: 'caldav',
                     events: [],
                     hit: false,
@@ -1059,6 +1077,7 @@ async function loadEventsForSourceRange(
 
         return {
             demo: false,
+            configured: true,
             source: onlyIcs ? 'ics' : 'caldav',
             calendarName: targetSources.length === 1 ? targetSources[0].name : undefined,
             events: sortCalendarEvents(mergedEvents),
@@ -1068,11 +1087,22 @@ async function loadEventsForSourceRange(
     }
 
     if (!config.caldavConfigured) {
+        if (config.mockMode) {
+            return {
+                demo: true,
+                configured: false,
+                source: 'demo',
+                calendarName: query.title,
+                events: buildCombinedDemoEvents(query, rangeStartDateIso, rangeEndDateIso),
+                hit: false,
+            };
+        }
         return {
-            demo: true,
-            source: 'demo',
+            demo: false,
+            configured: false,
+            source: 'caldav',
             calendarName: query.title,
-            events: buildCombinedDemoEvents(query, rangeStartDateIso, rangeEndDateIso),
+            events: [],
             hit: false,
         };
     }
@@ -1104,6 +1134,7 @@ async function loadEventsForSourceRange(
 
     return {
         demo: false,
+        configured: true,
         source: 'caldav',
         calendarName: cached.data.calendarName,
         events: cached.data.events,
@@ -1235,6 +1266,7 @@ export async function getCalendarDayEvents(
         hit: loaded.hit,
         data: {
             demo: loaded.demo,
+            configured: loaded.configured,
             source: loaded.source,
             dateIso: targetDateIso,
             calendarName: loaded.calendarName,
@@ -1248,6 +1280,7 @@ export function buildAgendaResponseFromEvents(
     events: CalendarEventOutput[],
     options: {
         demo: boolean;
+        configured?: boolean;
         source: 'caldav' | 'ics' | 'demo';
         startDateIso: string;
         endDateIso: string;
@@ -1274,6 +1307,7 @@ export function buildAgendaResponseFromEvents(
 
     return {
         demo: options.demo,
+        ...(options.configured !== undefined ? { configured: options.configured } : {}),
         source: options.source,
         daysAhead: options.daysAhead,
         startDateIso: options.startDateIso,
@@ -1300,6 +1334,7 @@ export async function getCalendarAgenda(
         hit: loaded.hit,
         data: buildAgendaResponseFromEvents(loaded.events, {
             demo: loaded.demo,
+            configured: loaded.configured,
             source: loaded.source,
             startDateIso,
             endDateIso,
@@ -1313,6 +1348,7 @@ export function buildMonthResponseFromEvents(
     events: CalendarEventOutput[],
     options: {
         demo: boolean;
+        configured?: boolean;
         source: 'caldav' | 'ics' | 'demo';
         year: number;
         month: number;
@@ -1350,6 +1386,7 @@ export function buildMonthResponseFromEvents(
 
     return {
         demo: options.demo,
+        ...(options.configured !== undefined ? { configured: options.configured } : {}),
         source: options.source,
         year: options.year,
         month: options.month,
@@ -1377,6 +1414,7 @@ export async function getCalendarMonthOverview(
         hit: loaded.hit,
         data: buildMonthResponseFromEvents(loaded.events, {
             demo: loaded.demo,
+            configured: loaded.configured,
             source: loaded.source,
             year,
             month,
@@ -1432,6 +1470,7 @@ export async function getCalendarCountdown(
         hit: loaded.hit,
         data: {
             demo: loaded.demo,
+            configured: loaded.configured,
             source: loaded.source,
             nextEvent,
             searchedUntilIso,

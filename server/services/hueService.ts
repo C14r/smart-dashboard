@@ -17,6 +17,7 @@ import {
 import { HttpApiError } from '../providers/http.ts';
 import { isSecretPlaceholderReference, readSecret, setSecret } from '../secretStore.ts';
 import { readPersistedState } from '../stateStore.ts';
+import { isEnvironmentDemoOverrideEnabled, isStateDemoModeEnabled } from './demoMode.ts';
 
 const HUE_STATE_TTL_MS = 3 * 1000;
 const HUE_CATALOG_TTL_MS = 30 * 1000;
@@ -30,6 +31,7 @@ export interface HueSwitchStatePayload {
     bri: number;
     reachable?: boolean;
     demo: boolean;
+    configured?: boolean;
 }
 
 export interface HueRoomCatalogItem {
@@ -59,6 +61,7 @@ export interface HueSceneCatalogItem {
 
 export interface HueCatalogPayload {
     demo: boolean;
+    configured?: boolean;
     bridgeIp: string;
     rooms: HueRoomCatalogItem[];
     lights: HueLightCatalogItem[];
@@ -70,6 +73,7 @@ export interface HueSceneStatePayload {
     scenes: string[];
     sceneItems: HueSceneCatalogItem[];
     demo: boolean;
+    configured?: boolean;
 }
 
 export interface HueAllOffPayload {
@@ -83,6 +87,8 @@ interface HueConnectionConfig {
     bridgeIp: string;
     apiUser: string;
     transitionMs: number;
+    configured: boolean;
+    mockMode: boolean;
     demo: boolean;
     apiUserSource: 'header' | 'secret' | 'legacy' | 'env' | 'none';
     hasEnvironmentBridgeIp: boolean;
@@ -214,9 +220,11 @@ async function resolveHueConfig(overrides?: {
     let persistedBridge = '';
     let persistedUser = '';
     let persistedTransition = 400;
+    let stateDemoEnabled = false;
 
     try {
         const state = await readPersistedState();
+        stateDemoEnabled = isStateDemoModeEnabled(state);
         const hue = state?.settings?.hue;
         if (hue && typeof hue === 'object' && !Array.isArray(hue)) {
             const hueRecord = hue as Record<string, unknown>;
@@ -284,13 +292,16 @@ async function resolveHueConfig(overrides?: {
             ? Math.max(0, Math.min(5000, Math.round(overrides.transitionMs)))
             : Math.max(0, Math.min(5000, Math.round(persistedTransition)));
 
-    const demo = !apiUser || apiUser === DEMO_TOKEN;
+    const configured = Boolean(apiUser && apiUser !== DEMO_TOKEN);
+    const mockMode = isEnvironmentDemoOverrideEnabled() || stateDemoEnabled;
 
     return {
         bridgeIp,
         apiUser,
         transitionMs,
-        demo,
+        configured,
+        mockMode,
+        demo: mockMode,
         apiUserSource,
         hasEnvironmentBridgeIp: Boolean(environmentBridge),
         deviceType: resolveHueDeviceType(),
@@ -311,7 +322,7 @@ export async function getHueStatus(): Promise<HueStatusPayload> {
         config.apiUserSource === 'header' ? 'none' : config.apiUserSource;
     return {
         bridgeIp: config.bridgeIp,
-        hasApiUser: !config.demo,
+        hasApiUser: config.configured,
         apiUserSource,
         hasEnvironmentBridgeIp: config.hasEnvironmentBridgeIp,
         deviceType: config.deviceType,
@@ -362,15 +373,30 @@ export async function getHueCatalog(parameters: {
             hit: false,
             data: {
                 demo: true,
+                configured: config.configured,
                 bridgeIp: config.bridgeIp,
                 rooms: Array.from(demoStore.rooms.values()),
                 lights: Array.from(demoStore.lights.values()),
-                scenes: demoStore.scenes.map((s) => ({
-                    id: s.id,
-                    name: s.name,
-                    group: s.group,
-                    groupName: s.groupName,
+                scenes: demoStore.scenes.map((sceneItem) => ({
+                    id: sceneItem.id,
+                    name: sceneItem.name,
+                    group: sceneItem.group,
+                    groupName: sceneItem.groupName,
                 })),
+            },
+        };
+    }
+
+    if (!config.configured) {
+        return {
+            hit: false,
+            data: {
+                demo: false,
+                configured: false,
+                bridgeIp: config.bridgeIp,
+                rooms: [],
+                lights: [],
+                scenes: [],
             },
         };
     }
@@ -436,6 +462,7 @@ export async function getHueCatalog(parameters: {
 
             return {
                 demo: false,
+                configured: true,
                 bridgeIp: hostLabel,
                 rooms,
                 lights,
@@ -480,6 +507,7 @@ export async function getHueSwitchState(parameters: {
                     on: room.on,
                     bri: room.bri,
                     demo: true,
+                    configured: config.configured,
                 },
             };
         }
@@ -505,6 +533,21 @@ export async function getHueSwitchState(parameters: {
                 bri: light.bri,
                 reachable: light.reachable,
                 demo: true,
+                configured: config.configured,
+            },
+        };
+    }
+
+    if (!config.configured) {
+        return {
+            hit: false,
+            data: {
+                targetId: cleanTargetId,
+                name: '',
+                on: false,
+                bri: 0,
+                demo: false,
+                configured: false,
             },
         };
     }
@@ -532,6 +575,7 @@ export async function getHueSwitchState(parameters: {
                     on: Boolean(group?.state?.any_on ?? group?.action?.on),
                     bri: bri254ToPct(group?.action?.bri),
                     demo: false,
+                    configured: true,
                 };
             }
 
@@ -544,6 +588,7 @@ export async function getHueSwitchState(parameters: {
                 bri: bri254ToPct(light?.state?.bri),
                 reachable: light?.state?.reachable !== false,
                 demo: false,
+                configured: true,
             };
         },
     );
@@ -625,6 +670,10 @@ export async function updateHueSwitchState(parameters: {
             reachable: updated.reachable,
             demo: true,
         };
+    }
+
+    if (!config.configured) {
+        throw new HttpApiError(400, 'Philips Hue Bridge ist nicht konfiguriert.');
     }
 
     const { origin, hostLabel } = normalizeBridgeTarget(config.bridgeIp);
@@ -745,6 +794,20 @@ export async function getHueSceneState(parameters: {
                     groupName: s.groupName,
                 })),
                 demo: true,
+                configured: config.configured,
+            },
+        };
+    }
+
+    if (!config.configured) {
+        return {
+            hit: false,
+            data: {
+                activeScene: 'Aus',
+                scenes: [],
+                sceneItems: [],
+                demo: false,
+                configured: false,
             },
         };
     }
@@ -779,6 +842,7 @@ export async function getHueSceneState(parameters: {
             scenes: uniqueNames,
             sceneItems: effectiveItems,
             demo: false,
+            configured: true,
         },
     };
 }
@@ -833,6 +897,10 @@ export async function activateHueSceneState(parameters: {
 
         demoStore.activeScenes.set(scopeKey, requestedName);
         return { activeScene: requestedName, demo: true };
+    }
+
+    if (!config.configured) {
+        throw new HttpApiError(400, 'Philips Hue Bridge ist nicht konfiguriert.');
     }
 
     const { origin, hostLabel } = normalizeBridgeTarget(config.bridgeIp);
@@ -909,6 +977,10 @@ export async function turnOffAllHueLights(parameters: {
             lightsUpdated: demoStore.lights.size,
             demo: true,
         };
+    }
+
+    if (!config.configured) {
+        throw new HttpApiError(400, 'Philips Hue Bridge ist nicht konfiguriert.');
     }
 
     const { origin, hostLabel } = normalizeBridgeTarget(config.bridgeIp);

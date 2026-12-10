@@ -1,14 +1,20 @@
 import React from 'react';
-import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import {
-    WidgetDemoBadge,
+    WidgetCardShell,
     WidgetError,
+    WidgetHeader,
     WidgetSkeleton,
     WidgetStatusDot,
-} from '@/components/WidgetState';
-import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+    WidgetUnconfiguredState,
+} from '@/components/widgets';
+import { useIntegrationQuery } from '@/hooks/useIntegrationQuery';
+import { useOptimisticWidgetAction } from '@/hooks/useOptimisticWidgetAction';
 import { resolveWidgetText, useI18n } from '@/i18n';
-import { fetchFritzStatus, toggleFritzGuestWifi } from '@/packages/fritzbox/api';
+import {
+    fetchFritzStatus,
+    toggleFritzGuestWifi,
+    type FritzStatusPayload,
+} from '@/packages/fritzbox/api';
 import {
     formatFritzIpAddress,
     formatFritzUptime,
@@ -29,17 +35,30 @@ export const FritzStatus: React.FC<WidgetProps> = ({
     onResizePointerDown,
     onEdit,
     onDelete,
+    onOpenSettings,
 }) => {
     const { lang, t } = useI18n();
     const resolved = resolveWidgetText(widget, lang);
     const { columns, rows } = parseFritzTileDimensions(tileSize);
     const isRowBar = rows === 1;
     const isExpanded = columns >= 3 || rows >= 3;
+    const isCompactTile = tileSize === '1x1' || isRowBar;
 
-    const { data, isLoading, isFetching, error, refetch, setData } = useWidgetQuery({
+    const {
+        data,
+        isLoading,
+        isFetchingBackground,
+        backgroundError,
+        error,
+        refetch,
+        setData,
+        isUnconfigured,
+        showDemoBadge,
+    } = useIntegrationQuery<FritzStatusPayload>({
         queryKey: `fritz:status:${settings.fritz.host}:${settings.fritz.username}`,
         cacheKey: `fritz:status:${settings.fritz.host}`,
         enabled: widget.visible,
+        mockMode: settings.mockMode,
         pollIntervalMs: settings.fritz.pollSec * 1000,
         fetcher: (signal) =>
             fetchFritzStatus(
@@ -48,24 +67,28 @@ export const FritzStatus: React.FC<WidgetProps> = ({
             ),
     });
 
+    const { pendingActionKey, runAction } = useOptimisticWidgetAction();
+
     if (!widget.visible) {
         return null;
     }
 
-    const showDemoBadge = Boolean(data && (settings.mockMode || data.demo));
-
     const handleToggleGuestWifi = () => {
-        if (!data) {
+        if (!data || isUnconfigured || pendingActionKey) {
             return;
         }
         const nextEnabled = !data.guestWifiOn;
-        setData((previous) => (previous ? { ...previous, guestWifiOn: nextEnabled } : previous));
-        void toggleFritzGuestWifi({
-            host: settings.fritz.host,
-            guestSsid: settings.fritz.guestSsid,
-            enabled: nextEnabled,
-        })
-            .then((updated) => {
+        void runAction<FritzStatusPayload, { guestWifiOn: boolean; ssid: string }>('guest-wifi', {
+            data,
+            setData,
+            applyOptimistic: (previous) => ({ ...previous, guestWifiOn: nextEnabled }),
+            performMutation: () =>
+                toggleFritzGuestWifi({
+                    host: settings.fritz.host,
+                    guestSsid: settings.fritz.guestSsid,
+                    enabled: nextEnabled,
+                }),
+            onSuccess: (updated) => {
                 setData((previous) =>
                     previous
                         ? {
@@ -75,23 +98,26 @@ export const FritzStatus: React.FC<WidgetProps> = ({
                           }
                         : previous,
                 );
-            })
-            .catch(() => {
-                setData((previous) =>
-                    previous ? { ...previous, guestWifiOn: !nextEnabled } : previous,
-                );
-            });
+            },
+        });
     };
+
+    const activeGuestSsid = data?.guestSsid || settings.fritz.guestSsid;
 
     if (isLoading && !data) {
         return (
-            <div
-                data-screen={screen}
-                data-tile-id={widget.id}
-                data-tile-surface="default"
-                onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
-                style={{ order }}
-                className={`${spanClass} ${dragClass} relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col justify-between`.trim()}
+            <WidgetCardShell
+                widget={widget}
+                screen={screen}
+                tileSize={tileSize}
+                spanClass={spanClass}
+                dragClass={dragClass}
+                order={order}
+                arrangeMode={arrangeMode}
+                onPointerDown={onPointerDown}
+                onResizePointerDown={onResizePointerDown}
+                onEdit={onEdit}
+                onDelete={onDelete}
             >
                 <WidgetSkeleton
                     variant={isRowBar ? 'bar' : 'card'}
@@ -99,49 +125,108 @@ export const FritzStatus: React.FC<WidgetProps> = ({
                     icon="ph-duotone ph-broadcast"
                     iconColor="text-red-500"
                 />
-                <ArrangeTileOverlay
-                    widget={widget}
-                    screen={screen}
-                    tileSize={tileSize}
-                    arrangeMode={arrangeMode}
-                    onEdit={onEdit}
-                    onDelete={onDelete}
-                    onResizePointerDown={onResizePointerDown}
-                />
-            </div>
+            </WidgetCardShell>
         );
     }
 
     if (error && !data) {
         return (
-            <div
-                data-screen={screen}
-                data-tile-id={widget.id}
-                data-tile-surface="default"
-                onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
-                style={{ order }}
-                className={`${spanClass} ${dragClass} relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col justify-between`.trim()}
+            <WidgetCardShell
+                widget={widget}
+                screen={screen}
+                tileSize={tileSize}
+                spanClass={spanClass}
+                dragClass={dragClass}
+                order={order}
+                arrangeMode={arrangeMode}
+                onPointerDown={onPointerDown}
+                onResizePointerDown={onResizePointerDown}
+                onEdit={onEdit}
+                onDelete={onDelete}
+                className="gap-2"
             >
-                <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold truncate">{resolved.title}</span>
-                    <i className="ph-duotone ph-broadcast text-lg text-red-500"></i>
-                </div>
+                <WidgetHeader
+                    title={resolved.title}
+                    icon="ph-duotone ph-broadcast"
+                    iconColor="text-red-500"
+                    withBorder={false}
+                    arrangeMode={arrangeMode}
+                />
                 <WidgetError
                     compact={isRowBar}
                     message={error}
                     onRetry={() => void refetch()}
                     arrangeMode={arrangeMode}
                 />
-                <ArrangeTileOverlay
-                    widget={widget}
-                    screen={screen}
-                    tileSize={tileSize}
-                    arrangeMode={arrangeMode}
-                    onEdit={onEdit}
-                    onDelete={onDelete}
-                    onResizePointerDown={onResizePointerDown}
-                />
-            </div>
+            </WidgetCardShell>
+        );
+    }
+
+    if (isUnconfigured) {
+        return (
+            <WidgetCardShell
+                widget={widget}
+                screen={screen}
+                tileSize={tileSize}
+                spanClass={spanClass}
+                dragClass={dragClass}
+                order={order}
+                arrangeMode={arrangeMode}
+                onPointerDown={onPointerDown}
+                onResizePointerDown={onResizePointerDown}
+                onEdit={onEdit}
+                onDelete={onDelete}
+                paddingClass={isRowBar ? 'px-4 py-3' : 'p-4'}
+                className={isRowBar ? 'flex-row items-center gap-3' : 'gap-2'}
+            >
+                {isRowBar ? (
+                    <div className="flex items-center justify-between gap-3 w-full min-w-0">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <i className="ph-duotone ph-broadcast text-xl text-red-600 dark:text-red-400 shrink-0"></i>
+                            <div className="min-w-0">
+                                <h2 className="text-sm font-semibold truncate">{resolved.title}</h2>
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                    {t('packages.fritzbox.unconfigured')}
+                                </p>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onPointerDown={(event) => {
+                                if (!arrangeMode) {
+                                    event.stopPropagation();
+                                }
+                            }}
+                            onClick={(event) => {
+                                if (arrangeMode) {
+                                    return;
+                                }
+                                event.stopPropagation();
+                                onOpenSettings('pkg-fritzbox');
+                            }}
+                            className="px-2.5 py-1 rounded-md border border-neutral-300 dark:border-neutral-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer shrink-0"
+                        >
+                            {t('common.configureAction')}
+                        </button>
+                    </div>
+                ) : (
+                    <>
+                        <WidgetHeader
+                            title={resolved.title}
+                            icon="ph-duotone ph-broadcast"
+                            iconColor="text-red-600 dark:text-red-400"
+                            arrangeMode={arrangeMode}
+                        />
+                        <WidgetUnconfiguredState
+                            iconClass="ph ph-broadcast"
+                            message={t('packages.fritzbox.unconfigured')}
+                            onOpenSettings={() => onOpenSettings('pkg-fritzbox')}
+                            arrangeMode={arrangeMode}
+                            compact={isCompactTile}
+                        />
+                    </>
+                )}
+            </WidgetCardShell>
         );
     }
 
@@ -149,32 +234,38 @@ export const FritzStatus: React.FC<WidgetProps> = ({
         return null;
     }
 
-    const activeGuestSsid = data.guestSsid || settings.fritz.guestSsid;
-
     if (isRowBar) {
         return (
-            <div
-                data-screen={screen}
-                data-tile-id={widget.id}
-                data-tile-surface="default"
-                onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
-                style={{ order }}
-                className={`${spanClass} ${dragClass} relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3 flex items-center justify-between gap-3`.trim()}
+            <WidgetCardShell
+                widget={widget}
+                screen={screen}
+                tileSize={tileSize}
+                spanClass={spanClass}
+                dragClass={dragClass}
+                order={order}
+                arrangeMode={arrangeMode}
+                onPointerDown={onPointerDown}
+                onResizePointerDown={onResizePointerDown}
+                onEdit={onEdit}
+                onDelete={onDelete}
+                showDemoBadge={showDemoBadge}
+                paddingClass="px-4 py-3"
+                className="flex-row items-center gap-3"
             >
-                <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <i className="ph-duotone ph-broadcast text-xl text-red-600 dark:text-red-400 shrink-0"></i>
                     <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
                             <h2 className="text-sm font-semibold truncate leading-tight">
                                 {resolved.title}
                             </h2>
-                            <WidgetStatusDot isFetching={isFetching} error={error} />
+                            <WidgetStatusDot isFetching={isFetchingBackground} error={backgroundError} />
                         </div>
                         <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums truncate">
                             <span
                                 className={
                                     data.online
-                                        ? 'text-emerald-600 dark:text-emerald-400 font-medium'
+                                        ? 'text-green-600 dark:text-green-400 font-medium'
                                         : 'text-red-600 dark:text-red-400 font-medium'
                                 }
                             >
@@ -200,6 +291,7 @@ export const FritzStatus: React.FC<WidgetProps> = ({
 
                 <button
                     type="button"
+                    disabled={Boolean(pendingActionKey)}
                     onPointerDown={(event) => {
                         if (!arrangeMode) {
                             event.stopPropagation();
@@ -213,8 +305,8 @@ export const FritzStatus: React.FC<WidgetProps> = ({
                     title={activeGuestSsid}
                     className={`px-3 py-1.5 rounded-md border text-xs font-medium flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer whitespace-nowrap ${
                         data.guestWifiOn
-                            ? 'bg-accent-600 border-accent-600 text-accent-contrast'
-                            : 'bg-slate-50 dark:bg-slate-800/80 border-neutral-300 dark:border-neutral-700 text-slate-700 dark:text-slate-200'
+                            ? 'bg-neutral-950 border-neutral-950 text-white dark:bg-white dark:border-white dark:text-neutral-950'
+                            : 'border-neutral-300 dark:border-neutral-700 text-slate-700 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-neutral-800'
                     }`}
                 >
                     <i
@@ -224,71 +316,68 @@ export const FritzStatus: React.FC<WidgetProps> = ({
                     ></i>
                     <span>{t('packages.fritzbox.guestWifiShort')}</span>
                 </button>
-
-                <WidgetDemoBadge visible={showDemoBadge} arrangeMode={arrangeMode} />
-                <ArrangeTileOverlay
-                    widget={widget}
-                    screen={screen}
-                    tileSize={tileSize}
-                    arrangeMode={arrangeMode}
-                    onEdit={onEdit}
-                    onDelete={onDelete}
-                    onResizePointerDown={onResizePointerDown}
-                />
-            </div>
+            </WidgetCardShell>
         );
     }
 
     const formattedIp = formatFritzIpAddress(data.externalIp, settings.core.maskPublicIp);
 
     return (
-        <div
-            data-screen={screen}
-            data-tile-id={widget.id}
-            data-tile-surface="default"
-            onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
-            style={{ order }}
-            className={`${spanClass} ${dragClass} relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-2`.trim()}
+        <WidgetCardShell
+            widget={widget}
+            screen={screen}
+            tileSize={tileSize}
+            spanClass={spanClass}
+            dragClass={dragClass}
+            order={order}
+            arrangeMode={arrangeMode}
+            onPointerDown={onPointerDown}
+            onResizePointerDown={onResizePointerDown}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            showDemoBadge={showDemoBadge}
+            className="gap-2"
         >
-            <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                    <i className="ph-duotone ph-broadcast text-lg text-red-600 dark:text-red-400 shrink-0"></i>
-                    <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                            <h2 className="text-sm font-semibold leading-tight truncate">
-                                {resolved.title}
-                            </h2>
-                            <WidgetStatusDot isFetching={isFetching} error={error} />
-                        </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                            <span
-                                className={
-                                    data.online
-                                        ? 'text-emerald-600 dark:text-emerald-400 font-medium'
-                                        : 'text-red-600 dark:text-red-400 font-medium'
-                                }
-                            >
-                                {data.online
-                                    ? t('packages.fritzbox.online')
-                                    : t('packages.fritzbox.offline')}
-                            </span>
-                            <span aria-hidden="true"> · </span>
-                            <span>{data.wanAccessType || data.host}</span>
-                            {data.firmwareVersion && columns >= 3 && (
-                                <>
-                                    <span aria-hidden="true"> · </span>
-                                    <span className="tabular-nums">{`OS ${data.firmwareVersion}`}</span>
-                                </>
-                            )}
-                        </div>
-                    </div>
-                </div>
-                <span className="text-xs tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
-                    {t('packages.fritzbox.devicesCount', { count: data.connectedDevices })}
-                </span>
-            </div>
+            <WidgetHeader
+                title={resolved.title}
+                subtitle={
+                    <>
+                        <span
+                            className={
+                                data.online
+                                    ? 'text-green-600 dark:text-green-400 font-medium'
+                                    : 'text-red-600 dark:text-red-400 font-medium'
+                            }
+                        >
+                            {data.online
+                                ? t('packages.fritzbox.online')
+                                : t('packages.fritzbox.offline')}
+                        </span>
+                        <span aria-hidden="true"> · </span>
+                        <span>{data.wanAccessType || data.host}</span>
+                        {data.firmwareVersion && columns >= 3 && (
+                            <>
+                                <span aria-hidden="true"> · </span>
+                                <span className="tabular-nums">{`OS ${data.firmwareVersion}`}</span>
+                            </>
+                        )}
+                    </>
+                }
+                icon="ph-duotone ph-broadcast"
+                iconColor="text-red-600 dark:text-red-400"
+                isFetching={isFetchingBackground}
+                error={backgroundError}
+                showDemoBadge={showDemoBadge}
+                arrangeMode={arrangeMode}
+                withBorder={false}
+                actions={
+                    <span className="text-xs tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
+                        {t('packages.fritzbox.devicesCount', { count: data.connectedDevices })}
+                    </span>
+                }
+            />
 
-            <div className="grid grid-cols-2 gap-3 py-2 border-y border-slate-100 dark:border-slate-800">
+            <div className="grid grid-cols-2 gap-3 py-2 border-y border-neutral-100 dark:border-neutral-800">
                 <div>
                     <span className="text-[11px] text-slate-400 block">
                         {t('packages.fritzbox.downloadLabel')}
@@ -326,6 +415,7 @@ export const FritzStatus: React.FC<WidgetProps> = ({
 
             <button
                 type="button"
+                disabled={Boolean(pendingActionKey)}
                 onPointerDown={(event) => {
                     if (!arrangeMode) {
                         event.stopPropagation();
@@ -338,8 +428,8 @@ export const FritzStatus: React.FC<WidgetProps> = ({
                 }}
                 className={`w-full py-2 px-3 rounded-md border text-xs font-medium flex items-center justify-between transition-colors cursor-pointer ${
                     data.guestWifiOn
-                        ? 'bg-accent-600 border-accent-600 text-accent-contrast'
-                        : 'bg-slate-50 dark:bg-slate-800/70 border-neutral-300 dark:border-neutral-700 text-slate-700 dark:text-slate-200'
+                        ? 'bg-neutral-950 border-neutral-950 text-white dark:bg-white dark:border-white dark:text-neutral-950'
+                        : 'border-neutral-300 dark:border-neutral-700 text-slate-700 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-neutral-800'
                 }`}
             >
                 <span className="flex items-center gap-2 truncate mr-2">
@@ -354,17 +444,6 @@ export const FritzStatus: React.FC<WidgetProps> = ({
                     {data.guestWifiOn ? t('packages.hue.statusOn') : t('packages.hue.statusOff')}
                 </span>
             </button>
-
-            <WidgetDemoBadge visible={showDemoBadge} arrangeMode={arrangeMode} />
-            <ArrangeTileOverlay
-                widget={widget}
-                screen={screen}
-                tileSize={tileSize}
-                arrangeMode={arrangeMode}
-                onEdit={onEdit}
-                onDelete={onDelete}
-                onResizePointerDown={onResizePointerDown}
-            />
-        </div>
+        </WidgetCardShell>
     );
 };

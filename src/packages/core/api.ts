@@ -390,6 +390,7 @@ export function fetchUptimeChecks(
         },
         signal,
         preferBackend: true,
+        requiresCredentials: !customTargets,
         mockDelayMs: 520,
         mockResolver: () => {
             const source = customTargets

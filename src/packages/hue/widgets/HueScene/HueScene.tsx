@@ -1,15 +1,22 @@
 import React from 'react';
-import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
-import { WidgetDemoBadge, WidgetError, WidgetSkeleton } from '@/components/WidgetState';
-import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+import {
+    WidgetCardShell,
+    WidgetError,
+    WidgetSkeleton,
+    WidgetUnconfiguredState,
+} from '@/components/widgets';
+import { useIntegrationQuery } from '@/hooks/useIntegrationQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
-import { activateHueScene, fetchHueSceneState } from '@/packages/hue/api';
+import {
+    activateHueScene,
+    fetchHueSceneState,
+    type HueSceneStatePayload,
+} from '@/packages/hue/api';
 import {
     DEFAULT_HUE_WIDGET_ICONS,
     resolveHueStaticIconClasses,
 } from '@/packages/hue/hueIcons';
 import { MOCK_HUE_SCENES } from '@/packages/hue/mock';
-import { useSecretsVersion } from '@/services/secretsClient';
 import type { WidgetProps } from '@/types/dashboard';
 
 export const HueScene: React.FC<WidgetProps> = ({
@@ -25,19 +32,28 @@ export const HueScene: React.FC<WidgetProps> = ({
     onResizePointerDown,
     onEdit,
     onDelete,
+    onOpenSettings,
 }) => {
-    const { lang, messages } = useI18n();
+    const { lang, messages, t } = useI18n();
     const resolved = resolveWidgetText(widget, lang);
     const defaultScene = widget.detailValue || MOCK_HUE_SCENES[0];
     const groupId = widget.hueGroupId || undefined;
-    const secretsVersion = useSecretsVersion();
     const translateScene = (sceneName: string): string =>
         (messages.packages.hue.scenes as Record<string, string>)[sceneName] ?? sceneName;
 
-    const { data, isDemo, isLoading, error, refetch, setData } = useWidgetQuery({
-        queryKey: `hue-scene:${settings.hue.bridgeIp}:${settings.hue.apiUser}:${secretsVersion}:${groupId || 'all'}:${defaultScene}`,
+    const {
+        data,
+        isLoading,
+        error,
+        refetch,
+        setData,
+        isUnconfigured,
+        showDemoBadge,
+    } = useIntegrationQuery<HueSceneStatePayload>({
+        queryKey: `hue-scene:${settings.hue.bridgeIp}:${settings.hue.apiUser}:${groupId || 'all'}:${defaultScene}`,
         cacheKey: `hue-scene:${widget.id}:${groupId || 'all'}`,
         enabled: widget.visible,
+        mockMode: settings.mockMode,
         pollIntervalMs: settings.hue.pollSec * 1000,
         fetcher: (signal) =>
             fetchHueSceneState(
@@ -51,19 +67,23 @@ export const HueScene: React.FC<WidgetProps> = ({
             ),
     });
 
-    if (!widget.visible) {return null;}
+    if (!widget.visible) {
+        return null;
+    }
 
     const activeScene = data?.activeScene || defaultScene;
     const scenes = data?.scenes && data.scenes.length > 0 ? data.scenes : [...MOCK_HUE_SCENES];
     const isMultiCellCard = tileSize === '2x2' || tileSize === '3x2' || tileSize === '2x3';
-    const showDemoBadge = Boolean(data && (isDemo || data.demo === true));
+    const isCompactTile = tileSize === '1x1' || tileSize.endsWith('x1');
     const sceneIcon = resolveHueStaticIconClasses(
         widget.icon,
         DEFAULT_HUE_WIDGET_ICONS['hue:scene'],
     );
 
     const selectScene = (targetScene: string) => {
-        if (!data) {return;}
+        if (!data || isUnconfigured) {
+            return;
+        }
         const previousScene = data.activeScene;
         const matchedItem = data.sceneItems?.find(
             (item) => item.name.toLowerCase() === targetScene.toLowerCase(),
@@ -77,49 +97,76 @@ export const HueScene: React.FC<WidgetProps> = ({
             groupId: groupId || matchedItem?.group,
             transitionMs: settings.hue.transitionMs,
         })
-            .then((res) => {
-                setData((current) => (current ? { ...current, activeScene: res.activeScene } : current));
+            .then((response) => {
+                setData((current) =>
+                    current ? { ...current, activeScene: response.activeScene } : current,
+                );
             })
             .catch(() => {
-                setData((current) => (current ? { ...current, activeScene: previousScene } : current));
+                setData((current) =>
+                    current ? { ...current, activeScene: previousScene } : current,
+                );
             });
     };
 
     const handleCycleScene = () => {
-        if (!data) {return;}
+        if (!data || isUnconfigured) {
+            return;
+        }
         const index = scenes.indexOf(data.activeScene);
         const nextScene = scenes[(index + 1) % scenes.length];
         selectScene(nextScene);
     };
 
+    const isInteractive = !isUnconfigured && Boolean(data) && !(isLoading && !data) && !(error && !data);
+
     return (
-        <div
-            role="button"
-            tabIndex={0}
-            data-screen={screen}
-            data-tile-id={widget.id}
-            data-tile-surface="default"
-            onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
-            style={{ order }}
-            onClick={() => {
-                if (!arrangeMode && data) {handleCycleScene();}
-            }}
-            onKeyDown={(e) => {
-                if (
-                    e.target === e.currentTarget &&
-                    (e.key === 'Enter' || e.key === ' ') &&
-                    !arrangeMode &&
-                    data
-                ) {
-                    e.preventDefault();
-                    handleCycleScene();
-                }
-            }}
-            className={`${spanClass} ${dragClass} ${
-                activeScene !== 'Aus'
-                    ? 'bg-white dark:bg-slate-900 border-amber-300 dark:border-amber-700/60 text-slate-900 dark:text-slate-100'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
-            } relative tile-interactive border rounded-2xl p-3 flex flex-col items-center justify-center text-center cursor-pointer hover:border-amber-400`.trim()}
+        <WidgetCardShell
+            widget={widget}
+            screen={screen}
+            tileSize={tileSize}
+            spanClass={spanClass}
+            dragClass={dragClass}
+            order={order}
+            arrangeMode={arrangeMode}
+            onPointerDown={onPointerDown}
+            onResizePointerDown={onResizePointerDown}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            showDemoBadge={showDemoBadge}
+            paddingClass="p-3"
+            role={isInteractive ? 'button' : undefined}
+            tabIndex={isInteractive ? 0 : undefined}
+            onClick={
+                isInteractive
+                    ? () => {
+                          if (!arrangeMode) {
+                              handleCycleScene();
+                          }
+                      }
+                    : undefined
+            }
+            onKeyDown={
+                isInteractive
+                    ? (event) => {
+                          if (
+                              event.target === event.currentTarget &&
+                              (event.key === 'Enter' || event.key === ' ') &&
+                              !arrangeMode
+                          ) {
+                              event.preventDefault();
+                              handleCycleScene();
+                          }
+                      }
+                    : undefined
+            }
+            className={`${
+                isInteractive ? 'tile-interactive cursor-pointer hover:border-amber-400' : ''
+            } ${
+                !isUnconfigured && activeScene !== 'Aus'
+                    ? 'border-amber-300 dark:border-amber-700/60 text-slate-900 dark:text-slate-100'
+                    : 'text-slate-600 dark:text-slate-400'
+            } items-center justify-center text-center`.trim()}
         >
             {isLoading && !data ? (
                 <WidgetSkeleton
@@ -133,6 +180,14 @@ export const HueScene: React.FC<WidgetProps> = ({
                     message={error}
                     onRetry={() => void refetch()}
                     arrangeMode={arrangeMode}
+                />
+            ) : isUnconfigured ? (
+                <WidgetUnconfiguredState
+                    iconClass={sceneIcon}
+                    message={t('packages.hue.unconfigured')}
+                    onOpenSettings={() => onOpenSettings('pkg-hue')}
+                    arrangeMode={arrangeMode}
+                    compact={isCompactTile}
                 />
             ) : isMultiCellCard ? (
                 <div className="w-full h-full flex flex-col justify-between text-left">
@@ -150,24 +205,28 @@ export const HueScene: React.FC<WidgetProps> = ({
                         </span>
                     </div>
                     <div className="grid grid-cols-2 gap-1.5 mt-2">
-                        {scenes.slice(0, 4).map((sc) => (
+                        {scenes.slice(0, 4).map((sceneName) => (
                             <button
-                                key={sc}
+                                key={sceneName}
                                 type="button"
-                                onPointerDown={(e) => {
-                                    if (!arrangeMode) {e.stopPropagation();}
+                                onPointerDown={(event) => {
+                                    if (!arrangeMode) {
+                                        event.stopPropagation();
+                                    }
                                 }}
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (!arrangeMode) {selectScene(sc);}
+                                onClick={(event) => {
+                                    event.stopPropagation();
+                                    if (!arrangeMode) {
+                                        selectScene(sceneName);
+                                    }
                                 }}
                                 className={`${
-                                    sc === activeScene
+                                    sceneName === activeScene
                                         ? 'bg-amber-500 text-slate-950 font-semibold'
                                         : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
-                                } px-2 py-1.5 rounded-lg text-xs truncate cursor-pointer transition-colors`}
+                                } px-2 py-1.5 rounded-md text-xs truncate cursor-pointer transition-colors`}
                             >
-                                {translateScene(sc)}
+                                {translateScene(sceneName)}
                             </button>
                         ))}
                     </div>
@@ -183,18 +242,6 @@ export const HueScene: React.FC<WidgetProps> = ({
                     </span>
                 </>
             )}
-
-            <WidgetDemoBadge visible={showDemoBadge} arrangeMode={arrangeMode} />
-
-            <ArrangeTileOverlay
-                widget={widget}
-                screen={screen}
-                tileSize={tileSize}
-                arrangeMode={arrangeMode}
-                onEdit={onEdit}
-                onDelete={onDelete}
-                onResizePointerDown={onResizePointerDown}
-            />
-        </div>
+        </WidgetCardShell>
     );
 };

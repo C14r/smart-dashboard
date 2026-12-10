@@ -1,14 +1,15 @@
 import React, { useMemo } from 'react';
-import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import {
-    WidgetDemoBadge,
+    WidgetCardShell,
     WidgetError,
+    WidgetHeader,
     WidgetSkeleton,
     WidgetStatusDot,
-} from '@/components/WidgetState';
-import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+    WidgetUnconfiguredState,
+} from '@/components/widgets';
+import { useIntegrationQuery } from '@/hooks/useIntegrationQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
-import { fetchFritzTraffic } from '@/packages/fritzbox/api';
+import { fetchFritzTraffic, type FritzTrafficPayload } from '@/packages/fritzbox/api';
 import {
     computeThroughputPercent,
     formatFritzBytes,
@@ -31,17 +32,29 @@ export const FritzTraffic: React.FC<WidgetProps> = ({
     onResizePointerDown,
     onEdit,
     onDelete,
+    onOpenSettings,
 }) => {
     const { lang, t } = useI18n();
     const resolved = resolveWidgetText(widget, lang);
     const { columns, rows } = parseFritzTileDimensions(tileSize);
     const isRowBar = rows === 1;
     const isExpanded = columns >= 3 || rows >= 3;
+    const isCompactTile = tileSize === '1x1' || isRowBar;
 
-    const { data, isLoading, isFetching, error, refetch } = useWidgetQuery({
+    const {
+        data,
+        isLoading,
+        isFetchingBackground,
+        backgroundError,
+        error,
+        refetch,
+        isUnconfigured,
+        showDemoBadge,
+    } = useIntegrationQuery<FritzTrafficPayload>({
         queryKey: `fritz:traffic:${settings.fritz.host}:${settings.fritz.username}`,
         cacheKey: `fritz:traffic:${settings.fritz.host}`,
         enabled: widget.visible,
+        mockMode: settings.mockMode,
         pollIntervalMs: Math.min(10000, Math.max(4000, settings.fritz.pollSec * 1000)),
         fetcher: (signal) =>
             fetchFritzTraffic(
@@ -65,9 +78,12 @@ export const FritzTraffic: React.FC<WidgetProps> = ({
         const buildPoints = (selector: (sample: (typeof samples)[number]) => number) =>
             samples
                 .map((sample, index) => {
-                    const x = (index / Math.max(1, samples.length - 1)) * width;
-                    const y = height - Math.min(height - 2, (selector(sample) / maxScale) * (height - 4)) - 2;
-                    return `${x.toFixed(1)},${y.toFixed(1)}`;
+                    const coordinateX = (index / Math.max(1, samples.length - 1)) * width;
+                    const coordinateY =
+                        height -
+                        Math.min(height - 2, (selector(sample) / maxScale) * (height - 4)) -
+                        2;
+                    return `${coordinateX.toFixed(1)},${coordinateY.toFixed(1)}`;
                 })
                 .join(' ');
 
@@ -83,17 +99,20 @@ export const FritzTraffic: React.FC<WidgetProps> = ({
         return null;
     }
 
-    const showDemoBadge = Boolean(data && (settings.mockMode || data.demo));
-
     if (isLoading && !data) {
         return (
-            <div
-                data-screen={screen}
-                data-tile-id={widget.id}
-                data-tile-surface="default"
-                onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
-                style={{ order }}
-                className={`${spanClass} ${dragClass} relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col justify-between`.trim()}
+            <WidgetCardShell
+                widget={widget}
+                screen={screen}
+                tileSize={tileSize}
+                spanClass={spanClass}
+                dragClass={dragClass}
+                order={order}
+                arrangeMode={arrangeMode}
+                onPointerDown={onPointerDown}
+                onResizePointerDown={onResizePointerDown}
+                onEdit={onEdit}
+                onDelete={onDelete}
             >
                 <WidgetSkeleton
                     variant={isRowBar ? 'bar' : 'card'}
@@ -101,49 +120,108 @@ export const FritzTraffic: React.FC<WidgetProps> = ({
                     icon="ph-duotone ph-chart-line-up"
                     iconColor="text-blue-500"
                 />
-                <ArrangeTileOverlay
-                    widget={widget}
-                    screen={screen}
-                    tileSize={tileSize}
-                    arrangeMode={arrangeMode}
-                    onEdit={onEdit}
-                    onDelete={onDelete}
-                    onResizePointerDown={onResizePointerDown}
-                />
-            </div>
+            </WidgetCardShell>
         );
     }
 
     if (error && !data) {
         return (
-            <div
-                data-screen={screen}
-                data-tile-id={widget.id}
-                data-tile-surface="default"
-                onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
-                style={{ order }}
-                className={`${spanClass} ${dragClass} relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col justify-between`.trim()}
+            <WidgetCardShell
+                widget={widget}
+                screen={screen}
+                tileSize={tileSize}
+                spanClass={spanClass}
+                dragClass={dragClass}
+                order={order}
+                arrangeMode={arrangeMode}
+                onPointerDown={onPointerDown}
+                onResizePointerDown={onResizePointerDown}
+                onEdit={onEdit}
+                onDelete={onDelete}
+                className="gap-2"
             >
-                <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold truncate">{resolved.title}</span>
-                    <i className="ph-duotone ph-chart-line-up text-lg text-blue-500"></i>
-                </div>
+                <WidgetHeader
+                    title={resolved.title}
+                    icon="ph-duotone ph-chart-line-up"
+                    iconColor="text-blue-500"
+                    withBorder={false}
+                    arrangeMode={arrangeMode}
+                />
                 <WidgetError
                     compact={isRowBar}
                     message={error}
                     onRetry={() => void refetch()}
                     arrangeMode={arrangeMode}
                 />
-                <ArrangeTileOverlay
-                    widget={widget}
-                    screen={screen}
-                    tileSize={tileSize}
-                    arrangeMode={arrangeMode}
-                    onEdit={onEdit}
-                    onDelete={onDelete}
-                    onResizePointerDown={onResizePointerDown}
-                />
-            </div>
+            </WidgetCardShell>
+        );
+    }
+
+    if (isUnconfigured) {
+        return (
+            <WidgetCardShell
+                widget={widget}
+                screen={screen}
+                tileSize={tileSize}
+                spanClass={spanClass}
+                dragClass={dragClass}
+                order={order}
+                arrangeMode={arrangeMode}
+                onPointerDown={onPointerDown}
+                onResizePointerDown={onResizePointerDown}
+                onEdit={onEdit}
+                onDelete={onDelete}
+                paddingClass={isRowBar ? 'px-4 py-3' : 'p-4'}
+                className={isRowBar ? 'flex-row items-center gap-3' : 'gap-2'}
+            >
+                {isRowBar ? (
+                    <div className="flex items-center justify-between gap-3 w-full min-w-0">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <i className="ph-duotone ph-chart-line-up text-xl text-blue-500 shrink-0"></i>
+                            <div className="min-w-0">
+                                <h2 className="text-sm font-semibold truncate">{resolved.title}</h2>
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                    {t('packages.fritzbox.unconfigured')}
+                                </p>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onPointerDown={(event) => {
+                                if (!arrangeMode) {
+                                    event.stopPropagation();
+                                }
+                            }}
+                            onClick={(event) => {
+                                if (arrangeMode) {
+                                    return;
+                                }
+                                event.stopPropagation();
+                                onOpenSettings('pkg-fritzbox');
+                            }}
+                            className="px-2.5 py-1 rounded-md border border-neutral-300 dark:border-neutral-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer shrink-0"
+                        >
+                            {t('common.configureAction')}
+                        </button>
+                    </div>
+                ) : (
+                    <>
+                        <WidgetHeader
+                            title={resolved.title}
+                            icon="ph-duotone ph-chart-line-up"
+                            iconColor="text-blue-500"
+                            arrangeMode={arrangeMode}
+                        />
+                        <WidgetUnconfiguredState
+                            iconClass="ph ph-chart-line-up"
+                            message={t('packages.fritzbox.unconfigured')}
+                            onOpenSettings={() => onOpenSettings('pkg-fritzbox')}
+                            arrangeMode={arrangeMode}
+                            compact={isCompactTile}
+                        />
+                    </>
+                )}
+            </WidgetCardShell>
         );
     }
 
@@ -156,19 +234,27 @@ export const FritzTraffic: React.FC<WidgetProps> = ({
 
     if (isRowBar) {
         return (
-            <div
-                data-screen={screen}
-                data-tile-id={widget.id}
-                data-tile-surface="default"
-                onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
-                style={{ order }}
-                className={`${spanClass} ${dragClass} relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3 flex items-center justify-between gap-3`.trim()}
+            <WidgetCardShell
+                widget={widget}
+                screen={screen}
+                tileSize={tileSize}
+                spanClass={spanClass}
+                dragClass={dragClass}
+                order={order}
+                arrangeMode={arrangeMode}
+                onPointerDown={onPointerDown}
+                onResizePointerDown={onResizePointerDown}
+                onEdit={onEdit}
+                onDelete={onDelete}
+                showDemoBadge={showDemoBadge}
+                paddingClass="px-4 py-3"
+                className="flex-row items-center gap-3"
             >
                 <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                         <i className="ph-duotone ph-chart-line-up text-base text-blue-500 shrink-0"></i>
                         <h2 className="text-xs font-semibold truncate">{resolved.title}</h2>
-                        <WidgetStatusDot isFetching={isFetching} error={error} />
+                        <WidgetStatusDot isFetching={isFetchingBackground} error={backgroundError} />
                         <span className="text-[11px] text-slate-400">·</span>
                         <span className="text-[11px] text-slate-400 truncate">
                             {data.wanAccessType}
@@ -191,40 +277,41 @@ export const FritzTraffic: React.FC<WidgetProps> = ({
                         ></div>
                     </div>
                 </div>
-
-                <WidgetDemoBadge visible={showDemoBadge} arrangeMode={arrangeMode} />
-                <ArrangeTileOverlay
-                    widget={widget}
-                    screen={screen}
-                    tileSize={tileSize}
-                    arrangeMode={arrangeMode}
-                    onEdit={onEdit}
-                    onDelete={onDelete}
-                    onResizePointerDown={onResizePointerDown}
-                />
-            </div>
+            </WidgetCardShell>
         );
     }
 
     return (
-        <div
-            data-screen={screen}
-            data-tile-id={widget.id}
-            data-tile-surface="default"
-            onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
-            style={{ order }}
-            className={`${spanClass} ${dragClass} relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-2`.trim()}
+        <WidgetCardShell
+            widget={widget}
+            screen={screen}
+            tileSize={tileSize}
+            spanClass={spanClass}
+            dragClass={dragClass}
+            order={order}
+            arrangeMode={arrangeMode}
+            onPointerDown={onPointerDown}
+            onResizePointerDown={onResizePointerDown}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            showDemoBadge={showDemoBadge}
+            className="gap-2"
         >
-            <div className="flex items-center justify-between gap-2 shrink-0">
-                <div className="flex items-center gap-1.5 min-w-0">
-                    <i className="ph-duotone ph-chart-line-up text-base text-blue-600 dark:text-blue-400 shrink-0"></i>
-                    <h2 className="text-sm font-semibold truncate">{resolved.title}</h2>
-                    <WidgetStatusDot isFetching={isFetching} error={error} />
-                </div>
-                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 shrink-0">
-                    {data.wanAccessType}
-                </span>
-            </div>
+            <WidgetHeader
+                title={resolved.title}
+                icon="ph-duotone ph-chart-line-up"
+                iconColor="text-blue-600 dark:text-blue-400"
+                isFetching={isFetchingBackground}
+                error={backgroundError}
+                showDemoBadge={showDemoBadge}
+                arrangeMode={arrangeMode}
+                withBorder={false}
+                actions={
+                    <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 shrink-0">
+                        {data.wanAccessType}
+                    </span>
+                }
+            />
 
             <div className="space-y-2">
                 <div>
@@ -251,7 +338,7 @@ export const FritzTraffic: React.FC<WidgetProps> = ({
                     </div>
                     <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                         <div
-                            className="h-full bg-emerald-500 rounded-full transition-all"
+                            className="h-full bg-green-500 rounded-full transition-all"
                             style={{ width: `${upUtilization}%` }}
                         ></div>
                     </div>
@@ -259,7 +346,7 @@ export const FritzTraffic: React.FC<WidgetProps> = ({
             </div>
 
             {sparklinePaths && (
-                <div className="py-1 border-t border-slate-100 dark:border-slate-800">
+                <div className="py-1 border-t border-neutral-100 dark:border-neutral-800">
                     <svg
                         viewBox={`0 0 ${sparklinePaths.width} ${sparklinePaths.height}`}
                         className="w-full h-11 overflow-visible"
@@ -286,7 +373,7 @@ export const FritzTraffic: React.FC<WidgetProps> = ({
                 </div>
             )}
 
-            <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+            <div className="flex items-center justify-between gap-2 pt-1 border-t border-neutral-100 dark:border-neutral-800 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                 <span>
                     {`↓ ${formatFritzBytes(data.totalBytesReceived)} · ↑ ${formatFritzBytes(data.totalBytesSent)}`}
                 </span>
@@ -296,17 +383,6 @@ export const FritzTraffic: React.FC<WidgetProps> = ({
                     </span>
                 )}
             </div>
-
-            <WidgetDemoBadge visible={showDemoBadge} arrangeMode={arrangeMode} />
-            <ArrangeTileOverlay
-                widget={widget}
-                screen={screen}
-                tileSize={tileSize}
-                arrangeMode={arrangeMode}
-                onEdit={onEdit}
-                onDelete={onDelete}
-                onResizePointerDown={onResizePointerDown}
-            />
-        </div>
+        </WidgetCardShell>
     );
 };

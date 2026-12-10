@@ -520,7 +520,7 @@ function applyShowcaseDemoVariant(
                     { name: 'Traefik', url: 'https://traefik.io' },
                 ],
             ];
-            next.title = `Dienst-Checks (${size})`;
+            next.title = `Dienst-Status (${size})`;
             next.detailValue = String(2000 + sizeIndex * 500);
             next.uptimeTargets = targetSets[sizeIndex % targetSets.length];
             return next;
@@ -649,7 +649,7 @@ function applyShowcaseDemoVariant(
         case 'shop:orders': {
             const filters = ['open', 'unfulfilled', 'all'] as const;
             const filter = filters[sizeIndex % filters.length];
-            next.title = `Bestellungen (${size})`;
+            next.title = `Shopify Bestellungen (${size})`;
             next.detailValue = 'mein-shop.myshopify.com';
             next.config = { defaultFilter: filter, maxOrders: size.endsWith('3') ? 10 : 6 };
             return next;
@@ -658,7 +658,7 @@ function applyShowcaseDemoVariant(
         case 'shop:inventory': {
             const thresholds = [3, 5, 10, 15];
             const threshold = thresholds[sizeIndex % thresholds.length];
-            next.title = `Lagerbestand (${size})`;
+            next.title = `Shopify Lagerbestand (${size})`;
             next.detailValue = 'mein-shop.myshopify.com';
             next.config = { thresholdOverride: threshold };
             return next;
@@ -667,14 +667,14 @@ function applyShowcaseDemoVariant(
         case 'shop:bestsellers': {
             const periods = ['week', 'today'] as const;
             const period = periods[sizeIndex % periods.length];
-            next.title = `Bestseller (${size})`;
+            next.title = `Shopify Bestseller (${size})`;
             next.detailValue = 'mein-shop.myshopify.com';
             next.config = { defaultPeriod: period, maxItems: size.endsWith('3') ? 8 : 5 };
             return next;
         }
 
         case 'shop:customers': {
-            next.title = `Kunden & KPIs (${size})`;
+            next.title = `Shopify Kunden (${size})`;
             next.detailValue = 'mein-shop.myshopify.com';
             return next;
         }

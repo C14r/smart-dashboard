@@ -9,6 +9,7 @@ import { mutateWidgetEndpoint, requestWidgetEndpoint } from '@/services/widgetCl
 
 export interface FritzStatusPayload {
     demo: boolean;
+    configured?: boolean;
     host: string;
     online: boolean;
     modelName: string;
@@ -40,6 +41,7 @@ export interface FritzHostDevice {
 
 export interface FritzDevicesPayload {
     demo: boolean;
+    configured?: boolean;
     host: string;
     totalCount: number;
     onlineCount: number;
@@ -62,6 +64,7 @@ export interface FritzCallEntry {
 
 export interface FritzCallsPayload {
     demo: boolean;
+    configured?: boolean;
     host: string;
     totalCount: number;
     missedCount: number;
@@ -93,12 +96,14 @@ export interface FritzSmartHomeDevice {
 
 export interface FritzSmartHomePayload {
     demo: boolean;
+    configured?: boolean;
     host: string;
     devices: FritzSmartHomeDevice[];
 }
 
 export interface FritzGuestWifiPayload {
     demo: boolean;
+    configured?: boolean;
     host: string;
     enabled: boolean;
     guestWifiOn: boolean;
@@ -117,6 +122,7 @@ export interface FritzTrafficSample {
 
 export interface FritzTrafficPayload {
     demo: boolean;
+    configured?: boolean;
     host: string;
     online: boolean;
     wanAccessType: string;
@@ -141,6 +147,8 @@ export interface FritzConfigStatusPayload {
     passwordSource: 'secret' | 'env' | 'none';
     hasEnvironmentHost: boolean;
     hasEnvironmentUsername: boolean;
+    configured?: boolean;
+    demo?: boolean;
 }
 
 export interface FritzConnectionTestPayload {

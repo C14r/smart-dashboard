@@ -1,7 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
-import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/WidgetState';
-import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+import {
+    WidgetCardShell,
+    WidgetEmptyState,
+    WidgetError,
+    WidgetHeader,
+    WidgetSkeleton,
+    WidgetUnconfiguredState,
+} from '@/components/widgets';
+import { useIntegrationQuery } from '@/hooks/useIntegrationQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import {
     buildCalendarSourcesSignature,
@@ -9,6 +15,7 @@ import {
     resolveCalendarAccentPresentation,
     resolveCalendarDotClass,
     resolveCalendarWidgetFetchParams,
+    type CalendarMonthPayload,
 } from '@/packages/calendar/api';
 import { parseTileSize } from '@/services/constants';
 import { useSecretsVersion } from '@/services/secretsClient';
@@ -27,7 +34,6 @@ function toIsoDate(year: number, month: number, day: number): string {
 function buildMonthGridCells(year: number, month: number): MonthGridCell[] {
     const firstOfMonth = new Date(year, month - 1, 1);
     const daysInMonth = new Date(year, month, 0).getDate();
-    // Monday-first weekday index (0 = Mon ... 6 = Sun)
     const leadingDays = (firstOfMonth.getDay() + 6) % 7;
     const totalCells = Math.ceil((leadingDays + daysInMonth) / 7) * 7;
     const cells: MonthGridCell[] = [];
@@ -49,10 +55,9 @@ function buildMonthGridCells(year: number, month: number): MonthGridCell[] {
 }
 
 function getMondayFirstWeekdayLabels(intlLocale: string): string[] {
-    // 2024-01-01 was a Monday
     return Array.from({ length: 7 }, (_, offset) => {
-        const date = new Date(2024, 0, 1 + offset);
-        return date.toLocaleDateString(intlLocale, { weekday: 'narrow' });
+        const dateValue = new Date(2024, 0, 1 + offset);
+        return dateValue.toLocaleDateString(intlLocale, { weekday: 'narrow' });
     });
 }
 
@@ -69,12 +74,14 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
     onResizePointerDown,
     onEdit,
     onDelete,
+    onOpenSettings,
 }) => {
     const { lang, intlLocale, t } = useI18n();
     const { title: widgetTitle } = resolveWidgetText(widget, lang);
-    const [cols, rows] = parseTileSize(tileSize);
-    const useSplitLayout = cols >= 3;
+    const [columns, rows] = parseTileSize(tileSize);
+    const useSplitLayout = columns >= 3;
     const compactGrid = rows <= 2 && !useSplitLayout;
+    const isCompactTile = tileSize === '1x1' || tileSize.endsWith('x1');
     const secretsVersion = useSecretsVersion();
 
     const now = new Date();
@@ -88,24 +95,34 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
     });
     const [selectedDateIso, setSelectedDateIso] = useState<string>(todayIso);
 
-    const fetchParams = resolveCalendarWidgetFetchParams(widget, settings.calendar);
-    const { source } = fetchParams;
+    const fetchParameters = resolveCalendarWidgetFetchParams(widget, settings.calendar);
+    const { source } = fetchParameters;
     const sourcesSignature = buildCalendarSourcesSignature(settings.calendar, secretsVersion);
-    const sourceIdsKey = fetchParams.sourceIds.join(',');
+    const sourceIdsKey = fetchParameters.sourceIds.join(',');
 
-    const { data, isLoading, isFetching, error, refetch } = useWidgetQuery({
-        queryKey: `calendar-month:${widget.id}:${sourcesSignature}:${fetchParams.selectionMode}:${sourceIdsKey}:${fetchParams.calendarPath}:${fetchParams.icsUrl}:${viewState.year}-${viewState.month}`,
-        cacheKey: `calendar-month:${widget.id}:${sourcesSignature}:${fetchParams.selectionMode}:${sourceIdsKey}:${fetchParams.calendarPath}:${fetchParams.icsUrl}:${viewState.year}-${viewState.month}`,
-        enabled: widget.visible && !fetchParams.hasEmptySelection,
+    const {
+        data,
+        isLoading,
+        isFetchingBackground,
+        backgroundError,
+        error,
+        refetch,
+        isUnconfigured,
+        showDemoBadge,
+    } = useIntegrationQuery<CalendarMonthPayload>({
+        queryKey: `calendar-month:${widget.id}:${sourcesSignature}:${fetchParameters.selectionMode}:${sourceIdsKey}:${fetchParameters.calendarPath}:${fetchParameters.icsUrl}:${viewState.year}-${viewState.month}`,
+        cacheKey: `calendar-month:${widget.id}:${sourcesSignature}:${fetchParameters.selectionMode}:${sourceIdsKey}:${fetchParameters.calendarPath}:${fetchParameters.icsUrl}:${viewState.year}-${viewState.month}`,
+        enabled: widget.visible && !fetchParameters.hasEmptySelection,
+        mockMode: settings.mockMode,
         pollIntervalMs: settings.calendar.pollMin * 60 * 1000,
         fetcher: (signal) =>
             fetchCalendarMonthOverview(
                 {
-                    caldavServer: fetchParams.caldavServer,
-                    calendarPath: fetchParams.calendarPath,
-                    icsUrl: fetchParams.icsUrl,
-                    sourceIds: fetchParams.sourceIds,
-                    selectionMode: fetchParams.selectionMode,
+                    caldavServer: fetchParameters.caldavServer,
+                    calendarPath: fetchParameters.calendarPath,
+                    icsUrl: fetchParameters.icsUrl,
+                    sourceIds: fetchParameters.sourceIds,
+                    selectionMode: fetchParameters.selectionMode,
                     widgetId: widget.id,
                     title: widget.title,
                     year: viewState.year,
@@ -163,82 +180,91 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
     const accentPresentation = resolveCalendarAccentPresentation(widget.accent);
 
     return (
-        <div
-            data-screen={screen}
-            data-tile-id={widget.id}
-            data-tile-surface="default"
-            onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
-            style={{ order }}
-            className={`${spanClass} ${dragClass} bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col justify-between`.trim()}
+        <WidgetCardShell
+            widget={widget}
+            screen={screen}
+            tileSize={tileSize}
+            spanClass={spanClass}
+            dragClass={dragClass}
+            order={order}
+            arrangeMode={arrangeMode}
+            onPointerDown={onPointerDown}
+            onResizePointerDown={onResizePointerDown}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            showDemoBadge={showDemoBadge}
+            className="min-h-0"
         >
-            <header className="border-b border-slate-100 dark:border-slate-800 pb-2 flex items-center justify-between gap-2">
-                <h2
-                    className={`font-semibold text-sm flex items-center gap-2 min-w-0 ${accentPresentation.textClassName}`}
-                >
-                    <i className="ph-duotone ph-calendar-check text-base shrink-0"></i>
-                    <span className="truncate" title={widgetTitle}>{widgetTitle}</span>
-                    <WidgetStatusDot isFetching={isFetching && !isLoading} error={data ? error : null} />
-                </h2>
-                <div className="flex items-center gap-0.5 text-xs text-slate-500 shrink-0">
-                    <button
-                        type="button"
-                        onPointerDown={(event) => {
-                            if (!arrangeMode) {
-                                event.stopPropagation();
-                            }
-                        }}
-                        onClick={() => {
-                            if (!arrangeMode) {
-                                stepMonth(-1);
-                            }
-                        }}
-                        aria-label={t('packages.calendar.prevMonthAria')}
-                        className="w-6 h-6 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
-                    >
-                        <i className="ph ph-caret-left"></i>
-                    </button>
-                    <button
-                        type="button"
-                        onPointerDown={(event) => {
-                            if (!arrangeMode) {
-                                event.stopPropagation();
-                            }
-                        }}
-                        onClick={() => {
-                            if (!arrangeMode && !isCurrentMonth) {
-                                resetToCurrentMonth();
-                            }
-                        }}
-                        className={`tabular-nums text-[11px] font-medium px-1 whitespace-nowrap rounded ${
-                            !isCurrentMonth
-                                ? 'text-accent-600 dark:text-accent-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
-                                : 'text-slate-700 dark:text-slate-300 cursor-default'
-                        }`}
-                    >
-                        {monthHeading}
-                    </button>
-                    <button
-                        type="button"
-                        onPointerDown={(event) => {
-                            if (!arrangeMode) {
-                                event.stopPropagation();
-                            }
-                        }}
-                        onClick={() => {
-                            if (!arrangeMode) {
-                                stepMonth(1);
-                            }
-                        }}
-                        aria-label={t('packages.calendar.nextMonthAria')}
-                        className="w-6 h-6 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
-                    >
-                        <i className="ph ph-caret-right"></i>
-                    </button>
-                </div>
-            </header>
+            <WidgetHeader
+                title={widgetTitle}
+                icon="ph-duotone ph-calendar-check"
+                iconColor={accentPresentation.textClassName}
+                isFetching={isFetchingBackground}
+                error={error && !data ? null : backgroundError}
+                showDemoBadge={showDemoBadge}
+                arrangeMode={arrangeMode}
+                actions={
+                    <div className="flex items-center gap-0.5 text-xs text-slate-500 shrink-0">
+                        <button
+                            type="button"
+                            onPointerDown={(event) => {
+                                if (!arrangeMode) {
+                                    event.stopPropagation();
+                                }
+                            }}
+                            onClick={() => {
+                                if (!arrangeMode) {
+                                    stepMonth(-1);
+                                }
+                            }}
+                            aria-label={t('packages.calendar.prevMonthAria')}
+                            className="w-6 h-6 rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                            <i className="ph ph-caret-left"></i>
+                        </button>
+                        <button
+                            type="button"
+                            onPointerDown={(event) => {
+                                if (!arrangeMode) {
+                                    event.stopPropagation();
+                                }
+                            }}
+                            onClick={() => {
+                                if (!arrangeMode && !isCurrentMonth) {
+                                    resetToCurrentMonth();
+                                }
+                            }}
+                            className={`tabular-nums text-[11px] font-medium px-1 whitespace-nowrap rounded ${
+                                !isCurrentMonth
+                                    ? 'text-accent-600 dark:text-accent-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer'
+                                    : 'text-slate-700 dark:text-slate-300 cursor-default'
+                            }`}
+                        >
+                            {monthHeading}
+                        </button>
+                        <button
+                            type="button"
+                            onPointerDown={(event) => {
+                                if (!arrangeMode) {
+                                    event.stopPropagation();
+                                }
+                            }}
+                            onClick={() => {
+                                if (!arrangeMode) {
+                                    stepMonth(1);
+                                }
+                            }}
+                            aria-label={t('packages.calendar.nextMonthAria')}
+                            className="w-6 h-6 rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                            <i className="ph ph-caret-right"></i>
+                        </button>
+                    </div>
+                }
+            />
 
-            {warnings.length > 0 && (
-                <div className="mt-1.5 px-2 py-1 rounded-md border border-amber-200 dark:border-amber-900/70 bg-amber-50/80 dark:bg-amber-950/30 text-[11px] text-amber-800 dark:text-amber-200 flex items-center justify-between gap-2 shrink-0">
+            {warnings.length > 0 && !isUnconfigured && (
+                <div className="mt-1.5 px-2 py-1 rounded-md border border-yellow-200 dark:border-yellow-900/70 bg-yellow-50/80 dark:bg-yellow-950/30 text-[11px] text-yellow-800 dark:text-yellow-200 flex items-center justify-between gap-2 shrink-0">
                     <span className="flex items-center gap-1.5 min-w-0">
                         <i className="ph ph-warning text-xs shrink-0"></i>
                         <span className="truncate">
@@ -266,11 +292,13 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
                 </div>
             )}
 
-            {fetchParams.hasEmptySelection ? (
-                <div className="flex-1 flex flex-col items-center justify-center text-center py-4 text-slate-400 dark:text-slate-500">
-                    <i className="ph ph-sliders-horizontal text-xl mb-1"></i>
-                    <span className="text-xs">{t('packages.calendar.noCalendarsSelected')}</span>
-                </div>
+            {fetchParameters.hasEmptySelection ? (
+                <WidgetEmptyState
+                    iconClass="ph ph-sliders-horizontal"
+                    message={t('packages.calendar.noCalendarsSelected')}
+                    arrangeMode={arrangeMode}
+                    compact={isCompactTile}
+                />
             ) : isLoading && !data ? (
                 <WidgetSkeleton variant="feed" />
             ) : error && !data ? (
@@ -279,13 +307,27 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
                     onRetry={() => void refetch()}
                     arrangeMode={arrangeMode}
                 />
+            ) : isUnconfigured ? (
+                <WidgetUnconfiguredState
+                    iconClass="ph ph-calendar-check"
+                    message={t('packages.calendar.unconfigured')}
+                    onOpenSettings={() => onOpenSettings('pkg-calendar')}
+                    arrangeMode={arrangeMode}
+                    compact={isCompactTile}
+                />
             ) : (
                 <div
                     className={`flex-1 min-h-0 mt-2 flex gap-3 ${
                         useSplitLayout ? 'flex-row' : 'flex-col'
                     }`}
                 >
-                    <div className={useSplitLayout ? 'w-[54%] shrink-0 flex flex-col justify-center' : 'shrink-0'}>
+                    <div
+                        className={
+                            useSplitLayout
+                                ? 'w-[54%] shrink-0 flex flex-col justify-center'
+                                : 'shrink-0'
+                        }
+                    >
                         <div className="grid grid-cols-7 gap-0.5 text-center mb-1">
                             {weekdayLabels.map((label, index) => (
                                 <span
@@ -333,10 +375,10 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
                                             !cell.inCurrentMonth
                                                 ? 'text-slate-300 dark:text-slate-700 cursor-default'
                                                 : isSelected
-                                                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-semibold cursor-pointer'
+                                                  ? 'bg-neutral-950 text-white dark:bg-white dark:text-neutral-950 font-semibold cursor-pointer'
                                                   : isToday
                                                     ? 'bg-accent-500/15 text-accent-700 dark:text-accent-300 font-semibold cursor-pointer hover:bg-accent-500/25'
-                                                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                                                    : 'text-slate-700 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer'
                                         }`}
                                     >
                                         <span>{cell.dayNumber}</span>
@@ -378,8 +420,8 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
                     <div
                         className={`flex-1 min-w-0 min-h-0 flex flex-col ${
                             useSplitLayout
-                                ? 'border-l border-slate-100 dark:border-slate-800 pl-3'
-                                : 'border-t border-slate-100 dark:border-slate-800 pt-1.5'
+                                ? 'border-l border-neutral-100 dark:border-neutral-800 pl-3'
+                                : 'border-t border-neutral-100 dark:border-neutral-800 pt-1.5'
                         }`}
                     >
                         <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums shrink-0 mb-1">
@@ -390,7 +432,7 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
                                 {t('packages.calendar.noEvents')}
                             </div>
                         ) : (
-                            <div className="flex-1 overflow-y-auto custom-scrollbar divide-y divide-slate-100 dark:divide-slate-800/70">
+                            <div className="flex-1 overflow-y-auto custom-scrollbar divide-y divide-neutral-100 dark:divide-neutral-800/70">
                                 {selectedEvents.map((event, index) => (
                                     <div
                                         key={event.id || `month-${index}-${event.title}`}
@@ -427,16 +469,6 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
                     </div>
                 </div>
             )}
-
-            <ArrangeTileOverlay
-                widget={widget}
-                screen={screen}
-                tileSize={tileSize}
-                arrangeMode={arrangeMode}
-                onEdit={onEdit}
-                onDelete={onDelete}
-                onResizePointerDown={onResizePointerDown}
-            />
-        </div>
+        </WidgetCardShell>
     );
 };

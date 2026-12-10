@@ -141,11 +141,23 @@ describe('server/services/shopifyService & security', () => {
         expect(() => assertValidShopifyDomain('evil.myshopify.com.attacker.tld')).toThrow();
     });
 
-    it('prefers UI Secret Store credentials over .env fallback and never leaks tokens', async () => {
+    it('prefers UI Secret Store credentials over .env fallback, returns empty unconfigured payloads when mockMode is off, and never leaks tokens', async () => {
         const unconfiguredStatus = await getShopifyConfigStatus();
         expect(unconfiguredStatus.configured).toBe(false);
-        expect(unconfiguredStatus.demo).toBe(true);
         expect(unconfiguredStatus.credentialSource).toBe('none');
+
+        const unconfiguredOrders = await getShopifyOrders({ filter: 'open', limit: 5 });
+        expect(unconfiguredOrders.data.configured).toBe(false);
+        expect(unconfiguredOrders.data.isDemo).toBe(false);
+        expect(unconfiguredOrders.data.orders).toEqual([]);
+
+        await writePersistedState(buildMinimalPersistedState({ mockMode: true }));
+        const demoOrders = await getShopifyOrders({ filter: 'open', limit: 5 });
+        expect(demoOrders.data.configured).toBe(false);
+        expect(demoOrders.data.isDemo).toBe(true);
+        expect(demoOrders.data.orders.length).toBeGreaterThan(0);
+
+        await writePersistedState(buildMinimalPersistedState({ mockMode: false }));
 
         process.env.SHOPIFY_STORE_DOMAIN = 'env-store.myshopify.com';
         process.env.SHOPIFY_ADMIN_TOKEN = 'shpat_env_secret_value';

@@ -34,6 +34,7 @@ import {
 } from '../providers/shopify.ts';
 import { readSecret } from '../secretStore.ts';
 import { readPersistedState } from '../stateStore.ts';
+import { isEnvironmentDemoOverrideEnabled, isStateDemoModeEnabled } from './demoMode.ts';
 import {
     buildDemoShopifyBestsellers,
     buildDemoShopifyCustomers,
@@ -69,11 +70,6 @@ interface ResolvedShopifyRuntimeConfig {
     credentialSource: ShopifyCredentialSource;
     pollMin: number;
     lowStockThreshold: number;
-}
-
-function isServerDemoOverrideEnabled(): boolean {
-    const raw = process.env.SHOPIFY_ALLOW_DEMO?.trim().toLowerCase();
-    return raw === 'true' || raw === '1';
 }
 
 function isPlaceholderDomain(domain: string): boolean {
@@ -209,7 +205,7 @@ function getStartOfDayIsoInTimezone(timeZone: string, daysBack: number): string 
 export async function resolveShopifyRuntimeConfig(): Promise<ResolvedShopifyRuntimeConfig> {
     const state = await readPersistedState();
     const rawSettings = (state?.settings || {}) as Record<string, unknown>;
-    const mockMode = Boolean(rawSettings.mockMode);
+    const mockMode = isStateDemoModeEnabled(state);
 
     const shopSettings =
         rawSettings.shop && typeof rawSettings.shop === 'object'
@@ -328,13 +324,10 @@ function validateRequestedDomainBoundary(
 }
 
 function shouldReturnDemoData(runtimeConfig: ResolvedShopifyRuntimeConfig): boolean {
-    if (runtimeConfig.mockMode) {
+    if (runtimeConfig.mockMode || isEnvironmentDemoOverrideEnabled()) {
         return true;
     }
-    if (!runtimeConfig.configured) {
-        return true;
-    }
-    if (isServerDemoOverrideEnabled() && !runtimeConfig.configured) {
+    if (!runtimeConfig.configured && isEnvironmentDemoOverrideEnabled('SHOPIFY_ALLOW_DEMO')) {
         return true;
     }
     return false;
@@ -513,6 +506,39 @@ export async function getShopifyMetrics(parameters: {
                 dayKeys,
             ),
             hit: false,
+        };
+    }
+
+    if (!runtimeConfig.configured) {
+        const dayKeys = getPastDateKeysInTimezone('Europe/Berlin', 7);
+        const currency = 'EUR';
+        return {
+            hit: false,
+            data: {
+                period,
+                label: period === 'week' ? '7 Tage' : 'Heute',
+                revenue: formatShopifyCurrency(0, currency),
+                ordersLabel: '0 Orders',
+                openOrdersLabel: '0 offen',
+                ordersCount: 0,
+                openOrdersCount: 0,
+                revenueAmount: 0,
+                avgOrderValueAmount: 0,
+                avgOrderValue: formatShopifyCurrency(0, currency),
+                statusBreakdown: { paid: 0, pending: 0, refunded: 0 },
+                dailyTrend: dayKeys.map((date) => ({
+                    date,
+                    revenueAmount: 0,
+                    revenue: formatShopifyCurrency(0, currency),
+                    ordersCount: 0,
+                })),
+                currency,
+                storeName: 'Shopify Store',
+                storeDomain: runtimeConfig.storeDomain,
+                fetchedAt: Date.now(),
+                isDemo: false,
+                configured: false,
+            },
         };
     }
 
@@ -718,6 +744,24 @@ export async function getShopifyOrders(parameters: {
         };
     }
 
+    if (!runtimeConfig.configured) {
+        return {
+            hit: false,
+            data: {
+                configured: false,
+                isDemo: false,
+                storeName: 'Shopify Store',
+                storeDomain: runtimeConfig.storeDomain,
+                filter,
+                openOrdersCount: 0,
+                unfulfilledCount: 0,
+                currency: 'EUR',
+                orders: [],
+                fetchedAt: Date.now(),
+            },
+        };
+    }
+
     validateRequestedDomainBoundary(runtimeConfig, parameters.domain);
     const cacheTtlMs = clampCacheTtl(parameters.pollMin ?? runtimeConfig.pollMin);
 
@@ -822,6 +866,24 @@ export async function getShopifyInventory(parameters: {
                 items: demoPayload.items.slice(0, limit),
             },
             hit: false,
+        };
+    }
+
+    if (!runtimeConfig.configured) {
+        return {
+            hit: false,
+            data: {
+                configured: false,
+                isDemo: false,
+                storeName: 'Shopify Store',
+                storeDomain: runtimeConfig.storeDomain,
+                threshold,
+                outOfStockCount: 0,
+                lowStockCount: 0,
+                trackedVariantsCount: 0,
+                items: [],
+                fetchedAt: Date.now(),
+            },
         };
     }
 
@@ -960,6 +1022,25 @@ export async function getShopifyBestsellers(parameters: {
                 items: demoPayload.items.slice(0, limit),
             },
             hit: false,
+        };
+    }
+
+    if (!runtimeConfig.configured) {
+        return {
+            hit: false,
+            data: {
+                configured: false,
+                isDemo: false,
+                storeName: 'Shopify Store',
+                storeDomain: runtimeConfig.storeDomain,
+                period,
+                currency: 'EUR',
+                totalUnitsSold: 0,
+                totalRevenueAmount: 0,
+                formattedTotalRevenue: formatShopifyCurrency(0, 'EUR'),
+                items: [],
+                fetchedAt: Date.now(),
+            },
         };
     }
 
@@ -1125,6 +1206,29 @@ export async function getShopifyCustomersOverview(parameters: {
                 resolveDemoStoreDomain(runtimeConfig, parameters.domain),
             ),
             hit: false,
+        };
+    }
+
+    if (!runtimeConfig.configured) {
+        return {
+            hit: false,
+            data: {
+                configured: false,
+                isDemo: false,
+                storeName: 'Shopify Store',
+                storeDomain: runtimeConfig.storeDomain,
+                totalCustomers: null,
+                newCustomers7d: null,
+                orders7dCount: 0,
+                repeatOrders7dCount: 0,
+                repeatCustomerSharePercent: 0,
+                fulfilledOrders7dCount: 0,
+                fulfillmentRatePercent: 0,
+                averageOrderValueAmount: 0,
+                averageOrderValue: formatShopifyCurrency(0, 'EUR'),
+                currency: 'EUR',
+                fetchedAt: Date.now(),
+            },
         };
     }
 

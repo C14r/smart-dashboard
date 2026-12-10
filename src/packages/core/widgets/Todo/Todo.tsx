@@ -1,15 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
+import { WidgetCardShell, WidgetFilterButton } from '@/components/widgets';
+import { useWidgetCycleFilter } from '@/hooks/useWidgetCycleFilter';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import {
     computeTodoStats,
     filterTodoItems,
-    getNextTodoFilterMode,
     updateTodoItemText,
     type TodoFilterMode,
 } from '@/packages/core/widgets/Todo/todoHelpers';
 import { normalizeIconClass } from '@/services/constants';
 import type { TodoItem, WidgetProps } from '@/types/dashboard';
+
+const TODO_FILTER_OPTIONS = ['all', 'open', 'done'] as const;
 
 function stopPointerPropagationWhenInteractive(
     event: React.PointerEvent<HTMLElement>,
@@ -35,44 +37,6 @@ const TodoProgressBar: React.FC<TodoProgressBarProps> = ({ completionPercent, al
         />
     </div>
 );
-
-interface TodoFilterCycleButtonProps {
-    filterMode: TodoFilterMode;
-    arrangeMode: boolean;
-    label: string;
-    cycleTitle: string;
-    onCycleFilter: () => void;
-}
-
-const TodoFilterCycleButton: React.FC<TodoFilterCycleButtonProps> = ({
-    filterMode,
-    arrangeMode,
-    label,
-    cycleTitle,
-    onCycleFilter,
-}) => {
-    const isFiltered = filterMode !== 'all';
-    return (
-        <button
-            type="button"
-            onPointerDown={(event) => stopPointerPropagationWhenInteractive(event, arrangeMode)}
-            onClick={(event) => {
-                event.stopPropagation();
-                onCycleFilter();
-            }}
-            title={cycleTitle}
-            aria-label={`${cycleTitle}: ${label}`}
-            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                isFiltered
-                    ? 'bg-accent-600 text-accent-contrast'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-            }`}
-        >
-            <i className="ph ph-funnel text-[11px] shrink-0"></i>
-            <span>{label}</span>
-        </button>
-    );
-};
 
 interface TodoTaskListProps {
     tasks: TodoItem[];
@@ -349,7 +313,18 @@ export const Todo: React.FC<WidgetProps> = ({
 }) => {
     const { lang, t } = useI18n();
     const [todoDraftText, setTodoDraftText] = useState<string>('');
-    const [filterMode, setFilterMode] = useState<TodoFilterMode>('all');
+    const {
+        filterMode,
+        setFilterMode,
+        cycleFilter,
+        resetFilter,
+        isFiltered,
+    } = useWidgetCycleFilter<TodoFilterMode>({
+        options: TODO_FILTER_OPTIONS,
+        defaultFilter: 'all',
+        unfilteredValue: 'all',
+        arrangeMode,
+    });
     const [editingTaskIdentifier, setEditingTaskIdentifier] = useState<string | null>(null);
     const [editingDraftText, setEditingDraftText] = useState<string>('');
     const sequenceReference = useRef<number>(4);
@@ -442,13 +417,6 @@ export const Todo: React.FC<WidgetProps> = ({
         setEditingDraftText('');
     };
 
-    const cycleFilterMode = () => {
-        if (arrangeMode) {
-            return;
-        }
-        setFilterMode((previous) => getNextTodoFilterMode(previous));
-    };
-
     const activeFilterLabel =
         filterMode === 'open'
             ? t('packages.core.todoFilterOpen')
@@ -466,7 +434,7 @@ export const Todo: React.FC<WidgetProps> = ({
     const isSplitConsole = tileSize === '3x2' || tileSize === '3x3';
     const isHorizontalLegacySplit = tileSize === '2x1' || tileSize === '3x1';
     const isNarrowVerticalLegacy = tileSize === '1x2';
-    const paddingClass = tileSize === '3x2' || tileSize === '3x3' ? 'p-4' : 'p-3.5';
+    const paddingClass = isSplitConsole ? 'p-4' : 'p-3.5';
 
     let layoutContent: React.ReactNode;
 
@@ -516,12 +484,13 @@ export const Todo: React.FC<WidgetProps> = ({
                                 </span>
                             </div>
                             {tileSize === '3x1' ? (
-                                <TodoFilterCycleButton
-                                    filterMode={filterMode}
-                                    arrangeMode={arrangeMode}
+                                <WidgetFilterButton
                                     label={activeFilterLabel}
-                                    cycleTitle={t('packages.core.todoFilterCycleTitle')}
-                                    onCycleFilter={cycleFilterMode}
+                                    active={isFiltered}
+                                    onClick={cycleFilter}
+                                    title={t('packages.core.todoFilterCycleTitle')}
+                                    arrangeMode={arrangeMode}
+                                    compact
                                 />
                             ) : (
                                 <span
@@ -579,7 +548,7 @@ export const Todo: React.FC<WidgetProps> = ({
                         onCommitInlineEdit={commitInlineEdit}
                         onCancelInlineEdit={cancelInlineEdit}
                         onRemoveTask={removeTodo}
-                        onResetFilter={() => setFilterMode('all')}
+                        onResetFilter={resetFilter}
                     />
                 </div>
             </div>
@@ -617,7 +586,7 @@ export const Todo: React.FC<WidgetProps> = ({
                     onCommitInlineEdit={commitInlineEdit}
                     onCancelInlineEdit={cancelInlineEdit}
                     onRemoveTask={removeTodo}
-                    onResetFilter={() => setFilterMode('all')}
+                    onResetFilter={resetFilter}
                 />
 
                 <TodoQuickAddForm
@@ -643,12 +612,13 @@ export const Todo: React.FC<WidgetProps> = ({
                         </span>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                        <TodoFilterCycleButton
-                            filterMode={filterMode}
-                            arrangeMode={arrangeMode}
+                        <WidgetFilterButton
                             label={activeFilterLabel}
-                            cycleTitle={t('packages.core.todoFilterCycleTitle')}
-                            onCycleFilter={cycleFilterMode}
+                            active={isFiltered}
+                            onClick={cycleFilter}
+                            title={t('packages.core.todoFilterCycleTitle')}
+                            arrangeMode={arrangeMode}
+                            compact
                         />
                         <span
                             className={`text-[11px] font-semibold tabular-nums whitespace-nowrap ${
@@ -740,7 +710,7 @@ export const Todo: React.FC<WidgetProps> = ({
                             onCommitInlineEdit={commitInlineEdit}
                             onCancelInlineEdit={cancelInlineEdit}
                             onRemoveTask={removeTodo}
-                            onResetFilter={() => setFilterMode('all')}
+                            onResetFilter={resetFilter}
                         />
                     </div>
                 </div>
@@ -757,12 +727,13 @@ export const Todo: React.FC<WidgetProps> = ({
                         </span>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                        <TodoFilterCycleButton
-                            filterMode={filterMode}
-                            arrangeMode={arrangeMode}
+                        <WidgetFilterButton
                             label={activeFilterLabel}
-                            cycleTitle={t('packages.core.todoFilterCycleTitle')}
-                            onCycleFilter={cycleFilterMode}
+                            active={isFiltered}
+                            onClick={cycleFilter}
+                            title={t('packages.core.todoFilterCycleTitle')}
+                            arrangeMode={arrangeMode}
+                            compact
                         />
                         <span
                             className={`text-[11px] font-semibold tabular-nums whitespace-nowrap ${
@@ -828,7 +799,7 @@ export const Todo: React.FC<WidgetProps> = ({
                     onCommitInlineEdit={commitInlineEdit}
                     onCancelInlineEdit={cancelInlineEdit}
                     onRemoveTask={removeTodo}
-                    onResetFilter={() => setFilterMode('all')}
+                    onResetFilter={resetFilter}
                 />
 
                 <TodoQuickAddForm
@@ -846,25 +817,22 @@ export const Todo: React.FC<WidgetProps> = ({
     }
 
     return (
-        <div
-            data-screen={screen}
-            data-tile-id={widget.id}
-            data-tile-surface="default"
-            onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
-            style={{ order }}
-            className={`relative overflow-hidden ${spanClass} ${dragClass} bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl ${paddingClass} flex flex-col justify-between text-left`.trim()}
+        <WidgetCardShell
+            widget={widget}
+            screen={screen}
+            tileSize={tileSize}
+            spanClass={spanClass}
+            dragClass={dragClass}
+            order={order}
+            arrangeMode={arrangeMode}
+            onPointerDown={onPointerDown}
+            onResizePointerDown={onResizePointerDown}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            paddingClass={paddingClass}
+            className="text-left"
         >
             {layoutContent}
-
-            <ArrangeTileOverlay
-                widget={widget}
-                screen={screen}
-                tileSize={tileSize}
-                arrangeMode={arrangeMode}
-                onEdit={onEdit}
-                onDelete={onDelete}
-                onResizePointerDown={onResizePointerDown}
-            />
-        </div>
+        </WidgetCardShell>
     );
 };

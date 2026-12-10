@@ -41,6 +41,7 @@ export interface PortainerConfigStatusPayload {
 export interface PortainerTestPayload {
     connected: boolean;
     demo: boolean;
+    configured?: boolean;
     portainerUrl: string;
     authMode: 'apiKey' | 'credentials';
     endpoints: PortainerEndpointItem[];
@@ -49,11 +50,13 @@ export interface PortainerTestPayload {
 
 export interface PortainerEndpointsPayload {
     demo: boolean;
+    configured?: boolean;
     endpoints: PortainerEndpointItem[];
 }
 
 export interface PortainerContainersPayload {
     demo: boolean;
+    configured?: boolean;
     endpointId: string;
     endpointName: string;
     containers: ContainerItem[];
@@ -61,6 +64,7 @@ export interface PortainerContainersPayload {
 
 export interface PortainerContainerLogsPayload {
     demo: boolean;
+    configured?: boolean;
     endpointId: string;
     containerId: string;
     lines: string[];
@@ -68,6 +72,7 @@ export interface PortainerContainerLogsPayload {
 
 export interface PortainerStacksPayload {
     demo: boolean;
+    configured?: boolean;
     endpointId: string;
     endpointName: string;
     stacks: PortainerStackItem[];
@@ -75,8 +80,9 @@ export interface PortainerStacksPayload {
 
 export interface PortainerHostPayload {
     demo: boolean;
+    configured?: boolean;
     endpointId: string;
-    host: PortainerHostMetrics;
+    host: PortainerHostMetrics | null;
 }
 
 export function fetchPortainerConfigStatus(
@@ -97,6 +103,7 @@ export function fetchPortainerConfigStatus(
             : undefined,
         signal: resolvedSignal,
         preferBackend: true,
+        requiresCredentials: true,
         mockDelayMs: 120,
         mockResolver: () => ({
             portainerUrl: resolvedParameters?.portainerUrl || 'https://192.168.178.105:9000',
@@ -125,6 +132,7 @@ export function testPortainerConnection(
         body: parameters || {},
         signal,
         preferBackend: true,
+        requiresCredentials: true,
         timeoutMs: 10000,
         mockDelayMs: 250,
         mockResolver: () => ({
@@ -152,6 +160,7 @@ export function fetchPortainerEndpoints(
         },
         signal,
         preferBackend: true,
+        requiresCredentials: true,
         mockDelayMs: 240,
         mockResolver: () => ({
             demo: true,
@@ -177,6 +186,7 @@ export function fetchPortainerContainers(
         },
         signal,
         preferBackend: true,
+        requiresCredentials: true,
         mockDelayMs: 320,
         mockResolver: () => ({
             demo: true,
@@ -226,6 +236,7 @@ export function runPortainerContainerAction(
         },
         signal,
         preferBackend: true,
+        requiresCredentials: true,
         timeoutMs: 12000,
         mockDelayMs: 180,
         mockResolver: () => ({
@@ -281,6 +292,7 @@ export function fetchPortainerContainerLogs(
         },
         signal,
         preferBackend: true,
+        requiresCredentials: true,
         timeoutMs: 10000,
         mockDelayMs: 220,
         mockResolver: () => {
@@ -315,6 +327,7 @@ export function fetchPortainerStacks(
         },
         signal,
         preferBackend: true,
+        requiresCredentials: true,
         mockDelayMs: 320,
         mockResolver: () => ({
             demo: true,
@@ -359,6 +372,7 @@ export function runPortainerStackAction(
         },
         signal,
         preferBackend: true,
+        requiresCredentials: true,
         timeoutMs: 15000,
         mockDelayMs: 220,
         mockResolver: () => ({
@@ -387,6 +401,7 @@ export function fetchPortainerHostMetrics(
         },
         signal,
         preferBackend: true,
+        requiresCredentials: true,
         mockDelayMs: 320,
         mockResolver: () => ({
             demo: true,

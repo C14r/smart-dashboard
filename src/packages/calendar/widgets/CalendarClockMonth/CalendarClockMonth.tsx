@@ -1,8 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
-import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/WidgetState';
+import {
+    WidgetCardShell,
+    WidgetError,
+    WidgetSkeleton,
+    WidgetStatusDot,
+    WidgetUnconfiguredState,
+} from '@/components/widgets';
+import { useIntegrationQuery } from '@/hooks/useIntegrationQuery';
 import { useClockTick } from '@/hooks/useThemeAndClock';
-import { useWidgetQuery } from '@/hooks/useWidgetQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import {
     buildCalendarSourcesSignature,
@@ -10,6 +15,7 @@ import {
     resolveCalendarAccentPresentation,
     resolveCalendarDotClass,
     resolveCalendarWidgetFetchParams,
+    type CalendarMonthPayload,
 } from '@/packages/calendar/api';
 import {
     buildClockSnapshot,
@@ -32,7 +38,6 @@ function toIsoDate(year: number, month: number, day: number): string {
 function buildMonthGridWeeks(year: number, month: number): MonthGridCell[][] {
     const firstOfMonth = new Date(year, month - 1, 1);
     const daysInMonth = new Date(year, month, 0).getDate();
-    // Monday-first weekday index (0 = Mon ... 6 = Sun)
     const leadingDays = (firstOfMonth.getDay() + 6) % 7;
     const totalCells = Math.ceil((leadingDays + daysInMonth) / 7) * 7;
     const cells: MonthGridCell[] = [];
@@ -79,12 +84,13 @@ export const CalendarClockMonth: React.FC<WidgetProps> = ({
     onResizePointerDown,
     onEdit,
     onDelete,
+    onOpenSettings,
     onToggleClockSeconds,
 }) => {
     const { lang, intlLocale, t } = useI18n();
     const { title: widgetTitle } = resolveWidgetText(widget, lang);
-    const [cols] = parseTileSize(tileSize);
-    const isFiveWide = cols >= 5;
+    const [columns] = parseTileSize(tileSize);
+    const isFiveWide = columns >= 5;
     const secretsVersion = useSecretsVersion();
 
     const effectiveLocale = settings.clock.locale || intlLocale;
@@ -134,24 +140,34 @@ export const CalendarClockMonth: React.FC<WidgetProps> = ({
     }));
     const [selectedDateIso, setSelectedDateIso] = useState<string>(() => todayIso);
 
-    const fetchParams = resolveCalendarWidgetFetchParams(widget, settings.calendar);
-    const { source } = fetchParams;
+    const fetchParameters = resolveCalendarWidgetFetchParams(widget, settings.calendar);
+    const { source } = fetchParameters;
     const sourcesSignature = buildCalendarSourcesSignature(settings.calendar, secretsVersion);
-    const sourceIdsKey = fetchParams.sourceIds.join(',');
+    const sourceIdsKey = fetchParameters.sourceIds.join(',');
 
-    const { data, isLoading, isFetching, error, refetch } = useWidgetQuery({
-        queryKey: `calendar-clock-month:${widget.id}:${sourcesSignature}:${fetchParams.selectionMode}:${sourceIdsKey}:${fetchParams.calendarPath}:${fetchParams.icsUrl}:${viewState.year}-${viewState.month}`,
-        cacheKey: `calendar-clock-month:${widget.id}:${sourcesSignature}:${fetchParams.selectionMode}:${sourceIdsKey}:${fetchParams.calendarPath}:${fetchParams.icsUrl}:${viewState.year}-${viewState.month}`,
-        enabled: widget.visible && !fetchParams.hasEmptySelection,
+    const {
+        data,
+        isLoading,
+        isFetchingBackground,
+        backgroundError,
+        error,
+        refetch,
+        isUnconfigured,
+        showDemoBadge,
+    } = useIntegrationQuery<CalendarMonthPayload>({
+        queryKey: `calendar-clock-month:${widget.id}:${sourcesSignature}:${fetchParameters.selectionMode}:${sourceIdsKey}:${fetchParameters.calendarPath}:${fetchParameters.icsUrl}:${viewState.year}-${viewState.month}`,
+        cacheKey: `calendar-clock-month:${widget.id}:${sourcesSignature}:${fetchParameters.selectionMode}:${sourceIdsKey}:${fetchParameters.calendarPath}:${fetchParameters.icsUrl}:${viewState.year}-${viewState.month}`,
+        enabled: widget.visible && !fetchParameters.hasEmptySelection,
+        mockMode: settings.mockMode,
         pollIntervalMs: settings.calendar.pollMin * 60 * 1000,
         fetcher: (signal) =>
             fetchCalendarMonthOverview(
                 {
-                    caldavServer: fetchParams.caldavServer,
-                    calendarPath: fetchParams.calendarPath,
-                    icsUrl: fetchParams.icsUrl,
-                    sourceIds: fetchParams.sourceIds,
-                    selectionMode: fetchParams.selectionMode,
+                    caldavServer: fetchParameters.caldavServer,
+                    calendarPath: fetchParameters.calendarPath,
+                    icsUrl: fetchParameters.icsUrl,
+                    sourceIds: fetchParameters.sourceIds,
+                    selectionMode: fetchParameters.selectionMode,
                     widgetId: widget.id,
                     title: widget.title,
                     year: viewState.year,
@@ -227,16 +243,24 @@ export const CalendarClockMonth: React.FC<WidgetProps> = ({
         : 'grid-cols-2 sm:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)_minmax(0,1.2fr)] gap-3';
 
     return (
-        <div
-            data-screen={screen}
-            data-tile-id={widget.id}
-            data-tile-surface="dark"
-            onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
-            style={{ order }}
-            className={`relative overflow-hidden ${spanClass} ${dragClass} bg-slate-900 text-white border border-slate-800 rounded-2xl p-3 sm:p-4 flex flex-col justify-between hover:border-accent-500/60 transition-colors`.trim()}
+        <WidgetCardShell
+            widget={widget}
+            screen={screen}
+            tileSize={tileSize}
+            spanClass={spanClass}
+            dragClass={dragClass}
+            order={order}
+            arrangeMode={arrangeMode}
+            onPointerDown={onPointerDown}
+            onResizePointerDown={onResizePointerDown}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            surface="dark"
+            showDemoBadge={showDemoBadge}
+            paddingClass="p-3 sm:p-4"
+            className="hover:border-accent-500/60 transition-colors"
         >
             <div className={`grid ${gridColumnsClass} h-full w-full min-w-0 min-h-0`}>
-                {/* Left column: Dark Clock with Day Progress (matching 3x2 Clock widget) */}
                 <button
                     type="button"
                     onClick={() => {
@@ -294,7 +318,6 @@ export const CalendarClockMonth: React.FC<WidgetProps> = ({
                     </div>
                 </button>
 
-                {/* Middle column: Interactive Month Calendar Grid */}
                 <div className="border-l border-slate-800 pl-3 sm:pl-4 flex flex-col min-w-0 min-h-0">
                     <div className="flex items-center justify-between gap-1 min-w-0 mb-1 shrink-0">
                         <button
@@ -451,27 +474,30 @@ export const CalendarClockMonth: React.FC<WidgetProps> = ({
                     </div>
                 </div>
 
-                {/* Right column: Selected Day Events */}
                 <div className="col-span-2 sm:col-span-1 border-t sm:border-t-0 sm:border-l border-slate-800 pt-2 sm:pt-0 sm:pl-4 flex flex-col min-w-0 min-h-0">
-                    <div className="flex items-center justify-between gap-2 min-w-0 mb-1.5 shrink-0">
+                    <div
+                        className={`flex items-center justify-between gap-2 min-w-0 mb-1.5 shrink-0 ${
+                            showDemoBadge && !arrangeMode ? 'pr-12' : ''
+                        }`}
+                    >
                         <span className="text-xs font-semibold text-slate-200 truncate capitalize tabular-nums">
                             {selectedDateLabel}
                         </span>
                         <div className="flex items-center gap-1.5 shrink-0">
-                            {selectedEvents.length > 0 && (
+                            {selectedEvents.length > 0 && !isUnconfigured && (
                                 <span className="text-[10px] font-semibold text-slate-400 tabular-nums">
                                     {selectedEvents.length}
                                 </span>
                             )}
                             <WidgetStatusDot
-                                isFetching={isFetching && !isLoading}
-                                error={data ? error : null}
+                                isFetching={isFetchingBackground}
+                                error={error && !data ? null : backgroundError}
                             />
                         </div>
                     </div>
 
-                    {warnings.length > 0 && (
-                        <div className="mb-1.5 px-2 py-1 rounded-md border border-amber-800/70 bg-amber-950/40 text-[11px] text-amber-200 flex items-center justify-between gap-2 shrink-0">
+                    {warnings.length > 0 && !isUnconfigured && (
+                        <div className="mb-1.5 px-2 py-1 rounded-md border border-yellow-800/70 bg-yellow-950/40 text-[11px] text-yellow-200 flex items-center justify-between gap-2 shrink-0">
                             <span className="flex items-center gap-1.5 min-w-0">
                                 <i className="ph ph-warning text-xs shrink-0"></i>
                                 <span className="truncate">
@@ -501,7 +527,7 @@ export const CalendarClockMonth: React.FC<WidgetProps> = ({
                         </div>
                     )}
 
-                    {fetchParams.hasEmptySelection ? (
+                    {fetchParameters.hasEmptySelection ? (
                         <div className="flex-1 flex flex-col items-center justify-center text-center py-2 text-slate-500">
                             <i className="ph ph-sliders-horizontal text-lg mb-1"></i>
                             <span className="text-xs">
@@ -517,6 +543,15 @@ export const CalendarClockMonth: React.FC<WidgetProps> = ({
                             onRetry={() => void refetch()}
                             arrangeMode={arrangeMode}
                         />
+                    ) : isUnconfigured ? (
+                        <WidgetUnconfiguredState
+                            iconClass="ph ph-calendar"
+                            message={t('packages.calendar.unconfigured')}
+                            onOpenSettings={() => onOpenSettings('pkg-calendar')}
+                            arrangeMode={arrangeMode}
+                            compact
+                            surface="dark"
+                        />
                     ) : selectedEvents.length === 0 ? (
                         <div className="flex-1 flex flex-col items-center justify-center text-center py-2 text-slate-500">
                             <i className="ph ph-calendar-blank text-lg mb-1"></i>
@@ -529,7 +564,7 @@ export const CalendarClockMonth: React.FC<WidgetProps> = ({
                                     {allDayEvents.map((event, index) => (
                                         <div
                                             key={event.id || `allday-${index}-${event.title}`}
-                                            className="px-2 py-1 rounded-lg bg-slate-800/80 flex items-center justify-between gap-2 text-xs"
+                                            className="px-2 py-1 rounded-md bg-slate-800/80 flex items-center justify-between gap-2 text-xs"
                                         >
                                             <span className="flex items-center gap-1.5 min-w-0">
                                                 <span
@@ -629,16 +664,6 @@ export const CalendarClockMonth: React.FC<WidgetProps> = ({
                     )}
                 </div>
             </div>
-
-            <ArrangeTileOverlay
-                widget={widget}
-                screen={screen}
-                tileSize={tileSize}
-                arrangeMode={arrangeMode}
-                onEdit={onEdit}
-                onDelete={onDelete}
-                onResizePointerDown={onResizePointerDown}
-            />
-        </div>
+        </WidgetCardShell>
     );
 };

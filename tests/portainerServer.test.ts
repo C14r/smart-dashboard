@@ -179,9 +179,10 @@ describe('Portainer service (demo fallback & live API auth flows)', () => {
         delete process.env.PORTAINER_PASSWORD;
     });
 
-    it('serves interactive demo containers, logs, stacks, and host metrics without stored secrets', async () => {
+    it('returns unconfigured empty payloads when mockMode is off and serves interactive demo payloads when mockMode is true', async () => {
         mockReadPersistedState.mockResolvedValue({
             settings: {
+                mockMode: false,
                 network: {
                     portainerUrl: 'https://192.168.178.105:9000',
                     portainerAuthMode: 'apiKey',
@@ -191,9 +192,47 @@ describe('Portainer service (demo fallback & live API auth flows)', () => {
         });
         mockReadSecret.mockResolvedValue(null);
 
-        const status = await getPortainerConfigStatus();
-        expect(status.demo).toBe(true);
-        expect(status.configured).toBe(false);
+        const unconfiguredStatus = await getPortainerConfigStatus();
+        expect(unconfiguredStatus.configured).toBe(false);
+
+        const unconfiguredContainers = await getPortainerContainers({ endpointId: '1' });
+        expect(unconfiguredContainers.data.demo).toBe(false);
+        expect(unconfiguredContainers.data.configured).toBe(false);
+        expect(unconfiguredContainers.data.containers).toEqual([]);
+
+        const unconfiguredStacks = await getPortainerStacks({ endpointId: '1' });
+        expect(unconfiguredStacks.data.demo).toBe(false);
+        expect(unconfiguredStacks.data.configured).toBe(false);
+        expect(unconfiguredStacks.data.stacks).toEqual([]);
+
+        const unconfiguredHost = await getPortainerHostMetrics({ endpointId: '1' });
+        expect(unconfiguredHost.data.demo).toBe(false);
+        expect(unconfiguredHost.data.configured).toBe(false);
+        expect(unconfiguredHost.data.host).toBeNull();
+
+        await expect(
+            executePortainerContainerAction({
+                containerId: 'c1-traefik',
+                action: 'stop',
+                endpointId: '1',
+            }),
+        ).rejects.toThrow();
+
+        mockReadPersistedState.mockResolvedValue({
+            settings: {
+                mockMode: true,
+                network: {
+                    portainerUrl: 'https://192.168.178.105:9000',
+                    portainerAuthMode: 'apiKey',
+                    portainerEndpointId: '1',
+                },
+            },
+        });
+        invalidatePortainerServerCaches();
+
+        const demoStatus = await getPortainerConfigStatus();
+        expect(demoStatus.demo).toBe(true);
+        expect(demoStatus.configured).toBe(false);
 
         const initial = await getPortainerContainers({ endpointId: '1' });
         expect(initial.data.demo).toBe(true);
@@ -231,7 +270,8 @@ describe('Portainer service (demo fallback & live API auth flows)', () => {
 
         const host = await getPortainerHostMetrics({ endpointId: '1' });
         expect(host.data.demo).toBe(true);
-        expect(host.data.host.totalCpu).toBe(8);
+        expect(host.data.host).not.toBeNull();
+        expect(host.data.host?.totalCpu).toBe(8);
     });
 
     it('authenticates live API requests with X-API-Key header and resolves containers, stacks, and host metrics', async () => {

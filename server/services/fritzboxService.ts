@@ -23,6 +23,7 @@ import {
 import { HttpApiError } from '../providers/http.ts';
 import { readSecret } from '../secretStore.ts';
 import { readPersistedState } from '../stateStore.ts';
+import { isEnvironmentDemoOverrideEnabled, isStateDemoModeEnabled } from './demoMode.ts';
 
 export const DEFAULT_FRITZ_HOST = 'fritz.box';
 export const DEFAULT_FRITZ_USERNAME = 'dashboard-ro';
@@ -43,6 +44,8 @@ export interface FritzResolvedConfig {
     guestSsid: string;
     useHttps: boolean;
     tr64Port?: number;
+    configured: boolean;
+    mockMode: boolean;
     demo: boolean;
     passwordSource: 'secret' | 'env' | 'none';
     hasEnvironmentHost: boolean;
@@ -59,6 +62,8 @@ export interface FritzConfigStatusPayload {
     passwordSource: 'secret' | 'env' | 'none';
     hasEnvironmentHost: boolean;
     hasEnvironmentUsername: boolean;
+    configured?: boolean;
+    demo?: boolean;
 }
 
 export interface FritzConnectionTestPayload {
@@ -77,6 +82,7 @@ export interface FritzConnectionTestPayload {
 
 export interface FritzStatusPayload {
     demo: boolean;
+    configured?: boolean;
     host: string;
     online: boolean;
     modelName: string;
@@ -93,8 +99,14 @@ export interface FritzStatusPayload {
     connectedDevices: number;
 }
 
+export interface FritzHostDevicePayloadFallback {
+    demo: boolean;
+    configured?: boolean;
+}
+
 export interface FritzDevicesPayload {
     demo: boolean;
+    configured?: boolean;
     host: string;
     totalCount: number;
     onlineCount: number;
@@ -103,6 +115,7 @@ export interface FritzDevicesPayload {
 
 export interface FritzCallsPayload {
     demo: boolean;
+    configured?: boolean;
     host: string;
     totalCount: number;
     missedCount: number;
@@ -111,12 +124,14 @@ export interface FritzCallsPayload {
 
 export interface FritzSmartHomePayload {
     demo: boolean;
+    configured?: boolean;
     host: string;
     devices: FritzSmartHomeDevice[];
 }
 
 export interface FritzGuestWifiPayload {
     demo: boolean;
+    configured?: boolean;
     host: string;
     enabled: boolean;
     guestWifiOn: boolean;
@@ -135,6 +150,7 @@ export interface FritzTrafficSample {
 
 export interface FritzTrafficPayload {
     demo: boolean;
+    configured?: boolean;
     host: string;
     online: boolean;
     wanAccessType: string;
@@ -414,9 +430,11 @@ export async function resolveFritzConfig(overrides?: {
     let persistedGuestSsid = '';
     let persistedUseHttps = false;
     let persistedTr64Port: number | undefined;
+    let stateDemoEnabled = false;
 
     try {
         const state = await readPersistedState();
+        stateDemoEnabled = isStateDemoModeEnabled(state);
         const fritz = state?.settings?.fritz;
         if (fritz && typeof fritz === 'object' && !Array.isArray(fritz)) {
             const record = fritz as Record<string, unknown>;
@@ -494,6 +512,9 @@ export async function resolveFritzConfig(overrides?: {
         passwordSource = 'env';
     }
 
+    const configured = Boolean(password);
+    const mockMode = isEnvironmentDemoOverrideEnabled() || stateDemoEnabled;
+
     return {
         host,
         username,
@@ -501,7 +522,9 @@ export async function resolveFritzConfig(overrides?: {
         guestSsid,
         useHttps,
         tr64Port,
-        demo: !password,
+        configured,
+        mockMode,
+        demo: mockMode,
         passwordSource,
         hasEnvironmentHost: Boolean(environmentHost),
         hasEnvironmentUsername: Boolean(environmentUsername),
@@ -532,10 +555,12 @@ export async function getFritzConfigStatus(): Promise<FritzConfigStatusPayload> 
         guestSsid: config.guestSsid,
         useHttps: config.useHttps,
         tr64Port: config.tr64Port ?? defaultPort,
-        hasPassword: !config.demo,
+        hasPassword: config.configured,
         passwordSource: config.passwordSource,
         hasEnvironmentHost: config.hasEnvironmentHost,
         hasEnvironmentUsername: config.hasEnvironmentUsername,
+        configured: config.configured,
+        demo: config.mockMode || !config.configured,
     };
 }
 
@@ -632,6 +657,7 @@ export async function getFritzStatus(parameters: {
             hit: false,
             data: {
                 demo: true,
+                configured: config.configured,
                 host: config.host,
                 online: true,
                 modelName: 'FRITZ!Box 7590',
@@ -646,6 +672,30 @@ export async function getFritzStatus(parameters: {
                 downMaxMbps: 250,
                 upMaxMbps: 44,
                 connectedDevices: demoState.devices.filter((device) => device.active).length,
+            },
+        };
+    }
+
+    if (!config.configured) {
+        return {
+            hit: false,
+            data: {
+                demo: false,
+                configured: false,
+                host: config.host,
+                online: false,
+                modelName: 'FRITZ!Box',
+                firmwareVersion: '',
+                externalIp: '',
+                uptimeSeconds: 0,
+                wanAccessType: '',
+                guestWifiOn: false,
+                guestSsid: config.guestSsid,
+                downMbps: 0,
+                upMbps: 0,
+                downMaxMbps: 0,
+                upMaxMbps: 0,
+                connectedDevices: 0,
             },
         };
     }
@@ -677,6 +727,7 @@ export async function getFritzStatus(parameters: {
 
             return {
                 demo: false,
+                configured: true,
                 host: target.hostLabel,
                 online: wanStatus.online,
                 modelName: deviceInfo.modelName,
@@ -708,10 +759,25 @@ export async function getFritzDevices(parameters: {
             hit: false,
             data: {
                 demo: true,
+                configured: config.configured,
                 host: config.host,
                 totalCount: demoState.devices.length,
                 onlineCount: demoState.devices.filter((device) => device.active).length,
                 devices: demoState.devices,
+            },
+        };
+    }
+
+    if (!config.configured) {
+        return {
+            hit: false,
+            data: {
+                demo: false,
+                configured: false,
+                host: config.host,
+                totalCount: 0,
+                onlineCount: 0,
+                devices: [],
             },
         };
     }
@@ -733,6 +799,7 @@ export async function getFritzDevices(parameters: {
 
             return {
                 demo: false,
+                configured: true,
                 host: target.hostLabel,
                 totalCount: sortedDevices.length,
                 onlineCount: sortedDevices.filter((device) => device.active).length,
@@ -751,6 +818,10 @@ export async function triggerFritzWakeOnLan(parameters: {
 
     if (config.demo) {
         return { ok: true, demo: true, macAddress: cleanMac };
+    }
+
+    if (!config.configured) {
+        throw new HttpApiError(400, 'FRITZ!Box ist nicht konfiguriert.');
     }
 
     const { target, credentials } = buildTargetAndCredentials(config);
@@ -774,10 +845,25 @@ export async function getFritzCalls(parameters: {
             hit: false,
             data: {
                 demo: true,
+                configured: config.configured,
                 host: config.host,
                 totalCount: calls.length,
                 missedCount: calls.filter((entry) => entry.direction === 'missed').length,
                 calls,
+            },
+        };
+    }
+
+    if (!config.configured) {
+        return {
+            hit: false,
+            data: {
+                demo: false,
+                configured: false,
+                host: config.host,
+                totalCount: 0,
+                missedCount: 0,
+                calls: [],
             },
         };
     }
@@ -792,6 +878,7 @@ export async function getFritzCalls(parameters: {
             const calls = await fetchFritzCallList(target, credentials, maxCalls);
             return {
                 demo: false,
+                configured: true,
                 host: target.hostLabel,
                 totalCount: calls.length,
                 missedCount: calls.filter((entry) => entry.direction === 'missed').length,
@@ -813,8 +900,21 @@ export async function getFritzSmartHome(parameters: {
             hit: false,
             data: {
                 demo: true,
+                configured: config.configured,
                 host: config.host,
                 devices: demoState.smartHomeDevices,
+            },
+        };
+    }
+
+    if (!config.configured) {
+        return {
+            hit: false,
+            data: {
+                demo: false,
+                configured: false,
+                host: config.host,
+                devices: [],
             },
         };
     }
@@ -829,6 +929,7 @@ export async function getFritzSmartHome(parameters: {
             const devices = await fetchFritzSmartHomeDevices(target, credentials);
             return {
                 demo: false,
+                configured: true,
                 host: target.hostLabel,
                 devices: [...devices].sort((left, right) => left.name.localeCompare(right.name, 'de')),
             };
@@ -851,6 +952,10 @@ export async function toggleFritzSmartHomeSwitch(parameters: {
             device.powerWatts = parameters.enabled ? 42.5 : 0.0;
         }
         return { demo: true, ain: cleanAin, switchState: parameters.enabled };
+    }
+
+    if (!config.configured) {
+        throw new HttpApiError(400, 'FRITZ!Box ist nicht konfiguriert.');
     }
 
     const { target, credentials } = buildTargetAndCredentials(config);
@@ -897,6 +1002,10 @@ export async function updateFritzSmartHomeTemperature(parameters: {
         };
     }
 
+    if (!config.configured) {
+        throw new HttpApiError(400, 'FRITZ!Box ist nicht konfiguriert.');
+    }
+
     const { target, credentials } = buildTargetAndCredentials(config);
     const updated = await setFritzSmartHomeTemperature(target, credentials, cleanAin, {
         mode: parameters.mode,
@@ -925,6 +1034,7 @@ export async function getFritzGuestWifi(parameters: {
             hit: false,
             data: {
                 demo: true,
+                configured: config.configured,
                 host: config.host,
                 enabled: demoState.guestWifiOn,
                 guestWifiOn: demoState.guestWifiOn,
@@ -937,6 +1047,25 @@ export async function getFritzGuestWifi(parameters: {
                     passphrase: demoState.guestPassphrase,
                     encryption: 'WPA2',
                 }),
+            },
+        };
+    }
+
+    if (!config.configured) {
+        const ssid = config.guestSsid || DEFAULT_FRITZ_GUEST_SSID;
+        return {
+            hit: false,
+            data: {
+                demo: false,
+                configured: false,
+                host: config.host,
+                enabled: false,
+                guestWifiOn: false,
+                ssid,
+                passphrase: '',
+                encryption: 'nopass',
+                remainingMinutes: null,
+                qrPayload: '',
             },
         };
     }
@@ -955,6 +1084,7 @@ export async function getFritzGuestWifi(parameters: {
             );
             return {
                 demo: false,
+                configured: true,
                 host: target.hostLabel,
                 enabled: guestInfo.enabled,
                 guestWifiOn: guestInfo.enabled,
@@ -984,6 +1114,7 @@ export async function updateFritzGuestWifi(parameters: {
         const ssid = config.guestSsid || DEFAULT_FRITZ_GUEST_SSID;
         return {
             demo: true,
+            configured: config.configured,
             host: config.host,
             enabled: demoState.guestWifiOn,
             guestWifiOn: demoState.guestWifiOn,
@@ -999,6 +1130,10 @@ export async function updateFritzGuestWifi(parameters: {
         };
     }
 
+    if (!config.configured) {
+        throw new HttpApiError(400, 'FRITZ!Box ist nicht konfiguriert.');
+    }
+
     const { target, credentials } = buildTargetAndCredentials(config);
     const updated = await setFritzGuestWlanEnabled(
         target,
@@ -1010,6 +1145,7 @@ export async function updateFritzGuestWifi(parameters: {
 
     return {
         demo: false,
+        configured: true,
         host: target.hostLabel,
         enabled: updated.enabled,
         guestWifiOn: updated.enabled,
@@ -1049,6 +1185,7 @@ export async function getFritzTraffic(parameters: {
             hit: false,
             data: {
                 demo: true,
+                configured: config.configured,
                 host: config.host,
                 online: true,
                 wanAccessType: 'VDSL2',
@@ -1061,6 +1198,28 @@ export async function getFritzTraffic(parameters: {
                 uptimeSeconds: 412840,
                 externalIp: '87.152.114.88',
                 history: demoState.trafficHistory,
+            },
+        };
+    }
+
+    if (!config.configured) {
+        return {
+            hit: false,
+            data: {
+                demo: false,
+                configured: false,
+                host: config.host,
+                online: false,
+                wanAccessType: '',
+                downCurrentMbps: 0,
+                upCurrentMbps: 0,
+                downMaxMbps: 0,
+                upMaxMbps: 0,
+                totalBytesReceived: 0,
+                totalBytesSent: 0,
+                uptimeSeconds: 0,
+                externalIp: '',
+                history: [],
             },
         };
     }
@@ -1080,6 +1239,7 @@ export async function getFritzTraffic(parameters: {
             );
             return {
                 demo: false,
+                configured: true,
                 host: target.hostLabel,
                 online: wanStatus.online,
                 wanAccessType: wanStatus.wanAccessType,

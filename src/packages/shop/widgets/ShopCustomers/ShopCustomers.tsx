@@ -1,15 +1,16 @@
 import React, { useRef } from 'react';
-import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import {
-    WidgetDemoBadge,
+    WidgetCardShell,
     WidgetError,
+    WidgetHeader,
     WidgetSkeleton,
     WidgetStatusDot,
-} from '@/components/WidgetState';
-import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+    WidgetUnconfiguredState,
+} from '@/components/widgets';
+import { useIntegrationQuery } from '@/hooks/useIntegrationQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import { fetchShopifyCustomers } from '@/packages/shop/api';
-import type { WidgetProps } from '@/types/dashboard';
+import type { ShopifyCustomersPayload, WidgetProps } from '@/types/dashboard';
 
 export const ShopCustomers: React.FC<WidgetProps> = ({
     widget,
@@ -24,27 +25,39 @@ export const ShopCustomers: React.FC<WidgetProps> = ({
     onResizePointerDown,
     onEdit,
     onDelete,
+    onOpenSettings,
 }) => {
     const { lang, intlLocale, t } = useI18n();
     const { title: widgetTitle } = resolveWidgetText(widget, lang);
-    const forceRefreshRef = useRef(false);
+    const forceRefreshReference = useRef(false);
 
     const domain =
         widget.detailValue ||
         settings.shop?.storeDomain ||
         settings.mailShop?.shopifyDomain ||
         'mein-shop.myshopify.com';
-    const pollMin = settings.shop?.pollMin ?? settings.mailShop?.shopifyPollMin ?? 5;
+    const pollMinutes = settings.shop?.pollMin ?? settings.mailShop?.shopifyPollMin ?? 5;
 
-    const { data, isDemo, isLoading, isFetching, error, refetch } = useWidgetQuery({
-        queryKey: `shop-customers:${domain}:${pollMin}`,
+    const {
+        data,
+        isLoading,
+        isFetching,
+        isFetchingBackground,
+        backgroundError,
+        error,
+        refetch,
+        isUnconfigured,
+        showDemoBadge,
+    } = useIntegrationQuery<ShopifyCustomersPayload>({
+        queryKey: `shop-customers:${domain}:${pollMinutes}`,
         cacheKey: `shop-customers:${domain}`,
         enabled: widget.visible,
-        pollIntervalMs: pollMin * 60 * 1000,
+        mockMode: settings.mockMode,
+        pollIntervalMs: pollMinutes * 60 * 1000,
         fetcher: (signal) => {
-            const forceRefresh = forceRefreshRef.current;
-            forceRefreshRef.current = false;
-            return fetchShopifyCustomers({ domain, pollMin, forceRefresh }, signal);
+            const forceRefresh = forceRefreshReference.current;
+            forceRefreshReference.current = false;
+            return fetchShopifyCustomers({ domain, pollMin: pollMinutes, forceRefresh }, signal);
         },
     });
 
@@ -53,13 +66,16 @@ export const ShopCustomers: React.FC<WidgetProps> = ({
     }
 
     const handleForceRefresh = () => {
-        forceRefreshRef.current = true;
+        if (arrangeMode) {
+            return;
+        }
+        forceRefreshReference.current = true;
         void refetch();
     };
 
-    const isDemoMode = Boolean(data && (isDemo || data.isDemo === true) && !error);
     const isCard = tileSize === '2x2' || tileSize === '3x2';
     const isWideBar = tileSize === '3x1';
+    const isCompactTile = tileSize === '1x1' || tileSize.endsWith('x1');
 
     const formatCount = (value: number | null): string => {
         if (value === null || !Number.isFinite(value)) {
@@ -69,24 +85,32 @@ export const ShopCustomers: React.FC<WidgetProps> = ({
     };
 
     return (
-        <div
-            data-screen={screen}
-            data-tile-id={widget.id}
-            data-tile-surface="default"
-            onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
-            style={{ order }}
-            className={`${spanClass} ${dragClass} relative bg-white dark:bg-slate-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 ${
-                isCard
-                    ? 'flex flex-col justify-between gap-2 overflow-hidden'
-                    : 'flex items-center justify-between gap-2 overflow-hidden'
-            }`.trim()}
+        <WidgetCardShell
+            widget={widget}
+            screen={screen}
+            tileSize={tileSize}
+            spanClass={spanClass}
+            dragClass={dragClass}
+            order={order}
+            arrangeMode={arrangeMode}
+            onPointerDown={onPointerDown}
+            onResizePointerDown={onResizePointerDown}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            showDemoBadge={showDemoBadge}
+            demoBadgeTitle={t('packages.shop.demoBadgeTooltip')}
+            className={
+                isCard || isUnconfigured
+                    ? 'gap-2 min-h-0'
+                    : 'flex-row items-center gap-2 min-h-0'
+            }
         >
             {isLoading && !data ? (
                 <WidgetSkeleton
                     variant={isCard ? 'card' : 'bar'}
                     title={widgetTitle}
                     icon="ph-duotone ph-users"
-                    iconColor="text-indigo-600 dark:text-indigo-400"
+                    iconColor="text-blue-600 dark:text-blue-400"
                 />
             ) : error && !data ? (
                 <WidgetError
@@ -95,6 +119,54 @@ export const ShopCustomers: React.FC<WidgetProps> = ({
                     onRetry={handleForceRefresh}
                     arrangeMode={arrangeMode}
                 />
+            ) : isUnconfigured ? (
+                !isCard ? (
+                    <div className="flex items-center justify-between gap-3 w-full min-w-0">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <i className="ph-duotone ph-users text-xl text-blue-600 dark:text-blue-400 shrink-0"></i>
+                            <div className="min-w-0">
+                                <h2 className="text-sm font-semibold truncate">{widgetTitle}</h2>
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                    {t('packages.shop.unconfigured')}
+                                </p>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onPointerDown={(event) => {
+                                if (!arrangeMode) {
+                                    event.stopPropagation();
+                                }
+                            }}
+                            onClick={(event) => {
+                                if (arrangeMode) {
+                                    return;
+                                }
+                                event.stopPropagation();
+                                onOpenSettings('pkg-shop');
+                            }}
+                            className="px-2.5 py-1 rounded-md border border-neutral-300 dark:border-neutral-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer shrink-0"
+                        >
+                            {t('common.configureAction')}
+                        </button>
+                    </div>
+                ) : (
+                    <>
+                        <WidgetHeader
+                            title={widgetTitle}
+                            icon="ph-duotone ph-users"
+                            iconColor="text-blue-600 dark:text-blue-400"
+                            arrangeMode={arrangeMode}
+                        />
+                        <WidgetUnconfiguredState
+                            iconClass="ph ph-users"
+                            message={t('packages.shop.unconfigured')}
+                            onOpenSettings={() => onOpenSettings('pkg-shop')}
+                            arrangeMode={arrangeMode}
+                            compact={isCompactTile}
+                        />
+                    </>
+                )
             ) : (
                 data &&
                 (isCard ? (
@@ -102,11 +174,14 @@ export const ShopCustomers: React.FC<WidgetProps> = ({
                         <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
                                 <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                                    <i className="ph-duotone ph-users text-base text-indigo-600 dark:text-indigo-400 shrink-0"></i>
+                                    <i className="ph-duotone ph-users text-base text-blue-600 dark:text-blue-400 shrink-0"></i>
                                     <span className="truncate font-semibold text-slate-800 dark:text-slate-100">
                                         {widgetTitle}
                                     </span>
-                                    <WidgetStatusDot isFetching={isFetching} error={error} />
+                                    <WidgetStatusDot
+                                        isFetching={isFetchingBackground}
+                                        error={backgroundError}
+                                    />
                                 </div>
                                 <div className="flex items-baseline gap-2 mt-1.5">
                                     <span className="font-display text-2xl font-bold tabular-nums tracking-tight">
@@ -130,7 +205,7 @@ export const ShopCustomers: React.FC<WidgetProps> = ({
                                     onPointerDown={(event) => event.stopPropagation()}
                                     onClick={handleForceRefresh}
                                     className={`w-7 h-7 rounded-md flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer shrink-0 ${
-                                        isDemoMode ? 'mt-4' : ''
+                                        showDemoBadge ? 'mt-4' : ''
                                     }`}
                                 >
                                     <i
@@ -192,9 +267,12 @@ export const ShopCustomers: React.FC<WidgetProps> = ({
                     <>
                         <div className="min-w-0">
                             <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                                <i className="ph-duotone ph-users text-base text-indigo-600 dark:text-indigo-400 shrink-0"></i>
+                                <i className="ph-duotone ph-users text-base text-blue-600 dark:text-blue-400 shrink-0"></i>
                                 <span className="truncate">{widgetTitle}</span>
-                                <WidgetStatusDot isFetching={isFetching} error={error} />
+                                <WidgetStatusDot
+                                    isFetching={isFetchingBackground}
+                                    error={backgroundError}
+                                />
                             </div>
                             <div className="flex items-baseline gap-2 mt-1">
                                 <span className="font-display text-xl font-bold tabular-nums truncate">
@@ -233,7 +311,7 @@ export const ShopCustomers: React.FC<WidgetProps> = ({
 
                         <div
                             className={`flex items-center gap-2 shrink-0 ${
-                                isDemoMode && !arrangeMode ? 'mt-3' : ''
+                                showDemoBadge && !arrangeMode ? 'mt-3' : ''
                             }`}
                         >
                             <div className="text-right text-xs tabular-nums">
@@ -266,22 +344,6 @@ export const ShopCustomers: React.FC<WidgetProps> = ({
                     </>
                 ))
             )}
-
-            <WidgetDemoBadge
-                visible={isDemoMode}
-                arrangeMode={arrangeMode}
-                title={t('packages.shop.demoBadgeTooltip')}
-            />
-
-            <ArrangeTileOverlay
-                widget={widget}
-                screen={screen}
-                tileSize={tileSize}
-                arrangeMode={arrangeMode}
-                onEdit={onEdit}
-                onDelete={onDelete}
-                onResizePointerDown={onResizePointerDown}
-            />
-        </div>
+        </WidgetCardShell>
     );
 };

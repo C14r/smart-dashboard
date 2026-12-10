@@ -1,18 +1,21 @@
 import React, { useMemo, useState } from 'react';
-import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import {
-    WidgetDemoBadge,
+    WidgetCardShell,
+    WidgetEmptyState,
     WidgetError,
+    WidgetHeader,
     WidgetSkeleton,
     WidgetStatusDot,
-} from '@/components/WidgetState';
-import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+    WidgetUnconfiguredState,
+} from '@/components/widgets';
+import { useIntegrationQuery } from '@/hooks/useIntegrationQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import {
     fetchFritzSmartHome,
     toggleFritzSmartHomeSwitch,
     updateFritzSmartHomeTemperature,
     type FritzSmartHomeDevice,
+    type FritzSmartHomePayload,
 } from '@/packages/fritzbox/api';
 import { parseFritzTileDimensions } from '@/packages/fritzbox/fritzHelpers';
 import type { WidgetProps } from '@/types/dashboard';
@@ -30,19 +33,32 @@ export const FritzSmartHome: React.FC<WidgetProps> = ({
     onResizePointerDown,
     onEdit,
     onDelete,
+    onOpenSettings,
 }) => {
     const { lang, t } = useI18n();
     const resolved = resolveWidgetText(widget, lang);
     const { columns, rows } = parseFritzTileDimensions(tileSize);
     const isRowBar = rows === 1;
+    const isCompactTile = tileSize === '1x1' || isRowBar;
     const pinnedAin =
         typeof widget.config?.deviceAin === 'string' ? widget.config.deviceAin.trim() : '';
     const [pendingAin, setPendingAin] = useState<string | null>(null);
 
-    const { data, isLoading, isFetching, error, refetch, setData } = useWidgetQuery({
+    const {
+        data,
+        isLoading,
+        isFetchingBackground,
+        backgroundError,
+        error,
+        refetch,
+        setData,
+        isUnconfigured,
+        showDemoBadge,
+    } = useIntegrationQuery<FritzSmartHomePayload>({
         queryKey: `fritz:smarthome:${settings.fritz.host}:${settings.fritz.username}`,
         cacheKey: `fritz:smarthome:${settings.fritz.host}`,
         enabled: widget.visible,
+        mockMode: settings.mockMode,
         pollIntervalMs: Math.max(5000, settings.fritz.pollSec * 1000),
         fetcher: (signal) =>
             fetchFritzSmartHome(
@@ -66,10 +82,8 @@ export const FritzSmartHome: React.FC<WidgetProps> = ({
         return null;
     }
 
-    const showDemoBadge = Boolean(data && (settings.mockMode || data.demo));
-
     const handleToggleSwitch = (device: FritzSmartHomeDevice) => {
-        if (!data || !device.isSwitch || pendingAin === device.ain) {
+        if (!data || isUnconfigured || !device.isSwitch || pendingAin === device.ain) {
             return;
         }
         const nextEnabled = !(device.switchState ?? false);
@@ -105,7 +119,7 @@ export const FritzSmartHome: React.FC<WidgetProps> = ({
         device: FritzSmartHomeDevice,
         options: { mode?: 'temperature' | 'off' | 'boost'; targetCelsius?: number },
     ) => {
-        if (!data || !device.isThermostat || pendingAin === device.ain) {
+        if (!data || isUnconfigured || !device.isThermostat || pendingAin === device.ain) {
             return;
         }
         const resolvedMode = options.mode || 'temperature';
@@ -164,63 +178,127 @@ export const FritzSmartHome: React.FC<WidgetProps> = ({
 
     if (isLoading && !data) {
         return (
-            <div
-                data-screen={screen}
-                data-tile-id={widget.id}
-                data-tile-surface="default"
-                onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
-                style={{ order }}
-                className={`${spanClass} ${dragClass} relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col justify-between`.trim()}
+            <WidgetCardShell
+                widget={widget}
+                screen={screen}
+                tileSize={tileSize}
+                spanClass={spanClass}
+                dragClass={dragClass}
+                order={order}
+                arrangeMode={arrangeMode}
+                onPointerDown={onPointerDown}
+                onResizePointerDown={onResizePointerDown}
+                onEdit={onEdit}
+                onDelete={onDelete}
             >
                 <WidgetSkeleton
                     variant={isRowBar ? 'bar' : 'feed'}
                     title={resolved.title}
                     icon="ph-duotone ph-plugs-connected"
-                    iconColor="text-amber-500"
+                    iconColor="text-yellow-500"
                 />
-                <ArrangeTileOverlay
-                    widget={widget}
-                    screen={screen}
-                    tileSize={tileSize}
-                    arrangeMode={arrangeMode}
-                    onEdit={onEdit}
-                    onDelete={onDelete}
-                    onResizePointerDown={onResizePointerDown}
-                />
-            </div>
+            </WidgetCardShell>
         );
     }
 
     if (error && !data) {
         return (
-            <div
-                data-screen={screen}
-                data-tile-id={widget.id}
-                data-tile-surface="default"
-                onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
-                style={{ order }}
-                className={`${spanClass} ${dragClass} relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col justify-between`.trim()}
+            <WidgetCardShell
+                widget={widget}
+                screen={screen}
+                tileSize={tileSize}
+                spanClass={spanClass}
+                dragClass={dragClass}
+                order={order}
+                arrangeMode={arrangeMode}
+                onPointerDown={onPointerDown}
+                onResizePointerDown={onResizePointerDown}
+                onEdit={onEdit}
+                onDelete={onDelete}
+                className="gap-2"
             >
-                <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold truncate">{resolved.title}</span>
-                    <i className="ph-duotone ph-plugs-connected text-lg text-amber-500"></i>
-                </div>
+                <WidgetHeader
+                    title={resolved.title}
+                    icon="ph-duotone ph-plugs-connected"
+                    iconColor="text-yellow-500"
+                    withBorder={false}
+                    arrangeMode={arrangeMode}
+                />
                 <WidgetError
                     compact={isRowBar}
                     message={error}
                     onRetry={() => void refetch()}
                     arrangeMode={arrangeMode}
                 />
-                <ArrangeTileOverlay
-                    widget={widget}
-                    screen={screen}
-                    tileSize={tileSize}
-                    arrangeMode={arrangeMode}
-                    onEdit={onEdit}
-                    onDelete={onDelete}
-                    onResizePointerDown={onResizePointerDown}
-                />
-            </div>
+            </WidgetCardShell>
+        );
+    }
+
+    if (isUnconfigured) {
+        return (
+            <WidgetCardShell
+                widget={widget}
+                screen={screen}
+                tileSize={tileSize}
+                spanClass={spanClass}
+                dragClass={dragClass}
+                order={order}
+                arrangeMode={arrangeMode}
+                onPointerDown={onPointerDown}
+                onResizePointerDown={onResizePointerDown}
+                onEdit={onEdit}
+                onDelete={onDelete}
+                paddingClass={isRowBar ? 'px-4 py-3' : 'p-4'}
+                className={isRowBar ? 'flex-row items-center gap-3' : 'gap-2'}
+            >
+                {isRowBar ? (
+                    <div className="flex items-center justify-between gap-3 w-full min-w-0">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <i className="ph-duotone ph-plugs-connected text-xl text-yellow-500 shrink-0"></i>
+                            <div className="min-w-0">
+                                <h2 className="text-sm font-semibold truncate">{resolved.title}</h2>
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                    {t('packages.fritzbox.unconfigured')}
+                                </p>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onPointerDown={(event) => {
+                                if (!arrangeMode) {
+                                    event.stopPropagation();
+                                }
+                            }}
+                            onClick={(event) => {
+                                if (arrangeMode) {
+                                    return;
+                                }
+                                event.stopPropagation();
+                                onOpenSettings('pkg-fritzbox');
+                            }}
+                            className="px-2.5 py-1 rounded-md border border-neutral-300 dark:border-neutral-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer shrink-0"
+                        >
+                            {t('common.configureAction')}
+                        </button>
+                    </div>
+                ) : (
+                    <>
+                        <WidgetHeader
+                            title={resolved.title}
+                            icon="ph-duotone ph-plugs-connected"
+                            iconColor="text-yellow-500"
+                            arrangeMode={arrangeMode}
+                        />
+                        <WidgetUnconfiguredState
+                            iconClass="ph ph-plugs-connected"
+                            message={t('packages.fritzbox.unconfigured')}
+                            onOpenSettings={() => onOpenSettings('pkg-fritzbox')}
+                            arrangeMode={arrangeMode}
+                            compact={isCompactTile}
+                        />
+                    </>
+                )}
+            </WidgetCardShell>
         );
     }
 
@@ -232,44 +310,50 @@ export const FritzSmartHome: React.FC<WidgetProps> = ({
         const primaryDevice = visibleDevices[0];
         if (!primaryDevice) {
             return (
-                <div
-                    data-screen={screen}
-                    data-tile-id={widget.id}
-                    data-tile-surface="default"
-                    onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
-                    style={{ order }}
-                    className={`${spanClass} ${dragClass} relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3 flex items-center justify-between text-xs text-slate-400`.trim()}
+                <WidgetCardShell
+                    widget={widget}
+                    screen={screen}
+                    tileSize={tileSize}
+                    spanClass={spanClass}
+                    dragClass={dragClass}
+                    order={order}
+                    arrangeMode={arrangeMode}
+                    onPointerDown={onPointerDown}
+                    onResizePointerDown={onResizePointerDown}
+                    onEdit={onEdit}
+                    onDelete={onDelete}
+                    showDemoBadge={showDemoBadge}
+                    paddingClass="px-4 py-3"
+                    className="flex-row items-center text-xs text-slate-400"
                 >
                     <span>{t('packages.fritzbox.smartHomeEmpty')}</span>
-                    <WidgetDemoBadge visible={showDemoBadge} arrangeMode={arrangeMode} />
-                    <ArrangeTileOverlay
-                        widget={widget}
-                        screen={screen}
-                        tileSize={tileSize}
-                        arrangeMode={arrangeMode}
-                        onEdit={onEdit}
-                        onDelete={onDelete}
-                        onResizePointerDown={onResizePointerDown}
-                    />
-                </div>
+                </WidgetCardShell>
             );
         }
 
         return (
-            <div
-                data-screen={screen}
-                data-tile-id={widget.id}
-                data-tile-surface="default"
-                onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
-                style={{ order }}
-                className={`${spanClass} ${dragClass} relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3 flex items-center justify-between gap-3`.trim()}
+            <WidgetCardShell
+                widget={widget}
+                screen={screen}
+                tileSize={tileSize}
+                spanClass={spanClass}
+                dragClass={dragClass}
+                order={order}
+                arrangeMode={arrangeMode}
+                onPointerDown={onPointerDown}
+                onResizePointerDown={onResizePointerDown}
+                onEdit={onEdit}
+                onDelete={onDelete}
+                showDemoBadge={showDemoBadge}
+                paddingClass="px-4 py-3"
+                className="flex-row items-center gap-3"
             >
-                <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <i
                         className={`ph-duotone text-xl shrink-0 ${
                             primaryDevice.isThermostat
-                                ? 'ph-thermometer-simple text-orange-500'
-                                : 'ph-plug text-amber-500'
+                                ? 'ph-thermometer-simple text-yellow-600'
+                                : 'ph-plug text-yellow-500'
                         }`}
                     ></i>
                     <div className="min-w-0">
@@ -277,7 +361,7 @@ export const FritzSmartHome: React.FC<WidgetProps> = ({
                             <h2 className="text-sm font-semibold truncate leading-tight">
                                 {primaryDevice.name}
                             </h2>
-                            <WidgetStatusDot isFetching={isFetching} error={error} />
+                            <WidgetStatusDot isFetching={isFetchingBackground} error={backgroundError} />
                         </div>
                         <div className="text-[11px] text-slate-400 tabular-nums truncate">
                             {primaryDevice.isThermostat ? (
@@ -313,8 +397,8 @@ export const FritzSmartHome: React.FC<WidgetProps> = ({
                         }}
                         className={`px-3 py-1.5 rounded-md border text-xs font-medium shrink-0 transition-colors cursor-pointer whitespace-nowrap ${
                             primaryDevice.switchState
-                                ? 'bg-accent-600 border-accent-600 text-accent-contrast'
-                                : 'border-neutral-300 dark:border-neutral-700 text-slate-700 dark:text-slate-200'
+                                ? 'bg-neutral-950 border-neutral-950 text-white dark:bg-white dark:border-white dark:text-neutral-950'
+                                : 'border-neutral-300 dark:border-neutral-700 text-slate-700 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-neutral-800'
                         }`}
                     >
                         {primaryDevice.switchState
@@ -340,7 +424,7 @@ export const FritzSmartHome: React.FC<WidgetProps> = ({
                                     });
                                 }
                             }}
-                            className="w-7 h-7 rounded-md border border-neutral-300 dark:border-neutral-700 flex items-center justify-center text-xs cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800"
+                            className="w-7 h-7 rounded-md border border-neutral-300 dark:border-neutral-700 flex items-center justify-center text-xs cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-800"
                         >
                             −
                         </button>
@@ -361,54 +445,56 @@ export const FritzSmartHome: React.FC<WidgetProps> = ({
                                     });
                                 }
                             }}
-                            className="w-7 h-7 rounded-md border border-neutral-300 dark:border-neutral-700 flex items-center justify-center text-xs cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800"
+                            className="w-7 h-7 rounded-md border border-neutral-300 dark:border-neutral-700 flex items-center justify-center text-xs cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-800"
                         >
                             +
                         </button>
                     </div>
                 ) : null}
-
-                <WidgetDemoBadge visible={showDemoBadge} arrangeMode={arrangeMode} />
-                <ArrangeTileOverlay
-                    widget={widget}
-                    screen={screen}
-                    tileSize={tileSize}
-                    arrangeMode={arrangeMode}
-                    onEdit={onEdit}
-                    onDelete={onDelete}
-                    onResizePointerDown={onResizePointerDown}
-                />
-            </div>
+            </WidgetCardShell>
         );
     }
 
     return (
-        <div
-            data-screen={screen}
-            data-tile-id={widget.id}
-            data-tile-surface="default"
-            onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
-            style={{ order }}
-            className={`${spanClass} ${dragClass} relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col gap-2.5 overflow-hidden`.trim()}
+        <WidgetCardShell
+            widget={widget}
+            screen={screen}
+            tileSize={tileSize}
+            spanClass={spanClass}
+            dragClass={dragClass}
+            order={order}
+            arrangeMode={arrangeMode}
+            onPointerDown={onPointerDown}
+            onResizePointerDown={onResizePointerDown}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            showDemoBadge={showDemoBadge}
+            className="gap-2.5 min-h-0"
         >
-            <div className="flex items-center justify-between gap-2 shrink-0">
-                <div className="flex items-center gap-1.5 min-w-0">
-                    <i className="ph-duotone ph-plugs-connected text-base text-amber-500 shrink-0"></i>
-                    <h2 className="text-sm font-semibold truncate">{resolved.title}</h2>
-                    <WidgetStatusDot isFetching={isFetching} error={error} />
-                </div>
-                <span className="text-[11px] tabular-nums text-slate-400 shrink-0">
-                    {t('packages.fritzbox.devicesCount', { count: visibleDevices.length })}
-                </span>
-            </div>
+            <WidgetHeader
+                title={resolved.title}
+                icon="ph-duotone ph-plugs-connected"
+                iconColor="text-yellow-500"
+                isFetching={isFetchingBackground}
+                error={backgroundError}
+                showDemoBadge={showDemoBadge}
+                arrangeMode={arrangeMode}
+                actions={
+                    <span className="text-[11px] tabular-nums text-slate-400 shrink-0">
+                        {t('packages.fritzbox.devicesCount', { count: visibleDevices.length })}
+                    </span>
+                }
+            />
 
             {visibleDevices.length === 0 ? (
-                <div className="flex-1 flex flex-col items-center justify-center text-center gap-1.5 text-xs text-slate-400">
-                    <i className="ph ph-plug text-2xl opacity-50"></i>
-                    <span>{t('packages.fritzbox.smartHomeEmpty')}</span>
-                </div>
+                <WidgetEmptyState
+                    iconClass="ph ph-plug"
+                    message={t('packages.fritzbox.smartHomeEmpty')}
+                    arrangeMode={arrangeMode}
+                    compact={isCompactTile}
+                />
             ) : (
-                <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar divide-y divide-slate-100 dark:divide-slate-800 pr-0.5">
+                <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar divide-y divide-neutral-100 dark:divide-neutral-800 pr-0.5">
                     {visibleDevices.map((device) => (
                         <div
                             key={device.ain}
@@ -419,8 +505,8 @@ export const FritzSmartHome: React.FC<WidgetProps> = ({
                                     <i
                                         className={`ph text-sm shrink-0 ${
                                             device.isThermostat
-                                                ? 'ph-thermometer-simple text-orange-500'
-                                                : 'ph-plug text-amber-500'
+                                                ? 'ph-thermometer-simple text-yellow-600'
+                                                : 'ph-plug text-yellow-500'
                                         }`}
                                     ></i>
                                     <span className="font-medium text-slate-800 dark:text-slate-100 truncate">
@@ -480,8 +566,8 @@ export const FritzSmartHome: React.FC<WidgetProps> = ({
                                         }}
                                         className={`px-2.5 py-1 rounded-md border text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
                                             device.switchState
-                                                ? 'bg-accent-600 border-accent-600 text-accent-contrast'
-                                                : 'border-neutral-300 dark:border-neutral-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                                ? 'bg-neutral-950 border-neutral-950 text-white dark:bg-white dark:border-white dark:text-neutral-950'
+                                                : 'border-neutral-300 dark:border-neutral-700 text-slate-700 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-neutral-800'
                                         }`}
                                     >
                                         {device.switchState
@@ -510,7 +596,7 @@ export const FritzSmartHome: React.FC<WidgetProps> = ({
                                                     });
                                                 }
                                             }}
-                                            className="w-6 h-6 rounded-md border border-neutral-300 dark:border-neutral-700 flex items-center justify-center text-xs cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800"
+                                            className="w-6 h-6 rounded-md border border-neutral-300 dark:border-neutral-700 flex items-center justify-center text-xs cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-800"
                                         >
                                             −
                                         </button>
@@ -535,7 +621,7 @@ export const FritzSmartHome: React.FC<WidgetProps> = ({
                                                     });
                                                 }
                                             }}
-                                            className="w-6 h-6 rounded-md border border-neutral-300 dark:border-neutral-700 flex items-center justify-center text-xs cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800"
+                                            className="w-6 h-6 rounded-md border border-neutral-300 dark:border-neutral-700 flex items-center justify-center text-xs cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-800"
                                         >
                                             +
                                         </button>
@@ -546,17 +632,6 @@ export const FritzSmartHome: React.FC<WidgetProps> = ({
                     ))}
                 </div>
             )}
-
-            <WidgetDemoBadge visible={showDemoBadge} arrangeMode={arrangeMode} />
-            <ArrangeTileOverlay
-                widget={widget}
-                screen={screen}
-                tileSize={tileSize}
-                arrangeMode={arrangeMode}
-                onEdit={onEdit}
-                onDelete={onDelete}
-                onResizePointerDown={onResizePointerDown}
-            />
-        </div>
+        </WidgetCardShell>
     );
 };

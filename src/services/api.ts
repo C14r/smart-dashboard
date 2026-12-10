@@ -590,7 +590,7 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
         id: 'm-darkmode',
         type: 'theme',
         screen: 'main',
-        title: 'Hell / Dunkel',
+        title: 'Farbschema',
         icon: 'ph-duotone ph-moon',
         iconColor: 'text-accent-500',
         visible: true,

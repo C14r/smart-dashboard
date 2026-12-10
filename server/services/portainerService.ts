@@ -23,6 +23,7 @@ import {
 } from '../providers/portainer.ts';
 import { isSecretPlaceholderReference, readSecret } from '../secretStore.ts';
 import { readPersistedState } from '../stateStore.ts';
+import { isEnvironmentDemoOverrideEnabled, isStateDemoModeEnabled } from './demoMode.ts';
 
 const PORTAINER_LIST_TTL_MS = 5 * 1000;
 const PORTAINER_ENDPOINTS_TTL_MS = 30 * 1000;
@@ -56,6 +57,7 @@ export interface PortainerTestPayload {
 
 export interface PortainerContainersPayload {
     demo: boolean;
+    configured?: boolean;
     endpointId: string;
     endpointName: string;
     containers: PortainerContainerRecord[];
@@ -63,6 +65,7 @@ export interface PortainerContainersPayload {
 
 export interface PortainerContainerLogsPayload {
     demo: boolean;
+    configured?: boolean;
     endpointId: string;
     containerId: string;
     lines: string[];
@@ -70,6 +73,7 @@ export interface PortainerContainerLogsPayload {
 
 export interface PortainerStacksPayload {
     demo: boolean;
+    configured?: boolean;
     endpointId: string;
     endpointName: string;
     stacks: PortainerStackRecord[];
@@ -77,8 +81,9 @@ export interface PortainerStacksPayload {
 
 export interface PortainerHostPayload {
     demo: boolean;
+    configured?: boolean;
     endpointId: string;
-    host: PortainerHostInfoRecord;
+    host: PortainerHostInfoRecord | null;
 }
 
 interface ResolvedPortainerConfig {
@@ -93,6 +98,7 @@ interface ResolvedPortainerConfig {
     password: string;
     passwordSource: 'secret' | 'env' | 'none';
     configured: boolean;
+    mockMode: boolean;
 }
 
 interface CachedJwtEntry {
@@ -443,6 +449,8 @@ async function resolvePortainerConfig(overrides?: {
                 (authMode === 'credentials' && hasPasswordPlaceholder && username && password)),
     );
 
+    const mockMode = isEnvironmentDemoOverrideEnabled() || isStateDemoModeEnabled(state);
+
     return {
         portainerUrl,
         authMode,
@@ -455,6 +463,7 @@ async function resolvePortainerConfig(overrides?: {
         password,
         passwordSource,
         configured,
+        mockMode,
     };
 }
 
@@ -630,7 +639,7 @@ export async function getPortainerConfigStatus(overrides?: {
         hasPassword: Boolean(config.password),
         passwordSource: config.passwordSource,
         configured: config.configured,
-        demo: !config.configured,
+        demo: config.mockMode || !config.configured,
     };
 }
 
@@ -642,16 +651,29 @@ export async function testPortainerConnection(overrides?: {
 }): Promise<PortainerTestPayload> {
     const config = await resolvePortainerConfig(overrides);
     if (!config.configured) {
+        if (config.mockMode) {
+            return {
+                connected: false,
+                demo: true,
+                portainerUrl: config.portainerUrl,
+                authMode: config.authMode,
+                endpoints: demoEndpoints.map((endpoint) => ({ ...endpoint })),
+                error:
+                    config.authMode === 'apiKey'
+                        ? 'Kein Portainer API-Key hinterlegt — Demo-Modus aktiv.'
+                        : 'Benutzername oder Passwort nicht hinterlegt — Demo-Modus aktiv.',
+            };
+        }
         return {
             connected: false,
-            demo: true,
+            demo: false,
             portainerUrl: config.portainerUrl,
             authMode: config.authMode,
-            endpoints: demoEndpoints.map((ep) => ({ ...ep })),
+            endpoints: [],
             error:
                 config.authMode === 'apiKey'
-                    ? 'Kein Portainer API-Key hinterlegt — Demo-Modus aktiv.'
-                    : 'Benutzername oder Passwort nicht hinterlegt — Demo-Modus aktiv.',
+                    ? 'Kein Portainer API-Key hinterlegt.'
+                    : 'Benutzername oder Passwort nicht hinterlegt.',
         };
     }
 
@@ -693,19 +715,30 @@ export async function getPortainerEndpointsList(parameters?: {
     username?: string;
     allowSelfSigned?: boolean;
     forceRefresh?: boolean;
-}): Promise<CacheLoadResult<{ demo: boolean; endpoints: PortainerEndpointInfo[] }>> {
+}): Promise<CacheLoadResult<{ demo: boolean; configured?: boolean; endpoints: PortainerEndpointInfo[] }>> {
     const config = await resolvePortainerConfig({
         portainerUrl: parameters?.portainerUrl,
         authMode: parameters?.authMode,
         username: parameters?.username,
         allowSelfSigned: parameters?.allowSelfSigned,
     });
-    if (!config.configured) {
+    if (config.mockMode) {
         return {
             hit: false,
             data: {
                 demo: true,
-                endpoints: demoEndpoints.map((ep) => ({ ...ep })),
+                configured: config.configured,
+                endpoints: demoEndpoints.map((endpoint) => ({ ...endpoint })),
+            },
+        };
+    }
+    if (!config.configured) {
+        return {
+            hit: false,
+            data: {
+                demo: false,
+                configured: false,
+                endpoints: [],
             },
         };
     }
@@ -725,6 +758,7 @@ export async function getPortainerEndpointsList(parameters?: {
             );
             return {
                 demo: false,
+                configured: true,
                 endpoints,
             };
         },
@@ -747,16 +781,31 @@ export async function getPortainerContainers(parameters?: {
         allowSelfSigned: parameters?.allowSelfSigned,
     });
 
-    if (!config.configured) {
+    if (config.mockMode) {
         const endpoint = resolveDemoEndpoint(parameters?.endpointId || config.endpointId);
         const list = demoContainersByEndpoint.get(endpoint.id) || demoContainersByEndpoint.get('1') || [];
         return {
             hit: false,
             data: {
                 demo: true,
+                configured: config.configured,
                 endpointId: endpoint.id,
                 endpointName: endpoint.name,
                 containers: list.map((item) => ({ ...item, ports: [...item.ports] })),
+            },
+        };
+    }
+
+    if (!config.configured) {
+        const endpointId = (parameters?.endpointId || config.endpointId || '1').trim() || '1';
+        return {
+            hit: false,
+            data: {
+                demo: false,
+                configured: false,
+                endpointId,
+                endpointName: '',
+                containers: [],
             },
         };
     }
@@ -784,6 +833,7 @@ export async function getPortainerContainers(parameters?: {
                 });
                 return {
                     demo: false,
+                    configured: true,
                     endpointId,
                     endpointName,
                     containers,
@@ -810,7 +860,7 @@ export async function executePortainerContainerAction(parameters: {
         allowSelfSigned: parameters.allowSelfSigned,
     });
 
-    if (!config.configured) {
+    if (config.mockMode) {
         const endpoint = resolveDemoEndpoint(parameters.endpointId || config.endpointId);
         const list = demoContainersByEndpoint.get(endpoint.id) || demoContainersByEndpoint.get('1') || [];
         const target = list.find(
@@ -849,6 +899,10 @@ export async function executePortainerContainerAction(parameters: {
             state: target.state,
             demo: true,
         };
+    }
+
+    if (!config.configured) {
+        throw new HttpApiError(400, 'Portainer ist nicht konfiguriert.');
     }
 
     await withPortainerAuth(config, async ({ baseUrl, authHeaders }) => {
@@ -897,7 +951,7 @@ export async function getPortainerContainerLogs(parameters: {
         allowSelfSigned: parameters.allowSelfSigned,
     });
 
-    if (!config.configured) {
+    if (config.mockMode) {
         const endpoint = resolveDemoEndpoint(parameters.endpointId || config.endpointId);
         const list = demoContainersByEndpoint.get(endpoint.id) || demoContainersByEndpoint.get('1') || [];
         const target = list.find(
@@ -917,9 +971,21 @@ export async function getPortainerContainerLogs(parameters: {
               ];
         return {
             demo: true,
+            configured: config.configured,
             endpointId: endpoint.id,
             containerId: cleanContainerId,
             lines,
+        };
+    }
+
+    if (!config.configured) {
+        const endpointId = (parameters.endpointId || config.endpointId || '1').trim() || '1';
+        return {
+            demo: false,
+            configured: false,
+            endpointId,
+            containerId: cleanContainerId,
+            lines: [],
         };
     }
 
@@ -940,6 +1006,7 @@ export async function getPortainerContainerLogs(parameters: {
         });
         return {
             demo: false,
+            configured: true,
             endpointId,
             containerId: cleanContainerId,
             lines,
@@ -963,7 +1030,7 @@ export async function getPortainerStacks(parameters?: {
         allowSelfSigned: parameters?.allowSelfSigned,
     });
 
-    if (!config.configured) {
+    if (config.mockMode) {
         const endpoint = resolveDemoEndpoint(parameters?.endpointId || config.endpointId);
         const containers = demoContainersByEndpoint.get(endpoint.id) || demoContainersByEndpoint.get('1') || [];
         const rawStacks = (demoStacksByEndpoint.get(endpoint.id) || demoStacksByEndpoint.get('1') || []).map(
@@ -979,9 +1046,24 @@ export async function getPortainerStacks(parameters?: {
             hit: false,
             data: {
                 demo: true,
+                configured: config.configured,
                 endpointId: endpoint.id,
                 endpointName: endpoint.name,
                 stacks: enrichStacksWithContainers(rawStacks, containers),
+            },
+        };
+    }
+
+    if (!config.configured) {
+        const endpointId = (parameters?.endpointId || config.endpointId || '1').trim() || '1';
+        return {
+            hit: false,
+            data: {
+                demo: false,
+                configured: false,
+                endpointId,
+                endpointName: '',
+                stacks: [],
             },
         };
     }
@@ -1018,6 +1100,7 @@ export async function getPortainerStacks(parameters?: {
 
                 return {
                     demo: false,
+                    configured: true,
                     endpointId,
                     endpointName,
                     stacks: enrichStacksWithContainers(stacks, containers),
@@ -1044,7 +1127,7 @@ export async function executePortainerStackAction(parameters: {
         allowSelfSigned: parameters.allowSelfSigned,
     });
 
-    if (!config.configured) {
+    if (config.mockMode) {
         const endpoint = resolveDemoEndpoint(parameters.endpointId || config.endpointId);
         const stackList = demoStacksByEndpoint.get(endpoint.id) || demoStacksByEndpoint.get('1') || [];
         const target = stackList.find((item) => item.id === cleanStackId || item.name === cleanStackId);
@@ -1073,6 +1156,10 @@ export async function executePortainerStackAction(parameters: {
             status: target.status,
             demo: true,
         };
+    }
+
+    if (!config.configured) {
+        throw new HttpApiError(400, 'Portainer ist nicht konfiguriert.');
     }
 
     await withPortainerAuth(config, async ({ baseUrl, authHeaders }) => {
@@ -1117,19 +1204,20 @@ export async function getPortainerHostMetrics(parameters?: {
         allowSelfSigned: parameters?.allowSelfSigned,
     });
 
-    if (!config.configured) {
+    if (config.mockMode) {
         const endpoint = resolveDemoEndpoint(parameters?.endpointId || config.endpointId);
         const containers = demoContainersByEndpoint.get(endpoint.id) || demoContainersByEndpoint.get('1') || [];
         const stacks = demoStacksByEndpoint.get(endpoint.id) || demoStacksByEndpoint.get('1') || [];
-        const running = containers.filter((c) => c.running).length;
-        const stopped = containers.filter((c) => !c.running).length;
-        const healthy = containers.filter((c) => c.health === 'healthy').length;
-        const unhealthy = containers.filter((c) => c.health === 'unhealthy').length;
+        const running = containers.filter((container) => container.running).length;
+        const stopped = containers.filter((container) => !container.running).length;
+        const healthy = containers.filter((container) => container.health === 'healthy').length;
+        const unhealthy = containers.filter((container) => container.health === 'unhealthy').length;
 
         return {
             hit: false,
             data: {
                 demo: true,
+                configured: config.configured,
                 endpointId: endpoint.id,
                 host: {
                     endpointId: endpoint.id,
@@ -1151,6 +1239,19 @@ export async function getPortainerHostMetrics(parameters?: {
                     stackCount: stacks.length,
                     updatedAt: Date.now(),
                 },
+            },
+        };
+    }
+
+    if (!config.configured) {
+        const endpointId = (parameters?.endpointId || config.endpointId || '1').trim() || '1';
+        return {
+            hit: false,
+            data: {
+                demo: false,
+                configured: false,
+                endpointId,
+                host: null,
             },
         };
     }
@@ -1200,6 +1301,7 @@ export async function getPortainerHostMetrics(parameters?: {
 
                 return {
                     demo: false,
+                    configured: true,
                     endpointId,
                     host: {
                         endpointId,

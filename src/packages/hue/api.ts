@@ -8,6 +8,7 @@ export interface HueSwitchStatePayload {
     bri?: number;
     reachable?: boolean;
     demo?: boolean;
+    configured?: boolean;
 }
 
 export interface HueRoomCatalogItem {
@@ -37,6 +38,7 @@ export interface HueSceneCatalogItem {
 
 export interface HueCatalogPayload {
     demo: boolean;
+    configured?: boolean;
     bridgeIp: string;
     rooms: HueRoomCatalogItem[];
     lights: HueLightCatalogItem[];
@@ -48,6 +50,7 @@ export interface HueSceneStatePayload {
     scenes: string[];
     sceneItems?: HueSceneCatalogItem[];
     demo?: boolean;
+    configured?: boolean;
 }
 
 export interface HueAllOffPayload {
@@ -55,6 +58,7 @@ export interface HueAllOffPayload {
     roomsUpdated?: number;
     lightsUpdated?: number;
     demo?: boolean;
+    configured?: boolean;
 }
 
 export interface HueDiscoveredBridge {

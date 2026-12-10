@@ -1,7 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
-import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/WidgetState';
-import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+import {
+    WidgetCardShell,
+    WidgetEmptyState,
+    WidgetError,
+    WidgetHeader,
+    WidgetSkeleton,
+    WidgetUnconfiguredState,
+} from '@/components/widgets';
+import { useIntegrationQuery } from '@/hooks/useIntegrationQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import {
     buildCalendarSourcesSignature,
@@ -9,6 +15,7 @@ import {
     resolveCalendarAccentPresentation,
     resolveCalendarDotClass,
     resolveCalendarWidgetFetchParams,
+    type CalendarCountdownPayload,
 } from '@/packages/calendar/api';
 import { parseTileSize } from '@/services/constants';
 import { useSecretsVersion } from '@/services/secretsClient';
@@ -47,8 +54,8 @@ function formatCountdownRemaining(
         };
     }
 
-    const diffMs = Math.max(0, startMs - nowMs);
-    const totalSeconds = Math.floor(diffMs / 1000);
+    const differenceMs = Math.max(0, startMs - nowMs);
+    const totalSeconds = Math.floor(differenceMs / 1000);
     const days = Math.floor(totalSeconds / 86400);
     const hours = Math.floor((totalSeconds % 86400) / 3600);
     const minutes = Math.floor((totalSeconds % 3600) / 60);
@@ -105,32 +112,44 @@ export const CalendarCountdown: React.FC<WidgetProps> = ({
     onResizePointerDown,
     onEdit,
     onDelete,
+    onOpenSettings,
 }) => {
     const { lang, intlLocale, t } = useI18n();
     const { title: widgetTitle } = resolveWidgetText(widget, lang);
-    const [cols, rows] = parseTileSize(tileSize);
+    const [columns, rows] = parseTileSize(tileSize);
     const isLargeTile = rows >= 2;
-    const isWide = cols >= 3;
+    const isWide = columns >= 3;
+    const isCompactTile = tileSize === '1x1' || tileSize.endsWith('x1');
     const secretsVersion = useSecretsVersion();
 
-    const fetchParams = resolveCalendarWidgetFetchParams(widget, settings.calendar);
-    const { source } = fetchParams;
+    const fetchParameters = resolveCalendarWidgetFetchParams(widget, settings.calendar);
+    const { source } = fetchParameters;
     const sourcesSignature = buildCalendarSourcesSignature(settings.calendar, secretsVersion);
-    const sourceIdsKey = fetchParams.sourceIds.join(',');
+    const sourceIdsKey = fetchParameters.sourceIds.join(',');
 
-    const { data, isLoading, isFetching, error, refetch } = useWidgetQuery({
-        queryKey: `calendar-countdown:${widget.id}:${sourcesSignature}:${fetchParams.selectionMode}:${sourceIdsKey}:${fetchParams.calendarPath}:${fetchParams.icsUrl}:${source.titleFilter}`,
-        cacheKey: `calendar-countdown:${widget.id}:${sourcesSignature}:${fetchParams.selectionMode}:${sourceIdsKey}:${fetchParams.calendarPath}:${fetchParams.icsUrl}:${source.titleFilter}`,
-        enabled: widget.visible && !fetchParams.hasEmptySelection,
+    const {
+        data,
+        isLoading,
+        isFetchingBackground,
+        backgroundError,
+        error,
+        refetch,
+        isUnconfigured,
+        showDemoBadge,
+    } = useIntegrationQuery<CalendarCountdownPayload>({
+        queryKey: `calendar-countdown:${widget.id}:${sourcesSignature}:${fetchParameters.selectionMode}:${sourceIdsKey}:${fetchParameters.calendarPath}:${fetchParameters.icsUrl}:${source.titleFilter}`,
+        cacheKey: `calendar-countdown:${widget.id}:${sourcesSignature}:${fetchParameters.selectionMode}:${sourceIdsKey}:${fetchParameters.calendarPath}:${fetchParameters.icsUrl}:${source.titleFilter}`,
+        enabled: widget.visible && !fetchParameters.hasEmptySelection,
+        mockMode: settings.mockMode,
         pollIntervalMs: settings.calendar.pollMin * 60 * 1000,
         fetcher: (signal) =>
             fetchCalendarCountdown(
                 {
-                    caldavServer: fetchParams.caldavServer,
-                    calendarPath: fetchParams.calendarPath,
-                    icsUrl: fetchParams.icsUrl,
-                    sourceIds: fetchParams.sourceIds,
-                    selectionMode: fetchParams.selectionMode,
+                    caldavServer: fetchParameters.caldavServer,
+                    calendarPath: fetchParameters.calendarPath,
+                    icsUrl: fetchParameters.icsUrl,
+                    sourceIds: fetchParameters.sourceIds,
+                    selectionMode: fetchParameters.selectionMode,
                     widgetId: widget.id,
                     title: widget.title,
                     titleFilter: source.titleFilter,
@@ -167,38 +186,49 @@ export const CalendarCountdown: React.FC<WidgetProps> = ({
     const accentPresentation = resolveCalendarAccentPresentation(widget.accent);
 
     return (
-        <div
-            data-screen={screen}
-            data-tile-id={widget.id}
-            data-tile-surface="default"
-            onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
-            style={{ order }}
-            className={`${spanClass} ${dragClass} bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col justify-between`.trim()}
+        <WidgetCardShell
+            widget={widget}
+            screen={screen}
+            tileSize={tileSize}
+            spanClass={spanClass}
+            dragClass={dragClass}
+            order={order}
+            arrangeMode={arrangeMode}
+            onPointerDown={onPointerDown}
+            onResizePointerDown={onResizePointerDown}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            showDemoBadge={showDemoBadge}
+            className="min-h-0"
         >
-            <header className="flex items-center justify-between gap-2">
-                <h2
-                    className={`font-semibold text-xs flex items-center gap-1.5 min-w-0 ${accentPresentation.textClassName}`}
-                >
-                    <i className="ph-duotone ph-hourglass-medium text-sm shrink-0"></i>
-                    <span className="truncate" title={widgetTitle}>{widgetTitle}</span>
-                    <WidgetStatusDot isFetching={isFetching && !isLoading} error={data ? error : null} />
-                </h2>
-                {countdown?.isOngoing ? (
-                    <span className="text-[10px] font-semibold uppercase tracking-wide text-emerald-600 dark:text-emerald-400 shrink-0">
-                        {t('packages.calendar.ongoingNowLabel')}
-                    </span>
-                ) : source.titleFilter ? (
-                    <span
-                        className="text-[11px] text-slate-400 dark:text-slate-500 truncate max-w-[110px]"
-                        title={source.titleFilter}
-                    >
-                        {source.titleFilter}
-                    </span>
-                ) : null}
-            </header>
+            <WidgetHeader
+                title={widgetTitle}
+                icon="ph-duotone ph-hourglass-medium"
+                iconColor={accentPresentation.textClassName}
+                isFetching={isFetchingBackground}
+                error={error && !data ? null : backgroundError}
+                showDemoBadge={showDemoBadge}
+                arrangeMode={arrangeMode}
+                withBorder={false}
+                compact
+                actions={
+                    countdown?.isOngoing && !isUnconfigured ? (
+                        <span className="text-[10px] font-semibold uppercase tracking-wide text-green-600 dark:text-green-400 shrink-0">
+                            {t('packages.calendar.ongoingNowLabel')}
+                        </span>
+                    ) : source.titleFilter ? (
+                        <span
+                            className="text-[11px] text-slate-400 dark:text-slate-500 truncate max-w-[110px]"
+                            title={source.titleFilter}
+                        >
+                            {source.titleFilter}
+                        </span>
+                    ) : undefined
+                }
+            />
 
-            {warnings.length > 0 && (
-                <div className="mt-1 px-2 py-0.5 rounded border border-amber-200 dark:border-amber-900/70 bg-amber-50/80 dark:bg-amber-950/30 text-[10px] text-amber-800 dark:text-amber-200 flex items-center justify-between gap-1.5 shrink-0">
+            {warnings.length > 0 && !isUnconfigured && (
+                <div className="mt-1 px-2 py-0.5 rounded border border-yellow-200 dark:border-yellow-900/70 bg-yellow-50/80 dark:bg-yellow-950/30 text-[10px] text-yellow-800 dark:text-yellow-200 flex items-center justify-between gap-1.5 shrink-0">
                     <span className="truncate">
                         {t('packages.calendar.partialWarning', {
                             names: warnings.map((warning) => warning.sourceName).join(', '),
@@ -223,11 +253,13 @@ export const CalendarCountdown: React.FC<WidgetProps> = ({
                 </div>
             )}
 
-            {fetchParams.hasEmptySelection ? (
-                <div className="flex-1 flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500">
-                    <i className="ph ph-sliders-horizontal text-base shrink-0"></i>
-                    <span className="truncate">{t('packages.calendar.noCalendarsSelected')}</span>
-                </div>
+            {fetchParameters.hasEmptySelection ? (
+                <WidgetEmptyState
+                    iconClass="ph ph-sliders-horizontal"
+                    message={t('packages.calendar.noCalendarsSelected')}
+                    arrangeMode={arrangeMode}
+                    compact={isCompactTile}
+                />
             ) : isLoading && !data ? (
                 <WidgetSkeleton variant="compact" />
             ) : error && !data ? (
@@ -236,11 +268,21 @@ export const CalendarCountdown: React.FC<WidgetProps> = ({
                     onRetry={() => void refetch()}
                     arrangeMode={arrangeMode}
                 />
+            ) : isUnconfigured ? (
+                <WidgetUnconfiguredState
+                    iconClass="ph ph-calendar"
+                    message={t('packages.calendar.unconfigured')}
+                    onOpenSettings={() => onOpenSettings('pkg-calendar')}
+                    arrangeMode={arrangeMode}
+                    compact={isCompactTile}
+                />
             ) : !nextEvent || !countdown ? (
-                <div className="flex-1 flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500">
-                    <i className="ph ph-calendar-blank text-base shrink-0"></i>
-                    <span className="truncate">{t('packages.calendar.countdownNoMatch')}</span>
-                </div>
+                <WidgetEmptyState
+                    iconClass="ph ph-calendar-blank"
+                    message={t('packages.calendar.countdownNoMatch')}
+                    arrangeMode={arrangeMode}
+                    compact={isCompactTile}
+                />
             ) : isLargeTile ? (
                 <div className="flex-1 flex flex-col justify-center gap-1.5 pt-2">
                     <div className="font-display text-2xl sm:text-3xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-white leading-none">
@@ -321,16 +363,6 @@ export const CalendarCountdown: React.FC<WidgetProps> = ({
                     </div>
                 </div>
             )}
-
-            <ArrangeTileOverlay
-                widget={widget}
-                screen={screen}
-                tileSize={tileSize}
-                arrangeMode={arrangeMode}
-                onEdit={onEdit}
-                onDelete={onDelete}
-                onResizePointerDown={onResizePointerDown}
-            />
-        </div>
+        </WidgetCardShell>
     );
 };

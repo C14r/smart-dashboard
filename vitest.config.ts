@@ -10,6 +10,7 @@ const ISOLATED_TEST_FILES = [
     'tests/httpUserAgent.test.ts',
     'tests/calendarMultiSource.test.ts',
     'tests/portainerServer.test.ts',
+    'tests/demoModeAndFilters.test.ts',
 ];
 
 export default defineConfig({

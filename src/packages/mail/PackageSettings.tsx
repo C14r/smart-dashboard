@@ -1,5 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { ColorFamilyPicker } from '@/components/ColorFamilyPicker';
+import {
+    IntervalSelector,
+    PackageSettingsHeader,
+    PackageStatusBanner,
+    SecretStatusBadge,
+    SettingsFieldGroup,
+} from '@/components/settings';
+import { usePackageConfigStatus } from '@/hooks/usePackageConfigStatus';
 import { refreshAllWidgetQueries } from '@/hooks/useWidgetQuery';
 import { useI18n } from '@/i18n';
 import {
@@ -7,12 +15,7 @@ import {
     testMailConnection,
     type MailConfigStatusPayload,
 } from '@/packages/mail/api';
-import {
-    deleteSecretValue,
-    saveSecretValue,
-    useSecretStatuses,
-    useSecretsVersion,
-} from '@/services/secretsClient';
+import { deleteSecretValue, saveSecretValue } from '@/services/secretsClient';
 import { getMockModeState } from '@/services/widgetClient';
 import type {
     MailAccountConfig,
@@ -75,9 +78,15 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
     onUpdateSettings,
 }) => {
     const { t } = useI18n();
-    const { statusMap } = useSecretStatuses();
-    const secretsVersion = useSecretsVersion();
-    const [serverStatus, setServerStatus] = useState<MailConfigStatusPayload | null>(null);
+    const {
+        status: serverStatus,
+        statusMap,
+        loadingSecrets,
+    } = usePackageConfigStatus<MailConfigStatusPayload>({
+        fetcher: (signal) => fetchMailConfigStatus(signal),
+        dependencies: [settings.mail?.accounts],
+    });
+
     const [editorOpen, setEditorOpen] = useState(false);
     const [draft, setDraft] = useState<AccountDraftState>(() => createEmptyAccountDraft());
     const [savingAccount, setSavingAccount] = useState(false);
@@ -89,21 +98,6 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
 
     const accounts = settings.mail?.accounts || [];
     const pollSec = settings.mail?.pollSec ?? 60;
-
-    useEffect(() => {
-        const controller = new AbortController();
-        fetchMailConfigStatus(controller.signal)
-            .then((status) => {
-                if (!controller.signal.aborted) {
-                    setServerStatus(status);
-                }
-            })
-            .catch(() => undefined);
-
-        return () => {
-            controller.abort();
-        };
-    }, [secretsVersion, settings.mail?.accounts]);
 
     const envLockedMock = getMockModeState(settings.mockMode).envLockedMock;
     const isLiveActive =
@@ -194,10 +188,7 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
         } catch (error: unknown) {
             setStatusMessage({
                 tone: 'error',
-                text:
-                    error instanceof Error
-                        ? error.message
-                        : t('packages.mail.testFailed'),
+                text: error instanceof Error ? error.message : t('packages.mail.testFailed'),
             });
         } finally {
             setTestingConnection(false);
@@ -289,9 +280,7 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
             setStatusMessage({
                 tone: 'error',
                 text:
-                    error instanceof Error
-                        ? error.message
-                        : t('packages.mail.accountSaveFailed'),
+                    error instanceof Error ? error.message : t('packages.mail.accountSaveFailed'),
             });
         } finally {
             setSavingAccount(false);
@@ -345,53 +334,26 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
 
     return (
         <div className="space-y-6">
-            <div className="flex items-start justify-between gap-3">
-                <div>
-                    <h3 className="font-display text-base font-bold">{t('packages.mail.name')}</h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        {t('settings.packageMeta', { slug: 'mail' })}
-                        <span className="font-medium text-slate-600 dark:text-slate-300">
-                            {widgetTypes.join(' · ')}
-                        </span>
-                    </p>
-                </div>
-
-                <span
-                    className={`px-2.5 py-1 rounded-md border text-xs font-medium shrink-0 ${
-                        isLiveActive
-                            ? 'border-green-200 dark:border-green-900 bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-300'
-                            : 'border-neutral-200 dark:border-neutral-700 bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300'
-                    }`}
-                >
-                    {isLiveActive
+            <PackageSettingsHeader
+                title={t('packages.mail.name')}
+                slug="mail"
+                widgetTypes={widgetTypes}
+                badge={{
+                    label: isLiveActive
                         ? t('packages.mail.liveStatusBadge')
-                        : t('packages.mail.demoStatusBadge')}
-                </span>
-            </div>
+                        : t('packages.mail.demoStatusBadge'),
+                    tone: isLiveActive ? 'success' : 'neutral',
+                }}
+            />
 
             {statusMessage && (
-                <div
-                    className={`px-3.5 py-2.5 rounded-md border text-xs ${
-                        statusMessage.tone === 'success'
-                            ? 'border-green-200 dark:border-green-900 bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-300'
-                            : statusMessage.tone === 'error'
-                              ? 'border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300'
-                              : 'border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300'
-                    }`}
-                >
-                    {statusMessage.text}
-                </div>
+                <PackageStatusBanner tone={statusMessage.tone} message={statusMessage.text} />
             )}
 
-            <div className="space-y-3">
-                <div className="flex items-center justify-between gap-3">
-                    <div>
-                        <h4 className="text-sm font-semibold">{t('packages.mail.accountsTitle')}</h4>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
-                            {t('packages.mail.accountsSubtitle')}
-                        </p>
-                    </div>
-
+            <SettingsFieldGroup
+                title={t('packages.mail.accountsTitle')}
+                description={t('packages.mail.accountsSubtitle')}
+                headerAction={
                     <button
                         type="button"
                         onClick={openNewAccountEditor}
@@ -400,8 +362,8 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
                         <i className="ph ph-plus text-sm"></i>
                         <span>{t('packages.mail.addAccount')}</span>
                     </button>
-                </div>
-
+                }
+            >
                 {accounts.length === 0 && !editorOpen && (
                     <div className="px-4 py-4 rounded-md border border-dashed border-neutral-300 dark:border-neutral-700 text-xs text-slate-500 dark:text-slate-400 space-y-1">
                         <p>{t('packages.mail.noAccountsConfigured')}</p>
@@ -433,18 +395,12 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
                                                 <span className="text-sm font-semibold truncate">
                                                     {account.name}
                                                 </span>
-                                                <span
-                                                    className={`text-[11px] font-medium ${
-                                                        hasPassword
-                                                            ? 'text-green-600 dark:text-green-400'
-                                                            : 'text-yellow-600 dark:text-yellow-400'
-                                                    }`}
-                                                >
-                                                    ·{' '}
-                                                    {hasPassword
-                                                        ? t('packages.mail.passwordSet')
-                                                        : t('packages.mail.passwordMissing')}
-                                                </span>
+                                                <SecretStatusBadge
+                                                    isLoading={loadingSecrets}
+                                                    isSecretSet={hasPassword}
+                                                    secretLabel={t('packages.mail.passwordSet')}
+                                                    unsetLabel={t('packages.mail.passwordMissing')}
+                                                />
                                             </div>
                                             <div className="text-xs text-slate-500 dark:text-slate-400 truncate tabular-nums">
                                                 {account.username} · {account.host}:{account.port} (
@@ -716,43 +672,26 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
                         </div>
                     </div>
                 )}
-            </div>
+            </SettingsFieldGroup>
 
-            <div className="flex items-center justify-between py-3 border-t border-neutral-200 dark:border-neutral-800">
-                <div>
-                    <span className="text-sm font-medium">{t('packages.mail.imapPolling')}</span>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {t('packages.mail.imapPollingHint')}
-                    </p>
-                </div>
-                <div className="flex items-center gap-1.5">
-                    {POLL_SECONDS_OPTIONS.map((seconds) => {
-                        const isActive = pollSec === seconds;
-                        return (
-                            <button
-                                key={seconds}
-                                type="button"
-                                onClick={() =>
-                                    onUpdateSettings((previous) => ({
-                                        ...previous,
-                                        mail: {
-                                            pollSec: seconds,
-                                            accounts: previous.mail?.accounts || [],
-                                        },
-                                    }))
-                                }
-                                className={`px-2.5 py-1 rounded-md text-xs tabular-nums font-medium border transition-colors cursor-pointer ${
-                                    isActive
-                                        ? 'bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 border-neutral-950 dark:border-white'
-                                        : 'border-neutral-200 dark:border-neutral-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                }`}
-                            >
-                                {seconds}s
-                            </button>
-                        );
-                    })}
-                </div>
-            </div>
+            <IntervalSelector
+                label={t('packages.mail.imapPolling')}
+                description={t('packages.mail.imapPollingHint')}
+                value={pollSec}
+                options={POLL_SECONDS_OPTIONS.map((seconds) => ({
+                    value: seconds,
+                    label: `${seconds}s`,
+                }))}
+                onChange={(seconds) =>
+                    onUpdateSettings((previous) => ({
+                        ...previous,
+                        mail: {
+                            pollSec: seconds,
+                            accounts: previous.mail?.accounts || [],
+                        },
+                    }))
+                }
+            />
         </div>
     );
 };

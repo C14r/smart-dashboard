@@ -1,16 +1,16 @@
 import React, { useEffect, useState } from 'react';
+import {
+    IntervalSelector,
+    PackageSettingsHeader,
+    PackageStatusBanner,
+    SecretStatusBadge,
+    SettingsFieldGroup,
+} from '@/components/settings';
+import { usePackageConfigStatus } from '@/hooks/usePackageConfigStatus';
 import { refreshAllWidgetQueries } from '@/hooks/useWidgetQuery';
 import { useI18n } from '@/i18n';
-import {
-    fetchShopifyConfigStatus,
-    testShopifyConnection,
-} from '@/packages/shop/api';
-import {
-    deleteSecretValue,
-    saveSecretValue,
-    useSecretStatuses,
-    useSecretsVersion,
-} from '@/services/secretsClient';
+import { fetchShopifyConfigStatus, testShopifyConnection } from '@/packages/shop/api';
+import { deleteSecretValue, saveSecretValue } from '@/services/secretsClient';
 import { getMockModeState } from '@/services/widgetClient';
 import type {
     PackageSettingsProps,
@@ -27,8 +27,6 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
     onUpdateSettings,
 }) => {
     const { t } = useI18n();
-    const { statusMap } = useSecretStatuses();
-    const secretsVersion = useSecretsVersion();
 
     const shopSettings = settings.shop || {
         storeDomain: settings.mailShop?.shopifyDomain || 'mein-shop.myshopify.com',
@@ -37,11 +35,25 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
         lowStockThreshold: 5,
     };
 
+    const {
+        status: serverStatus,
+        statusMap,
+        loadingSecrets,
+    } = usePackageConfigStatus<ShopifyConfigStatusPayload>({
+        fetcher: (signal) => fetchShopifyConfigStatus(signal),
+        dependencies: [
+            settings.shop?.storeDomain,
+            settings.shop?.apiVersion,
+            settings.mockMode,
+        ],
+    });
+
     const [domainInput, setDomainInput] = useState(shopSettings.storeDomain);
     const [apiVersionInput, setApiVersionInput] = useState(shopSettings.apiVersion || '2025-01');
-    const [thresholdInput, setThresholdInput] = useState(String(shopSettings.lowStockThreshold ?? 5));
+    const [thresholdInput, setThresholdInput] = useState(
+        String(shopSettings.lowStockThreshold ?? 5),
+    );
     const [tokenInput, setTokenInput] = useState('');
-    const [serverStatus, setServerStatus] = useState<ShopifyConfigStatusPayload | null>(null);
     const [testResult, setTestResult] = useState<ShopifyConnectionTestResult | null>(null);
     const [saving, setSaving] = useState(false);
     const [testing, setTesting] = useState(false);
@@ -62,27 +74,12 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
         setThresholdInput(String(shopSettings.lowStockThreshold ?? 5));
     }, [shopSettings.lowStockThreshold]);
 
-    useEffect(() => {
-        const controller = new AbortController();
-        fetchShopifyConfigStatus(controller.signal)
-            .then((status) => {
-                if (!controller.signal.aborted) {
-                    setServerStatus(status);
-                }
-            })
-            .catch(() => undefined);
-
-        return () => {
-            controller.abort();
-        };
-    }, [secretsVersion, settings.shop?.storeDomain, settings.shop?.apiVersion, settings.mockMode]);
-
     const envLockedMock = getMockModeState(settings.mockMode).envLockedMock;
     const isLiveActive =
         !envLockedMock && Boolean(serverStatus && serverStatus.configured && !serverStatus.demo);
     const secretTokenSaved = statusMap.get(SHOPIFY_SECRET_KEY) === true;
-    const effectiveTokenSaved =
-        secretTokenSaved || serverStatus?.credentialSource === 'env';
+    const isEnvTokenSet = serverStatus?.credentialSource === 'env';
+    const effectiveTokenSaved = secretTokenSaved || isEnvTokenSet;
 
     const handleSaveConfiguration = async () => {
         if (saving) {
@@ -126,7 +123,9 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
                     apiVersion: cleanApiVersion,
                     pollMin: previous.shop?.pollMin ?? previous.mailShop?.shopifyPollMin ?? 5,
                     lowStockThreshold,
-                    ...(hasSecretAfterSave ? { tokenPlaceholder: `{{secret:${SHOPIFY_SECRET_KEY}}}` } : {}),
+                    ...(hasSecretAfterSave
+                        ? { tokenPlaceholder: `{{secret:${SHOPIFY_SECRET_KEY}}}` }
+                        : {}),
                 },
             }));
 
@@ -152,18 +151,16 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
         setStatusMessage(null);
         try {
             await deleteSecretValue(SHOPIFY_SECRET_KEY);
-            onUpdateSettings((previous) => {
-                const nextShop = {
-                    storeDomain: previous.shop?.storeDomain || domainInput || 'mein-shop.myshopify.com',
+            onUpdateSettings((previous) => ({
+                ...previous,
+                shop: {
+                    storeDomain:
+                        previous.shop?.storeDomain || domainInput || 'mein-shop.myshopify.com',
                     apiVersion: previous.shop?.apiVersion || '2025-01',
                     pollMin: previous.shop?.pollMin ?? 5,
                     lowStockThreshold: previous.shop?.lowStockThreshold ?? 5,
-                };
-                return {
-                    ...previous,
-                    shop: nextShop,
-                };
-            });
+                },
+            }));
             setTestResult(null);
             refreshAllWidgetQueries({ resetState: true });
             setStatusMessage({
@@ -220,10 +217,7 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
             setTestResult(null);
             setStatusMessage({
                 tone: 'error',
-                text:
-                    error instanceof Error
-                        ? error.message
-                        : t('packages.shop.testFailed'),
+                text: error instanceof Error ? error.message : t('packages.shop.testFailed'),
             });
         } finally {
             setTesting(false);
@@ -234,45 +228,23 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
 
     return (
         <div className="space-y-6">
-            <div className="flex items-start justify-between gap-3">
-                <div>
-                    <h3 className="font-display text-base font-bold">{t('packages.shop.name')}</h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        {t('settings.packageMeta', { slug: 'shop' })}
-                        <span className="font-medium text-slate-600 dark:text-slate-300">
-                            {widgetTypes.join(' · ')}
-                        </span>
-                    </p>
-                </div>
-
-                <span
-                    className={`px-2.5 py-1 rounded-md border text-xs font-medium shrink-0 ${
-                        isLiveActive
-                            ? 'border-green-200 dark:border-green-900 bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-300'
-                            : 'border-neutral-200 dark:border-neutral-700 bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300'
-                    }`}
-                >
-                    {isLiveActive
+            <PackageSettingsHeader
+                title={t('packages.shop.name')}
+                slug="shop"
+                widgetTypes={widgetTypes}
+                badge={{
+                    label: isLiveActive
                         ? t('packages.shop.liveStatusBadge')
-                        : t('packages.shop.demoStatusBadge')}
-                </span>
-            </div>
+                        : t('packages.shop.demoStatusBadge'),
+                    tone: isLiveActive ? 'success' : 'neutral',
+                }}
+            />
 
             {statusMessage && (
-                <div
-                    className={`px-3.5 py-2.5 rounded-md border text-xs ${
-                        statusMessage.tone === 'success'
-                            ? 'border-green-200 dark:border-green-900 bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-300'
-                            : statusMessage.tone === 'error'
-                              ? 'border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300'
-                              : 'border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300'
-                    }`}
-                >
-                    {statusMessage.text}
-                </div>
+                <PackageStatusBanner tone={statusMessage.tone} message={statusMessage.text} />
             )}
 
-            <div className="p-4 rounded-md border border-neutral-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-slate-950/40 space-y-4 shadow-sm">
+            <SettingsFieldGroup surface="card" className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                     <div>
                         <label className="block text-xs font-medium text-slate-500 mb-1">
@@ -292,19 +264,14 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
                             <label className="block text-xs font-medium text-slate-500">
                                 {t('packages.shop.adminTokenLabel')}
                             </label>
-                            <span
-                                className={`text-[11px] font-medium ${
-                                    effectiveTokenSaved
-                                        ? 'text-green-600 dark:text-green-400'
-                                        : 'text-yellow-600 dark:text-yellow-400'
-                                }`}
-                            >
-                                {secretTokenSaved
-                                    ? t('packages.shop.tokenSavedSecret')
-                                    : serverStatus?.credentialSource === 'env'
-                                      ? t('packages.shop.tokenSavedEnv')
-                                      : t('packages.shop.tokenMissing')}
-                            </span>
+                            <SecretStatusBadge
+                                isLoading={loadingSecrets}
+                                isSecretSet={secretTokenSaved}
+                                isEnvSet={!secretTokenSaved && isEnvTokenSet}
+                                secretLabel={t('packages.shop.tokenSavedSecret')}
+                                envLabel={t('packages.shop.tokenSavedEnv')}
+                                unsetLabel={t('packages.shop.tokenMissing')}
+                            />
                         </div>
                         <input
                             type="password"
@@ -426,60 +393,42 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
                         <span>{t('packages.shop.saveConfiguration')}</span>
                     </button>
                 </div>
-            </div>
+            </SettingsFieldGroup>
 
-            <div className="flex items-center justify-between py-3 border-t border-neutral-200 dark:border-neutral-800">
-                <div>
-                    <span className="text-sm font-medium">{t('packages.shop.pollingInterval')}</span>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {t('packages.shop.pollingIntervalHint')}
-                    </p>
-                </div>
-                <div className="flex items-center gap-1.5">
-                    {POLL_MINUTE_OPTIONS.map((minutes) => {
-                        const isActive = (shopSettings.pollMin ?? 5) === minutes;
-                        return (
-                            <button
-                                key={minutes}
-                                type="button"
-                                onClick={() => {
-                                    onUpdateSettings((previous) => ({
-                                        ...previous,
-                                        mailShop: {
-                                            ...previous.mailShop,
-                                            shopifyPollMin: minutes,
-                                        },
-                                        shop: {
-                                            ...(previous.shop || {
-                                                storeDomain: domainInput || 'mein-shop.myshopify.com',
-                                                apiVersion: apiVersionInput || '2025-01',
-                                                lowStockThreshold: 5,
-                                            }),
-                                            pollMin: minutes,
-                                        },
-                                    }));
-                                    refreshAllWidgetQueries({ resetState: true });
-                                }}
-                                className={`px-2.5 py-1 rounded-md text-xs tabular-nums font-medium border transition-colors cursor-pointer ${
-                                    isActive
-                                        ? 'bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 border-neutral-950 dark:border-white'
-                                        : 'border-neutral-200 dark:border-neutral-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                }`}
-                            >
-                                {minutes} min
-                            </button>
-                        );
-                    })}
-                </div>
-            </div>
+            <IntervalSelector
+                label={t('packages.shop.pollingInterval')}
+                description={t('packages.shop.pollingIntervalHint')}
+                value={shopSettings.pollMin ?? 5}
+                options={POLL_MINUTE_OPTIONS.map((minutes) => ({
+                    value: minutes,
+                    label: t('common.minShort', { min: minutes }),
+                }))}
+                onChange={(minutes) => {
+                    onUpdateSettings((previous) => ({
+                        ...previous,
+                        mailShop: {
+                            ...previous.mailShop,
+                            shopifyPollMin: minutes,
+                        },
+                        shop: {
+                            ...(previous.shop || {
+                                storeDomain: domainInput || 'mein-shop.myshopify.com',
+                                apiVersion: apiVersionInput || '2025-01',
+                                lowStockThreshold: 5,
+                            }),
+                            pollMin: minutes,
+                        },
+                    }));
+                    refreshAllWidgetQueries({ resetState: true });
+                }}
+            />
 
-            <div className="rounded-md border border-neutral-200 dark:border-neutral-800 p-3.5 text-xs space-y-1 text-slate-600 dark:text-slate-400">
-                <div className="font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-                    <i className="ph ph-shield-check text-blue-600 dark:text-blue-400"></i>
-                    <span>{t('packages.shop.serverEnvHintTitle')}</span>
-                </div>
-                <p className="leading-relaxed">{t('packages.shop.secretHintBody')}</p>
-            </div>
+            <PackageStatusBanner
+                tone="neutral"
+                iconClass="ph ph-shield-check text-blue-600 dark:text-blue-400"
+                title={t('packages.shop.serverEnvHintTitle')}
+                message={t('packages.shop.secretHintBody')}
+            />
         </div>
     );
 };

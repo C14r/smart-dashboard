@@ -56,6 +56,7 @@ export interface CalendarSourceTestPayload {
 
 export interface CalendarDayEventsPayload {
     demo: boolean;
+    configured?: boolean;
     source: 'caldav' | 'ics' | 'demo';
     dateIso: string;
     calendarName?: string;
@@ -70,6 +71,7 @@ export interface CalendarAgendaDayGroup {
 
 export interface CalendarAgendaPayload {
     demo: boolean;
+    configured?: boolean;
     source: 'caldav' | 'ics' | 'demo';
     daysAhead: number;
     startDateIso: string;
@@ -88,6 +90,7 @@ export interface CalendarMonthDaySummary {
 
 export interface CalendarMonthPayload {
     demo: boolean;
+    configured?: boolean;
     source: 'caldav' | 'ics' | 'demo';
     year: number;
     month: number;
@@ -99,6 +102,7 @@ export interface CalendarMonthPayload {
 
 export interface CalendarCountdownPayload {
     demo: boolean;
+    configured?: boolean;
     source: 'caldav' | 'ics' | 'demo';
     nextEvent: CalendarEntry | null;
     searchedUntilIso: string;
@@ -429,7 +433,7 @@ export function fetchCalendarEvents(
         },
         signal,
         preferBackend: true,
-        requiresCredentials: !cleanIcs && !sourceIdsParam,
+        requiresCredentials: true,
         mockDelayMs: 260,
         mockResolver: () => {
             const now = new Date();
@@ -486,7 +490,7 @@ export function fetchCalendarAgenda(
         },
         signal,
         preferBackend: true,
-        requiresCredentials: !cleanIcs && !sourceIdsParam,
+        requiresCredentials: true,
         mockDelayMs: 280,
         mockResolver: () => {
             const now = new Date();
@@ -565,7 +569,7 @@ export function fetchCalendarMonthOverview(
         },
         signal,
         preferBackend: true,
-        requiresCredentials: !cleanIcs && !sourceIdsParam,
+        requiresCredentials: true,
         mockDelayMs: 280,
         mockResolver: () => {
             const monthIso = `${parameters.year}-${String(parameters.month).padStart(2, '0')}`;
@@ -649,7 +653,7 @@ export function fetchCalendarCountdown(
         },
         signal,
         preferBackend: true,
-        requiresCredentials: !cleanIcs && !sourceIdsParam,
+        requiresCredentials: true,
         mockDelayMs: 220,
         mockResolver: () => {
             const nowMs = Date.now();

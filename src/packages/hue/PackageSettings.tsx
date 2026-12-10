@@ -1,4 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import {
+    IntervalSelector,
+    PackageSettingsHeader,
+    PackageStatusBanner,
+    SecretCredentialField,
+} from '@/components/settings';
+import { usePackageConfigStatus } from '@/hooks/usePackageConfigStatus';
 import { refreshAllWidgetQueries } from '@/hooks/useWidgetQuery';
 import { useI18n } from '@/i18n';
 import {
@@ -13,8 +20,6 @@ import {
     deleteSecretValue,
     notifySecretsChanged,
     saveSecretValue,
-    useSecretStatuses,
-    useSecretsVersion,
 } from '@/services/secretsClient';
 import type { PackageSettingsProps } from '@/types/dashboard';
 
@@ -29,11 +34,15 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
     onUpdateSettings,
 }) => {
     const { t } = useI18n();
-    const { statusMap, loading: loadingSecretStatus } = useSecretStatuses();
-    const secretsVersion = useSecretsVersion();
-    const isSecretSet = statusMap.get(HUE_SECRET_KEY) === true;
+    const {
+        status: hueServerStatus,
+        statusMap,
+        loadingSecrets,
+    } = usePackageConfigStatus<HueStatusPayload>({
+        fetcher: (signal) => fetchHueStatus(signal),
+    });
 
-    const [hueServerStatus, setHueServerStatus] = useState<HueStatusPayload | null>(null);
+    const isSecretSet = statusMap.get(HUE_SECRET_KEY) === true;
     const [editingToken, setEditingToken] = useState(false);
     const [tokenInput, setTokenInput] = useState('');
     const [savingToken, setSavingToken] = useState(false);
@@ -46,22 +55,7 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
         text: string;
     } | null>(null);
 
-    useEffect(() => {
-        const controller = new AbortController();
-        fetchHueStatus(controller.signal)
-            .then((status) => {
-                if (!controller.signal.aborted) {
-                    setHueServerStatus(status);
-                }
-            })
-            .catch(() => undefined);
-        return () => {
-            controller.abort();
-        };
-    }, [secretsVersion]);
-
     const isEnvironmentTokenActive = !isSecretSet && hueServerStatus?.apiUserSource === 'env';
-    const isEffectiveTokenConfigured = isSecretSet || isEnvironmentTokenActive;
 
     const handleDiscover = async () => {
         setDiscovering(true);
@@ -229,15 +223,11 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
 
     return (
         <div className="space-y-6">
-            <div>
-                <h3 className="font-display text-base font-bold">{t('packages.hue.name')}</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    {t('settings.packageMeta', { slug: 'hue' })}
-                    <span className="font-medium text-slate-600 dark:text-slate-300">
-                        {widgetTypes.join(' · ')}
-                    </span>
-                </p>
-            </div>
+            <PackageSettingsHeader
+                title={t('packages.hue.name')}
+                slug="hue"
+                widgetTypes={widgetTypes}
+            />
 
             <div className="space-y-4 text-sm">
                 <div>
@@ -298,109 +288,60 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
                 </div>
 
                 <div className="space-y-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2 max-w-md">
-                        <div className="flex items-center gap-2">
-                            <label className="block text-xs font-medium text-slate-500">
-                                {t('packages.hue.apiTokenLabel')}
-                            </label>
-                            <span
-                                className={`px-1.5 py-0.5 rounded-md text-[10px] font-medium border ${
-                                    isEffectiveTokenConfigured
-                                        ? 'border-green-300 dark:border-green-900 bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300'
-                                        : 'border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
-                                }`}
-                            >
-                                {loadingSecretStatus
-                                    ? '…'
-                                    : isSecretSet
-                                      ? t('packages.hue.secretStatusSet')
-                                      : isEnvironmentTokenActive
-                                        ? t('packages.hue.secretStatusEnv')
-                                        : t('packages.hue.secretStatusUnset')}
-                            </span>
-                        </div>
-                    </div>
+                    <SecretCredentialField
+                        label={t('packages.hue.apiTokenLabel')}
+                        isLoadingStatus={loadingSecrets}
+                        isSecretSet={isSecretSet}
+                        isEnvSet={isEnvironmentTokenActive}
+                        secretStatusLabel={t('packages.hue.secretStatusSet')}
+                        envStatusLabel={t('packages.hue.secretStatusEnv')}
+                        unsetStatusLabel={t('packages.hue.secretStatusUnset')}
+                        editing={editingToken}
+                        onToggleEdit={() => {
+                            setEditingToken((previous) => !previous);
+                            setTokenInput('');
+                        }}
+                        value={tokenInput}
+                        onChangeValue={setTokenInput}
+                        onSave={() => void handleSaveToken()}
+                        onRemove={() => void handleRemoveToken()}
+                        saving={savingToken}
+                        changeLabel={t('packages.hue.changeTokenBtn')}
+                        setLabel={t('packages.hue.setTokenBtn')}
+                        saveLabel={t('packages.hue.saveTokenBtn')}
+                        removeLabel={t('packages.hue.removeTokenBtn')}
+                        inputPlaceholder={t('packages.hue.newTokenPlaceholder')}
+                        hint={t('packages.hue.pairHint')}
+                        extraActions={
+                            <>
+                                <button
+                                    type="button"
+                                    disabled={pairing || !settings.hue.bridgeIp.trim()}
+                                    onClick={() => void handlePair()}
+                                    className="px-3 py-2 rounded-md bg-neutral-950 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-200 disabled:opacity-50 text-white dark:text-neutral-950 text-xs font-medium cursor-pointer transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                                >
+                                    <i className="ph ph-link text-sm"></i>
+                                    <span>
+                                        {pairing
+                                            ? t('packages.hue.pairingBtn')
+                                            : t('packages.hue.pairBtn')}
+                                    </span>
+                                </button>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                        <button
-                            type="button"
-                            disabled={savingToken}
-                            onClick={() => {
-                                setEditingToken((previous) => !previous);
-                                setTokenInput('');
-                            }}
-                            className="px-3 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-50 text-xs font-medium cursor-pointer transition-colors flex items-center gap-1.5 whitespace-nowrap"
-                        >
-                            <i className="ph ph-key text-sm"></i>
-                            <span>
-                                {editingToken
-                                    ? t('common.cancel')
-                                    : isSecretSet
-                                      ? t('packages.hue.changeTokenBtn')
-                                      : t('packages.hue.setTokenBtn')}
-                            </span>
-                        </button>
+                                <button
+                                    type="button"
+                                    disabled={testing}
+                                    onClick={() => void handleTestConnection()}
+                                    className="px-3 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-50 text-xs font-medium cursor-pointer transition-colors whitespace-nowrap"
+                                >
+                                    {testing
+                                        ? t('packages.hue.testingBtn')
+                                        : t('packages.hue.testConnectionBtn')}
+                                </button>
+                            </>
+                        }
+                    />
 
-                        {isSecretSet && (
-                            <button
-                                type="button"
-                                disabled={savingToken}
-                                onClick={() => void handleRemoveToken()}
-                                className="px-3 py-2 rounded-md border border-red-300 dark:border-red-900/70 hover:bg-red-50 dark:hover:bg-red-950/30 disabled:opacity-50 text-xs font-medium text-red-700 dark:text-red-300 cursor-pointer transition-colors whitespace-nowrap"
-                            >
-                                {t('packages.hue.removeTokenBtn')}
-                            </button>
-                        )}
-
-                        <button
-                            type="button"
-                            disabled={pairing || !settings.hue.bridgeIp.trim()}
-                            onClick={() => void handlePair()}
-                            className="px-3 py-2 rounded-md bg-neutral-950 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-200 disabled:opacity-50 text-white dark:text-neutral-950 text-xs font-medium cursor-pointer transition-colors flex items-center gap-1.5 whitespace-nowrap"
-                        >
-                            <i className="ph ph-link text-sm"></i>
-                            <span>
-                                {pairing ? t('packages.hue.pairingBtn') : t('packages.hue.pairBtn')}
-                            </span>
-                        </button>
-
-                        <button
-                            type="button"
-                            disabled={testing}
-                            onClick={() => void handleTestConnection()}
-                            className="px-3 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-50 text-xs font-medium cursor-pointer transition-colors whitespace-nowrap"
-                        >
-                            {testing
-                                ? t('packages.hue.testingBtn')
-                                : t('packages.hue.testConnectionBtn')}
-                        </button>
-                    </div>
-
-                    {editingToken && (
-                        <div className="flex flex-wrap items-center gap-2 max-w-md pt-1">
-                            <input
-                                type="password"
-                                autoComplete="new-password"
-                                value={tokenInput}
-                                onChange={(event) => setTokenInput(event.target.value)}
-                                placeholder={t('packages.hue.newTokenPlaceholder')}
-                                aria-label={t('packages.hue.newTokenPlaceholder')}
-                                className="flex-1 min-w-[200px] px-3 py-2 rounded-md bg-slate-50 dark:bg-slate-800 border border-neutral-300 dark:border-neutral-700 text-xs focus:outline-none focus:border-neutral-950 dark:focus:border-neutral-300"
-                            />
-                            <button
-                                type="button"
-                                disabled={savingToken || !tokenInput.trim()}
-                                onClick={() => void handleSaveToken()}
-                                className="px-3 py-2 rounded-md bg-neutral-950 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-200 disabled:opacity-50 text-white dark:text-neutral-950 text-xs font-medium cursor-pointer transition-colors"
-                            >
-                                {t('packages.hue.saveTokenBtn')}
-                            </button>
-                        </div>
-                    )}
-
-                    <p className="text-[11px] text-slate-400 mt-1">
-                        {t('packages.hue.pairHint')}
-                    </p>
                     {hueServerStatus &&
                         (isEnvironmentTokenActive ||
                             hueServerStatus.hasEnvironmentBridgeIp ||
@@ -415,74 +356,40 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
                 </div>
 
                 {statusMessage && (
-                    <div
-                        className={`rounded-md px-3 py-2 text-xs border ${
-                            statusMessage.tone === 'success'
-                                ? 'bg-green-50 dark:bg-green-950/40 border-green-200 dark:border-green-900/70 text-green-700 dark:text-green-300'
-                                : statusMessage.tone === 'error'
-                                  ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900/70 text-red-700 dark:text-red-300'
-                                  : 'bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-900/70 text-blue-700 dark:text-blue-300'
-                        }`}
-                    >
-                        {statusMessage.text}
-                    </div>
+                    <PackageStatusBanner tone={statusMessage.tone} message={statusMessage.text} />
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-3 py-3 border-t border-slate-100 dark:border-slate-800">
-                    <div>
-                        <div className="font-medium">{t('packages.hue.pollInterval')}</div>
-                        <div className="text-xs text-slate-500">{t('packages.hue.pollIntervalDesc')}</div>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                        {POLL_OPTIONS.map((seconds) => (
-                            <button
-                                key={seconds}
-                                type="button"
-                                onClick={() =>
-                                    onUpdateSettings((previous) => ({
-                                        ...previous,
-                                        hue: { ...previous.hue, pollSec: seconds },
-                                    }))
-                                }
-                                className={`px-3 py-1.5 rounded-md text-xs tabular-nums font-medium cursor-pointer transition-colors ${
-                                    settings.hue.pollSec === seconds
-                                        ? 'bg-neutral-950 text-white dark:bg-white dark:text-neutral-950'
-                                        : 'border border-neutral-300 dark:border-neutral-700 text-slate-700 dark:text-slate-200'
-                                }`}
-                            >
-                                {seconds}s
-                            </button>
-                        ))}
-                    </div>
-                </div>
+                <IntervalSelector
+                    label={t('packages.hue.pollInterval')}
+                    description={t('packages.hue.pollIntervalDesc')}
+                    value={settings.hue.pollSec}
+                    options={POLL_OPTIONS.map((seconds) => ({
+                        value: seconds,
+                        label: `${seconds}s`,
+                    }))}
+                    onChange={(seconds) =>
+                        onUpdateSettings((previous) => ({
+                            ...previous,
+                            hue: { ...previous.hue, pollSec: seconds },
+                        }))
+                    }
+                />
 
-                <div className="flex flex-wrap items-center justify-between gap-3 py-3 border-t border-slate-100 dark:border-slate-800">
-                    <div>
-                        <div className="font-medium">{t('packages.hue.transitionTitle')}</div>
-                        <div className="text-xs text-slate-500">{t('packages.hue.transitionDesc')}</div>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                        {TRANSITION_OPTIONS.map((milliseconds) => (
-                            <button
-                                key={milliseconds}
-                                type="button"
-                                onClick={() =>
-                                    onUpdateSettings((previous) => ({
-                                        ...previous,
-                                        hue: { ...previous.hue, transitionMs: milliseconds },
-                                    }))
-                                }
-                                className={`px-3 py-1.5 rounded-md text-xs tabular-nums font-medium cursor-pointer transition-colors ${
-                                    settings.hue.transitionMs === milliseconds
-                                        ? 'bg-neutral-950 text-white dark:bg-white dark:text-neutral-950'
-                                        : 'border border-neutral-300 dark:border-neutral-700 text-slate-700 dark:text-slate-200'
-                                }`}
-                            >
-                                {milliseconds} ms
-                            </button>
-                        ))}
-                    </div>
-                </div>
+                <IntervalSelector
+                    label={t('packages.hue.transitionTitle')}
+                    description={t('packages.hue.transitionDesc')}
+                    value={settings.hue.transitionMs}
+                    options={TRANSITION_OPTIONS.map((milliseconds) => ({
+                        value: milliseconds,
+                        label: `${milliseconds} ms`,
+                    }))}
+                    onChange={(milliseconds) =>
+                        onUpdateSettings((previous) => ({
+                            ...previous,
+                            hue: { ...previous.hue, transitionMs: milliseconds },
+                        }))
+                    }
+                />
             </div>
         </div>
     );

@@ -148,13 +148,36 @@ describe('Hue environment configuration', () => {
             });
         });
 
-        it('falls back to demo catalog when neither secret nor env api user exists, while applying HUE_BRIDGE_IP over default override', async () => {
+        it('returns unconfigured catalog when mockMode is off and demo catalog when mockMode is true, while applying HUE_BRIDGE_IP over default override', async () => {
             process.env.HUE_BRIDGE_IP = '192.168.178.77';
-            const result = await getHueCatalog({
+            const unconfiguredResult = await getHueCatalog({
                 bridgeIp: DEFAULT_HUE_BRIDGE_IP,
             });
-            expect(result.data.demo).toBe(true);
-            expect(result.data.bridgeIp).toBe('192.168.178.77');
+            expect(unconfiguredResult.data.demo).toBe(false);
+            expect(unconfiguredResult.data.configured).toBe(false);
+            expect(unconfiguredResult.data.bridgeIp).toBe('192.168.178.77');
+            expect(unconfiguredResult.data.rooms).toEqual([]);
+            expect(unconfiguredResult.data.lights).toEqual([]);
+
+            await writePersistedState({
+                ...createMinimalStateWithHueBridge(DEFAULT_HUE_BRIDGE_IP),
+                settings: {
+                    language: 'de',
+                    accentColor: 'blue',
+                    mockMode: true,
+                    hue: {
+                        bridgeIp: DEFAULT_HUE_BRIDGE_IP,
+                        transitionMs: 400,
+                    },
+                },
+            });
+
+            const demoResult = await getHueCatalog({
+                bridgeIp: DEFAULT_HUE_BRIDGE_IP,
+            });
+            expect(demoResult.data.demo).toBe(true);
+            expect(demoResult.data.bridgeIp).toBe('192.168.178.77');
+            expect(demoResult.data.rooms.length).toBeGreaterThan(0);
         });
 
         it('prefers an explicit custom bridge IP over HUE_BRIDGE_IP and prefers stored secret over HUE_API_USER', async () => {
@@ -173,7 +196,37 @@ describe('Hue environment configuration', () => {
     });
 
     describe('turnOffAllHueLights', () => {
-        it('turns off all demo rooms and lights and resets active scene to Aus', async () => {
+        it('rejects switch mutations when unconfigured and mockMode is off', async () => {
+            await expect(
+                updateHueSwitchState({
+                    bridgeIp: DEFAULT_HUE_BRIDGE_IP,
+                    kind: 'light',
+                    targetId: 'light-4',
+                    on: true,
+                }),
+            ).rejects.toThrow();
+
+            await expect(
+                turnOffAllHueLights({
+                    bridgeIp: DEFAULT_HUE_BRIDGE_IP,
+                }),
+            ).rejects.toThrow();
+        });
+
+        it('turns off all demo rooms and lights and resets active scene to Aus when mockMode is true', async () => {
+            await writePersistedState({
+                ...createMinimalStateWithHueBridge(DEFAULT_HUE_BRIDGE_IP),
+                settings: {
+                    language: 'de',
+                    accentColor: 'blue',
+                    mockMode: true,
+                    hue: {
+                        bridgeIp: DEFAULT_HUE_BRIDGE_IP,
+                        transitionMs: 400,
+                    },
+                },
+            });
+
             await updateHueSwitchState({
                 bridgeIp: DEFAULT_HUE_BRIDGE_IP,
                 kind: 'light',

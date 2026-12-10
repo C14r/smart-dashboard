@@ -1,12 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import {
-    WidgetDemoBadge,
+    WidgetCardShell,
+    WidgetEmptyState,
     WidgetError,
+    WidgetFilterButton,
+    WidgetHeader,
     WidgetSkeleton,
-    WidgetStatusDot,
-} from '@/components/WidgetState';
-import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+    WidgetUnconfiguredState,
+} from '@/components/widgets';
+import { useIntegrationQuery } from '@/hooks/useIntegrationQuery';
+import { useWidgetCycleFilter } from '@/hooks/useWidgetCycleFilter';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import {
     buildMailAccountsSignature,
@@ -23,6 +26,8 @@ import type {
     MailMessageDetail,
     WidgetProps,
 } from '@/types/dashboard';
+
+const MAIL_FILTER_OPTIONS = ['all', 'unread'] as const;
 
 export const MailImap: React.FC<WidgetProps> = ({
     widget,
@@ -53,36 +58,53 @@ export const MailImap: React.FC<WidgetProps> = ({
     const messageLimit = widget.articleLimit ?? 10;
     const pollSeconds = settings.mail?.pollSec ?? settings.mailShop.imapPollSec ?? 60;
 
-    const [filterMode, setFilterMode] = useState<MailFilterMode>(defaultFilterMode);
+    const {
+        filterMode,
+        cycleFilter,
+        resetFilter,
+        isFiltered,
+    } = useWidgetCycleFilter<MailFilterMode>({
+        options: MAIL_FILTER_OPTIONS,
+        defaultFilter: defaultFilterMode,
+        unfilteredValue: 'all',
+        arrangeMode,
+    });
+
     const [selectedMail, setSelectedMail] = useState<MailItem | null>(null);
     const [detailData, setDetailData] = useState<MailMessageDetail | null>(null);
     const [detailLoading, setDetailLoading] = useState(false);
     const [detailError, setDetailError] = useState<string | null>(null);
     const [updatingReadState, setUpdatingReadState] = useState(false);
 
-    useEffect(() => {
-        setFilterMode(defaultFilterMode);
-    }, [defaultFilterMode]);
-
     const accountsSignature = buildMailAccountsSignature(settings.mail, secretsVersion);
 
-    const { data, isDemo, isLoading, isFetching, error, refetch, setData } =
-        useWidgetQuery<MailInboxPayload>({
-            queryKey: `mail:${configuredAccountId || 'default'}:${folder}:${filterMode}:${messageLimit}:${accountsSignature}`,
-            cacheKey: `mail:${configuredAccountId || 'default'}:${folder}:${filterMode}`,
-            enabled: widget.visible,
-            pollIntervalMs: Math.max(15, pollSeconds) * 1000,
-            fetcher: (signal) =>
-                fetchImapInbox(
-                    {
-                        accountId: configuredAccountId,
-                        folder,
-                        limit: messageLimit,
-                        filter: filterMode,
-                    },
-                    signal,
-                ),
-        });
+    const {
+        data,
+        isLoading,
+        isFetchingBackground,
+        backgroundError,
+        error,
+        refetch,
+        setData,
+        isUnconfigured,
+        showDemoBadge,
+    } = useIntegrationQuery<MailInboxPayload>({
+        queryKey: `mail:${configuredAccountId || 'default'}:${folder}:${filterMode}:${messageLimit}:${accountsSignature}`,
+        cacheKey: `mail:${configuredAccountId || 'default'}:${folder}:${filterMode}`,
+        enabled: widget.visible,
+        mockMode: settings.mockMode,
+        pollIntervalMs: Math.max(15, pollSeconds) * 1000,
+        fetcher: (signal) =>
+            fetchImapInbox(
+                {
+                    accountId: configuredAccountId,
+                    folder,
+                    limit: messageLimit,
+                    filter: filterMode,
+                },
+                signal,
+            ),
+    });
 
     const loadMessageDetail = useCallback(
         async (mailItem: MailItem, signal?: AbortSignal) => {
@@ -138,8 +160,7 @@ export const MailImap: React.FC<WidgetProps> = ({
 
     const mails = data?.messages ?? [];
     const unreadCount = data?.unreadCount ?? mails.filter((item) => item.unread).length;
-    const showDemoBadge = Boolean(data && isDemo);
-    const isUnconfigured = Boolean(data && !isDemo && !data.configured);
+    const isCompactTile = tileSize === '1x1' || tileSize.endsWith('x1');
 
     const configuredAccount = configuredAccountId
         ? (settings.mail?.accounts || []).find((item) => item.id === configuredAccountId)
@@ -149,6 +170,9 @@ export const MailImap: React.FC<WidgetProps> = ({
     const headerTitle = displayAccountName
         ? `${displayAccountName} · ${folder}`
         : widget.detailValue || widgetTitle;
+
+    const filterLabel =
+        filterMode === 'unread' ? t('packages.mail.filterUnread') : t('packages.mail.filterAll');
 
     const handleOpenMailPreview = (mailItem: MailItem) => {
         if (arrangeMode) {
@@ -220,187 +244,151 @@ export const MailImap: React.FC<WidgetProps> = ({
     };
 
     return (
-        <div
-            data-screen={screen}
-            data-tile-id={widget.id}
-            data-tile-surface="default"
-            onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
-            style={{ order }}
-            className={`${spanClass} ${dragClass} relative bg-white dark:bg-slate-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 flex flex-col justify-between`.trim()}
-        >
-            <div
-                data-drag-handle
-                className={`flex items-center justify-between gap-2 pb-2 border-b border-neutral-100 dark:border-neutral-800 ${
-                    showDemoBadge && !arrangeMode ? 'pr-12' : ''
-                }`}
-            >
-                <div className="flex items-center gap-2 min-w-0">
-                    {displayAccountName ? (
-                        <span
-                            className={`w-2.5 h-2.5 rounded-full bg-${displayAccountColor}-500 shrink-0`}
-                        />
-                    ) : (
-                        <i className="ph-duotone ph-envelope text-lg text-blue-600 dark:text-blue-400 shrink-0"></i>
-                    )}
-                    <h2 className="text-sm font-semibold truncate" title={headerTitle}>
-                        {headerTitle}
-                    </h2>
-                    <WidgetStatusDot
-                        isFetching={isFetching && !isLoading}
-                        error={data ? error : null}
-                    />
-                </div>
-
-                <div
-                    data-no-drag
-                    onPointerDown={(event) => {
-                        if (!arrangeMode) {
-                            event.stopPropagation();
-                        }
-                    }}
-                    className="flex items-center gap-2 shrink-0"
-                >
-                    <div className="inline-flex rounded-md border border-neutral-200 dark:border-neutral-700 p-0.5 bg-slate-50 dark:bg-slate-800/70">
-                        {(['all', 'unread'] as const).map((mode) => {
-                            const isActive = filterMode === mode;
-                            return (
-                                <button
-                                    key={mode}
-                                    type="button"
-                                    onClick={() => setFilterMode(mode)}
-                                    className={`px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer ${
-                                        isActive
-                                            ? 'bg-neutral-950 dark:bg-white text-white dark:text-neutral-950'
-                                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                                    }`}
-                                >
-                                    {mode === 'all'
-                                        ? t('packages.mail.filterAll')
-                                        : t('packages.mail.filterUnread')}
-                                </button>
-                            );
-                        })}
-                    </div>
-
-                    <span
-                        className={`text-xs tabular-nums font-semibold shrink-0 ${
-                            unreadCount > 0 ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'
-                        }`}
-                    >
-                        {isLoading && !data
-                            ? '...'
-                            : t('packages.mail.unreadCount', { count: unreadCount })}
-                    </span>
-                </div>
-            </div>
-
-            {isLoading && !data ? (
-                <WidgetSkeleton variant="feed" />
-            ) : error && !data ? (
-                <WidgetError
-                    message={error}
-                    onRetry={() => void refetch()}
-                    arrangeMode={arrangeMode}
-                />
-            ) : isUnconfigured ? (
-                <div
-                    data-no-drag
-                    className="flex-1 flex flex-col items-center justify-center text-center px-3 py-4 gap-2"
-                >
-                    <i className="ph ph-envelope-simple text-2xl text-slate-400"></i>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {t('packages.mail.setupPrompt')}
-                    </p>
-                    <button
-                        type="button"
-                        onPointerDown={(event) => {
-                            if (!arrangeMode) {
-                                event.stopPropagation();
-                            }
-                        }}
-                        onClick={() => onOpenSettings('pkg-mail')}
-                        className="px-3 py-1.5 rounded-md border border-neutral-300 dark:border-neutral-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
-                    >
-                        {t('packages.mail.openSettingsButton')}
-                    </button>
-                </div>
-            ) : mails.length === 0 ? (
-                <div className="flex-1 flex flex-col items-center justify-center text-center px-3 py-4 text-xs text-slate-400">
-                    <i className="ph ph-tray text-xl mb-1"></i>
-                    <span>
-                        {filterMode === 'unread'
-                            ? t('packages.mail.emptyUnread')
-                            : t('packages.mail.emptyInbox')}
-                    </span>
-                </div>
-            ) : (
-                <div
-                    data-no-drag
-                    className="divide-y divide-neutral-100 dark:divide-neutral-800/80 flex-1 overflow-y-auto custom-scrollbar"
-                >
-                    {mails.map((mail) => (
-                        <button
-                            key={`${mail.accountId || 'mail'}-${mail.uid ?? mail.id}`}
-                            type="button"
-                            onPointerDown={(event) => {
-                                if (!arrangeMode) {
-                                    event.stopPropagation();
-                                }
-                            }}
-                            onClick={() => handleOpenMailPreview(mail)}
-                            className="w-full py-2 text-left hover:bg-slate-50/80 dark:hover:bg-slate-800/40 px-1 -mx-1 rounded-md transition-colors cursor-pointer"
-                        >
-                            <div className="flex items-center justify-between text-xs gap-2">
-                                <div className="flex items-center gap-1.5 min-w-0">
-                                    {mail.unread && (
-                                        <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0" />
-                                    )}
-                                    <span
-                                        className={`truncate ${
-                                            mail.unread
-                                                ? 'font-semibold text-slate-900 dark:text-slate-100'
-                                                : 'text-slate-500 dark:text-slate-400'
-                                        }`}
-                                    >
-                                        {mail.sender}
-                                    </span>
-                                </div>
-                                <div className="flex items-center gap-1.5 shrink-0 text-slate-400">
-                                    {mail.hasAttachments && (
-                                        <i className="ph ph-paperclip text-[11px]"></i>
-                                    )}
-                                    <span className="tabular-nums text-[11px]">
-                                        {mail.time === 'Gestern'
-                                            ? t('packages.mail.yesterday')
-                                            : mail.time}
-                                    </span>
-                                </div>
-                            </div>
-                            <div
-                                className={`text-[11px] truncate mt-0.5 ${
-                                    mail.unread
-                                        ? 'text-slate-800 dark:text-slate-200 font-medium'
-                                        : 'text-slate-400'
-                                }`}
-                            >
-                                {mail.subject}
-                            </div>
-                        </button>
-                    ))}
-                </div>
-            )}
-
-            <WidgetDemoBadge visible={showDemoBadge} arrangeMode={arrangeMode} />
-
-            <ArrangeTileOverlay
+        <>
+            <WidgetCardShell
                 widget={widget}
                 screen={screen}
                 tileSize={tileSize}
+                spanClass={spanClass}
+                dragClass={dragClass}
+                order={order}
                 arrangeMode={arrangeMode}
+                onPointerDown={onPointerDown}
+                onResizePointerDown={onResizePointerDown}
                 onEdit={onEdit}
                 onDelete={onDelete}
-                onResizePointerDown={onResizePointerDown}
-            />
+                showDemoBadge={showDemoBadge}
+                className="min-h-0"
+            >
+                <WidgetHeader
+                    title={headerTitle}
+                    icon="ph-duotone ph-envelope"
+                    iconColor="text-blue-600 dark:text-blue-400"
+                    leadingIndicator={
+                        displayAccountName ? (
+                            <span
+                                className={`w-2.5 h-2.5 rounded-full bg-${displayAccountColor}-500 shrink-0`}
+                            />
+                        ) : undefined
+                    }
+                    isFetching={isFetchingBackground}
+                    error={backgroundError}
+                    showDemoBadge={showDemoBadge}
+                    arrangeMode={arrangeMode}
+                    actions={
+                        !isUnconfigured ? (
+                            <>
+                                <WidgetFilterButton
+                                    label={filterLabel}
+                                    active={isFiltered}
+                                    onClick={cycleFilter}
+                                    title={t('packages.mail.filterCycleTitle')}
+                                    arrangeMode={arrangeMode}
+                                    compact
+                                />
+                                <span
+                                    className={`text-xs tabular-nums font-semibold shrink-0 ${
+                                        unreadCount > 0
+                                            ? 'text-blue-600 dark:text-blue-400'
+                                            : 'text-slate-400'
+                                    }`}
+                                >
+                                    {isLoading && !data
+                                        ? '...'
+                                        : t('packages.mail.unreadCount', { count: unreadCount })}
+                                </span>
+                            </>
+                        ) : undefined
+                    }
+                />
+
+                {isLoading && !data ? (
+                    <WidgetSkeleton variant="feed" />
+                ) : error && !data ? (
+                    <WidgetError
+                        message={error}
+                        onRetry={() => void refetch()}
+                        arrangeMode={arrangeMode}
+                    />
+                ) : isUnconfigured ? (
+                    <WidgetUnconfiguredState
+                        iconClass="ph ph-envelope-simple"
+                        message={t('packages.mail.setupPrompt')}
+                        actionLabel={t('packages.mail.openSettingsButton')}
+                        onOpenSettings={() => onOpenSettings('pkg-mail')}
+                        arrangeMode={arrangeMode}
+                        compact={isCompactTile}
+                    />
+                ) : mails.length === 0 ? (
+                    <WidgetEmptyState
+                        iconClass="ph ph-tray"
+                        message={
+                            filterMode === 'unread'
+                                ? t('packages.mail.emptyUnread')
+                                : t('packages.mail.emptyInbox')
+                        }
+                        actionLabel={isFiltered ? t('common.resetFilter') : undefined}
+                        onAction={isFiltered ? resetFilter : undefined}
+                        arrangeMode={arrangeMode}
+                        compact={isCompactTile}
+                    />
+                ) : (
+                    <div
+                        data-no-drag
+                        className="divide-y divide-neutral-100 dark:divide-neutral-800/80 flex-1 min-h-0 overflow-y-auto custom-scrollbar pt-1"
+                    >
+                        {mails.map((mail) => (
+                            <button
+                                key={`${mail.accountId || 'mail'}-${mail.uid ?? mail.id}`}
+                                type="button"
+                                onPointerDown={(event) => {
+                                    if (!arrangeMode) {
+                                        event.stopPropagation();
+                                    }
+                                }}
+                                onClick={() => handleOpenMailPreview(mail)}
+                                className="w-full py-2 text-left hover:bg-neutral-50/80 dark:hover:bg-slate-800/40 px-1 -mx-1 rounded-md transition-colors cursor-pointer"
+                            >
+                                <div className="flex items-center justify-between text-xs gap-2">
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                        {mail.unread && (
+                                            <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0" />
+                                        )}
+                                        <span
+                                            className={`truncate ${
+                                                mail.unread
+                                                    ? 'font-semibold text-slate-900 dark:text-slate-100'
+                                                    : 'text-slate-500 dark:text-slate-400'
+                                            }`}
+                                        >
+                                            {mail.sender}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center gap-1.5 shrink-0 text-slate-400">
+                                        {mail.hasAttachments && (
+                                            <i className="ph ph-paperclip text-[11px]"></i>
+                                        )}
+                                        <span className="tabular-nums text-[11px]">
+                                            {mail.time === 'Gestern'
+                                                ? t('packages.mail.yesterday')
+                                                : mail.time}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div
+                                    className={`text-[11px] truncate mt-0.5 ${
+                                        mail.unread
+                                            ? 'text-slate-800 dark:text-slate-200 font-medium'
+                                            : 'text-slate-400'
+                                    }`}
+                                >
+                                    {mail.subject}
+                                </div>
+                            </button>
+                        ))}
+                    </div>
+                )}
+            </WidgetCardShell>
 
             <MailPreviewModal
                 open={Boolean(selectedMail)}
@@ -417,6 +405,6 @@ export const MailImap: React.FC<WidgetProps> = ({
                 onToggleRead={(nextUnread) => void handleToggleMailRead(nextUnread)}
                 onClose={() => setSelectedMail(null)}
             />
-        </div>
+        </>
     );
 };

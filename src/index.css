@@ -456,94 +456,94 @@
 
 /* Zentrale Glas-Modus-Oberflächen (steuern alle Kacheln zentral über data-tile-surface) */
 .glass-mode [data-tile-surface="default"] {
-    background-color: rgba(255, 255, 255, 0.72);
-    border-color: rgba(255, 255, 255, 0.62);
-    backdrop-filter: blur(16px) saturate(150%);
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
-    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06);
+    background-color: rgba(255, 255, 255, 0.50);
+    border-color: rgba(255, 255, 255, 0.52);
+    backdrop-filter: blur(8px) saturate(150%);
+    -webkit-backdrop-filter: blur(8px) saturate(150%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 20px -2px rgba(15, 23, 42, 0.06);
 }
 
 .dark.glass-mode [data-tile-surface="default"],
 .dark .glass-mode [data-tile-surface="default"] {
-    background-color: rgba(15, 23, 42, 0.64);
-    border-color: rgba(255, 255, 255, 0.12);
-    box-shadow: 0 6px 24px -4px rgba(0, 0, 0, 0.36);
+    background-color: rgba(15, 23, 42, 0.44);
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 24px -4px rgba(0, 0, 0, 0.36);
 }
 
 .glass-mode [data-tile-surface="dark"] {
-    background-color: rgba(15, 23, 42, 0.76);
-    border-color: rgba(255, 255, 255, 0.16);
-    backdrop-filter: blur(16px) saturate(150%);
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
-    box-shadow: 0 6px 24px -4px rgba(15, 23, 42, 0.25);
+    background-color: rgba(15, 23, 42, 0.56);
+    border-color: rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(8px) saturate(150%);
+    -webkit-backdrop-filter: blur(8px) saturate(150%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 24px -4px rgba(15, 23, 42, 0.25);
 }
 
 .glass-mode [data-tile-surface="inverse"] {
-    background-color: rgba(15, 23, 42, 0.80);
-    border-color: rgba(255, 255, 255, 0.16);
-    backdrop-filter: blur(16px) saturate(150%);
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    background-color: rgba(15, 23, 42, 0.62);
+    border-color: rgba(255, 255, 255, 0.20);
+    backdrop-filter: blur(8px) saturate(150%);
+    -webkit-backdrop-filter: blur(8px) saturate(150%);
 }
 
 .dark.glass-mode [data-tile-surface="inverse"],
 .dark .glass-mode [data-tile-surface="inverse"] {
-    background-color: rgba(241, 245, 249, 0.86);
-    border-color: rgba(255, 255, 255, 0.75);
+    background-color: rgba(241, 245, 249, 0.68);
+    border-color: rgba(255, 255, 255, 0.68);
 }
 
 .glass-mode [data-tile-surface="amber-active"] {
-    background-color: rgba(245, 158, 11, 0.84);
-    border-color: rgba(252, 211, 77, 0.72);
-    backdrop-filter: blur(16px) saturate(150%);
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    background-color: rgba(245, 158, 11, 0.68);
+    border-color: rgba(252, 211, 77, 0.65);
+    backdrop-filter: blur(8px) saturate(150%);
+    -webkit-backdrop-filter: blur(8px) saturate(150%);
 }
 
 .glass-mode [data-tile-surface="accent-active"],
 .glass-mode [data-tile-surface="indigo-active"] {
-    background-color: color-mix(in oklab, var(--accent-600) 86%, transparent);
-    border-color: color-mix(in oklab, var(--accent-300) 60%, transparent);
-    backdrop-filter: blur(16px) saturate(150%);
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    background-color: color-mix(in oklab, var(--accent-600) 70%, transparent);
+    border-color: color-mix(in oklab, var(--accent-300) 58%, transparent);
+    backdrop-filter: blur(8px) saturate(150%);
+    -webkit-backdrop-filter: blur(8px) saturate(150%);
 }
 
 .glass-mode [data-tile-surface="accent-soft"],
 .glass-mode [data-tile-surface="indigo-soft"] {
-    background-color: color-mix(in oklab, var(--accent-50) 76%, transparent);
-    border-color: color-mix(in oklab, var(--accent-200) 72%, transparent);
-    backdrop-filter: blur(16px) saturate(150%);
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    background-color: color-mix(in oklab, var(--accent-50) 54%, transparent);
+    border-color: color-mix(in oklab, var(--accent-200) 64%, transparent);
+    backdrop-filter: blur(8px) saturate(150%);
+    -webkit-backdrop-filter: blur(8px) saturate(150%);
 }
 
 .dark.glass-mode [data-tile-surface="accent-soft"],
 .dark .glass-mode [data-tile-surface="accent-soft"],
 .dark.glass-mode [data-tile-surface="indigo-soft"],
 .dark .glass-mode [data-tile-surface="indigo-soft"] {
-    background-color: color-mix(in oklab, var(--accent-950) 62%, transparent);
-    border-color: color-mix(in oklab, var(--accent-500) 34%, transparent);
+    background-color: color-mix(in oklab, var(--accent-950) 44%, transparent);
+    border-color: color-mix(in oklab, var(--accent-500) 32%, transparent);
 }
 
 .glass-mode [data-tile-surface="recessed"] {
-    background-color: rgba(226, 232, 240, 0.32);
-    border-color: rgba(255, 255, 255, 0.38);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background-color: rgba(226, 232, 240, 0.20);
+    border-color: rgba(255, 255, 255, 0.32);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
 }
 
 .dark.glass-mode [data-tile-surface="recessed"],
 .dark .glass-mode [data-tile-surface="recessed"] {
-    background-color: rgba(2, 6, 23, 0.44);
-    border-color: rgba(255, 255, 255, 0.08);
+    background-color: rgba(2, 6, 23, 0.28);
+    border-color: rgba(255, 255, 255, 0.10);
 }
 
 .glass-mode [data-glass-chrome] {
-    background-color: rgba(255, 255, 255, 0.74);
-    border-color: rgba(255, 255, 255, 0.62);
-    backdrop-filter: blur(16px) saturate(150%);
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    background-color: rgba(255, 255, 255, 0.52);
+    border-color: rgba(255, 255, 255, 0.54);
+    backdrop-filter: blur(8px) saturate(150%);
+    -webkit-backdrop-filter: blur(8px) saturate(150%);
 }
 
 .dark.glass-mode [data-glass-chrome],
 .dark .glass-mode [data-glass-chrome] {
-    background-color: rgba(15, 23, 42, 0.68);
-    border-color: rgba(255, 255, 255, 0.12);
+    background-color: rgba(15, 23, 42, 0.48);
+    border-color: rgba(255, 255, 255, 0.16);
 }

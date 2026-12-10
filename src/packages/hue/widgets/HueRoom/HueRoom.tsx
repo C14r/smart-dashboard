@@ -1,15 +1,22 @@
 import React, { useEffect, useRef } from 'react';
-import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
-import { WidgetDemoBadge, WidgetError, WidgetSkeleton } from '@/components/WidgetState';
-import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+import {
+    WidgetCardShell,
+    WidgetError,
+    WidgetSkeleton,
+    WidgetUnconfiguredState,
+} from '@/components/widgets';
+import { useIntegrationQuery } from '@/hooks/useIntegrationQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
-import { fetchHueSwitchState, toggleHueSwitch } from '@/packages/hue/api';
+import {
+    fetchHueSwitchState,
+    toggleHueSwitch,
+    type HueSwitchStatePayload,
+} from '@/packages/hue/api';
 import {
     DEFAULT_HUE_WIDGET_ICONS,
     resolveHueStaticIconClasses,
     resolveHueSwitchIconClasses,
 } from '@/packages/hue/hueIcons';
-import { useSecretsVersion } from '@/services/secretsClient';
 import type { WidgetProps } from '@/types/dashboard';
 
 export const HueRoom: React.FC<WidgetProps> = ({
@@ -25,26 +32,36 @@ export const HueRoom: React.FC<WidgetProps> = ({
     onResizePointerDown,
     onEdit,
     onDelete,
+    onOpenSettings,
 }) => {
     const { lang, t } = useI18n();
     const resolved = resolveWidgetText(widget, lang);
     const targetId = widget.detailValue || 'room-1';
-    const dimTimerRef = useRef<number | null>(null);
+    const dimmerTimerReference = useRef<number | null>(null);
     const hasDimmer = !tileSize.startsWith('1x1');
-    const secretsVersion = useSecretsVersion();
+    const isCompactTile = tileSize === '1x1' || tileSize.endsWith('x1');
 
     useEffect(() => {
         return () => {
-            if (dimTimerRef.current !== null) {
-                window.clearTimeout(dimTimerRef.current);
+            if (dimmerTimerReference.current !== null) {
+                window.clearTimeout(dimmerTimerReference.current);
             }
         };
     }, []);
 
-    const { data, isDemo, isLoading, error, refetch, setData } = useWidgetQuery({
-        queryKey: `hue-room:${settings.hue.bridgeIp}:${settings.hue.apiUser}:${secretsVersion}:${targetId}`,
+    const {
+        data,
+        isLoading,
+        error,
+        refetch,
+        setData,
+        isUnconfigured,
+        showDemoBadge,
+    } = useIntegrationQuery<HueSwitchStatePayload>({
+        queryKey: `hue-room:${settings.hue.bridgeIp}:${settings.hue.apiUser}:${targetId}`,
         cacheKey: `hue-room:${widget.id}:${targetId}`,
         enabled: widget.visible,
+        mockMode: settings.mockMode,
         pollIntervalMs: settings.hue.pollSec * 1000,
         fetcher: (signal) =>
             fetchHueSwitchState(
@@ -58,11 +75,12 @@ export const HueRoom: React.FC<WidgetProps> = ({
             ),
     });
 
-    if (!widget.visible) {return null;}
+    if (!widget.visible) {
+        return null;
+    }
 
-    const isOn = data?.on ?? false;
-    const briPct = data?.bri ?? 80;
-    const showDemoBadge = Boolean(data && (isDemo || data.demo === true));
+    const isOn = !isUnconfigured && (data?.on ?? false);
+    const brightnessPercent = data?.bri ?? 80;
     const skeletonIcon = resolveHueStaticIconClasses(
         widget.icon,
         DEFAULT_HUE_WIDGET_ICONS['hue:room'],
@@ -74,7 +92,9 @@ export const HueRoom: React.FC<WidgetProps> = ({
     );
 
     const handleToggle = () => {
-        if (!data) {return;}
+        if (!data || isUnconfigured) {
+            return;
+        }
         const nextOn = !data.on;
         setData({ ...data, on: nextOn });
         void toggleHueSwitch({
@@ -91,20 +111,22 @@ export const HueRoom: React.FC<WidgetProps> = ({
             });
     };
 
-    const handleBrightnessChange = (nextBri: number) => {
-        if (!data) {return;}
-        setData({ ...data, on: true, bri: nextBri });
-        if (dimTimerRef.current !== null) {
-            window.clearTimeout(dimTimerRef.current);
+    const handleBrightnessChange = (nextBrightness: number) => {
+        if (!data || isUnconfigured) {
+            return;
         }
-        dimTimerRef.current = window.setTimeout(() => {
+        setData({ ...data, on: true, bri: nextBrightness });
+        if (dimmerTimerReference.current !== null) {
+            window.clearTimeout(dimmerTimerReference.current);
+        }
+        dimmerTimerReference.current = window.setTimeout(() => {
             void toggleHueSwitch({
                 bridgeIp: settings.hue.bridgeIp,
                 apiUser: settings.hue.apiUser,
                 kind: 'room',
                 targetId,
                 on: true,
-                bri: nextBri,
+                bri: nextBrightness,
                 transitionMs: settings.hue.transitionMs,
             })
                 .then((updated) => setData(updated))
@@ -114,34 +136,56 @@ export const HueRoom: React.FC<WidgetProps> = ({
         }, 160);
     };
 
+    const isInteractive = !isUnconfigured && Boolean(data) && !(isLoading && !data) && !(error && !data);
+
     return (
-        <div
-            role="button"
-            tabIndex={0}
-            data-screen={screen}
-            data-tile-id={widget.id}
-            data-tile-surface={isOn ? 'amber-active' : 'default'}
-            onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
-            style={{ order }}
-            onClick={() => {
-                if (!arrangeMode && data) {handleToggle();}
-            }}
-            onKeyDown={(e) => {
-                if (
-                    e.target === e.currentTarget &&
-                    (e.key === 'Enter' || e.key === ' ') &&
-                    !arrangeMode &&
-                    data
-                ) {
-                    e.preventDefault();
-                    handleToggle();
-                }
-            }}
-            className={`${spanClass} ${dragClass} ${
-                isOn
-                    ? 'bg-amber-500 text-slate-950 border-amber-400'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
-            } relative tile-interactive border rounded-2xl p-3 flex flex-col items-center justify-center text-center cursor-pointer gap-1.5`.trim()}
+        <WidgetCardShell
+            widget={widget}
+            screen={screen}
+            tileSize={tileSize}
+            spanClass={spanClass}
+            dragClass={dragClass}
+            order={order}
+            arrangeMode={arrangeMode}
+            onPointerDown={onPointerDown}
+            onResizePointerDown={onResizePointerDown}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            surface={isOn ? 'amber-active' : 'default'}
+            showDemoBadge={showDemoBadge}
+            paddingClass="p-3"
+            role={isInteractive ? 'button' : undefined}
+            tabIndex={isInteractive ? 0 : undefined}
+            onClick={
+                isInteractive
+                    ? () => {
+                          if (!arrangeMode) {
+                              handleToggle();
+                          }
+                      }
+                    : undefined
+            }
+            onKeyDown={
+                isInteractive
+                    ? (event) => {
+                          if (
+                              event.target === event.currentTarget &&
+                              (event.key === 'Enter' || event.key === ' ') &&
+                              !arrangeMode
+                          ) {
+                              event.preventDefault();
+                              handleToggle();
+                          }
+                      }
+                    : undefined
+            }
+            className={`${
+                isInteractive
+                    ? 'tile-interactive cursor-pointer hover:border-neutral-300 dark:hover:border-neutral-700'
+                    : ''
+            } ${
+                isOn ? '' : 'text-slate-700 dark:text-slate-300'
+            } items-center justify-center text-center gap-1.5`.trim()}
         >
             {isLoading && !data ? (
                 <WidgetSkeleton
@@ -156,6 +200,14 @@ export const HueRoom: React.FC<WidgetProps> = ({
                     onRetry={() => void refetch()}
                     arrangeMode={arrangeMode}
                 />
+            ) : isUnconfigured ? (
+                <WidgetUnconfiguredState
+                    iconClass={skeletonIcon}
+                    message={t('packages.hue.unconfigured')}
+                    onOpenSettings={() => onOpenSettings('pkg-hue')}
+                    arrangeMode={arrangeMode}
+                    compact={isCompactTile}
+                />
             ) : (
                 <>
                     <i className={`text-2xl ${tileIcon}`}></i>
@@ -168,7 +220,7 @@ export const HueRoom: React.FC<WidgetProps> = ({
                         }`}
                     >
                         {isOn
-                            ? `${t('packages.hue.statusOn')} · ${briPct}%`
+                            ? `${t('packages.hue.statusOn')} · ${brightnessPercent}%`
                             : t('packages.hue.statusOff')}
                     </span>
 
@@ -178,11 +230,11 @@ export const HueRoom: React.FC<WidgetProps> = ({
                             min={5}
                             max={100}
                             step={5}
-                            value={briPct}
+                            value={brightnessPercent}
                             aria-label={t('packages.hue.brightnessAria', { title: resolved.title })}
-                            onPointerDown={(e) => e.stopPropagation()}
-                            onClick={(e) => e.stopPropagation()}
-                            onChange={(e) => handleBrightnessChange(Number(e.target.value))}
+                            onPointerDown={(event) => event.stopPropagation()}
+                            onClick={(event) => event.stopPropagation()}
+                            onChange={(event) => handleBrightnessChange(Number(event.target.value))}
                             className={`w-full max-w-[140px] h-1.5 mt-0.5 cursor-pointer ${
                                 isOn ? 'accent-slate-900' : 'accent-amber-500'
                             }`}
@@ -190,22 +242,6 @@ export const HueRoom: React.FC<WidgetProps> = ({
                     )}
                 </>
             )}
-
-            <WidgetDemoBadge
-                visible={showDemoBadge}
-                arrangeMode={arrangeMode}
-                surface={isOn ? 'amber-active' : 'default'}
-            />
-
-            <ArrangeTileOverlay
-                widget={widget}
-                screen={screen}
-                tileSize={tileSize}
-                arrangeMode={arrangeMode}
-                onEdit={onEdit}
-                onDelete={onDelete}
-                onResizePointerDown={onResizePointerDown}
-            />
-        </div>
+        </WidgetCardShell>
     );
 };

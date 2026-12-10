@@ -47,7 +47,12 @@
     "copySuffix": " (Kopie)",
     "unknownError": "Unbekannter Fehler",
     "demoBadge": "Demo",
-    "demoBadgeTooltip": "Demo-Daten aktiv (Mock-Modus)"
+    "demoBadgeTooltip": "Demo-Daten aktiv (Mock-Modus)",
+    "configureAction": "Einrichten",
+    "resetFilter": "Filter zurücksetzen",
+    "envBadge": ".env",
+    "secretBadge": "Secret",
+    "notSetBadge": "Nicht gesetzt"
   },
   "shell": {
     "loadingDashboard": "Dashboard wird geladen…",
@@ -803,7 +808,7 @@
         "description": "Kompakte Stoppuhr mit Start, Pause und Zurücksetzen"
       },
       "cat-countdown": {
-        "title": "Countdown-Timer",
+        "title": "Countdown",
         "description": "Schnelltimer mit wechselbaren Zeitvorgaben"
       },
       "cat-todo": {
@@ -816,7 +821,7 @@
         "description": "Kompaktes Textfeld für schnelle Notizen, Merksätze oder Einkaufszettel"
       },
       "cat-bookmark": {
-        "title": "Lesezeichen / Web-Link",
+        "title": "Lesezeichen",
         "description": "Schnellzugriff auf einen lokalen Dienst oder eine Website",
         "detailLabel": "Ziel-URL"
       },
@@ -839,7 +844,7 @@
         "description": "Direktzugriff auf die Dashboard-Einstellungen"
       },
       "cat-theme": {
-        "title": "Hell / Dunkel",
+        "title": "Farbschema",
         "description": "Schneller Umschalter zwischen System, Hell und Dunkel"
       },
       "cat-arrange": {
@@ -888,15 +893,15 @@
         "detailLabel": "Such-Präfix"
       },
       "cat-custom-api": {
-        "title": "Custom API / JSON",
+        "title": "API-Abfrage",
         "description": "Beliebigen REST-Endpunkt per JSON-Path oder Template live anzeigen"
       },
       "cat-webhook": {
-        "title": "Webhook / Schalter",
+        "title": "Webhook-Schalter",
         "description": "Schalt-Kachel zum Auslösen von HTTP-Webhooks per Klick"
       },
       "cat-host-info": {
-        "title": "Host-System & Uptime",
+        "title": "System-Status",
         "description": "CPU-Auslastung, RAM, Speicherplatz und Laufzeit des Dashboard-Hosts"
       },
       "cat-empty": {
@@ -908,7 +913,7 @@
         "description": "Leere, optisch vertiefte Kachel als ruhige Ablage im Raster"
       },
       "cat-section": {
-        "title": "Abschnitts-Überschrift",
+        "title": "Abschnitt",
         "description": "Trennleiste über die volle Breite zum Strukturieren eines Dashboards"
       },
       "cat-divider": {
@@ -936,7 +941,7 @@
         "detailLabel": "Anzeige-Label"
       },
       "cat-fritz-devices": {
-        "title": "Heimnetz & Geräte",
+        "title": "FRITZ!Box Geräte",
         "description": "Verbundene LAN-, WLAN- und Mesh-Clients inkl. Wake-on-LAN"
       },
       "cat-fritz-calls": {
@@ -948,11 +953,11 @@
         "description": "FRITZ!DECT Steckdosen (Watt/kWh) und Heizkörperthermostate steuern"
       },
       "cat-fritz-guestwifi": {
-        "title": "Gast-WLAN & QR-Code",
+        "title": "FRITZ!Box Gast-WLAN",
         "description": "Gast-WLAN direkt schalten und per QR-Code teilen"
       },
       "cat-fritz-traffic": {
-        "title": "Live-Traffic & DSL",
+        "title": "FRITZ!Box Live-Traffic",
         "description": "Aktuelle Auslastung, Verlaufsgrafik und Datenvolumen"
       },
       "cat-weather": {
@@ -971,19 +976,19 @@
         "detailLabel": "Artikel-Slug"
       },
       "cat-wiki-potd": {
-        "title": "Bild des Tages",
+        "title": "Wikipedia Bild des Tages",
         "description": "Tagesaktuelles Foto von Wikimedia Commons mit Bildbeschreibung"
       },
       "cat-wiki-onthisday": {
-        "title": "Was geschah heute",
+        "title": "Wikipedia Was geschah heute",
         "description": "Historische Jahrestage und Ereignisse mit Blättern"
       },
       "cat-wiki-mostread": {
-        "title": "Meistgelesene Artikel",
+        "title": "Wikipedia Meistgelesene Artikel",
         "description": "Die aktuell gefragtesten Wikipedia-Einträge mit Aufrufzahlen"
       },
       "cat-wiki-news": {
-        "title": "Aktuelle Ereignisse",
+        "title": "Wikipedia Aktuelle Ereignisse",
         "description": "Kuratierte Wikipedia-Meldungen und Tagesgeschehen"
       },
       "cat-news-joke": {
@@ -1010,7 +1015,7 @@
         "detailLabel": "Endpoint-ID"
       },
       "cat-services": {
-        "title": "Dienst-Checks",
+        "title": "Dienst-Status",
         "description": "Online-Status und Antwortzeiten überwachter Dienste",
         "detailLabel": "Timeout (ms)"
       },
@@ -1064,7 +1069,7 @@
         "detailLabel": "Abfuhr-Quelle"
       },
       "cat-imap": {
-        "title": "IMAP Posteingang",
+        "title": "E-Mail Ordner",
         "description": "Ungelesene E-Mails im Überblick mit Statuswechsel",
         "detailLabel": "Ordnername"
       },
@@ -1074,22 +1079,22 @@
         "detailLabel": "Store-Name"
       },
       "cat-shop-orders": {
-        "title": "Bestellungen",
+        "title": "Shopify Bestellungen",
         "description": "Offene und unversendete Bestellungen mit Detail-Ansicht",
         "detailLabel": "Store-Domain"
       },
       "cat-shop-inventory": {
-        "title": "Lagerbestand",
+        "title": "Shopify Lagerbestand",
         "description": "Low-Stock-Warnung und ausverkaufte Varianten im Blick",
         "detailLabel": "Store-Domain"
       },
       "cat-shop-bestsellers": {
-        "title": "Bestseller",
+        "title": "Shopify Bestseller",
         "description": "Meistverkaufte Produkte nach Umsatz und Stückzahl",
         "detailLabel": "Store-Domain"
       },
       "cat-shop-customers": {
-        "title": "Kunden & Kennzahlen",
+        "title": "Shopify Kunden",
         "description": "Kundenanzahl, Neukunden, Wiederkäufer-Quote und Erfüllungsrate",
         "detailLabel": "Store-Domain"
       }
@@ -1120,7 +1125,7 @@
       "m-ip": { "title": "IP & Standort", "detailLabel": "Lokale IP" },
       "m-services": { "title": "Dienste Online", "detailLabel": "Timeout (ms)" },
       "m-bm-tagesschau": { "title": "Tagesschau", "detailLabel": "Ziel-URL" },
-      "m-darkmode": { "title": "Hell / Dunkel" },
+      "m-darkmode": { "title": "Farbschema" },
       "m-verse": { "title": "Bibelvers des Tages", "detailLabel": "Übersetzung" },
       "w-cal-christian": { "title": "Christian", "detailLabel": "Kalender-Pfad" },
       "w-cal-joas": { "title": "Joas", "detailLabel": "Kalender-Pfad" },
@@ -1196,6 +1201,8 @@
       "uptimeTimeoutLabel": "Timeout in Millisekunden",
       "uptimeTimeoutPlaceholder": "2500",
       "uptimeAddError": "Bitte Dienstname und URL/Host angeben.",
+      "uptimeUnconfigured": "Keine Dienste überwacht.",
+      "uptimeSetupAction": "Dienste einrichten",
       "searchServiceLabel": "Dienst",
       "showSeconds": "Sekunden anzeigen",
       "showSecondsDesc": "Standard für Uhrzeit-Widgets",
@@ -1361,6 +1368,7 @@
       "automationWebhookTitle": "Webhook- & Schalt-Kacheln",
       "automationWebhookDesc": "Lösen per Klick HTTP-POST/PUT/PATCH/GET-Aktionen inkl. optionaler Header, JSON-Payload und Sicherheitsabfrage aus.",
       "customApiUnconfigured": "Bitte API-URL in den Kachel-Einstellungen festlegen",
+      "customApiSetupAction": "API einrichten",
       "customApiRefreshAria": "API-Daten neu laden",
       "customApiStateNormal": "Normal",
       "customApiStateWarn": "Warnung",
@@ -1394,6 +1402,7 @@
       "testingBtn": "Lädt…",
       "customApiFoundPaths": "Gefundene JSON-Pfade (zum Übernehmen klicken):",
       "webhookUnconfigured": "Webhook-URL fehlt",
+      "webhookSetupAction": "Webhook einrichten",
       "webhookSending": "Wird gesendet…",
       "webhookFailed": "Fehler",
       "webhookConfirmPrompt": "Aktion wirklich auslösen?",
@@ -1574,6 +1583,10 @@
       "pollIntervalDesc": "Status-Synchronisation mit der Bridge",
       "transitionTitle": "Übergangszeit (Transition)",
       "transitionDesc": "Dimm-Dauer beim Schalten und Szenenwechsel",
+      "unconfigured": "Philips Hue Bridge ist nicht konfiguriert.",
+      "setupBannerConnected": "Live mit Bridge {ip} verbunden.",
+      "setupBannerDemo": "Demo-Modus aktiv (Beispieldaten)",
+      "setupBannerUnconfigured": "Hue Bridge ist nicht konfiguriert.",
       "statusOn": "AN",
       "statusOff": "AUS",
       "unreachable": "Nicht erreichbar",
@@ -1688,6 +1701,10 @@
       "testFailed": "Verbindung zur FRITZ!Box fehlgeschlagen.",
       "pollIntervalLabel": "Polling-Intervall",
       "pollIntervalDesc": "Abrufintervall für Router-Status, Geräte und Smart Home",
+      "unconfigured": "FRITZ!Box ist nicht konfiguriert.",
+      "statusBannerLive": "FRITZ!Box Live-Modus aktiv ({host}).",
+      "statusBannerDemo": "FRITZ!Box Demo-Modus aktiv.",
+      "statusBannerUnconfigured": "FRITZ!Box ist nicht konfiguriert.",
       "online": "Online",
       "offline": "Offline",
       "syncSuffix": "Mbit/s",
@@ -1936,6 +1953,9 @@
       "statusLiveTitle": "Portainer Live-Modus aktiv",
       "statusLiveDesc": "Verbindet über {url} ({authMode}).",
       "statusDemoTitle": "Portainer Demo-Modus aktiv",
+      "statusUnconfiguredTitle": "Portainer ist nicht konfiguriert",
+      "unconfigured": "Portainer ist nicht konfiguriert.",
+      "filterCycleTitle": "Filter durchschalten",
       "statusDemoReasonEnvLocked": "Die Umgebungsvariable VITE_USE_BACKEND=false erzwingt globalen Mock-Modus.",
       "statusDemoReasonMissingUrl": "Bitte eine gültige Portainer API URL (z. B. https://host:9443) eingeben.",
       "statusDemoReasonMissingApiKey": "Für den Live-Betrieb einen Portainer API-Key hinterlegen.",
@@ -1959,7 +1979,7 @@
       "confirmOverride_always": "Immer fragen",
       "confirmOverride_never": "Direkt ausführen",
       "filter_all": "Alle",
-      "filter_running": "Aktiv",
+      "filter_running": "Laufend",
       "filter_stopped": "Gestoppt",
       "searchContainerPlaceholder": "Container suchen...",
       "noContainersMatch": "Keine Container für diesen Filter.",
@@ -2149,6 +2169,8 @@
       "statusBannerEnvLocked": "Globaler Demo-Modus über Server-Umgebungsvariable aktiv.",
       "statusBannerLive": "Live-Modus aktiv ({count} aktive Kalenderquelle(n))",
       "statusBannerDemo": "Demo-Modus aktiv — füge oben Kalender hinzu oder richte den CalDAV-Zugang ein.",
+      "statusBannerUnconfigured": "Keine CalDAV- oder Kalenderquelle eingerichtet.",
+      "unconfigured": "Noch keine Kalenderquelle konfiguriert.",
       "sourcesTitle": "Meine Kalender (Haushalt & Familie)",
       "sourcesDesc": "Verwalte hier alle ICS-/iCal-Links und CalDAV-Kalender zentral. Kacheln kombinieren aktive Quellen automatisch.",
       "addSourceBtn": "Kalender hinzufügen",
@@ -2383,8 +2405,10 @@
       "defaultFilterLabel": "Standardfilter",
       "filterAll": "Alle",
       "filterUnread": "Ungelesen",
+      "filterCycleTitle": "Filter wechseln (Alle / Ungelesen)",
       "messageLimitLabel": "Max. E-Mails",
       "setupPrompt": "Noch kein IMAP-Konto für Live-Abruf konfiguriert.",
+      "unconfiguredBanner": "Noch kein IMAP-Konto eingerichtet.",
       "openSettingsButton": "IMAP-Konten einrichten",
       "emptyUnread": "Keine ungelesenen E-Mails.",
       "emptyInbox": "Keine E-Mails in diesem Ordner.",
@@ -2434,6 +2458,8 @@
       "liveBadgeTooltip": "Live mit Shopify Admin API verbunden",
       "statusDemoTitle": "Demo-Modus aktiv (Mock-Daten)",
       "statusLiveTitle": "Live verbunden: {store}",
+      "statusUnconfiguredTitle": "Shopify ist nicht konfiguriert",
+      "unconfigured": "Shopify ist nicht konfiguriert.",
       "serverEnvHintTitle": "Sichere Token-Speicherung & .env-Fallback",
       "serverEnvHintBody": "Der Shopify Admin-API-Zugriff wird ausschließlich serverseitig verwendet.",
       "secretHintBody": "Der Shopify Admin API Token wird sicher im serverseitigen Secret Store abgelegt und verlässt niemals den Server. Optional können SHOPIFY_STORE_DOMAIN und SHOPIFY_ADMIN_TOKEN weiterhin per Server-.env als Fallback gesetzt werden.",
@@ -2483,8 +2509,9 @@
       "scopeMissingHint": "Berechtigung „{scope}“ fehlt im Shopify-Token.",
       "outOfStockCountLabel": "{count} ausverkauft",
       "lowStockCountLabel": "{count} niedrig",
-      "inventoryFilterAll": "Kritisch",
+      "inventoryFilterAll": "Alle",
       "inventoryFilterOutOfStock": "Ausverkauft",
+      "inventoryFilterLowStock": "Niedrig",
       "inventoryAllHealthy": "Alle überwachten Bestände sind über dem Schwellenwert.",
       "stockZeroLabel": "0 (Ausverkauft)",
       "stockLeftLabel": "{count} Rest",

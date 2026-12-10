@@ -6,6 +6,7 @@ import {
     type UptimeTarget,
 } from '../providers/homelab.ts';
 import { readPersistedState } from '../stateStore.ts';
+import { isPersistedDemoModeEnabled } from './demoMode.ts';
 import { resolveGeoIp } from './geoipService.ts';
 
 const UPTIME_COALESCE_TTL_MS = 5 * 1000;
@@ -65,32 +66,39 @@ async function resolveConfiguredTargets(
     if (targetsOverride && targetsOverride.length > 0) {
         const resolvedOverride = targetsOverride
             .slice(0, 8)
-            .map((t) => buildProbeTarget(t.name, t.url))
-            .filter((t): t is UptimeTarget => t !== null);
+            .map((target) => buildProbeTarget(target.name, target.url))
+            .filter((target): target is UptimeTarget => target !== null);
         if (resolvedOverride.length > 0) {
             return resolvedOverride;
         }
     }
 
     const cleanId = (widgetId || '').trim().slice(0, 96);
-    if (!cleanId) {return DEFAULT_UPTIME_TARGETS;}
+    if (cleanId) {
+        try {
+            const state = await readPersistedState();
+            const widget = state?.widgetInstances.find((item) => item.id === cleanId);
+            if (widget?.uptimeTargets && widget.uptimeTargets.length > 0) {
+                const resolved = widget.uptimeTargets
+                    .slice(0, 8)
+                    .map((target) => buildProbeTarget(target.name, target.url))
+                    .filter((target): target is UptimeTarget => target !== null);
 
-    try {
-        const state = await readPersistedState();
-        const widget = state?.widgetInstances.find((w) => w.id === cleanId);
-        if (!widget?.uptimeTargets || widget.uptimeTargets.length === 0) {
-            return DEFAULT_UPTIME_TARGETS;
+                if (resolved.length > 0) {
+                    return resolved;
+                }
+            }
+        } catch {
+            // Fall through to demo check
         }
+    }
 
-        const resolved = widget.uptimeTargets
-            .slice(0, 8)
-            .map((t) => buildProbeTarget(t.name, t.url))
-            .filter((t): t is UptimeTarget => t !== null);
-
-        return resolved.length > 0 ? resolved : DEFAULT_UPTIME_TARGETS;
-    } catch {
+    const demoEnabled = await isPersistedDemoModeEnabled();
+    if (demoEnabled) {
         return DEFAULT_UPTIME_TARGETS;
     }
+
+    return [];
 }
 
 export async function checkConfiguredServices(parameters: {
@@ -101,8 +109,15 @@ export async function checkConfiguredServices(parameters: {
 }): Promise<CacheLoadResult<UptimeCheckResult[]>> {
     const cleanTimeout = Math.max(500, Math.min(5000, Math.round(parameters.timeoutMs)));
     const targets = await resolveConfiguredTargets(parameters.widgetId, parameters.targetsOverride);
-    const targetSig = targets.map((t) => `${t.name}=${t.probeUrl}`).join('|');
-    const cacheKey = `homelab:uptime:${cleanTimeout}:${targetSig}`;
+    if (targets.length === 0) {
+        return {
+            hit: false,
+            data: [],
+        };
+    }
+
+    const targetSignature = targets.map((target) => `${target.name}=${target.probeUrl}`).join('|');
+    const cacheKey = `homelab:uptime:${cleanTimeout}:${targetSignature}`;
 
     return serverCache.getOrLoad<UptimeCheckResult[]>(
         cacheKey,

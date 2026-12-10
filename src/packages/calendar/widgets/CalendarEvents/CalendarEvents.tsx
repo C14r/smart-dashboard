@@ -1,7 +1,13 @@
 import React, { useState } from 'react';
-import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
-import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/WidgetState';
-import { useWidgetQuery } from '@/hooks/useWidgetQuery';
+import {
+    WidgetCardShell,
+    WidgetEmptyState,
+    WidgetError,
+    WidgetHeader,
+    WidgetSkeleton,
+    WidgetUnconfiguredState,
+} from '@/components/widgets';
+import { useIntegrationQuery } from '@/hooks/useIntegrationQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import {
     buildCalendarSourcesSignature,
@@ -9,6 +15,7 @@ import {
     resolveCalendarAccentPresentation,
     resolveCalendarDotClass,
     resolveCalendarWidgetFetchParams,
+    type CalendarDayEventsPayload,
 } from '@/packages/calendar/api';
 import { parseTileSize } from '@/services/constants';
 import { useSecretsVersion } from '@/services/secretsClient';
@@ -37,32 +44,44 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
     onResizePointerDown,
     onEdit,
     onDelete,
+    onOpenSettings,
 }) => {
     const { lang, intlLocale, t } = useI18n();
     const { title: widgetTitle } = resolveWidgetText(widget, lang);
     const [offsetDays, setOffsetDays] = useState(0);
-    const [cols, rows] = parseTileSize(tileSize);
-    const showDetailedMeta = cols >= 3 || rows >= 3;
+    const [columns, rows] = parseTileSize(tileSize);
+    const showDetailedMeta = columns >= 3 || rows >= 3;
+    const isCompactTile = tileSize === '1x1' || tileSize.endsWith('x1');
     const secretsVersion = useSecretsVersion();
 
-    const fetchParams = resolveCalendarWidgetFetchParams(widget, settings.calendar);
-    const { source } = fetchParams;
+    const fetchParameters = resolveCalendarWidgetFetchParams(widget, settings.calendar);
+    const { source } = fetchParameters;
     const sourcesSignature = buildCalendarSourcesSignature(settings.calendar, secretsVersion);
-    const sourceIdsKey = fetchParams.sourceIds.join(',');
+    const sourceIdsKey = fetchParameters.sourceIds.join(',');
 
-    const { data, isLoading, isFetching, error, refetch } = useWidgetQuery({
-        queryKey: `calendar-events:${widget.id}:${sourcesSignature}:${fetchParams.selectionMode}:${sourceIdsKey}:${fetchParams.calendarPath}:${fetchParams.icsUrl}:${offsetDays}`,
-        cacheKey: `calendar-events:${widget.id}:${sourcesSignature}:${fetchParams.selectionMode}:${sourceIdsKey}:${fetchParams.calendarPath}:${fetchParams.icsUrl}:${offsetDays}`,
-        enabled: widget.visible && !fetchParams.hasEmptySelection,
+    const {
+        data,
+        isLoading,
+        isFetchingBackground,
+        backgroundError,
+        error,
+        refetch,
+        isUnconfigured,
+        showDemoBadge,
+    } = useIntegrationQuery<CalendarDayEventsPayload>({
+        queryKey: `calendar-events:${widget.id}:${sourcesSignature}:${fetchParameters.selectionMode}:${sourceIdsKey}:${fetchParameters.calendarPath}:${fetchParameters.icsUrl}:${offsetDays}`,
+        cacheKey: `calendar-events:${widget.id}:${sourcesSignature}:${fetchParameters.selectionMode}:${sourceIdsKey}:${fetchParameters.calendarPath}:${fetchParameters.icsUrl}:${offsetDays}`,
+        enabled: widget.visible && !fetchParameters.hasEmptySelection,
+        mockMode: settings.mockMode,
         pollIntervalMs: settings.calendar.pollMin * 60 * 1000,
         fetcher: (signal) =>
             fetchCalendarEvents(
                 {
-                    caldavServer: fetchParams.caldavServer,
-                    calendarPath: fetchParams.calendarPath,
-                    icsUrl: fetchParams.icsUrl,
-                    sourceIds: fetchParams.sourceIds,
-                    selectionMode: fetchParams.selectionMode,
+                    caldavServer: fetchParameters.caldavServer,
+                    calendarPath: fetchParameters.calendarPath,
+                    icsUrl: fetchParameters.icsUrl,
+                    sourceIds: fetchParameters.sourceIds,
+                    selectionMode: fetchParameters.selectionMode,
                     widgetId: widget.id,
                     title: widget.title,
                     offsetDays,
@@ -82,83 +101,92 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
     const accentPresentation = resolveCalendarAccentPresentation(widget.accent);
 
     return (
-        <div
-            data-screen={screen}
-            data-tile-id={widget.id}
-            data-tile-surface="default"
-            onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
-            style={{ order }}
-            className={`${spanClass} ${dragClass} bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col justify-between`.trim()}
+        <WidgetCardShell
+            widget={widget}
+            screen={screen}
+            tileSize={tileSize}
+            spanClass={spanClass}
+            dragClass={dragClass}
+            order={order}
+            arrangeMode={arrangeMode}
+            onPointerDown={onPointerDown}
+            onResizePointerDown={onResizePointerDown}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            showDemoBadge={showDemoBadge}
+            className="min-h-0"
         >
-            <header className="border-b border-slate-100 dark:border-slate-800 pb-2.5 flex items-center justify-between gap-2">
-                <h2
-                    className={`font-semibold text-sm flex items-center gap-2 min-w-0 ${accentPresentation.textClassName}`}
-                >
-                    <i className="ph-duotone ph-calendar text-base shrink-0"></i>
-                    <span className="truncate" title={widgetTitle}>{widgetTitle}</span>
-                    <WidgetStatusDot isFetching={isFetching && !isLoading} error={data ? error : null} />
-                </h2>
-                <div className="flex items-center gap-0.5 text-xs text-slate-500 shrink-0">
-                    <button
-                        type="button"
-                        onPointerDown={(event) => {
-                            if (!arrangeMode) {
-                                event.stopPropagation();
-                            }
-                        }}
-                        onClick={() => {
-                            if (!arrangeMode) {
-                                setOffsetDays((previous) => previous - 1);
-                            }
-                        }}
-                        aria-label={t('packages.calendar.prevDayAria')}
-                        className="w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
-                    >
-                        <i className="ph ph-caret-left"></i>
-                    </button>
-                    <button
-                        type="button"
-                        onPointerDown={(event) => {
-                            if (!arrangeMode) {
-                                event.stopPropagation();
-                            }
-                        }}
-                        onClick={() => {
-                            if (!arrangeMode && offsetDays !== 0) {
-                                setOffsetDays(0);
-                            }
-                        }}
-                        title={offsetDays !== 0 ? t('packages.calendar.todayShort') : undefined}
-                        className={`tabular-nums text-[11px] font-medium px-1 whitespace-nowrap rounded transition-colors ${
-                            offsetDays !== 0
-                                ? 'text-accent-600 dark:text-accent-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
-                                : 'text-slate-700 dark:text-slate-300 cursor-default'
-                        }`}
-                    >
-                        {getDateFormatted(offsetDays, intlLocale)}
-                    </button>
-                    <button
-                        type="button"
-                        onPointerDown={(event) => {
-                            if (!arrangeMode) {
-                                event.stopPropagation();
-                            }
-                        }}
-                        onClick={() => {
-                            if (!arrangeMode) {
-                                setOffsetDays((previous) => previous + 1);
-                            }
-                        }}
-                        aria-label={t('packages.calendar.nextDayAria')}
-                        className="w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
-                    >
-                        <i className="ph ph-caret-right"></i>
-                    </button>
-                </div>
-            </header>
+            <WidgetHeader
+                title={widgetTitle}
+                icon="ph-duotone ph-calendar"
+                iconColor={accentPresentation.textClassName}
+                isFetching={isFetchingBackground}
+                error={error && !data ? null : backgroundError}
+                showDemoBadge={showDemoBadge}
+                arrangeMode={arrangeMode}
+                actions={
+                    <div className="flex items-center gap-0.5 text-xs text-slate-500 shrink-0">
+                        <button
+                            type="button"
+                            onPointerDown={(event) => {
+                                if (!arrangeMode) {
+                                    event.stopPropagation();
+                                }
+                            }}
+                            onClick={() => {
+                                if (!arrangeMode) {
+                                    setOffsetDays((previous) => previous - 1);
+                                }
+                            }}
+                            aria-label={t('packages.calendar.prevDayAria')}
+                            className="w-7 h-7 rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                            <i className="ph ph-caret-left"></i>
+                        </button>
+                        <button
+                            type="button"
+                            onPointerDown={(event) => {
+                                if (!arrangeMode) {
+                                    event.stopPropagation();
+                                }
+                            }}
+                            onClick={() => {
+                                if (!arrangeMode && offsetDays !== 0) {
+                                    setOffsetDays(0);
+                                }
+                            }}
+                            title={offsetDays !== 0 ? t('packages.calendar.todayShort') : undefined}
+                            className={`tabular-nums text-[11px] font-medium px-1 whitespace-nowrap rounded transition-colors ${
+                                offsetDays !== 0
+                                    ? 'text-accent-600 dark:text-accent-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer'
+                                    : 'text-slate-700 dark:text-slate-300 cursor-default'
+                            }`}
+                        >
+                            {getDateFormatted(offsetDays, intlLocale)}
+                        </button>
+                        <button
+                            type="button"
+                            onPointerDown={(event) => {
+                                if (!arrangeMode) {
+                                    event.stopPropagation();
+                                }
+                            }}
+                            onClick={() => {
+                                if (!arrangeMode) {
+                                    setOffsetDays((previous) => previous + 1);
+                                }
+                            }}
+                            aria-label={t('packages.calendar.nextDayAria')}
+                            className="w-7 h-7 rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                            <i className="ph ph-caret-right"></i>
+                        </button>
+                    </div>
+                }
+            />
 
-            {warnings.length > 0 && (
-                <div className="mt-1.5 px-2 py-1 rounded-md border border-amber-200 dark:border-amber-900/70 bg-amber-50/80 dark:bg-amber-950/30 text-[11px] text-amber-800 dark:text-amber-200 flex items-center justify-between gap-2 shrink-0">
+            {warnings.length > 0 && !isUnconfigured && (
+                <div className="mt-1.5 px-2 py-1 rounded-md border border-yellow-200 dark:border-yellow-900/70 bg-yellow-50/80 dark:bg-yellow-950/30 text-[11px] text-yellow-800 dark:text-yellow-200 flex items-center justify-between gap-2 shrink-0">
                     <span className="flex items-center gap-1.5 min-w-0">
                         <i className="ph ph-warning text-xs shrink-0"></i>
                         <span className="truncate">
@@ -186,11 +214,13 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
                 </div>
             )}
 
-            {fetchParams.hasEmptySelection ? (
-                <div className="flex-1 flex flex-col items-center justify-center text-center py-3 text-slate-400 dark:text-slate-500">
-                    <i className="ph ph-sliders-horizontal text-xl mb-1"></i>
-                    <span className="text-xs">{t('packages.calendar.noCalendarsSelected')}</span>
-                </div>
+            {fetchParameters.hasEmptySelection ? (
+                <WidgetEmptyState
+                    iconClass="ph ph-sliders-horizontal"
+                    message={t('packages.calendar.noCalendarsSelected')}
+                    arrangeMode={arrangeMode}
+                    compact={isCompactTile}
+                />
             ) : isLoading && !data ? (
                 <WidgetSkeleton variant="feed" />
             ) : error && !data ? (
@@ -199,19 +229,29 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
                     onRetry={() => void refetch()}
                     arrangeMode={arrangeMode}
                 />
+            ) : isUnconfigured ? (
+                <WidgetUnconfiguredState
+                    iconClass="ph ph-calendar"
+                    message={t('packages.calendar.unconfigured')}
+                    onOpenSettings={() => onOpenSettings('pkg-calendar')}
+                    arrangeMode={arrangeMode}
+                    compact={isCompactTile}
+                />
             ) : entries.length === 0 ? (
-                <div className="flex-1 flex flex-col items-center justify-center text-center py-3 text-slate-400 dark:text-slate-500">
-                    <i className="ph ph-calendar-blank text-xl mb-1"></i>
-                    <span className="text-xs">{t('packages.calendar.noEvents')}</span>
-                </div>
+                <WidgetEmptyState
+                    iconClass="ph ph-calendar-blank"
+                    message={t('packages.calendar.noEvents')}
+                    arrangeMode={arrangeMode}
+                    compact={isCompactTile}
+                />
             ) : (
-                <div className="flex-1 overflow-y-auto custom-scrollbar mt-1.5 space-y-1">
+                <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar mt-1.5 space-y-1">
                     {allDayEntries.length > 0 && (
                         <div className="space-y-1 pb-1">
                             {allDayEntries.map((entry, index) => (
                                 <div
                                     key={entry.id || `allday-${index}-${entry.title}`}
-                                    className="px-2.5 py-1 rounded-lg bg-slate-100/90 dark:bg-slate-800/80 flex items-center justify-between gap-2 text-xs"
+                                    className="px-2.5 py-1 rounded-md bg-neutral-100/90 dark:bg-slate-800/80 flex items-center justify-between gap-2 text-xs"
                                 >
                                     <span className="flex items-center gap-2 min-w-0">
                                         <span
@@ -242,7 +282,7 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
                         </div>
                     )}
 
-                    <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                    <div className="divide-y divide-neutral-100 dark:divide-neutral-800/80">
                         {timedEntries.map((entry, index) => {
                             const calendarLabel =
                                 source.showCalendarName && entry.calendarName
@@ -298,16 +338,6 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
                     </div>
                 </div>
             )}
-
-            <ArrangeTileOverlay
-                widget={widget}
-                screen={screen}
-                tileSize={tileSize}
-                arrangeMode={arrangeMode}
-                onEdit={onEdit}
-                onDelete={onDelete}
-                onResizePointerDown={onResizePointerDown}
-            />
-        </div>
+        </WidgetCardShell>
     );
 };

@@ -1,4 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { ColorFamilyPicker } from '@/components/ColorFamilyPicker';
+import {
+    IntervalSelector,
+    PackageSettingsHeader,
+    PackageStatusBanner,
+    SecretCredentialField,
+    SettingsFieldGroup,
+} from '@/components/settings';
+import { usePackageConfigStatus } from '@/hooks/usePackageConfigStatus';
 import { refreshAllWidgetQueries } from '@/hooks/useWidgetQuery';
 import { useI18n } from '@/i18n';
 import {
@@ -8,19 +17,13 @@ import {
     type CalendarConfigStatusPayload,
     type CalendarDiscoveryCollection,
 } from '@/packages/calendar/api';
-import { ColorFamilyPicker } from '@/components/ColorFamilyPicker';
 import {
     CALENDAR_DEFAULT_ACCENT,
     CALENDAR_QUICK_COLOR_FAMILIES,
     normalizeCalendarColorFamily,
     resolveCalendarDotClass,
 } from '@/packages/calendar/calendarColors';
-import {
-    deleteSecretValue,
-    saveSecretValue,
-    useSecretStatuses,
-    useSecretsVersion,
-} from '@/services/secretsClient';
+import { deleteSecretValue, saveSecretValue } from '@/services/secretsClient';
 import { getMockModeState } from '@/services/widgetClient';
 import type {
     CalendarSourceConfig,
@@ -85,16 +88,24 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
     onUpdateSettings,
 }) => {
     const { t } = useI18n();
-    const { statusMap, loading: loadingSecretStatus } = useSecretStatuses();
-    const secretsVersion = useSecretsVersion();
+    const {
+        status: serverStatus,
+        statusMap,
+        loadingSecrets,
+    } = usePackageConfigStatus<CalendarConfigStatusPayload>({
+        fetcher: (signal) => fetchCalendarConfigStatus(signal),
+        dependencies: [settings.calendar.sources],
+    });
+
     const isSecretSet = statusMap.get(CALENDAR_SECRET_KEY) === true;
 
-    const [serverStatus, setServerStatus] = useState<CalendarConfigStatusPayload | null>(null);
     const [editingPassword, setEditingPassword] = useState(false);
     const [passwordInput, setPasswordInput] = useState('');
     const [savingPassword, setSavingPassword] = useState(false);
     const [testingConnection, setTestingConnection] = useState(false);
-    const [discoveredCalendars, setDiscoveredCalendars] = useState<CalendarDiscoveryCollection[]>([]);
+    const [discoveredCalendars, setDiscoveredCalendars] = useState<CalendarDiscoveryCollection[]>(
+        [],
+    );
     const [statusMessage, setStatusMessage] = useState<{
         tone: 'success' | 'info' | 'error';
         text: string;
@@ -111,21 +122,6 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
         tone: 'success' | 'info' | 'error';
         text: string;
     } | null>(null);
-
-    useEffect(() => {
-        const controller = new AbortController();
-        fetchCalendarConfigStatus(controller.signal)
-            .then((status) => {
-                if (!controller.signal.aborted) {
-                    setServerStatus(status);
-                }
-            })
-            .catch(() => undefined);
-
-        return () => {
-            controller.abort();
-        };
-    }, [secretsVersion, settings.calendar.sources]);
 
     const isEnvironmentPasswordActive = !isSecretSet && serverStatus?.passwordSource === 'env';
     const isPasswordConfigured = isSecretSet || isEnvironmentPasswordActive;
@@ -245,9 +241,7 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
             setStatusMessage({
                 tone: 'error',
                 text:
-                    error instanceof Error
-                        ? error.message
-                        : t('packages.calendar.testFailed'),
+                    error instanceof Error ? error.message : t('packages.calendar.testFailed'),
             });
         } finally {
             setTestingConnection(false);
@@ -626,54 +620,30 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
             .join(' · ');
     };
 
+    const bannerMessage = envLockedMock
+        ? t('packages.calendar.statusBannerEnvLocked')
+        : isLiveActive
+          ? t('packages.calendar.statusBannerLive', { count: enabledSourcesCount })
+          : t('packages.calendar.statusBannerDemo');
+
     return (
         <div className="space-y-6">
-            <div>
-                <h3 className="font-display text-base font-bold">{t('packages.calendar.name')}</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    {t('settings.packageMeta', { slug: 'calendar' })}
-                    <span className="font-medium text-slate-600 dark:text-slate-300">
-                        {widgetTypes.join(' · ')}
-                    </span>
-                </p>
-            </div>
+            <PackageSettingsHeader
+                title={t('packages.calendar.name')}
+                slug="calendar"
+                widgetTypes={widgetTypes}
+            />
 
-            <div
-                className={`rounded-lg border px-3 py-2 text-xs flex items-center justify-between gap-3 ${
-                    isLiveActive
-                        ? 'border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-200'
-                        : 'border-amber-200 dark:border-amber-900/70 bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200'
-                }`}
-            >
-                <span className="flex items-center gap-2 min-w-0">
-                    <span
-                        className={`w-2 h-2 rounded-full shrink-0 ${
-                            isLiveActive ? 'bg-emerald-500' : 'bg-amber-500'
-                        }`}
-                    />
-                    <span className="truncate font-medium">
-                        {envLockedMock
-                            ? t('packages.calendar.statusBannerEnvLocked')
-                            : isLiveActive
-                              ? t('packages.calendar.statusBannerLive', {
-                                    count: enabledSourcesCount,
-                                })
-                              : t('packages.calendar.statusBannerDemo')}
-                    </span>
-                </span>
-            </div>
+            <PackageStatusBanner
+                tone={isLiveActive ? 'success' : 'warning'}
+                message={bannerMessage}
+            />
 
-            {/* Central household / multi-calendar sources */}
-            <section className="space-y-3 border-t border-slate-100 dark:border-slate-800 pt-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <h4 className="font-semibold text-sm text-slate-900 dark:text-slate-100">
-                            {t('packages.calendar.sourcesTitle')}
-                        </h4>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                            {t('packages.calendar.sourcesDesc')}
-                        </p>
-                    </div>
+            <SettingsFieldGroup
+                withBorderTop
+                title={t('packages.calendar.sourcesTitle')}
+                description={t('packages.calendar.sourcesDesc')}
+                headerAction={
                     <button
                         type="button"
                         onClick={() => {
@@ -688,14 +658,14 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                         <i className="ph ph-plus text-sm"></i>
                         <span>{t('packages.calendar.addSourceBtn')}</span>
                     </button>
-                </div>
-
+                }
+            >
                 {configuredSources.length === 0 && !sourceEditorOpen ? (
-                    <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 px-3.5 py-3 text-xs text-slate-600 dark:text-slate-300">
+                    <div className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-slate-900/50 px-3.5 py-3 text-xs text-slate-600 dark:text-slate-300">
                         {t('packages.calendar.sourcesEmptyHint')}
                     </div>
                 ) : configuredSources.length > 0 ? (
-                    <div className="rounded-lg border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+                    <div className="rounded-md border border-neutral-200 dark:border-neutral-800 divide-y divide-neutral-100 dark:divide-neutral-800">
                         {configuredSources.map((source) => {
                             const isTestingThis = testingSourceId === source.id;
                             return (
@@ -729,10 +699,10 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                         <button
                                             type="button"
                                             onClick={() => handleToggleSourceEnabled(source.id)}
-                                            className={`px-2 py-1 rounded text-[11px] font-medium border cursor-pointer transition-colors ${
+                                            className={`px-2 py-1 rounded-md text-[11px] font-medium border cursor-pointer transition-colors ${
                                                 source.enabled
-                                                    ? 'border-emerald-300 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
-                                                    : 'border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                                                    ? 'border-green-300 dark:border-green-900 bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-300'
+                                                    : 'border-neutral-200 dark:border-neutral-700 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                                             }`}
                                         >
                                             {source.enabled ? t('common.active') : t('common.off')}
@@ -741,7 +711,7 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                             type="button"
                                             disabled={Boolean(testingSourceId)}
                                             onClick={() => void handleTestSavedSource(source)}
-                                            className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 text-[11px] font-medium cursor-pointer transition-colors"
+                                            className="px-2 py-1 rounded-md border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-50 text-[11px] font-medium cursor-pointer transition-colors"
                                         >
                                             {isTestingThis
                                                 ? t('packages.calendar.sourceTestingShort')
@@ -753,7 +723,7 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                             aria-label={t('packages.calendar.editSourceAria', {
                                                 name: source.name,
                                             })}
-                                            className="w-7 h-7 rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer transition-colors"
+                                            className="w-7 h-7 rounded-md border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center justify-center cursor-pointer transition-colors"
                                         >
                                             <i className="ph ph-pencil-simple text-xs"></i>
                                         </button>
@@ -763,7 +733,7 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                             aria-label={t('packages.calendar.deleteSourceAria', {
                                                 name: source.name,
                                             })}
-                                            className="w-7 h-7 rounded border border-red-200 dark:border-red-900/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center justify-center cursor-pointer transition-colors"
+                                            className="w-7 h-7 rounded-md border border-red-200 dark:border-red-900/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center justify-center cursor-pointer transition-colors"
                                         >
                                             <i className="ph ph-trash text-xs"></i>
                                         </button>
@@ -775,7 +745,7 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                 ) : null}
 
                 {sourceEditorOpen && (
-                    <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/50 p-3.5 space-y-3 max-w-xl">
+                    <div className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-slate-50/60 dark:bg-slate-900/50 p-3.5 space-y-3 max-w-xl">
                         <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
                                 {sourceDraft.editingId
@@ -803,7 +773,10 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                     key={kindValue}
                                     type="button"
                                     onClick={() =>
-                                        setSourceDraft((prev) => ({ ...prev, kind: kindValue }))
+                                        setSourceDraft((previous) => ({
+                                            ...previous,
+                                            kind: kindValue,
+                                        }))
                                     }
                                     className={`px-2.5 py-1.5 rounded-md text-xs font-medium cursor-pointer transition-colors ${
                                         sourceDraft.kind === kindValue
@@ -825,8 +798,8 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                     type="text"
                                     value={sourceDraft.name}
                                     onChange={(event) =>
-                                        setSourceDraft((prev) => ({
-                                            ...prev,
+                                        setSourceDraft((previous) => ({
+                                            ...previous,
                                             name: event.target.value,
                                         }))
                                     }
@@ -844,8 +817,8 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                     value={sourceDraft.color}
                                     ariaLabel={t('packages.calendar.sourceColorLabel')}
                                     onChange={(color) =>
-                                        setSourceDraft((prev) => ({
-                                            ...prev,
+                                        setSourceDraft((previous) => ({
+                                            ...previous,
                                             color,
                                         }))
                                     }
@@ -862,8 +835,8 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                     type="url"
                                     value={sourceDraft.icsUrl}
                                     onChange={(event) =>
-                                        setSourceDraft((prev) => ({
-                                            ...prev,
+                                        setSourceDraft((previous) => ({
+                                            ...previous,
                                             icsUrl: event.target.value,
                                         }))
                                     }
@@ -889,8 +862,8 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                     type="text"
                                     value={sourceDraft.calendarPath}
                                     onChange={(event) =>
-                                        setSourceDraft((prev) => ({
-                                            ...prev,
+                                        setSourceDraft((previous) => ({
+                                            ...previous,
                                             calendarPath: event.target.value,
                                         }))
                                     }
@@ -904,17 +877,19 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                                 key={calendar.path}
                                                 type="button"
                                                 onClick={() =>
-                                                    setSourceDraft((prev) => ({
-                                                        ...prev,
+                                                    setSourceDraft((previous) => ({
+                                                        ...previous,
                                                         calendarPath: calendar.path,
                                                         name:
-                                                            prev.name.trim() ||
+                                                            previous.name.trim() ||
                                                             calendar.displayName ||
                                                             calendar.path,
-                                                        color: normalizeCalendarColorFamily(calendar.color),
+                                                        color: normalizeCalendarColorFamily(
+                                                            calendar.color,
+                                                        ),
                                                     }))
                                                 }
-                                                className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-[11px] font-medium cursor-pointer flex items-center gap-1.5"
+                                                className="px-2 py-1 rounded-md border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-slate-800 hover:bg-neutral-100 dark:hover:bg-neutral-700 text-[11px] font-medium cursor-pointer flex items-center gap-1.5"
                                             >
                                                 <span
                                                     className={`w-2 h-2 rounded-full shrink-0 ${resolveCalendarDotClass(
@@ -938,8 +913,8 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                             type="text"
                                             value={sourceDraft.caldavServer}
                                             onChange={(event) =>
-                                                setSourceDraft((prev) => ({
-                                                    ...prev,
+                                                setSourceDraft((previous) => ({
+                                                    ...previous,
                                                     caldavServer: event.target.value,
                                                 }))
                                             }
@@ -955,8 +930,8 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                             type="text"
                                             value={sourceDraft.username}
                                             onChange={(event) =>
-                                                setSourceDraft((prev) => ({
-                                                    ...prev,
+                                                setSourceDraft((previous) => ({
+                                                    ...previous,
                                                     username: event.target.value,
                                                 }))
                                             }
@@ -974,8 +949,8 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                             type="text"
                                             value={sourceDraft.calendarPath}
                                             onChange={(event) =>
-                                                setSourceDraft((prev) => ({
-                                                    ...prev,
+                                                setSourceDraft((previous) => ({
+                                                    ...previous,
                                                     calendarPath: event.target.value,
                                                 }))
                                             }
@@ -992,14 +967,16 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                             autoComplete="new-password"
                                             value={sourceDraft.password}
                                             onChange={(event) =>
-                                                setSourceDraft((prev) => ({
-                                                    ...prev,
+                                                setSourceDraft((previous) => ({
+                                                    ...previous,
                                                     password: event.target.value,
                                                 }))
                                             }
                                             placeholder={
                                                 hasStoredCustomPassword
-                                                    ? t('packages.calendar.sourceKeepStoredPasswordPlaceholder')
+                                                    ? t(
+                                                          'packages.calendar.sourceKeepStoredPasswordPlaceholder',
+                                                      )
                                                     : t('packages.calendar.newPasswordPlaceholder')
                                             }
                                             className="w-full px-3 py-2 rounded-md bg-white dark:bg-slate-800 border border-neutral-300 dark:border-neutral-700 text-xs focus:outline-none focus:border-neutral-950 dark:focus:border-neutral-300"
@@ -1033,31 +1010,20 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                 )}
 
                 {sourceMessage && (
-                    <div
-                        className={`rounded-md px-3 py-2 text-xs border max-w-xl ${
-                            sourceMessage.tone === 'success'
-                                ? 'bg-green-50 dark:bg-green-950/40 border-green-200 dark:border-green-900/70 text-green-700 dark:text-green-300'
-                                : sourceMessage.tone === 'error'
-                                  ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900/70 text-red-700 dark:text-red-300'
-                                  : 'bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-900/70 text-blue-700 dark:text-blue-300'
-                        }`}
-                    >
-                        {sourceMessage.text}
-                    </div>
+                    <PackageStatusBanner
+                        tone={sourceMessage.tone}
+                        message={sourceMessage.text}
+                        className="max-w-xl"
+                    />
                 )}
-            </section>
+            </SettingsFieldGroup>
 
-            {/* Primary CalDAV Server Configuration */}
-            <div className="space-y-4 text-sm border-t border-slate-100 dark:border-slate-800 pt-4">
-                <div>
-                    <h4 className="font-semibold text-sm text-slate-900 dark:text-slate-100">
-                        {t('packages.calendar.primaryCaldavTitle')}
-                    </h4>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        {t('packages.calendar.primaryCaldavDesc')}
-                    </p>
-                </div>
-
+            <SettingsFieldGroup
+                withBorderTop
+                title={t('packages.calendar.primaryCaldavTitle')}
+                description={t('packages.calendar.primaryCaldavDesc')}
+                className="space-y-4 text-sm"
+            >
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl">
                     <div>
                         <label className="block text-xs font-medium text-slate-500 mb-1.5">
@@ -1122,59 +1088,32 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                     />
                 </div>
 
-                <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                    <div className="flex items-center gap-2">
-                        <label className="block text-xs font-medium text-slate-500">
-                            {t('packages.calendar.passwordLabel')}
-                        </label>
-                        <span
-                            className={`px-1.5 py-0.5 rounded-md text-[10px] font-medium border ${
-                                isPasswordConfigured
-                                    ? 'border-green-300 dark:border-green-900 bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300'
-                                    : 'border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
-                            }`}
-                        >
-                            {loadingSecretStatus
-                                ? '…'
-                                : isSecretSet
-                                  ? t('packages.calendar.secretStatusSet')
-                                  : isEnvironmentPasswordActive
-                                    ? t('packages.calendar.secretStatusEnv')
-                                    : t('packages.calendar.secretStatusUnset')}
-                        </span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                        <button
-                            type="button"
-                            disabled={savingPassword}
-                            onClick={() => {
-                                setEditingPassword((previous) => !previous);
-                                setPasswordInput('');
-                            }}
-                            className="px-3 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-50 text-xs font-medium cursor-pointer transition-colors flex items-center gap-1.5 whitespace-nowrap"
-                        >
-                            <i className="ph ph-key text-sm"></i>
-                            <span>
-                                {editingPassword
-                                    ? t('common.cancel')
-                                    : isSecretSet
-                                      ? t('packages.calendar.changePasswordBtn')
-                                      : t('packages.calendar.setPasswordBtn')}
-                            </span>
-                        </button>
-
-                        {isSecretSet && (
-                            <button
-                                type="button"
-                                disabled={savingPassword}
-                                onClick={() => void handleRemovePassword()}
-                                className="px-3 py-2 rounded-md border border-red-300 dark:border-red-900/70 hover:bg-red-50 dark:hover:bg-red-950/30 disabled:opacity-50 text-xs font-medium text-red-700 dark:text-red-300 cursor-pointer transition-colors whitespace-nowrap"
-                            >
-                                {t('packages.calendar.removePasswordBtn')}
-                            </button>
-                        )}
-
+                <SecretCredentialField
+                    withBorderTop
+                    label={t('packages.calendar.passwordLabel')}
+                    isLoadingStatus={loadingSecrets}
+                    isSecretSet={isSecretSet}
+                    isEnvSet={isEnvironmentPasswordActive}
+                    secretStatusLabel={t('packages.calendar.secretStatusSet')}
+                    envStatusLabel={t('packages.calendar.secretStatusEnv')}
+                    unsetStatusLabel={t('packages.calendar.secretStatusUnset')}
+                    editing={editingPassword}
+                    onToggleEdit={() => {
+                        setEditingPassword((previous) => !previous);
+                        setPasswordInput('');
+                    }}
+                    value={passwordInput}
+                    onChangeValue={setPasswordInput}
+                    onSave={() => void handleSavePassword()}
+                    onRemove={() => void handleRemovePassword()}
+                    saving={savingPassword}
+                    changeLabel={t('packages.calendar.changePasswordBtn')}
+                    setLabel={t('packages.calendar.setPasswordBtn')}
+                    saveLabel={t('packages.calendar.savePasswordBtn')}
+                    removeLabel={t('packages.calendar.removePasswordBtn')}
+                    inputPlaceholder={t('packages.calendar.newPasswordPlaceholder')}
+                    hint={t('packages.calendar.setupHint')}
+                    extraActions={
                         <button
                             type="button"
                             disabled={testingConnection || !settings.calendar.caldavServer.trim()}
@@ -1188,69 +1127,28 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                     : t('packages.calendar.testConnectionBtn')}
                             </span>
                         </button>
-                    </div>
-
-                    {editingPassword && (
-                        <div className="flex flex-wrap items-center gap-2 max-w-md pt-1">
-                            <input
-                                type="password"
-                                autoComplete="new-password"
-                                value={passwordInput}
-                                onChange={(event) => setPasswordInput(event.target.value)}
-                                onKeyDown={(event) => {
-                                    if (event.key === 'Enter' && passwordInput.trim()) {
-                                        event.preventDefault();
-                                        void handleSavePassword();
-                                    }
-                                }}
-                                placeholder={t('packages.calendar.newPasswordPlaceholder')}
-                                aria-label={t('packages.calendar.newPasswordPlaceholder')}
-                                className="flex-1 min-w-[200px] px-3 py-2 rounded-md bg-slate-50 dark:bg-slate-800 border border-neutral-300 dark:border-neutral-700 text-xs focus:outline-none focus:border-neutral-950 dark:focus:border-neutral-300"
-                            />
-                            <button
-                                type="button"
-                                disabled={savingPassword || !passwordInput.trim()}
-                                onClick={() => void handleSavePassword()}
-                                className="px-3 py-2 rounded-md bg-neutral-950 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-200 disabled:opacity-50 text-white dark:text-neutral-950 text-xs font-medium cursor-pointer transition-colors"
-                            >
-                                {t('packages.calendar.savePasswordBtn')}
-                            </button>
-                        </div>
-                    )}
-
-                    <p className="text-[11px] text-slate-400">
-                        {t('packages.calendar.setupHint')}
-                    </p>
-                </div>
+                    }
+                />
 
                 {statusMessage && (
-                    <div
-                        className={`rounded-md px-3 py-2 text-xs border ${
-                            statusMessage.tone === 'success'
-                                ? 'bg-green-50 dark:bg-green-950/40 border-green-200 dark:border-green-900/70 text-green-700 dark:text-green-300'
-                                : statusMessage.tone === 'error'
-                                  ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900/70 text-red-700 dark:text-red-300'
-                                  : 'bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-900/70 text-blue-700 dark:text-blue-300'
-                        }`}
-                    >
-                        {statusMessage.text}
-                    </div>
+                    <PackageStatusBanner tone={statusMessage.tone} message={statusMessage.text} />
                 )}
 
                 {discoveredCalendars.length > 0 && (
-                    <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 p-3 space-y-2 max-w-xl">
+                    <div className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-slate-900/60 p-3 space-y-2 max-w-xl">
                         <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                             {t('packages.calendar.discoveredCalendarsTitle', {
                                 count: discoveredCalendars.length,
                             })}
                         </div>
-                        <div className="divide-y divide-slate-200/70 dark:divide-slate-800">
+                        <div className="divide-y divide-neutral-200/70 dark:divide-neutral-800">
                             {discoveredCalendars.map((calendar) => {
                                 const isDefault = defaultCalendarPath === calendar.path;
                                 const isAdded = configuredSources.some(
                                     (entry) =>
                                         entry.kind === 'caldav-shared' &&
-                                        (entry.calendarPath || '').trim() === calendar.path.trim(),
+                                        (entry.calendarPath || '').trim() ===
+                                            calendar.path.trim(),
                                 );
                                 return (
                                     <div
@@ -1275,10 +1173,10 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                                 type="button"
                                                 disabled={isAdded}
                                                 onClick={() => handleAddDiscoveredCalendar(calendar)}
-                                                className={`px-2 py-0.5 rounded border text-[11px] font-medium transition-colors ${
+                                                className={`px-2 py-0.5 rounded-md border text-[11px] font-medium transition-colors ${
                                                     isAdded
-                                                        ? 'border-emerald-200 dark:border-emerald-900 text-emerald-700 dark:text-emerald-300 cursor-default'
-                                                        : 'border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer'
+                                                        ? 'border-green-200 dark:border-green-900 text-green-700 dark:text-green-300 cursor-default'
+                                                        : 'border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-slate-700 dark:text-slate-200 cursor-pointer'
                                                 }`}
                                             >
                                                 {isAdded
@@ -1310,61 +1208,37 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                     </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-3 py-3 border-t border-slate-100 dark:border-slate-800">
-                    <div>
-                        <div className="font-medium">{t('packages.calendar.daysAheadLabel')}</div>
-                        <div className="text-xs text-slate-500">
-                            {t('packages.calendar.daysAheadDesc')}
-                        </div>
-                    </div>
-                    <div className="flex gap-1.5">
-                        {DAYS_AHEAD_OPTIONS.map((days) => (
-                            <button
-                                key={days}
-                                type="button"
-                                onClick={() =>
-                                    onUpdateSettings((previous) => ({
-                                        ...previous,
-                                        calendar: { ...previous.calendar, daysAhead: days },
-                                    }))
-                                }
-                                className={`px-3 py-1.5 rounded-md text-xs tabular-nums font-medium cursor-pointer transition-colors ${
-                                    settings.calendar.daysAhead === days
-                                        ? 'bg-neutral-950 text-white dark:bg-white dark:text-neutral-950'
-                                        : 'border border-neutral-300 dark:border-neutral-700 text-slate-700 dark:text-slate-200'
-                                }`}
-                            >
-                                {t('packages.calendar.daysCountShort', { days })}
-                            </button>
-                        ))}
-                    </div>
-                </div>
+                <IntervalSelector
+                    label={t('packages.calendar.daysAheadLabel')}
+                    description={t('packages.calendar.daysAheadDesc')}
+                    value={settings.calendar.daysAhead}
+                    options={DAYS_AHEAD_OPTIONS.map((days) => ({
+                        value: days,
+                        label: t('packages.calendar.daysCountShort', { days }),
+                    }))}
+                    onChange={(days) =>
+                        onUpdateSettings((previous) => ({
+                            ...previous,
+                            calendar: { ...previous.calendar, daysAhead: days },
+                        }))
+                    }
+                />
 
-                <div className="flex flex-wrap items-center justify-between gap-3 py-3 border-t border-slate-100 dark:border-slate-800">
-                    <span className="font-medium">{t('packages.calendar.cacheRefresh')}</span>
-                    <div className="flex gap-1.5">
-                        {POLL_MINUTES_OPTIONS.map((minutes) => (
-                            <button
-                                key={minutes}
-                                type="button"
-                                onClick={() =>
-                                    onUpdateSettings((previous) => ({
-                                        ...previous,
-                                        calendar: { ...previous.calendar, pollMin: minutes },
-                                    }))
-                                }
-                                className={`px-3 py-1.5 rounded-md text-xs tabular-nums font-medium cursor-pointer transition-colors ${
-                                    settings.calendar.pollMin === minutes
-                                        ? 'bg-neutral-950 text-white dark:bg-white dark:text-neutral-950'
-                                        : 'border border-neutral-300 dark:border-neutral-700 text-slate-700 dark:text-slate-200'
-                                }`}
-                            >
-                                {t('common.everyMinutes', { min: minutes })}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-            </div>
+                <IntervalSelector
+                    label={t('packages.calendar.cacheRefresh')}
+                    value={settings.calendar.pollMin}
+                    options={POLL_MINUTES_OPTIONS.map((minutes) => ({
+                        value: minutes,
+                        label: t('common.everyMinutes', { min: minutes }),
+                    }))}
+                    onChange={(minutes) =>
+                        onUpdateSettings((previous) => ({
+                            ...previous,
+                            calendar: { ...previous.calendar, pollMin: minutes },
+                        }))
+                    }
+                />
+            </SettingsFieldGroup>
         </div>
     );
 };

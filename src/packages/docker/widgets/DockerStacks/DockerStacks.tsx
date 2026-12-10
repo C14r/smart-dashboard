@@ -1,22 +1,29 @@
 import React, { useMemo, useState } from 'react';
-import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import {
-    WidgetDemoBadge,
+    WidgetCardShell,
+    WidgetEmptyState,
     WidgetError,
+    WidgetFilterButton,
+    WidgetHeader,
     WidgetSkeleton,
-    WidgetStatusDot,
-} from '@/components/WidgetState';
-import { refreshAllWidgetQueries, useWidgetQuery } from '@/hooks/useWidgetQuery';
+    WidgetUnconfiguredState,
+} from '@/components/widgets';
+import { useIntegrationQuery } from '@/hooks/useIntegrationQuery';
+import { useOptimisticWidgetAction } from '@/hooks/useOptimisticWidgetAction';
+import { useWidgetCycleFilter } from '@/hooks/useWidgetCycleFilter';
+import { refreshAllWidgetQueries } from '@/hooks/useWidgetQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import {
     fetchPortainerStacks,
     runPortainerStackAction,
     type PortainerStackAction,
+    type PortainerStacksPayload,
 } from '@/packages/docker/api';
-import { useSecretsVersion } from '@/services/secretsClient';
 import type { PortainerStackItem, WidgetProps } from '@/types/dashboard';
 
 type StackFilter = 'all' | 'active' | 'inactive';
+
+const STACK_FILTER_OPTIONS = ['all', 'active', 'inactive'] as const;
 
 export const DockerStacks: React.FC<WidgetProps> = ({
     widget,
@@ -31,10 +38,10 @@ export const DockerStacks: React.FC<WidgetProps> = ({
     onResizePointerDown,
     onEdit,
     onDelete,
+    onOpenSettings,
 }) => {
     const { lang, t } = useI18n();
     const { title: widgetTitle } = resolveWidgetText(widget, lang);
-    const secretsVersion = useSecretsVersion();
 
     const endpointId =
         widget.detailValue?.trim() || settings.docker.portainerEndpointId?.trim() || '1';
@@ -42,7 +49,7 @@ export const DockerStacks: React.FC<WidgetProps> = ({
     const authMode = settings.docker.portainerAuthMode ?? 'apiKey';
     const username = settings.docker.portainerUsername ?? '';
     const allowSelfSigned = settings.docker.portainerAllowSelfSigned ?? false;
-    const configKey = `docker-stacks:${portainerUrl}:${endpointId}:${authMode}:${username}:${allowSelfSigned ? '1' : '0'}:s${secretsVersion}`;
+    const configKey = `docker-stacks:${portainerUrl}:${endpointId}:${authMode}:${username}:${allowSelfSigned ? '1' : '0'}`;
 
     const widgetConfig = (widget.config ?? {}) as Record<string, unknown>;
     const confirmActions =
@@ -50,15 +57,37 @@ export const DockerStacks: React.FC<WidgetProps> = ({
             ? widgetConfig.confirmActions
             : (settings.docker.portainerConfirmActions ?? true);
 
-    const [filter, setFilter] = useState<StackFilter>('all');
-    const [busyId, setBusyId] = useState<string | null>(null);
+    const {
+        filterMode,
+        cycleFilter,
+        resetFilter,
+        isFiltered,
+    } = useWidgetCycleFilter<StackFilter>({
+        options: STACK_FILTER_OPTIONS,
+        defaultFilter: 'all',
+        unfilteredValue: 'all',
+        arrangeMode,
+    });
+
     const [confirmStopStackId, setConfirmStopStackId] = useState<string | null>(null);
     const [actionError, setActionError] = useState<string | null>(null);
+    const { pendingActionKey, runAction } = useOptimisticWidgetAction();
 
-    const { data, isDemo, isLoading, isFetching, error, refetch, setData } = useWidgetQuery({
+    const {
+        data,
+        isLoading,
+        isFetchingBackground,
+        backgroundError,
+        error,
+        refetch,
+        setData,
+        isUnconfigured,
+        showDemoBadge,
+    } = useIntegrationQuery<PortainerStacksPayload>({
         queryKey: configKey,
         cacheKey: configKey,
         enabled: widget.visible,
+        mockMode: settings.mockMode,
         pollIntervalMs: Math.max(5, settings.docker.pollSec) * 1000,
         fetcher: (signal) =>
             fetchPortainerStacks(
@@ -70,20 +99,21 @@ export const DockerStacks: React.FC<WidgetProps> = ({
     const stacks = useMemo(() => data?.stacks ?? [], [data]);
 
     const filteredStacks = useMemo(() => {
-        if (filter === 'all') {
+        if (filterMode === 'all') {
             return stacks;
         }
-        return stacks.filter((stack) => stack.status === filter);
-    }, [filter, stacks]);
+        return stacks.filter((stack) => stack.status === filterMode);
+    }, [filterMode, stacks]);
 
     if (!widget.visible) {
         return null;
     }
 
     const activeCount = stacks.filter((stack) => stack.status === 'active').length;
-    const showErrorState = Boolean(error && (!data || isDemo));
-    const showDemoBadge = Boolean(data && isDemo && !error);
+    const showErrorState = Boolean(error && !data);
     const isWide = tileSize.startsWith('3x');
+    const isCompactTile = tileSize === '1x1' || tileSize.endsWith('x1');
+    const activeFilterLabel = t(`packages.docker.stackFilter_${filterMode}`);
 
     const executeStackAction = async (
         stack: PortainerStackItem,
@@ -91,46 +121,42 @@ export const DockerStacks: React.FC<WidgetProps> = ({
     ) => {
         setConfirmStopStackId(null);
         setActionError(null);
-        setBusyId(stack.id);
-        const previousSnapshot = data;
         const nextStatus: 'active' | 'inactive' = action === 'start' ? 'active' : 'inactive';
 
-        setData((previous) =>
-            previous
-                ? {
-                      ...previous,
-                      stacks: previous.stacks.map((item) =>
-                          item.id === stack.id ? { ...item, status: nextStatus } : item,
-                      ),
-                  }
-                : previous,
-        );
-
-        try {
-            await runPortainerStackAction({
-                stackId: stack.id,
-                action,
-                endpointId: data?.endpointId || endpointId,
-                portainerUrl,
-                authMode,
-                username,
-                allowSelfSigned,
-            });
-            refreshAllWidgetQueries();
-        } catch (actionErr: unknown) {
-            setData(previousSnapshot);
-            setActionError(
-                actionErr instanceof Error
-                    ? actionErr.message
-                    : t('packages.docker.stackActionFailed'),
-            );
-        } finally {
-            setBusyId(null);
-        }
+        await runAction<PortainerStacksPayload, unknown>(stack.id, {
+            data,
+            setData,
+            applyOptimistic: (previous) => ({
+                ...previous,
+                stacks: previous.stacks.map((item) =>
+                    item.id === stack.id ? { ...item, status: nextStatus } : item,
+                ),
+            }),
+            performMutation: () =>
+                runPortainerStackAction({
+                    stackId: stack.id,
+                    action,
+                    endpointId: data?.endpointId || endpointId,
+                    portainerUrl,
+                    authMode,
+                    username,
+                    allowSelfSigned,
+                }),
+            onSuccess: () => {
+                refreshAllWidgetQueries();
+            },
+            onError: (mutationError: unknown) => {
+                setActionError(
+                    mutationError instanceof Error
+                        ? mutationError.message
+                        : t('packages.docker.stackActionFailed'),
+                );
+            },
+        });
     };
 
     const handleStackActionClick = (stack: PortainerStackItem) => {
-        if (arrangeMode || busyId) {
+        if (arrangeMode || pendingActionKey) {
             return;
         }
         const action: PortainerStackAction = stack.status === 'active' ? 'stop' : 'start';
@@ -142,38 +168,54 @@ export const DockerStacks: React.FC<WidgetProps> = ({
     };
 
     return (
-        <div
-            data-screen={screen}
-            data-tile-id={widget.id}
-            data-tile-surface="default"
-            onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
-            style={{ order }}
-            className={`${spanClass} ${dragClass} relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col justify-between min-h-0 overflow-hidden`.trim()}
+        <WidgetCardShell
+            widget={widget}
+            screen={screen}
+            tileSize={tileSize}
+            spanClass={spanClass}
+            dragClass={dragClass}
+            order={order}
+            arrangeMode={arrangeMode}
+            onPointerDown={onPointerDown}
+            onResizePointerDown={onResizePointerDown}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            showDemoBadge={showDemoBadge}
+            className="min-h-0"
         >
-            <div
-                className={`flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800 shrink-0 ${
-                    showDemoBadge && !arrangeMode ? 'pr-12' : ''
-                }`}
-            >
-                <div className="flex items-center gap-2 min-w-0">
-                    <i className="ph-duotone ph-stack text-lg text-sky-600 dark:text-sky-400 shrink-0"></i>
-                    <h2 className="text-sm font-semibold truncate">{widgetTitle}</h2>
-                    <WidgetStatusDot
-                        isFetching={isFetching && !isLoading}
-                        error={data && !showErrorState ? error : null}
-                    />
-                </div>
-                <span className="text-xs tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
-                    {isLoading && !data
-                        ? '…'
-                        : isWide && data?.endpointName
-                          ? `${data.endpointName} · ${activeCount}/${stacks.length}`
-                          : t('packages.docker.stacksActiveCount', {
-                                active: activeCount,
-                                total: stacks.length,
-                            })}
-                </span>
-            </div>
+            <WidgetHeader
+                title={widgetTitle}
+                icon="ph-duotone ph-stack"
+                iconColor="text-sky-600 dark:text-sky-400"
+                isFetching={isFetchingBackground}
+                error={showErrorState ? null : backgroundError}
+                showDemoBadge={showDemoBadge}
+                arrangeMode={arrangeMode}
+                actions={
+                    !isUnconfigured ? (
+                        <>
+                            <span className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+                                {isLoading && !data
+                                    ? '…'
+                                    : isWide && data?.endpointName
+                                      ? `${data.endpointName} · ${activeCount}/${stacks.length}`
+                                      : t('packages.docker.stacksActiveCount', {
+                                            active: activeCount,
+                                            total: stacks.length,
+                                        })}
+                            </span>
+                            <WidgetFilterButton
+                                label={activeFilterLabel}
+                                active={isFiltered}
+                                onClick={cycleFilter}
+                                title={t('packages.docker.filterCycleTitle')}
+                                arrangeMode={arrangeMode}
+                                compact
+                            />
+                        </>
+                    ) : undefined
+                }
+            />
 
             {isLoading && !data ? (
                 <WidgetSkeleton variant="feed" />
@@ -183,51 +225,36 @@ export const DockerStacks: React.FC<WidgetProps> = ({
                     onRetry={() => void refetch()}
                     arrangeMode={arrangeMode}
                 />
+            ) : isUnconfigured ? (
+                <WidgetUnconfiguredState
+                    iconClass="ph ph-stack"
+                    message={t('packages.docker.unconfigured')}
+                    onOpenSettings={() => onOpenSettings('pkg-docker')}
+                    arrangeMode={arrangeMode}
+                    compact={isCompactTile}
+                />
             ) : (
                 <div className="flex-1 min-h-0 flex flex-col pt-2 gap-2">
-                    <div
-                        className="inline-flex self-start items-center rounded-lg border border-slate-200 dark:border-slate-800 p-0.5 bg-slate-50 dark:bg-slate-950/60 shrink-0"
-                        onPointerDown={(event) => {
-                            if (!arrangeMode) {
-                                event.stopPropagation();
-                            }
-                        }}
-                    >
-                        {(['all', 'active', 'inactive'] as const).map((tab) => {
-                            const isSelected = filter === tab;
-                            return (
-                                <button
-                                    key={tab}
-                                    type="button"
-                                    disabled={arrangeMode}
-                                    onClick={() => setFilter(tab)}
-                                    className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
-                                        isSelected
-                                            ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-2xs'
-                                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                                    }`}
-                                >
-                                    {t(`packages.docker.stackFilter_${tab}`)}
-                                </button>
-                            );
-                        })}
-                    </div>
-
                     {actionError && (
-                        <div className="px-2 py-1 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 text-[11px] shrink-0 truncate">
+                        <div className="px-2 py-1 rounded-md bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 text-[11px] shrink-0 truncate">
                             {actionError}
                         </div>
                     )}
 
                     {filteredStacks.length === 0 ? (
-                        <div className="flex-1 flex items-center justify-center text-xs text-slate-500 dark:text-slate-400">
-                            {t('packages.docker.noStacksMatch')}
-                        </div>
+                        <WidgetEmptyState
+                            iconClass="ph ph-stack"
+                            message={t('packages.docker.noStacksMatch')}
+                            actionLabel={isFiltered ? t('packages.docker.resetFilter') : undefined}
+                            onAction={isFiltered ? resetFilter : undefined}
+                            arrangeMode={arrangeMode}
+                            compact={isCompactTile}
+                        />
                     ) : (
-                        <div className="divide-y divide-slate-100 dark:divide-slate-800/80 flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
+                        <div className="divide-y divide-neutral-100 dark:divide-neutral-800/80 flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
                             {filteredStacks.map((stack) => {
                                 const isActive = stack.status === 'active';
-                                const isBusy = busyId === stack.id;
+                                const isBusy = pendingActionKey === stack.id;
                                 const isConfirming = confirmStopStackId === stack.id;
                                 const typeLabel =
                                     stack.type === 'swarm'
@@ -249,7 +276,7 @@ export const DockerStacks: React.FC<WidgetProps> = ({
                                                 <span
                                                     className={`text-[11px] font-semibold shrink-0 ${
                                                         isActive
-                                                            ? 'text-emerald-600 dark:text-emerald-400'
+                                                            ? 'text-green-600 dark:text-green-400'
                                                             : 'text-slate-400 dark:text-slate-500'
                                                     }`}
                                                 >
@@ -288,7 +315,7 @@ export const DockerStacks: React.FC<WidgetProps> = ({
                                                     <button
                                                         type="button"
                                                         onClick={() => setConfirmStopStackId(null)}
-                                                        className="px-1.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 text-[11px] text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+                                                        className="px-1.5 py-1 rounded-md border border-neutral-300 dark:border-neutral-700 text-[11px] text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
                                                     >
                                                         {t('common.cancel')}
                                                     </button>
@@ -300,19 +327,17 @@ export const DockerStacks: React.FC<WidgetProps> = ({
                                                     onClick={() => handleStackActionClick(stack)}
                                                     aria-label={
                                                         isActive
-                                                            ? t(
-                                                                  'packages.docker.stackAriaStop',
-                                                                  { name: stack.name },
-                                                              )
-                                                            : t(
-                                                                  'packages.docker.stackAriaStart',
-                                                                  { name: stack.name },
-                                                              )
+                                                            ? t('packages.docker.stackAriaStop', {
+                                                                  name: stack.name,
+                                                              })
+                                                            : t('packages.docker.stackAriaStart', {
+                                                                  name: stack.name,
+                                                              })
                                                     }
                                                     className={`px-2 py-0.5 rounded-md text-[11px] font-medium cursor-pointer transition-colors disabled:opacity-40 ${
                                                         isActive
-                                                            ? 'text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-red-50 hover:text-red-600 hover:border-red-200 dark:hover:bg-red-950/30 dark:hover:text-red-300'
-                                                            : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                                                            ? 'text-slate-600 dark:text-slate-300 border border-neutral-300 dark:border-neutral-700 hover:bg-red-50 hover:text-red-600 hover:border-red-200 dark:hover:bg-red-950/30 dark:hover:text-red-300'
+                                                            : 'bg-neutral-950 text-white dark:bg-white dark:text-neutral-950 hover:opacity-90'
                                                     }`}
                                                 >
                                                     {isActive
@@ -328,18 +353,6 @@ export const DockerStacks: React.FC<WidgetProps> = ({
                     )}
                 </div>
             )}
-
-            <WidgetDemoBadge visible={showDemoBadge} arrangeMode={arrangeMode} />
-
-            <ArrangeTileOverlay
-                widget={widget}
-                screen={screen}
-                tileSize={tileSize}
-                arrangeMode={arrangeMode}
-                onEdit={onEdit}
-                onDelete={onDelete}
-                onResizePointerDown={onResizePointerDown}
-            />
-        </div>
+        </WidgetCardShell>
     );
 };
