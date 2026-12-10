@@ -7,6 +7,10 @@
 @source inline("hover:bg-{red,orange,amber,yellow,lime,green,emerald,teal,cyan,sky,blue,indigo,violet,purple,fuchsia,pink,rose,slate,gray,zinc,neutral,stone,mauve,olive,mist,taupe}-{100,200,300,400,500,600,700,800,900}");
 @source inline("border-{red,orange,amber,yellow,lime,green,emerald,teal,cyan,sky,blue,indigo,violet,purple,fuchsia,pink,rose,slate,gray,zinc,neutral,stone,mauve,olive,mist,taupe}-{200,300,400,500,600,700,800}");
 
+:root {
+  --squircle-factor: 1.8; /* 2 */
+}
+
 @theme {
     --color-accent-50: var(--accent-50);
     --color-accent-100: var(--accent-100);
@@ -171,6 +175,209 @@
     .tabular-nums {
         font-variant-numeric: tabular-nums;
     }
+}
+
+@layer utilities {
+  @supports (corner-shape: squircle) {
+    /* Squircle-Form auf alle rounded-Utilities anwenden (außer none und full) */
+    [class*="rounded-"]:not(.rounded-none):not(.rounded-full) {
+      corner-shape: squircle;
+    }
+
+    /* Alle Seiten- und Eck-Varianten auf Squircle setzen */
+    [class*="rounded-t-"]:not([class*="rounded-t-none"]):not([class*="rounded-t-full"]),
+    [class*="rounded-r-"]:not([class*="rounded-r-none"]):not([class*="rounded-r-full"]),
+    [class*="rounded-b-"]:not([class*="rounded-b-none"]):not([class*="rounded-b-full"]),
+    [class*="rounded-l-"]:not([class*="rounded-l-none"]):not([class*="rounded-l-full"]),
+    [class*="rounded-s-"]:not([class*="rounded-s-none"]):not([class*="rounded-s-full"]),
+    [class*="rounded-e-"]:not([class*="rounded-e-none"]):not([class*="rounded-e-full"]),
+    [class*="rounded-tl-"]:not([class*="rounded-tl-none"]):not([class*="rounded-tl-full"]),
+    [class*="rounded-tr-"]:not([class*="rounded-tr-none"]):not([class*="rounded-tr-full"]),
+    [class*="rounded-br-"]:not([class*="rounded-br-none"]):not([class*="rounded-br-full"]),
+    [class*="rounded-bl-"]:not([class*="rounded-bl-none"]):not([class*="rounded-bl-full"]),
+    [class*="rounded-ss-"]:not([class*="rounded-ss-none"]):not([class*="rounded-ss-full"]),
+    [class*="rounded-se-"]:not([class*="rounded-se-none"]):not([class*="rounded-se-full"]),
+    [class*="rounded-es-"]:not([class*="rounded-es-none"]):not([class*="rounded-es-full"]),
+    [class*="rounded-ee-"]:not([class*="rounded-ee-none"]):not([class*="rounded-ee-full"]) {
+      corner-shape: squircle;
+    }
+
+    /* Alle Seiten- und Eck-Varianten auf Squircle setzen */
+    [class*="rounded-t-"]:not([class*="rounded-t-none"]):not([class*="rounded-t-full"]),
+    [class*="rounded-r-"]:not([class*="rounded-r-none"]):not([class*="rounded-r-full"]),
+    [class*="rounded-b-"]:not([class*="rounded-b-none"]):not([class*="rounded-b-full"]),
+    [class*="rounded-l-"]:not([class*="rounded-l-none"]):not([class*="rounded-l-full"]),
+    [class*="rounded-s-"]:not([class*="rounded-s-none"]):not([class*="rounded-s-full"]),
+    [class*="rounded-e-"]:not([class*="rounded-e-none"]):not([class*="rounded-e-full"]),
+    [class*="rounded-tl-"]:not([class*="rounded-tl-none"]):not([class*="rounded-tl-full"]),
+    [class*="rounded-tr-"]:not([class*="rounded-tr-none"]):not([class*="rounded-tr-full"]),
+    [class*="rounded-br-"]:not([class*="rounded-br-none"]):not([class*="rounded-br-full"]),
+    [class*="rounded-bl-"]:not([class*="rounded-bl-none"]):not([class*="rounded-bl-full"]),
+    [class*="rounded-ss-"]:not([class*="rounded-ss-none"]):not([class*="rounded-ss-full"]),
+    [class*="rounded-se-"]:not([class*="rounded-se-none"]):not([class*="rounded-se-full"]),
+    [class*="rounded-es-"]:not([class*="rounded-es-none"]):not([class*="rounded-es-full"]),
+    [class*="rounded-ee-"]:not([class*="rounded-ee-none"]):not([class*="rounded-ee-full"]) {
+      corner-shape: squircle;
+    }
+
+    /* Alle Seiten- und Eck-Varianten auf Squircle setzen */
+    [class*="rounded-t-"]:not([class*="rounded-t-none"]):not([class*="rounded-t-full"]),
+    [class*="rounded-r-"]:not([class*="rounded-r-none"]):not([class*="rounded-r-full"]),
+    [class*="rounded-b-"]:not([class*="rounded-b-none"]):not([class*="rounded-b-full"]),
+    [class*="rounded-l-"]:not([class*="rounded-l-none"]):not([class*="rounded-l-full"]),
+    [class*="rounded-s-"]:not([class*="rounded-s-none"]):not([class*="rounded-s-full"]),
+    [class*="rounded-e-"]:not([class*="rounded-e-none"]):not([class*="rounded-e-full"]),
+    [class*="rounded-tl-"]:not([class*="rounded-tl-none"]):not([class*="rounded-tl-full"]),
+    [class*="rounded-tr-"]:not([class*="rounded-tr-none"]):not([class*="rounded-tr-full"]),
+    [class*="rounded-br-"]:not([class*="rounded-br-none"]):not([class*="rounded-br-full"]),
+    [class*="rounded-bl-"]:not([class*="rounded-bl-none"]):not([class*="rounded-bl-full"]),
+    [class*="rounded-ss-"]:not([class*="rounded-ss-none"]):not([class*="rounded-ss-full"]),
+    [class*="rounded-se-"]:not([class*="rounded-se-none"]):not([class*="rounded-se-full"]),
+    [class*="rounded-es-"]:not([class*="rounded-es-none"]):not([class*="rounded-es-full"]),
+    [class*="rounded-ee-"]:not([class*="rounded-ee-none"]):not([class*="rounded-ee-full"]) {
+      corner-shape: squircle;
+    }
+
+    /* 1. Vollständige Radien (alle 4 Ecken) */
+    .rounded-xs { border-radius: calc(var(--radius-xs) * var(--squircle-factor)); }
+    .rounded-sm { border-radius: calc(var(--radius-sm) * var(--squircle-factor)); }
+    .rounded-md { border-radius: calc(var(--radius-md) * var(--squircle-factor)); }
+    .rounded-lg { border-radius: calc(var(--radius-lg) * var(--squircle-factor)); }
+    .rounded-xl { border-radius: calc(var(--radius-xl) * var(--squircle-factor)); }
+    .rounded-2xl { border-radius: calc(var(--radius-2xl) * var(--squircle-factor)); }
+    .rounded-3xl { border-radius: calc(var(--radius-3xl) * var(--squircle-factor)); }
+    .rounded-4xl { border-radius: calc(var(--radius-4xl) * var(--squircle-factor)); }
+
+    /* 2. Seiten (Top, Right, Bottom, Left) */
+    .rounded-t-xs { border-top-left-radius: calc(var(--radius-xs) * var(--squircle-factor)); border-top-right-radius: calc(var(--radius-xs) * var(--squircle-factor)); }
+    .rounded-t-sm { border-top-left-radius: calc(var(--radius-sm) * var(--squircle-factor)); border-top-right-radius: calc(var(--radius-sm) * var(--squircle-factor)); }
+    .rounded-t-md { border-top-left-radius: calc(var(--radius-md) * var(--squircle-factor)); border-top-right-radius: calc(var(--radius-md) * var(--squircle-factor)); }
+    .rounded-t-lg { border-top-left-radius: calc(var(--radius-lg) * var(--squircle-factor)); border-top-right-radius: calc(var(--radius-lg) * var(--squircle-factor)); }
+    .rounded-t-xl { border-top-left-radius: calc(var(--radius-xl) * var(--squircle-factor)); border-top-right-radius: calc(var(--radius-xl) * var(--squircle-factor)); }
+    .rounded-t-2xl { border-top-left-radius: calc(var(--radius-2xl) * var(--squircle-factor)); border-top-right-radius: calc(var(--radius-2xl) * var(--squircle-factor)); }
+    .rounded-t-3xl { border-top-left-radius: calc(var(--radius-3xl) * var(--squircle-factor)); border-top-right-radius: calc(var(--radius-3xl) * var(--squircle-factor)); }
+    .rounded-t-4xl { border-top-left-radius: calc(var(--radius-4xl) * var(--squircle-factor)); border-top-right-radius: calc(var(--radius-4xl) * var(--squircle-factor)); }
+
+    .rounded-r-xs { border-top-right-radius: calc(var(--radius-xs) * var(--squircle-factor)); border-bottom-right-radius: calc(var(--radius-xs) * var(--squircle-factor)); }
+    .rounded-r-sm { border-top-right-radius: calc(var(--radius-sm) * var(--squircle-factor)); border-bottom-right-radius: calc(var(--radius-sm) * var(--squircle-factor)); }
+    .rounded-r-md { border-top-right-radius: calc(var(--radius-md) * var(--squircle-factor)); border-bottom-right-radius: calc(var(--radius-md) * var(--squircle-factor)); }
+    .rounded-r-lg { border-top-right-radius: calc(var(--radius-lg) * var(--squircle-factor)); border-bottom-right-radius: calc(var(--radius-lg) * var(--squircle-factor)); }
+    .rounded-r-xl { border-top-right-radius: calc(var(--radius-xl) * var(--squircle-factor)); border-bottom-right-radius: calc(var(--radius-xl) * var(--squircle-factor)); }
+    .rounded-r-2xl { border-top-right-radius: calc(var(--radius-2xl) * var(--squircle-factor)); border-bottom-right-radius: calc(var(--radius-2xl) * var(--squircle-factor)); }
+    .rounded-r-3xl { border-top-right-radius: calc(var(--radius-3xl) * var(--squircle-factor)); border-bottom-right-radius: calc(var(--radius-3xl) * var(--squircle-factor)); }
+    .rounded-r-4xl { border-top-right-radius: calc(var(--radius-4xl) * var(--squircle-factor)); border-bottom-right-radius: calc(var(--radius-4xl) * var(--squircle-factor)); }
+
+    .rounded-b-xs { border-bottom-right-radius: calc(var(--radius-xs) * var(--squircle-factor)); border-bottom-left-radius: calc(var(--radius-xs) * var(--squircle-factor)); }
+    .rounded-b-sm { border-bottom-right-radius: calc(var(--radius-sm) * var(--squircle-factor)); border-bottom-left-radius: calc(var(--radius-sm) * var(--squircle-factor)); }
+    .rounded-b-md { border-bottom-right-radius: calc(var(--radius-md) * var(--squircle-factor)); border-bottom-left-radius: calc(var(--radius-md) * var(--squircle-factor)); }
+    .rounded-b-lg { border-bottom-right-radius: calc(var(--radius-lg) * var(--squircle-factor)); border-bottom-left-radius: calc(var(--radius-lg) * var(--squircle-factor)); }
+    .rounded-b-xl { border-bottom-right-radius: calc(var(--radius-xl) * var(--squircle-factor)); border-bottom-left-radius: calc(var(--radius-xl) * var(--squircle-factor)); }
+    .rounded-b-2xl { border-bottom-right-radius: calc(var(--radius-2xl) * var(--squircle-factor)); border-bottom-left-radius: calc(var(--radius-2xl) * var(--squircle-factor)); }
+    .rounded-b-3xl { border-bottom-right-radius: calc(var(--radius-3xl) * var(--squircle-factor)); border-bottom-left-radius: calc(var(--radius-3xl) * var(--squircle-factor)); }
+    .rounded-b-4xl { border-bottom-right-radius: calc(var(--radius-4xl) * var(--squircle-factor)); border-bottom-left-radius: calc(var(--radius-4xl) * var(--squircle-factor)); }
+
+    .rounded-l-xs { border-top-left-radius: calc(var(--radius-xs) * var(--squircle-factor)); border-bottom-left-radius: calc(var(--radius-xs) * var(--squircle-factor)); }
+    .rounded-l-sm { border-top-left-radius: calc(var(--radius-sm) * var(--squircle-factor)); border-bottom-left-radius: calc(var(--radius-sm) * var(--squircle-factor)); }
+    .rounded-l-md { border-top-left-radius: calc(var(--radius-md) * var(--squircle-factor)); border-bottom-left-radius: calc(var(--radius-md) * var(--squircle-factor)); }
+    .rounded-l-lg { border-top-left-radius: calc(var(--radius-lg) * var(--squircle-factor)); border-bottom-left-radius: calc(var(--radius-lg) * var(--squircle-factor)); }
+    .rounded-l-xl { border-top-left-radius: calc(var(--radius-xl) * var(--squircle-factor)); border-bottom-left-radius: calc(var(--radius-xl) * var(--squircle-factor)); }
+    .rounded-l-2xl { border-top-left-radius: calc(var(--radius-2xl) * var(--squircle-factor)); border-bottom-left-radius: calc(var(--radius-2xl) * var(--squircle-factor)); }
+    .rounded-l-3xl { border-top-left-radius: calc(var(--radius-3xl) * var(--squircle-factor)); border-bottom-left-radius: calc(var(--radius-3xl) * var(--squircle-factor)); }
+    .rounded-l-4xl { border-top-left-radius: calc(var(--radius-4xl) * var(--squircle-factor)); border-bottom-left-radius: calc(var(--radius-4xl) * var(--squircle-factor)); }
+
+    /* 3. Logische Seiten (Start / End) */
+    .rounded-s-xs { border-start-start-radius: calc(var(--radius-xs) * var(--squircle-factor)); border-end-start-radius: calc(var(--radius-xs) * var(--squircle-factor)); }
+    .rounded-s-sm { border-start-start-radius: calc(var(--radius-sm) * var(--squircle-factor)); border-end-start-radius: calc(var(--radius-sm) * var(--squircle-factor)); }
+    .rounded-s-md { border-start-start-radius: calc(var(--radius-md) * var(--squircle-factor)); border-end-start-radius: calc(var(--radius-md) * var(--squircle-factor)); }
+    .rounded-s-lg { border-start-start-radius: calc(var(--radius-lg) * var(--squircle-factor)); border-end-start-radius: calc(var(--radius-lg) * var(--squircle-factor)); }
+    .rounded-s-xl { border-start-start-radius: calc(var(--radius-xl) * var(--squircle-factor)); border-end-start-radius: calc(var(--radius-xl) * var(--squircle-factor)); }
+    .rounded-s-2xl { border-start-start-radius: calc(var(--radius-2xl) * var(--squircle-factor)); border-end-start-radius: calc(var(--radius-2xl) * var(--squircle-factor)); }
+    .rounded-s-3xl { border-start-start-radius: calc(var(--radius-3xl) * var(--squircle-factor)); border-end-start-radius: calc(var(--radius-3xl) * var(--squircle-factor)); }
+    .rounded-s-4xl { border-start-start-radius: calc(var(--radius-4xl) * var(--squircle-factor)); border-end-start-radius: calc(var(--radius-4xl) * var(--squircle-factor)); }
+
+    .rounded-e-xs { border-start-end-radius: calc(var(--radius-xs) * var(--squircle-factor)); border-end-end-radius: calc(var(--radius-xs) * var(--squircle-factor)); }
+    .rounded-e-sm { border-start-end-radius: calc(var(--radius-sm) * var(--squircle-factor)); border-end-end-radius: calc(var(--radius-sm) * var(--squircle-factor)); }
+    .rounded-e-md { border-start-end-radius: calc(var(--radius-md) * var(--squircle-factor)); border-end-end-radius: calc(var(--radius-md) * var(--squircle-factor)); }
+    .rounded-e-lg { border-start-end-radius: calc(var(--radius-lg) * var(--squircle-factor)); border-end-end-radius: calc(var(--radius-lg) * var(--squircle-factor)); }
+    .rounded-e-xl { border-start-end-radius: calc(var(--radius-xl) * var(--squircle-factor)); border-end-end-radius: calc(var(--radius-xl) * var(--squircle-factor)); }
+    .rounded-e-2xl { border-start-end-radius: calc(var(--radius-2xl) * var(--squircle-factor)); border-end-end-radius: calc(var(--radius-2xl) * var(--squircle-factor)); }
+    .rounded-e-3xl { border-start-end-radius: calc(var(--radius-3xl) * var(--squircle-factor)); border-end-end-radius: calc(var(--radius-3xl) * var(--squircle-factor)); }
+    .rounded-e-4xl { border-start-end-radius: calc(var(--radius-4xl) * var(--squircle-factor)); border-end-end-radius: calc(var(--radius-4xl) * var(--squircle-factor)); }
+
+    /* 4. Einzelne Ecken (tl, tr, br, bl) */
+    .rounded-tl-xs { border-top-left-radius: calc(var(--radius-xs) * var(--squircle-factor)); }
+    .rounded-tl-sm { border-top-left-radius: calc(var(--radius-sm) * var(--squircle-factor)); }
+    .rounded-tl-md { border-top-left-radius: calc(var(--radius-md) * var(--squircle-factor)); }
+    .rounded-tl-lg { border-top-left-radius: calc(var(--radius-lg) * var(--squircle-factor)); }
+    .rounded-tl-xl { border-top-left-radius: calc(var(--radius-xl) * var(--squircle-factor)); }
+    .rounded-tl-2xl { border-top-left-radius: calc(var(--radius-2xl) * var(--squircle-factor)); }
+    .rounded-tl-3xl { border-top-left-radius: calc(var(--radius-3xl) * var(--squircle-factor)); }
+    .rounded-tl-4xl { border-top-left-radius: calc(var(--radius-4xl) * var(--squircle-factor)); }
+
+    .rounded-tr-xs { border-top-right-radius: calc(var(--radius-xs) * var(--squircle-factor)); }
+    .rounded-tr-sm { border-top-right-radius: calc(var(--radius-sm) * var(--squircle-factor)); }
+    .rounded-tr-md { border-top-right-radius: calc(var(--radius-md) * var(--squircle-factor)); }
+    .rounded-tr-lg { border-top-right-radius: calc(var(--radius-lg) * var(--squircle-factor)); }
+    .rounded-tr-xl { border-top-right-radius: calc(var(--radius-xl) * var(--squircle-factor)); }
+    .rounded-tr-2xl { border-top-right-radius: calc(var(--radius-2xl) * var(--squircle-factor)); }
+    .rounded-tr-3xl { border-top-right-radius: calc(var(--radius-3xl) * var(--squircle-factor)); }
+    .rounded-tr-4xl { border-top-right-radius: calc(var(--radius-4xl) * var(--squircle-factor)); }
+
+    .rounded-br-xs { border-bottom-right-radius: calc(var(--radius-xs) * var(--squircle-factor)); }
+    .rounded-br-sm { border-bottom-right-radius: calc(var(--radius-sm) * var(--squircle-factor)); }
+    .rounded-br-md { border-bottom-right-radius: calc(var(--radius-md) * var(--squircle-factor)); }
+    .rounded-br-lg { border-bottom-right-radius: calc(var(--radius-lg) * var(--squircle-factor)); }
+    .rounded-br-xl { border-bottom-right-radius: calc(var(--radius-xl) * var(--squircle-factor)); }
+    .rounded-br-2xl { border-bottom-right-radius: calc(var(--radius-2xl) * var(--squircle-factor)); }
+    .rounded-br-3xl { border-bottom-right-radius: calc(var(--radius-3xl) * var(--squircle-factor)); }
+    .rounded-br-4xl { border-bottom-right-radius: calc(var(--radius-4xl) * var(--squircle-factor)); }
+
+    .rounded-bl-xs { border-bottom-left-radius: calc(var(--radius-xs) * var(--squircle-factor)); }
+    .rounded-bl-sm { border-bottom-left-radius: calc(var(--radius-sm) * var(--squircle-factor)); }
+    .rounded-bl-md { border-bottom-left-radius: calc(var(--radius-md) * var(--squircle-factor)); }
+    .rounded-bl-lg { border-bottom-left-radius: calc(var(--radius-lg) * var(--squircle-factor)); }
+    .rounded-bl-xl { border-bottom-left-radius: calc(var(--radius-xl) * var(--squircle-factor)); }
+    .rounded-bl-2xl { border-bottom-left-radius: calc(var(--radius-2xl) * var(--squircle-factor)); }
+    .rounded-bl-3xl { border-bottom-left-radius: calc(var(--radius-3xl) * var(--squircle-factor)); }
+    .rounded-bl-4xl { border-bottom-left-radius: calc(var(--radius-4xl) * var(--squircle-factor)); }
+
+    /* 5. Logische Ecken (ss, se, es, ee) */
+    .rounded-ss-xs { border-start-start-radius: calc(var(--radius-xs) * var(--squircle-factor)); }
+    .rounded-ss-sm { border-start-start-radius: calc(var(--radius-sm) * var(--squircle-factor)); }
+    .rounded-ss-md { border-start-start-radius: calc(var(--radius-md) * var(--squircle-factor)); }
+    .rounded-ss-lg { border-start-start-radius: calc(var(--radius-lg) * var(--squircle-factor)); }
+    .rounded-ss-xl { border-start-start-radius: calc(var(--radius-xl) * var(--squircle-factor)); }
+    .rounded-ss-2xl { border-start-start-radius: calc(var(--radius-2xl) * var(--squircle-factor)); }
+    .rounded-ss-3xl { border-start-start-radius: calc(var(--radius-3xl) * var(--squircle-factor)); }
+    .rounded-ss-4xl { border-start-start-radius: calc(var(--radius-4xl) * var(--squircle-factor)); }
+
+    .rounded-se-xs { border-start-end-radius: calc(var(--radius-xs) * var(--squircle-factor)); }
+    .rounded-se-sm { border-start-end-radius: calc(var(--radius-sm) * var(--squircle-factor)); }
+    .rounded-se-md { border-start-end-radius: calc(var(--radius-md) * var(--squircle-factor)); }
+    .rounded-se-lg { border-start-end-radius: calc(var(--radius-lg) * var(--squircle-factor)); }
+    .rounded-se-xl { border-start-end-radius: calc(var(--radius-xl) * var(--squircle-factor)); }
+    .rounded-se-2xl { border-start-end-radius: calc(var(--radius-2xl) * var(--squircle-factor)); }
+    .rounded-se-3xl { border-start-end-radius: calc(var(--radius-3xl) * var(--squircle-factor)); }
+    .rounded-se-4xl { border-start-end-radius: calc(var(--radius-4xl) * var(--squircle-factor)); }
+
+    .rounded-es-xs { border-end-start-radius: calc(var(--radius-xs) * var(--squircle-factor)); }
+    .rounded-es-sm { border-end-start-radius: calc(var(--radius-sm) * var(--squircle-factor)); }
+    .rounded-es-md { border-end-start-radius: calc(var(--radius-md) * var(--squircle-factor)); }
+    .rounded-es-lg { border-end-start-radius: calc(var(--radius-lg) * var(--squircle-factor)); }
+    .rounded-es-xl { border-end-start-radius: calc(var(--radius-xl) * var(--squircle-factor)); }
+    .rounded-es-2xl { border-end-start-radius: calc(var(--radius-2xl) * var(--squircle-factor)); }
+    .rounded-es-3xl { border-end-start-radius: calc(var(--radius-3xl) * var(--squircle-factor)); }
+    .rounded-es-4xl { border-end-start-radius: calc(var(--radius-4xl) * var(--squircle-factor)); }
+
+    .rounded-ee-xs { border-end-end-radius: calc(var(--radius-xs) * var(--squircle-factor)); }
+    .rounded-ee-sm { border-end-end-radius: calc(var(--radius-sm) * var(--squircle-factor)); }
+    .rounded-ee-md { border-end-end-radius: calc(var(--radius-md) * var(--squircle-factor)); }
+    .rounded-ee-lg { border-end-end-radius: calc(var(--radius-lg) * var(--squircle-factor)); }
+    .rounded-ee-xl { border-end-end-radius: calc(var(--radius-xl) * var(--squircle-factor)); }
+    .rounded-ee-2xl { border-end-end-radius: calc(var(--radius-2xl) * var(--squircle-factor)); }
+    .rounded-ee-3xl { border-end-end-radius: calc(var(--radius-3xl) * var(--squircle-factor)); }
+    .rounded-ee-4xl { border-end-end-radius: calc(var(--radius-4xl) * var(--squircle-factor)); }
+  }
 }
 
 .custom-scrollbar::-webkit-scrollbar {
