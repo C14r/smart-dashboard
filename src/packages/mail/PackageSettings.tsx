@@ -15,6 +15,14 @@ import {
     testMailConnection,
     type MailConfigStatusPayload,
 } from '@/packages/mail/api';
+import {
+    MAIL_PROVIDER_PRESETS,
+    detectMailProviderByEmail,
+    detectMailProviderByHost,
+    getMailProviderPreset,
+    isDefaultMailProviderName,
+    type MailProviderId,
+} from '@/packages/mail/providers';
 import { deleteSecretValue, saveSecretValue } from '@/services/secretsClient';
 import { getMockModeState } from '@/services/widgetClient';
 import type {
@@ -39,6 +47,7 @@ const MAIL_QUICK_COLOR_FAMILIES = [
 
 interface AccountDraftState {
     editingId: string | null;
+    providerId: MailProviderId;
     name: string;
     color: string;
     enabled: boolean;
@@ -54,6 +63,7 @@ interface AccountDraftState {
 function createEmptyAccountDraft(): AccountDraftState {
     return {
         editingId: null,
+        providerId: 'custom',
         name: '',
         color: 'blue',
         enabled: true,
@@ -110,8 +120,14 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
     };
 
     const openEditAccountEditor = (account: MailAccountConfig) => {
+        const matchedProvider = detectMailProviderByHost(
+            account.host,
+            account.port,
+            account.security,
+        );
         setDraft({
             editingId: account.id,
+            providerId: matchedProvider,
             name: account.name,
             color: account.color || 'blue',
             enabled: account.enabled,
@@ -127,6 +143,56 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
         setEditorOpen(true);
     };
 
+    const handleSelectProvider = (providerId: MailProviderId) => {
+        if (providerId === 'custom') {
+            setDraft((previous) => ({
+                ...previous,
+                providerId: 'custom',
+            }));
+            return;
+        }
+        const preset = getMailProviderPreset(providerId);
+        if (!preset) {
+            return;
+        }
+        setDraft((previous) => ({
+            ...previous,
+            providerId: preset.id,
+            host: preset.host,
+            port: String(preset.port),
+            security: preset.security,
+            name: isDefaultMailProviderName(previous.name)
+                ? preset.defaultAccountName
+                : previous.name,
+        }));
+    };
+
+    const handleUsernameChange = (nextUsername: string) => {
+        setDraft((previous) => {
+            const detected =
+                previous.providerId === 'custom' && !previous.host.trim()
+                    ? detectMailProviderByEmail(nextUsername)
+                    : null;
+            if (!detected) {
+                return {
+                    ...previous,
+                    username: nextUsername,
+                };
+            }
+            return {
+                ...previous,
+                username: nextUsername,
+                providerId: detected.id,
+                host: detected.host,
+                port: String(detected.port),
+                security: detected.security,
+                name: isDefaultMailProviderName(previous.name)
+                    ? detected.defaultAccountName
+                    : previous.name,
+            };
+        });
+    };
+
     const handleSecurityChange = (nextSecurity: MailAccountSecurity) => {
         setDraft((previous) => {
             let nextPort = previous.port;
@@ -139,6 +205,7 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
                 ...previous,
                 security: nextSecurity,
                 port: nextPort,
+                providerId: detectMailProviderByHost(previous.host, nextPort, nextSecurity),
             };
         });
     };
@@ -339,6 +406,7 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
     const hasEnvironmentAccount = Boolean(
         serverStatus?.accounts.some((account) => account.id === 'env-default'),
     );
+    const activeProviderPreset = getMailProviderPreset(draft.providerId);
 
     return (
         <div className="space-y-6">
@@ -476,6 +544,53 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
                             </button>
                         </div>
 
+                        <div className="space-y-2">
+                            <label className="block text-xs font-medium text-slate-500">
+                                {t('packages.mail.providerLabel')}
+                            </label>
+                            <div className="flex flex-wrap gap-1.5">
+                                {MAIL_PROVIDER_PRESETS.map((preset) => {
+                                    const isSelected = draft.providerId === preset.id;
+                                    return (
+                                        <button
+                                            key={preset.id}
+                                            type="button"
+                                            onClick={() => handleSelectProvider(preset.id)}
+                                            aria-pressed={isSelected}
+                                            className={`px-2.5 py-1.5 rounded-md border text-xs font-medium cursor-pointer transition-colors ${
+                                                isSelected
+                                                    ? 'bg-neutral-950 text-white border-neutral-950 dark:bg-white dark:text-neutral-950 dark:border-white'
+                                                    : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+                                            }`}
+                                        >
+                                            {preset.label}
+                                        </button>
+                                    );
+                                })}
+                                <button
+                                    type="button"
+                                    onClick={() => handleSelectProvider('custom')}
+                                    aria-pressed={draft.providerId === 'custom'}
+                                    className={`px-2.5 py-1.5 rounded-md border text-xs font-medium cursor-pointer transition-colors ${
+                                        draft.providerId === 'custom'
+                                            ? 'bg-neutral-950 text-white border-neutral-950 dark:bg-white dark:text-neutral-950 dark:border-white'
+                                            : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+                                    }`}
+                                >
+                                    {t('packages.mail.providerCustom')}
+                                </button>
+                            </div>
+                            {activeProviderPreset?.hintKey && (
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-start gap-1.5 pt-0.5">
+                                    <i
+                                        className="ph ph-info text-xs mt-0.5 shrink-0 text-blue-500"
+                                        aria-hidden="true"
+                                    ></i>
+                                    <span>{t(activeProviderPreset.hintKey)}</span>
+                                </p>
+                            )}
+                        </div>
+
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                             <div>
                                 <label className="block text-xs font-medium text-slate-500 mb-1">
@@ -520,12 +635,18 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
                                 <input
                                     type="text"
                                     value={draft.host}
-                                    onChange={(event) =>
+                                    onChange={(event) => {
+                                        const nextHost = event.target.value;
                                         setDraft((previous) => ({
                                             ...previous,
-                                            host: event.target.value,
-                                        }))
-                                    }
+                                            host: nextHost,
+                                            providerId: detectMailProviderByHost(
+                                                nextHost,
+                                                previous.port,
+                                                previous.security,
+                                            ),
+                                        }));
+                                    }}
                                     placeholder="imap.example.org"
                                     className="w-full px-3 py-2 rounded-md bg-white dark:bg-slate-900 border border-neutral-200 dark:border-neutral-700 text-sm focus:outline-none focus:border-neutral-950 dark:focus:border-neutral-300"
                                 />
@@ -541,12 +662,18 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
                                         min={1}
                                         max={65535}
                                         value={draft.port}
-                                        onChange={(event) =>
+                                        onChange={(event) => {
+                                            const nextPort = event.target.value;
                                             setDraft((previous) => ({
                                                 ...previous,
-                                                port: event.target.value,
-                                            }))
-                                        }
+                                                port: nextPort,
+                                                providerId: detectMailProviderByHost(
+                                                    previous.host,
+                                                    nextPort,
+                                                    previous.security,
+                                                ),
+                                            }));
+                                        }}
                                         className="w-full px-3 py-2 rounded-md bg-white dark:bg-slate-900 border border-neutral-200 dark:border-neutral-700 text-sm tabular-nums focus:outline-none focus:border-neutral-950 dark:focus:border-neutral-300"
                                     />
                                 </div>
@@ -577,13 +704,11 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
                                 <input
                                     type="text"
                                     value={draft.username}
-                                    onChange={(event) =>
-                                        setDraft((previous) => ({
-                                            ...previous,
-                                            username: event.target.value,
-                                        }))
+                                    onChange={(event) => handleUsernameChange(event.target.value)}
+                                    placeholder={
+                                        activeProviderPreset?.usernamePlaceholder ||
+                                        'name@example.org'
                                     }
-                                    placeholder="name@example.org"
                                     className="w-full px-3 py-2 rounded-md bg-white dark:bg-slate-900 border border-neutral-200 dark:border-neutral-700 text-sm focus:outline-none focus:border-neutral-950 dark:focus:border-neutral-300"
                                 />
                             </div>
