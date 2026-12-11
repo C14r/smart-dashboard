@@ -455,13 +455,13 @@ export async function getCalendarConfigStatus(): Promise<CalendarConfigStatusPay
 function buildDemoDiscoveryCalendars(): CalendarDiscoveryCollection[] {
     return [
         {
-            path: '/calendars/christian/personal',
-            displayName: 'Christian',
+            path: '/calendars/alex/personal',
+            displayName: 'Alex',
             color: 'orange',
         },
         {
-            path: '/calendars/joas/schule',
-            displayName: 'Joas (Schule)',
+            path: '/calendars/sam/schule',
+            displayName: 'Sam (Schule)',
             color: 'blue',
         },
         {
@@ -545,27 +545,27 @@ export async function listDiscoveredCalendars(
     };
 }
 
-type DemoCalendarKey = 'christian' | 'joas' | 'milena';
+type DemoCalendarKey = 'alex' | 'sam' | 'family';
 
 function inferDemoCalendarKey(query: CalendarSourceQuery): DemoCalendarKey {
-    if (query.widgetId === 'w-cal-christian') {
-        return 'christian';
+    if (query.widgetId === 'w-cal-personal' || query.widgetId === 'w-cal-christian') {
+        return 'alex';
     }
-    if (query.widgetId === 'w-cal-joas') {
-        return 'joas';
+    if (query.widgetId === 'w-cal-leisure' || query.widgetId === 'w-cal-joas') {
+        return 'sam';
     }
-    if (query.widgetId === 'w-cal-milena') {
-        return 'milena';
+    if (query.widgetId === 'w-cal-family' || query.widgetId === 'w-cal-milena') {
+        return 'family';
     }
     const path = (query.calendarPath || '').toLowerCase();
     const title = (query.title || '').toLowerCase();
-    if (path.includes('joas') || path.includes('schule') || title.includes('joas')) {
-        return 'joas';
+    if (path.includes('sam') || path.includes('joas') || path.includes('schule') || title.includes('sam')) {
+        return 'sam';
     }
-    if (path.includes('christian') || title.includes('christian')) {
-        return 'christian';
+    if (path.includes('alex') || path.includes('christian') || title.includes('alex')) {
+        return 'alex';
     }
-    return 'milena';
+    return 'family';
 }
 
 interface DemoTemplateEvent {
@@ -582,8 +582,8 @@ const DEMO_TEMPLATES_BY_PERSON: Record<
     DemoCalendarKey,
     { calendarName: string; calendarColor: string; events: DemoTemplateEvent[] }
 > = {
-    christian: {
-        calendarName: 'Christian',
+    alex: {
+        calendarName: 'Alex',
         calendarColor: 'orange',
         events: [
             { dayOffset: -1, time: '09:00', endTime: '10:00', title: 'Architektur-Review', location: 'Studio / Call' },
@@ -598,13 +598,13 @@ const DEMO_TEMPLATES_BY_PERSON: Record<
             { dayOffset: 1, time: '14:00', endTime: '14:45', title: 'Zahnarzttermin', location: 'Praxis Dr. Weber' },
             { dayOffset: 2, time: '17:30', endTime: '18:45', title: 'Wocheneinkauf', location: 'Marktplatz' },
             { dayOffset: 4, time: '10:00', endTime: '11:30', title: 'Sprint-Planung Q1' },
-            { dayOffset: 6, allDay: true, title: 'Familienausflug Münsterland' },
+            { dayOffset: 6, allDay: true, title: 'Wochenendausflug ins Grüne' },
             { dayOffset: 9, time: '19:00', endTime: '21:00', title: 'Stammtisch Homelab', location: 'Brauhaus' },
             { dayOffset: 14, allDay: true, title: 'Kurzurlaub Nordsee' },
         ],
     },
-    joas: {
-        calendarName: 'Joas',
+    sam: {
+        calendarName: 'Sam',
         calendarColor: 'blue',
         events: [
             { dayOffset: -1, time: '07:45', endTime: '13:15', title: 'Schule (Mathe-Arbeit)' },
@@ -620,7 +620,7 @@ const DEMO_TEMPLATES_BY_PERSON: Record<
             { dayOffset: 11, time: '14:30', endTime: '16:00', title: 'Kieferorthopäde' },
         ],
     },
-    milena: {
+    family: {
         calendarName: 'Familie & Gemeinsam',
         calendarColor: 'violet',
         events: [
@@ -940,6 +940,9 @@ function buildCombinedDemoEvents(
     rangeEndDateIso: string,
 ): CalendarEventOutput[] {
     if (
+        query.widgetId === 'w-cal-personal' ||
+        query.widgetId === 'w-cal-leisure' ||
+        query.widgetId === 'w-cal-family' ||
         query.widgetId === 'w-cal-christian' ||
         query.widgetId === 'w-cal-joas' ||
         query.widgetId === 'w-cal-milena' ||
@@ -948,7 +951,7 @@ function buildCombinedDemoEvents(
         return buildDemoEventsInRange(query, rangeStartDateIso, rangeEndDateIso);
     }
 
-    const combinedKeys: DemoCalendarKey[] = ['christian', 'joas', 'milena'];
+    const combinedKeys: DemoCalendarKey[] = ['alex', 'sam', 'family'];
     const allEvents = combinedKeys.flatMap((personKey) =>
         buildDemoEventsInRange(
             { calendarPath: personKey },

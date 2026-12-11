@@ -162,7 +162,7 @@ const SAMPLE_WIDGETS: WidgetInstanceConfig[] = [
         id: 'w-weather-1',
         type: 'weather:forecast',
         screen: 'weather',
-        title: 'Münster Wetter',
+        title: 'Berlin Wetter',
         subtitle: 'Vorhersage',
         icon: 'ph-duotone ph-sun',
         iconColor: 'text-amber-500',

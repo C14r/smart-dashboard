@@ -526,7 +526,7 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
                                             host: event.target.value,
                                         }))
                                     }
-                                    placeholder="imap.ionos.de"
+                                    placeholder="imap.example.org"
                                     className="w-full px-3 py-2 rounded-md bg-white dark:bg-slate-900 border border-neutral-200 dark:border-neutral-700 text-sm focus:outline-none focus:border-neutral-950 dark:focus:border-neutral-300"
                                 />
                             </div>

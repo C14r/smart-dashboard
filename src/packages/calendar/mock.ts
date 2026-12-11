@@ -1,16 +1,16 @@
 import type { CalendarEntry } from '@/types/dashboard';
 
-export type CalendarPersonKey = 'christian' | 'joas' | 'milena';
+export type CalendarPersonKey = 'alex' | 'sam' | 'family';
 
 export const MOCK_CALENDAR_COLLECTIONS = [
     {
-        path: '/calendars/christian/personal',
-        displayName: 'Christian',
+        path: '/calendars/alex/personal',
+        displayName: 'Alex',
         color: 'orange',
     },
     {
-        path: '/calendars/joas/schule',
-        displayName: 'Joas (Schule)',
+        path: '/calendars/sam/schule',
+        displayName: 'Sam (Schule)',
         color: 'blue',
     },
     {
@@ -33,8 +33,8 @@ const MOCK_TEMPLATES_BY_PERSON: Record<
     CalendarPersonKey,
     { calendarName: string; calendarColor: string; events: MockTemplateEvent[] }
 > = {
-    christian: {
-        calendarName: 'Christian',
+    alex: {
+        calendarName: 'Alex',
         calendarColor: 'orange',
         events: [
             { dayOffset: -1, time: '09:00', endTime: '10:00', title: 'Architektur-Review', location: 'Studio / Call' },
@@ -49,13 +49,13 @@ const MOCK_TEMPLATES_BY_PERSON: Record<
             { dayOffset: 1, time: '14:00', endTime: '14:45', title: 'Zahnarzttermin', location: 'Praxis Dr. Weber' },
             { dayOffset: 2, time: '17:30', endTime: '18:45', title: 'Wocheneinkauf', location: 'Marktplatz' },
             { dayOffset: 4, time: '10:00', endTime: '11:30', title: 'Sprint-Planung Q1' },
-            { dayOffset: 6, allDay: true, title: 'Familienausflug Münsterland' },
+            { dayOffset: 6, allDay: true, title: 'Wochenendausflug ins Grüne' },
             { dayOffset: 9, time: '19:00', endTime: '21:00', title: 'Stammtisch Homelab', location: 'Brauhaus' },
             { dayOffset: 14, allDay: true, title: 'Kurzurlaub Nordsee' },
         ],
     },
-    joas: {
-        calendarName: 'Joas',
+    sam: {
+        calendarName: 'Sam',
         calendarColor: 'blue',
         events: [
             { dayOffset: -1, time: '07:45', endTime: '13:15', title: 'Schule (Mathe-Arbeit)' },
@@ -71,7 +71,7 @@ const MOCK_TEMPLATES_BY_PERSON: Record<
             { dayOffset: 11, time: '14:30', endTime: '16:00', title: 'Kieferorthopäde' },
         ],
     },
-    milena: {
+    family: {
         calendarName: 'Familie & Gemeinsam',
         calendarColor: 'violet',
         events: [

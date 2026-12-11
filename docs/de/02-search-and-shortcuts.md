@@ -39,7 +39,7 @@ Starte mit `?` gefolgt vom Quellenkürzel und deinem Suchbegriff:
 - `?yt lo-fi` oder `?youtube lo-fi` — YouTube durchsuchen
 - `?gh react` oder `?github react` — GitHub durchsuchen
 - `?w sternwarte` oder `?wiki sternwarte` — Wikipedia durchsuchen
-- `?maps münster` oder `?osm münster` — OpenStreetMap durchsuchen
+- `?maps berlin` oder `?osm berlin` — OpenStreetMap durchsuchen
 - Sobald Kürzel + Leerzeichen erkannt werden, verwandelt sich die Eingabe in einen klaren Chip. Ohne Suchbegriff öffnet `Enter` die Startseite der Quelle.
 - Verwaltung unter **Einstellungen → Suchfeld → Zielsuchen**.
 

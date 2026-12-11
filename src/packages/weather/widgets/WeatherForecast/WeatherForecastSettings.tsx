@@ -2,7 +2,7 @@ import React from 'react';
 import { useI18n } from '@/i18n';
 import type { WidgetSettingsProps } from '@/types/dashboard';
 
-const CITY_PRESETS = ['Münster', 'Berlin', 'München', 'Hamburg', 'Köln', 'Wien', 'Zürich'];
+const CITY_PRESETS = ['Berlin', 'Hamburg', 'München', 'Köln', 'Frankfurt', 'Wien', 'Zürich'];
 
 export const WeatherForecastSettings: React.FC<WidgetSettingsProps> = ({
     widget,

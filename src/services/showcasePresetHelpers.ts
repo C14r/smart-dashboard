@@ -395,7 +395,7 @@ function applyShowcaseDemoVariant(
         }
 
         case 'weather:forecast': {
-            const cities = ['Münster', 'Hamburg', 'München', 'Zürich'];
+            const cities = ['Berlin', 'Hamburg', 'München', 'Zürich'];
             const city = cities[sizeIndex % cities.length];
             next.title = `Wetter ${city} (${size})`;
             next.detailLabel = 'Standort-Override';
@@ -559,7 +559,7 @@ function applyShowcaseDemoVariant(
                 { name: 'FC Bayern München', league: 'bl1' },
                 { name: 'Eintracht Frankfurt', league: 'auto' },
                 { name: 'VfB Stuttgart', league: 'bl1' },
-                { name: 'SC Preußen Münster', league: 'auto' },
+                { name: 'Bayer 04 Leverkusen', league: 'auto' },
                 { name: 'Arsenal', league: 'intl' },
             ];
             const club = clubs[sizeIndex % clubs.length];
@@ -572,8 +572,8 @@ function applyShowcaseDemoVariant(
         case 'calendar:events': {
             const calendars = [
                 { title: 'Familie', path: '/calendars/familie/shared', accent: 'orange' },
-                { title: 'Christian', path: '/calendars/christian/personal', accent: 'blue' },
-                { title: 'Schule & Freizeit', path: '/calendars/joas/schule', accent: 'violet' },
+                { title: 'Alex', path: '/calendars/alex/personal', accent: 'blue' },
+                { title: 'Schule & Freizeit', path: '/calendars/sam/schule', accent: 'violet' },
                 { title: 'Team & Projekte', path: '/calendars/arbeit/team', accent: 'emerald' },
             ];
             const cal = calendars[sizeIndex % calendars.length];
@@ -586,7 +586,7 @@ function applyShowcaseDemoVariant(
         case 'household:waste': {
             const configs = [
                 {
-                    source: 'AWM Münster',
+                    source: 'AHA Hannover',
                     entries: [
                         { id: `sc-w-${size}-1`, date: formatOffsetIsoDate(1), type: 'Biotonne', color: 'emerald' as const, placedOut: false },
                         { id: `sc-w-${size}-2`, date: formatOffsetIsoDate(4), type: 'Gelber Sack', color: 'amber' as const, placedOut: false },

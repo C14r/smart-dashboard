@@ -20,7 +20,7 @@ export const shopPackageManifest: DashboardPackageManifest = {
     origin: 'builtin',
     defaultSettings: {
         mailShop: {
-            imapHost: 'imap.ionos.de',
+            imapHost: 'imap.example.org',
             imapPort: 993,
             imapPollSec: 60,
             shopifyDomain: 'mein-shop.myshopify.com',

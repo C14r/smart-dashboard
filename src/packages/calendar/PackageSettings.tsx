@@ -1082,7 +1082,7 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                     },
                                 }))
                             }
-                            placeholder="christian@home.arpa"
+                            placeholder="name@example.com"
                             className="w-full px-3 py-2 rounded-md bg-slate-50 dark:bg-slate-800 border border-neutral-300 dark:border-neutral-700 text-sm focus:outline-none focus:border-neutral-950 dark:focus:border-neutral-300"
                         />
                     </div>

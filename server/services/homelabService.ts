@@ -14,7 +14,7 @@ const UPTIME_COALESCE_TTL_MS = 5 * 1000;
 export const DEFAULT_UPTIME_TARGETS: UptimeTarget[] = [
     { name: 'Synology NAS', url: 'nas.home.arpa', probeUrl: 'http://nas.home.arpa' },
     { name: 'Pi-hole DNS', url: 'dns.home.arpa', probeUrl: 'http://dns.home.arpa' },
-    { name: 'Blog Prod', url: 'c14r.de', probeUrl: 'https://c14r.de' },
+    { name: 'Web App', url: 'app.example.com', probeUrl: 'https://app.example.com' },
 ];
 
 export interface NetworkOverviewPayload {

@@ -395,7 +395,7 @@ describe('Portainer service (demo fallback & live API auth flows)', () => {
                 network: {
                     portainerUrl: 'http://192.168.178.105:9000',
                     portainerAuthMode: 'credentials',
-                    portainerUsername: 'christian',
+                    portainerUsername: 'demo-user',
                     portainerEndpointId: '1',
                 },
             },

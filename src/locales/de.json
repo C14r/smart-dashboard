@@ -1154,16 +1154,16 @@
         "title": "Bibelvers des Tages",
         "detailLabel": "Übersetzung"
       },
-      "w-cal-christian": {
-        "title": "Christian",
+      "w-cal-personal": {
+        "title": "Alex",
         "detailLabel": "Kalender-Pfad"
       },
-      "w-cal-joas": {
-        "title": "Joas",
+      "w-cal-leisure": {
+        "title": "Sam",
         "detailLabel": "Kalender-Pfad"
       },
-      "w-cal-milena": {
-        "title": "Milena & Familie",
+      "w-cal-family": {
+        "title": "Familie & Gemeinsam",
         "detailLabel": "Kalender-Pfad"
       },
       "backBuiltin": {
@@ -1998,7 +1998,7 @@
       "editSourceTitle": "Kalenderquelle bearbeiten",
       "newSourceTitle": "Neue Kalenderquelle hinzufügen",
       "sourceNameLabel": "Kalendername / Person",
-      "sourceNamePlaceholder": "z. B. Christian, Milena, Familie",
+      "sourceNamePlaceholder": "z. B. Alex, Kim, Familie",
       "sourceKeepStoredUrlPlaceholder": "Gespeicherter Link bleibt erhalten (oder neuen eingeben)",
       "sourceKeepStoredUrlHint": "Der ICS-Link ist sicher hinterlegt. Leer lassen, um ihn beizubehalten.",
       "saveSourceBtn": "Quelle speichern",
@@ -2064,7 +2064,7 @@
       "wasteNoUpcomingTile": "Keine anstehenden Abfuhrtermine",
       "wasteAddOrCsvCta": "Termine eintragen oder CSV laden",
       "wasteProviderLabel": "Kalender-Bezeichnung / Entsorger",
-      "wasteProviderPlaceholder": "z. B. AWM Münster oder Musterstraße 12",
+      "wasteProviderPlaceholder": "z. B. Stadtreinigung oder Musterstraße 12",
       "wasteImportCardTitle": "CSV-Datei importieren",
       "wasteImportCardDesc": "Unterstützt Semikolon (;), Komma (,) sowie deutsches (TT.MM.JJJJ) & ISO-Datum",
       "wasteImportReplace": "Ersetzen",

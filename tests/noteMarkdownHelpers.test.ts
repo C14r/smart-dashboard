@@ -64,7 +64,7 @@ describe('noteMarkdownHelpers and default demo notes', () => {
                 '[Docs](https://example.com)',
                 '[Router](fritz.box)',
                 '[Local](localhost:3000)',
-                'https://c14r.de',
+                'https://news.example.com',
                 '- [ ] Check [Status](example.com/status)',
             ].join('\n\n');
 
@@ -100,7 +100,7 @@ describe('noteMarkdownHelpers and default demo notes', () => {
             expect(html).toContain('href="https://example.com"');
             expect(html).toContain('href="http://fritz.box"');
             expect(html).toContain('href="http://localhost:3000"');
-            expect(html).toContain('href="https://c14r.de"');
+            expect(html).toContain('href="https://news.example.com"');
             expect(html).toContain('href="https://example.com/status"');
         });
     });

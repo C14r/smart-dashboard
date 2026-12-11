@@ -85,12 +85,12 @@ describe('Central calendar state sanitization & secret extraction', () => {
                 caldavServer: 'https://cloud.home.arpa/remote.php/dav',
                 sources: [
                     {
-                        id: 'cal-christian',
-                        name: 'Christian',
+                        id: 'cal-alex',
+                        name: 'Alex',
                         color: '#3b82f6',
                         kind: 'ics',
                         enabled: true,
-                        icsUrlPlaceholder: '{{secret:calendar.source.cal-christian.icsUrl}}',
+                        icsUrlPlaceholder: '{{secret:calendar.source.cal-alex.icsUrl}}',
                         icsHostHint: 'calendar.example.com',
                     },
                     {
@@ -102,7 +102,7 @@ describe('Central calendar state sanitization & secret extraction', () => {
                         calendarPath: '/calendars/familie/shared',
                     },
                     {
-                        id: 'cal-christian',
+                        id: 'cal-alex',
                         name: 'Duplicate Should Be Ignored',
                         color: '#000000',
                         kind: 'ics',
@@ -128,12 +128,12 @@ describe('Central calendar state sanitization & secret extraction', () => {
 
         expect(sanitized.calendar?.sources).toHaveLength(3);
         expect(sanitized.calendar?.sources?.[0]).toEqual({
-            id: 'cal-christian',
-            name: 'Christian',
+            id: 'cal-alex',
+            name: 'Alex',
             color: 'blue',
             kind: 'ics',
             enabled: true,
-            icsUrlPlaceholder: '{{secret:calendar.source.cal-christian.icsUrl}}',
+            icsUrlPlaceholder: '{{secret:calendar.source.cal-alex.icsUrl}}',
             icsHostHint: 'calendar.example.com',
         });
         expect(sanitized.calendar?.sources?.[1]).toEqual({
@@ -202,7 +202,7 @@ describe('Calendar multi-source aggregation & fault tolerance', () => {
                     sources: [
                         {
                             id: 'cal-a',
-                            name: 'Christian',
+                            name: 'Alex',
                             color: '#3b82f6',
                             kind: 'ics',
                             enabled: true,
@@ -210,7 +210,7 @@ describe('Calendar multi-source aggregation & fault tolerance', () => {
                         },
                         {
                             id: 'cal-b',
-                            name: 'Milena',
+                            name: 'Kim',
                             color: '#ec4899',
                             kind: 'ics',
                             enabled: true,
@@ -230,16 +230,16 @@ describe('Calendar multi-source aggregation & fault tolerance', () => {
 
         mockReadSecret.mockImplementation(async (key: string) => {
             if (key === 'calendar.source.cal-a.icsUrl') {
-                return 'https://feeds.example.com/christian.ics';
+                return 'https://feeds.example.com/alex.ics';
             }
             if (key === 'calendar.source.cal-b.icsUrl') {
-                return 'https://feeds.example.com/milena.ics';
+                return 'https://feeds.example.com/kim.ics';
             }
             return null;
         });
 
         mockSafeOutboundFetch.mockImplementation(async (url: string) => {
-            if (url.includes('christian.ics')) {
+            if (url.includes('alex.ics')) {
                 return new Response(
                     buildIcsWithEvent({
                         uid: 'evt-c',
@@ -250,7 +250,7 @@ describe('Calendar multi-source aggregation & fault tolerance', () => {
                     { status: 200 },
                 );
             }
-            if (url.includes('milena.ics')) {
+            if (url.includes('kim.ics')) {
                 return new Response(
                     buildIcsWithEvent({
                         uid: 'evt-m',
@@ -279,15 +279,15 @@ describe('Calendar multi-source aggregation & fault tolerance', () => {
         expect(combined.data.demo).toBe(false);
         expect(combined.data.warnings).toBeUndefined();
         expect(combined.data.events.map((e) => e.title)).toEqual(['Kinderarzt', 'Team Standup']);
-        expect(combined.data.events[0].calendarName).toBe('Milena');
+        expect(combined.data.events[0].calendarName).toBe('Kim');
         expect(combined.data.events[0].calendarColor).toBe('pink');
         expect(combined.data.events[0].sourceId).toBe('cal-b');
-        expect(combined.data.events[1].calendarName).toBe('Christian');
+        expect(combined.data.events[1].calendarName).toBe('Alex');
         expect(combined.data.events[1].calendarColor).toBe('blue');
         expect(combined.data.events[1].sourceId).toBe('cal-a');
 
         const filtered = await getCalendarAgenda({
-            widgetId: 'w-christian',
+            widgetId: 'w-alex',
             selectionMode: 'selected',
             sourceIds: ['cal-a'],
             daysAhead: 7,
@@ -379,7 +379,7 @@ describe('Calendar multi-source aggregation & fault tolerance', () => {
                     sources: [
                         {
                             id: 'cal-saved',
-                            name: 'Joas',
+                            name: 'Sam',
                             color: '#8b5cf6',
                             kind: 'ics',
                             enabled: true,
@@ -389,11 +389,11 @@ describe('Calendar multi-source aggregation & fault tolerance', () => {
                 },
             },
         });
-        mockReadSecret.mockResolvedValue('https://feeds.example.com/joas.ics');
+        mockReadSecret.mockResolvedValue('https://feeds.example.com/sam.ics');
         mockSafeOutboundFetch.mockResolvedValue(
             new Response(
                 buildIcsWithEvent({
-                    uid: 'evt-joas',
+                    uid: 'evt-sam',
                     summary: 'Fußballtraining',
                     dateIso: tomorrowIso,
                     timeHhMm: '16:00',

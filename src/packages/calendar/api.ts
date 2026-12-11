@@ -277,24 +277,24 @@ export function resolveCalendarPersonKey(
     detailValue?: string,
     title?: string,
 ): CalendarPersonKey {
-    if (widgetId === 'w-cal-christian') {
-        return 'christian';
+    if (widgetId === 'w-cal-personal' || widgetId === 'w-cal-christian') {
+        return 'alex';
     }
-    if (widgetId === 'w-cal-joas') {
-        return 'joas';
+    if (widgetId === 'w-cal-leisure' || widgetId === 'w-cal-joas') {
+        return 'sam';
     }
-    if (widgetId === 'w-cal-milena') {
-        return 'milena';
+    if (widgetId === 'w-cal-family' || widgetId === 'w-cal-milena') {
+        return 'family';
     }
     const path = (detailValue || '').toLowerCase();
     const label = (title || '').toLowerCase();
-    if (path.includes('joas') || path.includes('schule') || label.includes('joas')) {
-        return 'joas';
+    if (path.includes('sam') || path.includes('joas') || path.includes('schule') || label.includes('sam')) {
+        return 'sam';
     }
-    if (path.includes('christian') || label.includes('christian')) {
-        return 'christian';
+    if (path.includes('alex') || path.includes('christian') || label.includes('alex')) {
+        return 'alex';
     }
-    return 'milena';
+    return 'family';
 }
 
 function toLocalDateIso(date: Date): string {

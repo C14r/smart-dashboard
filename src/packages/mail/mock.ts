@@ -41,8 +41,8 @@ const DEMO_MAIL_STORE: MockStoredMail[] = [
         accountName: 'Privat',
         accountColor: 'blue',
         folder: 'INBOX',
-        sender: 'Stadtwerke Münster',
-        senderEmail: 'kundenservice@stadtwerke-muenster.example',
+        sender: 'Stadtwerke Nord',
+        senderEmail: 'kundenservice@stadtwerke-nord.example',
         subject: 'Abschlagsplan 2027 bestätigt',
         time: '09:42',
         dateIso: new Date(Date.now() - 35 * 60 * 1000).toISOString(),
@@ -52,7 +52,7 @@ const DEMO_MAIL_STORE: MockStoredMail[] = [
         to: ['Max Mustermann <max@privat.example>'],
         cc: [],
         textBody:
-            'Guten Tag,\n\nIhr neuer monatlicher Abschlagsplan ab Januar wurde wie gewünscht übernommen. Alle Details finden Sie im angehängten PDF-Dokument.\n\nFreundliche Grüße\nIhre Stadtwerke Münster',
+            'Guten Tag,\n\nIhr neuer monatlicher Abschlagsplan ab Januar wurde wie gewünscht übernommen. Alle Details finden Sie im angehängten PDF-Dokument.\n\nFreundliche Grüße\nIhre Stadtwerke Nord',
         hasRemoteImages: false,
         contentNodes: [
             { type: 'element', tag: 'p', children: [{ type: 'text', text: 'Guten Tag,' }] },

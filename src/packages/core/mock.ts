@@ -26,7 +26,7 @@ export const MOCK_TODO_ITEMS: TodoItem[] = [
 export const MOCK_SERVICES: ServiceCheck[] = [
     { name: 'Synology NAS', url: 'nas.home.arpa', online: true, latencyMs: 4 },
     { name: 'Pi-hole DNS', url: 'dns.home.arpa', online: true, latencyMs: 2 },
-    { name: 'Blog Prod', url: 'c14r.de', online: true, latencyMs: 28 },
+    { name: 'Web App', url: 'app.example.com', online: true, latencyMs: 28 },
 ];
 
 export const MOCK_NETWORK_IP = {

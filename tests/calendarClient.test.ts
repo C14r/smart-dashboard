@@ -16,7 +16,7 @@ describe('Client calendar tile source & fetch parameter resolution', () => {
         sources: [
             {
                 id: 's-1',
-                name: 'Christian',
+                name: 'Alex',
                 color: '#3b82f6',
                 kind: 'ics',
                 enabled: true,
@@ -24,11 +24,11 @@ describe('Client calendar tile source & fetch parameter resolution', () => {
             },
             {
                 id: 's-2',
-                name: 'Milena',
+                name: 'Kim',
                 color: '#ec4899',
                 kind: 'caldav-shared',
                 enabled: true,
-                calendarPath: '/calendars/milena',
+                calendarPath: '/calendars/kim',
             },
             {
                 id: 's-off',
@@ -52,7 +52,7 @@ describe('Client calendar tile source & fetch parameter resolution', () => {
         const selectedTile = resolveCalendarWidgetFetchParams(
             {
                 id: 'w2',
-                title: 'Nur Milena',
+                title: 'Nur Kim',
                 config: { calendarMode: 'selected', calendarIds: ['s-2', 's-off'] },
             },
             settings,

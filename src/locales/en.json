@@ -1154,16 +1154,16 @@
         "title": "Verse of the Day",
         "detailLabel": "Translation"
       },
-      "w-cal-christian": {
-        "title": "Christian",
+      "w-cal-personal": {
+        "title": "Alex",
         "detailLabel": "Calendar Path"
       },
-      "w-cal-joas": {
-        "title": "Joas",
+      "w-cal-leisure": {
+        "title": "Sam",
         "detailLabel": "Calendar Path"
       },
-      "w-cal-milena": {
-        "title": "Milena & Family",
+      "w-cal-family": {
+        "title": "Family & Shared",
         "detailLabel": "Calendar Path"
       },
       "backBuiltin": {
@@ -1998,7 +1998,7 @@
       "editSourceTitle": "Edit calendar source",
       "newSourceTitle": "Add new calendar source",
       "sourceNameLabel": "Calendar name / person",
-      "sourceNamePlaceholder": "e.g. Christian, Milena, Family",
+      "sourceNamePlaceholder": "e.g. Alex, Kim, Family",
       "sourceKeepStoredUrlPlaceholder": "Stored link preserved (or enter a new one)",
       "sourceKeepStoredUrlHint": "The ICS link is stored securely. Leave empty to keep it.",
       "saveSourceBtn": "Save source",
