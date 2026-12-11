@@ -725,10 +725,10 @@ export const Countdown: React.FC<WidgetProps> = ({
     const statusLabel = countdownState.finished
         ? t('packages.core.countdownFinished')
         : countdownState.running
-          ? t('packages.core.countdownStatusRunning')
+          ? t('common.running')
           : hasPartialProgress
-            ? t('packages.core.countdownStatusPaused')
-            : t('packages.core.countdownStatusReady');
+            ? t('common.paused')
+            : t('common.ready');
 
     const endsAtText = endClockTime
         ? t('packages.core.countdownEndsAt', { time: endClockTime })
@@ -740,9 +740,9 @@ export const Countdown: React.FC<WidgetProps> = ({
         : widget.iconColor || 'text-accent-600 dark:text-accent-400';
 
     const labels: CountdownLabels = {
-        startLabel: t('packages.core.countdownStartLabel'),
-        pauseLabel: t('packages.core.countdownPauseLabel'),
-        resetLabel: t('packages.core.countdownResetLabel'),
+        startLabel: t('common.start'),
+        pauseLabel: t('common.pause'),
+        resetLabel: t('common.reset'),
         addMinuteLabel: t('packages.core.countdownAddMinuteLabel'),
         startAria: t('packages.core.countdownStartAria'),
         pauseAria: t('packages.core.countdownPauseAria'),

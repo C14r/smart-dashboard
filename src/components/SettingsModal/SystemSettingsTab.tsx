@@ -97,7 +97,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
             const { filename } = await onExportBackup();
             setBackupStatus(t('system.backupDownloaded', { filename }));
         } catch (error) {
-            setBackupError(error instanceof Error ? error.message : t('system.backupExportError'));
+            setBackupError(error instanceof Error ? error.message : t('errors.backupExportFailed'));
         } finally {
             setIsExportingBackup(false);
         }
@@ -218,8 +218,8 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                         } px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 transition-colors`}
                     >
                         {settings.openLinksNewTab
-                            ? t('system.openLinksActive')
-                            : t('system.openLinksSameTab')}
+                            ? t('common.active')
+                            : t('common.sameTab')}
                     </button>
                 </div>
 
@@ -253,8 +253,8 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                         } px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 transition-colors disabled:opacity-60 disabled:cursor-not-allowed`}
                     >
                         {mockState.enabled
-                            ? t('system.mockModeActive')
-                            : t('system.mockModeOff')}
+                            ? t('common.active')
+                            : t('common.off')}
                     </button>
                 </div>
 

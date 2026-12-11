@@ -29,7 +29,7 @@ export const DashboardLinkSettings: React.FC<WidgetSettingsProps> = ({
             <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4">
                 <div>
                     <div className="text-xs sm:text-sm font-medium">
-                        {t('packages.core.targetDashboard')}
+                        {t('common.targetDashboard')}
                     </div>
                     <div className="text-xs text-slate-500">
                         {t('packages.core.targetDashboardDesc')}
@@ -39,7 +39,7 @@ export const DashboardLinkSettings: React.FC<WidgetSettingsProps> = ({
                     value={widget.detailValue || 'main'}
                     onChange={(e) =>
                         onUpdateWidget({
-                            detailLabel: t('packages.core.targetDashboard'),
+                            detailLabel: t('common.targetDashboard'),
                             detailValue: e.target.value,
                         })
                     }
@@ -59,7 +59,7 @@ export const DashboardLinkSettings: React.FC<WidgetSettingsProps> = ({
 
             <div className="py-3 space-y-2">
                 <div>
-                    <div className="text-xs sm:text-sm font-medium">{t('quickEdit.iconLabel')}</div>
+                    <div className="text-xs sm:text-sm font-medium">{t('common.icon')}</div>
                     <div className="text-xs text-slate-500">
                         {t('packages.core.dashboardLinkIconDesc')}
                     </div>
@@ -78,7 +78,7 @@ export const DashboardLinkSettings: React.FC<WidgetSettingsProps> = ({
 
             <div className="py-3 space-y-2">
                 <div>
-                    <div className="text-xs sm:text-sm font-medium">{t('quickEdit.colorLabel')}</div>
+                    <div className="text-xs sm:text-sm font-medium">{t('common.color')}</div>
                     <div className="text-xs text-slate-500">
                         {t('packages.core.dashboardLinkColorDesc')}
                     </div>

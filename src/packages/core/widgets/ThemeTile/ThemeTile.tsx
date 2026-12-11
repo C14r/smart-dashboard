@@ -34,21 +34,21 @@ export const ThemeTile: React.FC<WidgetProps> = ({
               : 'ph-moon';
 
     const resolvedAppearancesLabel = darkMode
-        ? t('packages.core.themeModeDark')
-        : t('packages.core.themeModeLight');
+        ? t('design.themeDark')
+        : t('design.themeLight');
 
     const modeLabel =
         themeMode === 'system'
             ? tileSize === '1x1'
-                ? t('packages.core.themeModeSystem')
-                : `${t('packages.core.themeModeSystem')} · ${resolvedAppearancesLabel}`
+                ? t('design.themeSystem')
+                : `${t('design.themeSystem')} · ${resolvedAppearancesLabel}`
             : themeMode === 'light'
-              ? t('packages.core.themeModeLight')
-              : t('packages.core.themeModeDark');
+              ? t('design.themeLight')
+              : t('design.themeDark');
 
     const tooltip =
         themeMode === 'system'
-            ? `${t('packages.core.themeModeSystem')} (${resolvedAppearancesLabel})`
+            ? `${t('design.themeSystem')} (${resolvedAppearancesLabel})`
             : modeLabel;
 
     return (

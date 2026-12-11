@@ -345,7 +345,7 @@ export const CalendarSourceSettings: React.FC<CalendarSourceSettingsProps> = ({
 
                     <div>
                         <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                            {t('packages.calendar.sourceModeLabel')}
+                            {t('packages.common.dataSource')}
                         </label>
                         <div className="flex gap-2 text-xs">
                             <button
@@ -481,14 +481,14 @@ export const CalendarSourceSettings: React.FC<CalendarSourceSettingsProps> = ({
 
             <div>
                 <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                    {t('packages.calendar.accentColorLabel')}
+                    {t('common.accentColor')}
                 </label>
                 <ColorFamilyPicker
                     quickFamilies={CALENDAR_QUICK_COLOR_FAMILIES}
                     compact
                     value={widget.accent || CALENDAR_DEFAULT_ACCENT}
                     fallbackFamily={CALENDAR_DEFAULT_ACCENT}
-                    ariaLabel={t('packages.calendar.accentColorLabel')}
+                    ariaLabel={t('common.accentColor')}
                     onChange={(accent) => {
                         const iconColor = resolveIconColorClassForAccent(accent);
                         onUpdateWidget({

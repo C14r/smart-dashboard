@@ -120,7 +120,7 @@ export const SecretReferencesPanel: React.FC<SecretReferencesPanelProps> = ({
                 message:
                     error instanceof Error
                         ? error.message
-                        : t('packages.core.secretsSaveError'),
+                        : t('packages.common.itemSaveFailed', { name: 'Secret' }),
             });
         } finally {
             setBusyKey(null);
@@ -149,7 +149,7 @@ export const SecretReferencesPanel: React.FC<SecretReferencesPanelProps> = ({
                 message:
                     error instanceof Error
                         ? error.message
-                        : t('packages.core.secretsDeleteError'),
+                        : t('packages.common.secretRemoveFailed', { name: 'Secret' }),
             });
         } finally {
             setBusyKey(null);
@@ -190,7 +190,7 @@ export const SecretReferencesPanel: React.FC<SecretReferencesPanelProps> = ({
                 message:
                     error instanceof Error
                         ? error.message
-                        : t('packages.core.secretsSaveError'),
+                        : t('packages.common.itemSaveFailed', { name: 'Secret' }),
             });
         } finally {
             setBusyKey(null);
@@ -260,7 +260,7 @@ export const SecretReferencesPanel: React.FC<SecretReferencesPanelProps> = ({
                             onClick={() => void handleCreateSecret()}
                             className="px-3 py-1 rounded-md bg-neutral-950 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-200 text-white dark:text-neutral-950 text-xs font-medium cursor-pointer disabled:opacity-50"
                         >
-                            {t('packages.core.secretsSaveBtn')}
+                            {t('common.save')}
                         </button>
                     </div>
                 </div>
@@ -290,8 +290,8 @@ export const SecretReferencesPanel: React.FC<SecretReferencesPanelProps> = ({
                                             {loading
                                                 ? '…'
                                                 : isSet
-                                                  ? t('packages.core.secretsStatusSet')
-                                                  : t('packages.core.secretsStatusUnset')}
+                                                  ? t('packages.common.secretStatusStore')
+                                                  : t('common.notSetBadge')}
                                         </span>
                                     </div>
 
@@ -342,8 +342,8 @@ export const SecretReferencesPanel: React.FC<SecretReferencesPanelProps> = ({
                                             {isEditing
                                                 ? t('common.cancel')
                                                 : isSet
-                                                  ? t('packages.core.secretsChangeBtn')
-                                                  : t('packages.core.secretsSetBtn')}
+                                                  ? t('common.change')
+                                                  : t('packages.common.setSecret', { name: 'Secret' })}
                                         </button>
 
                                         {isSet && (
@@ -353,7 +353,7 @@ export const SecretReferencesPanel: React.FC<SecretReferencesPanelProps> = ({
                                                 onClick={() => void handleDelete(secretKey)}
                                                 className="px-2 py-1 rounded-md border border-red-300 dark:border-red-900/70 hover:bg-red-50 dark:hover:bg-red-950/30 text-[11px] font-medium text-red-700 dark:text-red-300 cursor-pointer disabled:opacity-50"
                                             >
-                                                {t('packages.core.secretsRemoveBtn')}
+                                                {t('common.remove')}
                                             </button>
                                         )}
                                     </div>
@@ -378,7 +378,7 @@ export const SecretReferencesPanel: React.FC<SecretReferencesPanelProps> = ({
                                             onClick={() => void handleSaveExisting(secretKey)}
                                             className="px-3 py-1 rounded-md bg-neutral-950 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-200 text-white dark:text-neutral-950 text-xs font-medium cursor-pointer disabled:opacity-50"
                                         >
-                                            {t('packages.core.secretsSaveBtn')}
+                                            {t('common.save')}
                                         </button>
                                     </div>
                                 )}

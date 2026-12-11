@@ -32,7 +32,7 @@ export const NewsQuoteSettings: React.FC<WidgetSettingsProps> = ({
             <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                     <div className="text-xs sm:text-sm font-medium">
-                        {t('packages.news.dailyTileLangTitle')}
+                        {t('common.tileLanguage')}
                     </div>
                     <div className="text-xs text-neutral-500 dark:text-neutral-400">
                         {t('packages.news.dailyTileLangDesc', { lang: lang.toUpperCase() })}

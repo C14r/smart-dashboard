@@ -422,7 +422,7 @@ export const Todo: React.FC<WidgetProps> = ({
             ? t('packages.core.todoFilterOpen')
             : filterMode === 'done'
               ? t('packages.core.todoFilterDone')
-              : t('packages.core.todoFilterAll');
+              : t('common.all');
 
     const emptyFilteredLabel =
         filterMode === 'done'
@@ -538,7 +538,7 @@ export const Todo: React.FC<WidgetProps> = ({
                         editingDraftText={editingDraftText}
                         emptyListLabel={t('packages.core.todoEmptyList')}
                         emptyFilteredLabel={emptyFilteredLabel}
-                        showAllLabel={t('packages.core.todoShowAll')}
+                        showAllLabel={t('common.showAll')}
                         editAriaLabel={t('packages.core.todoEditAria')}
                         editInputAriaLabel={t('packages.core.todoEditInputAria')}
                         removeAriaLabel={t('packages.core.todoRemoveAria')}
@@ -576,7 +576,7 @@ export const Todo: React.FC<WidgetProps> = ({
                     editingDraftText=""
                     emptyListLabel={t('packages.core.todoEmptyList')}
                     emptyFilteredLabel={emptyFilteredLabel}
-                    showAllLabel={t('packages.core.todoShowAll')}
+                    showAllLabel={t('common.showAll')}
                     editAriaLabel={t('packages.core.todoEditAria')}
                     editInputAriaLabel={t('packages.core.todoEditInputAria')}
                     removeAriaLabel={t('packages.core.todoRemoveAria')}
@@ -700,7 +700,7 @@ export const Todo: React.FC<WidgetProps> = ({
                             editingDraftText={editingDraftText}
                             emptyListLabel={t('packages.core.todoEmptyList')}
                             emptyFilteredLabel={emptyFilteredLabel}
-                            showAllLabel={t('packages.core.todoShowAll')}
+                            showAllLabel={t('common.showAll')}
                             editAriaLabel={t('packages.core.todoEditAria')}
                             editInputAriaLabel={t('packages.core.todoEditInputAria')}
                             removeAriaLabel={t('packages.core.todoRemoveAria')}
@@ -789,7 +789,7 @@ export const Todo: React.FC<WidgetProps> = ({
                     editingDraftText={editingDraftText}
                     emptyListLabel={t('packages.core.todoEmptyList')}
                     emptyFilteredLabel={emptyFilteredLabel}
-                    showAllLabel={t('packages.core.todoShowAll')}
+                    showAllLabel={t('common.showAll')}
                     editAriaLabel={t('packages.core.todoEditAria')}
                     editInputAriaLabel={t('packages.core.todoEditInputAria')}
                     removeAriaLabel={t('packages.core.todoRemoveAria')}

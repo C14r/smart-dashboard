@@ -122,12 +122,12 @@ export const HueSceneSettings: React.FC<WidgetSettingsProps> = ({
             </div>
 
             <IconPicker
-                label={t('quickEdit.iconLabel')}
+                label={t('common.icon')}
                 value={widget.icon}
                 fallbackValue={DEFAULT_HUE_WIDGET_ICONS['hue:scene']}
                 options={HUE_ICON_OPTIONS}
                 iconColorClass={widget.iconColor || 'text-amber-500'}
-                ariaLabel={t('quickEdit.selectIconAria')}
+                ariaLabel={t('common.selectWidgetIconAria')}
                 onChange={(icon) => onUpdateWidget({ icon })}
             />
         </div>

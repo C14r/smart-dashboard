@@ -828,7 +828,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                             type="submit"
                             className="px-3 py-1.5 bg-accent-600 hover:bg-accent-700 text-accent-contrast font-medium text-xs rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                         >
-                            <span>{t('shell.searchButton')}</span>
+                            <span>{t('common.search')}</span>
                             <i className="ph-bold ph-arrow-right text-xs"></i>
                         </button>
                     </div>
@@ -940,9 +940,9 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                                                     </button>
 
                                                     <div className="flex items-center gap-1.5 shrink-0">
-                                                        {isCopied && (
+                                                                {isCopied && (
                                                             <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                                                                {item.copyFeedbackLabel || t('search.copiedFeedback')}
+                                                                {item.copyFeedbackLabel || t('common.copied')}
                                                             </span>
                                                         )}
 
@@ -950,11 +950,11 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                                                             <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium text-accent-600 dark:text-accent-400 whitespace-nowrap">
                                                                 <span>
                                                                     {item.copyValue
-                                                                        ? t('search.actionCopy')
+                                                                        ? t('common.copy')
                                                                         : item.keepsDropdownOpen ||
                                                                             (item.tabCompleteText && !item.url && !item.onExecuteCommand && !item.screenKey)
                                                                           ? t('shell.suggestionActionTab')
-                                                                          : t('shell.suggestionActionOpen')}
+                                                                          : t('common.open')}
                                                                 </span>
                                                                 <i
                                                                     className={`ph-bold text-[10px] ${
@@ -1008,8 +1008,8 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                                                                             openEdit: true,
                                                                         });
                                                                     }}
-                                                                    aria-label={t('search.editTileAria')}
-                                                                    title={t('search.editTileAria')}
+                                                                    aria-label={t('common.editTile')}
+                                                                    title={t('common.editTile')}
                                                                     className="w-7 h-7 rounded-lg text-slate-400 hover:text-accent-600 dark:hover:text-accent-400 hover:bg-accent-50 dark:hover:bg-accent-950/40 flex items-center justify-center transition-colors cursor-pointer"
                                                                 >
                                                                     <i className="ph-bold ph-pencil-simple text-xs"></i>

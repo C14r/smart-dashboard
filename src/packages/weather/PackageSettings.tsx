@@ -127,7 +127,7 @@ export const WeatherPackageSettings: React.FC<PackageSettingsProps> = ({
                 </div>
 
                 <div className="flex items-center justify-between py-3 border-t border-slate-100 dark:border-slate-800">
-                    <span className="font-medium">{t('packages.weather.pollInterval')}</span>
+                    <span className="font-medium">{t('packages.common.pollInterval')}</span>
                     <button
                         type="button"
                         onClick={() =>
@@ -151,7 +151,7 @@ export const WeatherPackageSettings: React.FC<PackageSettingsProps> = ({
                 </div>
 
                 <div className="flex items-center justify-between py-3 border-t border-slate-100 dark:border-slate-800">
-                    <span className="font-medium">{t('packages.weather.dataSource')}</span>
+                    <span className="font-medium">{t('packages.common.dataSource')}</span>
                     <span className="text-xs text-slate-500">{settings.weather.provider}</span>
                 </div>
             </div>

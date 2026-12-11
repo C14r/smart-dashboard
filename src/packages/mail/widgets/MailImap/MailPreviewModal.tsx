@@ -383,7 +383,7 @@ export const MailPreviewModal: React.FC<MailPreviewModalProps> = ({
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label={t('packages.mail.closePreview')}
+                        aria-label={t('common.close')}
                         className="w-8 h-8 rounded-md border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors shrink-0 cursor-pointer"
                     >
                         <i className="ph ph-x text-base"></i>
@@ -533,7 +533,7 @@ export const MailPreviewModal: React.FC<MailPreviewModalProps> = ({
                         onClick={onClose}
                         className="px-3.5 py-1.5 rounded-md border border-neutral-300 dark:border-neutral-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
                     >
-                        {t('packages.mail.closePreview')}
+                        {t('common.close')}
                     </button>
                 </div>
             </div>

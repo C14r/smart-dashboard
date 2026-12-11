@@ -118,7 +118,7 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
                 </span>
                 <span className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 group-hover:bg-accent-600 text-slate-700 dark:text-slate-200 group-hover:text-accent-contrast text-xs font-medium whitespace-nowrap shrink-0 transition-colors flex items-center gap-1.5">
                     <i className="ph-bold ph-plus text-xs"></i>
-                    <span>{t('addWidget.addButton')}</span>
+                    <span>{t('common.add')}</span>
                 </span>
             </button>
         );
@@ -340,7 +340,7 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
                                         }}
                                         className="mt-3 px-3.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer"
                                     >
-                                        {t('addWidget.resetFiltersBtn')}
+                                        {t('common.resetFilter')}
                                     </button>
                                 </div>
                             )}

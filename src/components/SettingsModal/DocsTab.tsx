@@ -384,7 +384,7 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
                             <button
                                 type="button"
                                 onClick={() => setSearchQuery('')}
-                                aria-label={t('docs.clearFilterAria')}
+                                aria-label={t('common.clearFilter')}
                                 className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
                             >
                                 <i className="ph-bold ph-x text-xs"></i>
@@ -458,7 +458,7 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
                             onClick={() => setSearchQuery('')}
                             className="px-3.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer transition-colors whitespace-nowrap shrink-0"
                         >
-                            {t('docs.resetFilterBtn')}
+                            {t('common.resetFilter')}
                         </button>
                     </div>
                 ) : activeDocument ? (
@@ -572,7 +572,7 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
                                     <thead className="bg-slate-50 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 font-semibold">
                                         <tr>
                                             <th className="px-3 py-2 font-semibold whitespace-nowrap">
-                                                {t('docs.tileColumnName')}
+                                                {t('common.tile')}
                                             </th>
                                             <th className="px-3 py-2 font-semibold whitespace-nowrap">
                                                 {t('docs.tileColumnType')}
@@ -581,7 +581,7 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
                                                 {t('docs.tileColumnSizes')}
                                             </th>
                                             <th className="px-3 py-2 font-semibold whitespace-nowrap">
-                                                {t('docs.tileColumnDesc')}
+                                                {t('common.description')}
                                             </th>
                                         </tr>
                                     </thead>
@@ -631,10 +631,10 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
                                                     {t('docs.commandColumnName')}
                                                 </th>
                                                 <th className="px-3 py-2 font-semibold whitespace-nowrap">
-                                                    {t('docs.commandColumnCategory')}
+                                                    {t('common.category')}
                                                 </th>
                                                 <th className="px-3 py-2 font-semibold whitespace-nowrap">
-                                                    {t('docs.commandColumnDesc')}
+                                                    {t('common.description')}
                                                 </th>
                                             </tr>
                                         </thead>

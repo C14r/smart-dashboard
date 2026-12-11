@@ -92,7 +92,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                             htmlFor="dashboard-access-password"
                             className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5"
                         >
-                            {t('auth.passwordLabel')}
+                            {t('common.password')}
                         </label>
                         <div className="relative">
                             <input
@@ -103,7 +103,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                                 value={password}
                                 disabled={submitting || isLocked}
                                 onChange={(event) => setPassword(event.target.value)}
-                                placeholder={t('auth.passwordPlaceholder')}
+                                placeholder={t('common.passwordPlaceholder')}
                                 className="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-accent-500 dark:focus:border-accent-400 disabled:opacity-60 transition-colors"
                             />
                             <button

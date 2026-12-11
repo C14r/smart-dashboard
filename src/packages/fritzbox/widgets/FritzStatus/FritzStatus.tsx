@@ -186,7 +186,9 @@ export const FritzStatus: React.FC<WidgetProps> = ({
                             <div className="min-w-0">
                                 <h2 className="text-sm font-semibold truncate">{resolved.title}</h2>
                                 <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                                    {t('packages.fritzbox.unconfigured')}
+                                    {t('packages.common.unconfigured', {
+                                        name: t('packages.fritzbox.name'),
+                                    })}
                                 </p>
                             </div>
                         </div>
@@ -219,7 +221,9 @@ export const FritzStatus: React.FC<WidgetProps> = ({
                         />
                         <WidgetUnconfiguredState
                             iconClass="ph ph-broadcast"
-                            message={t('packages.fritzbox.unconfigured')}
+                            message={t('packages.common.unconfigured', {
+                                name: t('packages.fritzbox.name'),
+                            })}
                             onOpenSettings={() => onOpenSettings('pkg-fritzbox')}
                             arrangeMode={arrangeMode}
                             compact={isCompactTile}
@@ -270,8 +274,8 @@ export const FritzStatus: React.FC<WidgetProps> = ({
                                 }
                             >
                                 {data.online
-                                    ? t('packages.fritzbox.online')
-                                    : t('packages.fritzbox.offline')}
+                                    ? t('common.online')
+                                    : t('common.offline')}
                             </span>
                             <span aria-hidden="true"> · </span>
                             <span>{`↓ ${data.downMbps} / ↑ ${data.upMbps} ${t('packages.fritzbox.syncSuffix')}`}</span>
@@ -350,8 +354,8 @@ export const FritzStatus: React.FC<WidgetProps> = ({
                             }
                         >
                             {data.online
-                                ? t('packages.fritzbox.online')
-                                : t('packages.fritzbox.offline')}
+                                ? t('common.online')
+                                : t('common.offline')}
                         </span>
                         <span aria-hidden="true"> · </span>
                         <span>{data.wanAccessType || data.host}</span>
@@ -441,7 +445,7 @@ export const FritzStatus: React.FC<WidgetProps> = ({
                     <span className="truncate">{activeGuestSsid}</span>
                 </span>
                 <span className="tabular-nums font-semibold shrink-0">
-                    {data.guestWifiOn ? t('packages.hue.statusOn') : t('packages.hue.statusOff')}
+                    {data.guestWifiOn ? t('common.on').toUpperCase() : t('common.off').toUpperCase()}
                 </span>
             </button>
         </WidgetCardShell>

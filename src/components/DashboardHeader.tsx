@@ -362,7 +362,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                     >
                         <i className="ph-bold ph-dots-six-vertical text-base"></i>
                         <span>
-                            {arrangeMode ? t('shell.arrangeTilesDone') : t('shell.arrangeTiles')}
+                            {arrangeMode ? t('common.done') : t('shell.arrangeTiles')}
                         </span>
                     </button>
                     <button

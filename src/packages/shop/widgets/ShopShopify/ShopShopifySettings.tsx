@@ -37,7 +37,7 @@ export const ShopShopifySettings: React.FC<WidgetSettingsProps> = ({
                                 }`}
                             >
                                 {periodOption === 'today'
-                                    ? t('packages.shop.todayLabel')
+                                    ? t('common.today')
                                     : t('packages.shop.weekLabel')}
                             </button>
                         );

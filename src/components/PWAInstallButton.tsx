@@ -71,7 +71,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'h
                     <li>
                         {t('pwa.iosStep3Prefix')}
                         <span className="font-semibold text-slate-900 dark:text-white">
-                            {t('pwa.iosStep3Confirm')}
+                            {t('common.add')}
                         </span>
                         .
                     </li>

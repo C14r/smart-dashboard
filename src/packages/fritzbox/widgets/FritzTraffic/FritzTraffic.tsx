@@ -181,7 +181,9 @@ export const FritzTraffic: React.FC<WidgetProps> = ({
                             <div className="min-w-0">
                                 <h2 className="text-sm font-semibold truncate">{resolved.title}</h2>
                                 <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                                    {t('packages.fritzbox.unconfigured')}
+                                    {t('packages.common.unconfigured', {
+                                        name: t('packages.fritzbox.name'),
+                                    })}
                                 </p>
                             </div>
                         </div>
@@ -214,7 +216,9 @@ export const FritzTraffic: React.FC<WidgetProps> = ({
                         />
                         <WidgetUnconfiguredState
                             iconClass="ph ph-chart-line-up"
-                            message={t('packages.fritzbox.unconfigured')}
+                            message={t('packages.common.unconfigured', {
+                                name: t('packages.fritzbox.name'),
+                            })}
                             onOpenSettings={() => onOpenSettings('pkg-fritzbox')}
                             arrangeMode={arrangeMode}
                             compact={isCompactTile}

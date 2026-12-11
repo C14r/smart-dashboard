@@ -52,7 +52,7 @@ export const ThemeTileSettings: React.FC<WidgetSettingsProps> = ({
             <div className="py-3 flex items-center justify-between gap-4">
                 <div>
                     <div className="text-xs sm:text-sm font-medium">
-                        {t('packages.core.themeGlassLabel')}
+                        {t('screens.glassModeTitle')}
                     </div>
                     <div className="text-xs text-slate-500">
                         {t('packages.core.themeGlassDesc')}

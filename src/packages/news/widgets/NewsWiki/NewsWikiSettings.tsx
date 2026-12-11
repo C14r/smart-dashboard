@@ -86,7 +86,7 @@ export const NewsWikiSettings: React.FC<WidgetSettingsProps> = ({
             <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                     <div className="text-xs sm:text-sm font-medium">
-                        {t('packages.news.wikiTileLangTitle')}
+                        {t('common.tileLanguage')}
                     </div>
                     <div className="text-xs text-slate-500">
                         {t('packages.news.wikiTileLangGlobal', {
@@ -97,7 +97,7 @@ export const NewsWikiSettings: React.FC<WidgetSettingsProps> = ({
                 <div className="flex gap-1.5 text-xs shrink-0">
                     {(
                         [
-                            { id: 'default', label: t('packages.news.wikiGlobalBtn'), val: undefined },
+                            { id: 'default', label: t('common.global'), val: undefined },
                             { id: 'de', label: 'DE', val: 'de' },
                             { id: 'en', label: 'EN', val: 'en' },
                         ] as const

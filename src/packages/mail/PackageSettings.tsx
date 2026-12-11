@@ -188,7 +188,10 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
         } catch (error: unknown) {
             setStatusMessage({
                 tone: 'error',
-                text: error instanceof Error ? error.message : t('packages.mail.testFailed'),
+                text:
+                    error instanceof Error
+                        ? error.message
+                        : t('packages.common.testFailed', { name: 'IMAP' }),
             });
         } finally {
             setTestingConnection(false);
@@ -274,13 +277,18 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
             setDraft(createEmptyAccountDraft());
             setStatusMessage({
                 tone: 'success',
-                text: t('packages.mail.accountSaved', { name: cleanName }),
+                text: t('packages.common.itemSaved', {
+                    kind: t('common.account'),
+                    name: cleanName,
+                }),
             });
         } catch (error: unknown) {
             setStatusMessage({
                 tone: 'error',
                 text:
-                    error instanceof Error ? error.message : t('packages.mail.accountSaveFailed'),
+                    error instanceof Error
+                        ? error.message
+                        : t('packages.common.itemSaveFailed', { name: t('common.account') }),
             });
         } finally {
             setSavingAccount(false);
@@ -416,13 +424,16 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
                                             className="px-2.5 py-1 rounded-md border border-neutral-200 dark:border-neutral-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 cursor-pointer"
                                         >
                                             {account.enabled
-                                                ? t('packages.mail.enabledLabel')
-                                                : t('packages.mail.disabledLabel')}
+                                                ? t('common.active')
+                                                : t('common.paused')}
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => openEditAccountEditor(account)}
-                                            aria-label={t('packages.mail.editAccount')}
+                                            aria-label={t('packages.common.editItemAria', {
+                                                kind: t('common.account'),
+                                                name: account.name,
+                                            })}
                                             className="w-8 h-8 rounded-md border border-neutral-200 dark:border-neutral-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 cursor-pointer"
                                         >
                                             <i className="ph ph-pencil-simple text-sm"></i>
@@ -430,7 +441,10 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
                                         <button
                                             type="button"
                                             onClick={() => void handleDeleteAccount(account)}
-                                            aria-label={t('packages.mail.deleteAccount')}
+                                            aria-label={t('packages.common.deleteItemAria', {
+                                                kind: t('common.account'),
+                                                name: account.name,
+                                            })}
                                             className="w-8 h-8 rounded-md border border-neutral-200 dark:border-neutral-700 flex items-center justify-center text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
                                         >
                                             <i className="ph ph-trash text-sm"></i>
@@ -576,7 +590,7 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
 
                             <div>
                                 <label className="block text-xs font-medium text-slate-500 mb-1">
-                                    {t('packages.mail.passwordLabel')}
+                                    {t('common.appPassword')}
                                 </label>
                                 <input
                                     type="password"
@@ -590,8 +604,8 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
                                     }
                                     placeholder={
                                         editingSecretSet
-                                            ? t('packages.mail.passwordKeepPlaceholder')
-                                            : t('packages.mail.passwordPlaceholder')
+                                            ? t('common.secretKeepPlaceholder')
+                                            : t('common.passwordPlaceholder')
                                     }
                                     className="w-full px-3 py-2 rounded-md bg-white dark:bg-slate-900 border border-neutral-200 dark:border-neutral-700 text-sm focus:outline-none focus:border-neutral-950 dark:focus:border-neutral-300"
                                 />
@@ -626,7 +640,7 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
                                     }
                                     className="rounded border-neutral-300 dark:border-neutral-700"
                                 />
-                                <span>{t('packages.mail.allowSelfSignedLabel')}</span>
+                                <span>{t('common.allowSelfSignedTls')}</span>
                             </label>
                         </div>
 
@@ -653,7 +667,7 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
                                             : 'ph-plugs-connected'
                                     }`}
                                 ></i>
-                                <span>{t('packages.mail.testConnection')}</span>
+                                <span>{t('common.testConnection')}</span>
                             </button>
 
                             <button
@@ -675,8 +689,8 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
             </SettingsFieldGroup>
 
             <IntervalSelector
-                label={t('packages.mail.imapPolling')}
-                description={t('packages.mail.imapPollingHint')}
+                label={t('packages.common.pollIntervalFor', { name: 'IMAP' })}
+                description={t('packages.common.pollingCacheHint')}
                 value={pollSec}
                 options={POLL_SECONDS_OPTIONS.map((seconds) => ({
                     value: seconds,

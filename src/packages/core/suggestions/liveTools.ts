@@ -584,7 +584,7 @@ function tryConvertColor(rawInput: string, lang: AppLanguage): LiveToolResult | 
         id: 'conv-color',
         kind: 'converter',
         title: rgbString,
-        meta: `${normalizedHex.toUpperCase()} · ${translate(lang, 'search.liveTools.clickToCopyRgb')}`,
+        meta: `${normalizedHex.toUpperCase()} · ${translate(lang, 'search.liveTools.clickToCopy')}`,
         typeLabel: translate(lang, 'search.types.converter'),
         originLabel: 'Hex → RGB',
         copyValue: rgbString,

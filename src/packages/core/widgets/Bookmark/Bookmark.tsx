@@ -66,9 +66,9 @@ export const Bookmark: React.FC<WidgetProps> = ({
             return {
                 dotClass: 'bg-slate-300 dark:bg-slate-600 animate-pulse',
                 textClass: 'text-slate-400',
-                shortText: t('packages.core.bookmarkStatusChecking'),
-                fullText: t('packages.core.bookmarkStatusChecking'),
-                tooltip: t('packages.core.bookmarkStatusChecking'),
+                shortText: t('common.testing'),
+                fullText: t('common.testing'),
+                tooltip: t('common.testing'),
             };
         }
         if (!statusData) {return null;}
@@ -78,7 +78,7 @@ export const Bookmark: React.FC<WidgetProps> = ({
                 dotClass: 'bg-emerald-500',
                 textClass: 'text-emerald-600 dark:text-emerald-400',
                 shortText: `${statusData.latencyMs} ms`,
-                fullText: `${t('packages.core.bookmarkStatusOnline')} · ${statusData.latencyMs} ms`,
+                fullText: `${t('common.online')} · ${statusData.latencyMs} ms`,
                 tooltip: `HTTP ${statusData.statusCode ?? 200} · ${statusData.latencyMs} ms`,
             };
         }
@@ -105,9 +105,9 @@ export const Bookmark: React.FC<WidgetProps> = ({
         return {
             dotClass: 'bg-red-500',
             textClass: 'text-red-600 dark:text-red-400',
-            shortText: t('packages.core.bookmarkStatusOffline'),
-            fullText: t('packages.core.bookmarkStatusOffline'),
-            tooltip: statusData.detail || t('packages.core.bookmarkStatusOffline'),
+            shortText: t('common.offline'),
+            fullText: t('common.offline'),
+            tooltip: statusData.detail || t('common.offline'),
         };
     })();
 

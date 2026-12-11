@@ -193,7 +193,7 @@ export const CalendarAgenda: React.FC<WidgetProps> = ({
             ) : isUnconfigured ? (
                 <WidgetUnconfiguredState
                     iconClass="ph ph-calendar-dots"
-                    message={t('packages.calendar.unconfigured')}
+                    message={t('packages.common.unconfigured', { name: t('packages.calendar.name') })}
                     onOpenSettings={() => onOpenSettings('pkg-calendar')}
                     arrangeMode={arrangeMode}
                     compact={isCompactTile}
@@ -213,7 +213,7 @@ export const CalendarAgenda: React.FC<WidgetProps> = ({
                                 {formatAgendaDayHeading(
                                     group.dateIso,
                                     intlLocale,
-                                    t('packages.calendar.todayShort'),
+                                    t('common.today'),
                                     t('packages.calendar.tomorrowShort'),
                                 )}
                             </h3>

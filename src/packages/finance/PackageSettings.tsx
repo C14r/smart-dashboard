@@ -43,7 +43,7 @@ export const FinancePackageSettings: React.FC<PackageSettingsProps> = ({
             </div>
             <div className="divide-y divide-slate-100 dark:divide-slate-800 border-y border-slate-100 dark:border-slate-800 text-sm">
                 <div className="py-4 flex items-center justify-between">
-                    <span className="font-medium">{t('packages.finance.dataSource')}</span>
+                    <span className="font-medium">{t('packages.common.dataSource')}</span>
                     <span className="text-xs text-slate-500">{settings.finance.provider}</span>
                 </div>
                 <div className="py-4 flex items-center justify-between">

@@ -155,7 +155,9 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
             refreshAllWidgetQueries({ resetState: true });
             setStatusMessage({
                 tone: 'success',
-                text: t('packages.calendar.passwordSaved'),
+                text: t('packages.common.secretSaved', {
+                    name: t('packages.common.passwordFor', { name: 'CalDAV' }),
+                }),
             });
         } catch (error: unknown) {
             setStatusMessage({
@@ -163,7 +165,9 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                 text:
                     error instanceof Error
                         ? error.message
-                        : t('packages.calendar.passwordSaveFailed'),
+                        : t('packages.common.itemSaveFailed', {
+                              name: t('packages.common.passwordFor', { name: 'CalDAV' }),
+                          }),
             });
         } finally {
             setSavingPassword(false);
@@ -191,7 +195,9 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
             refreshAllWidgetQueries({ resetState: true });
             setStatusMessage({
                 tone: 'info',
-                text: t('packages.calendar.passwordRemoved'),
+                text: t('packages.common.secretRemoved', {
+                    name: t('packages.common.passwordFor', { name: 'CalDAV' }),
+                }),
             });
         } catch (error: unknown) {
             setStatusMessage({
@@ -199,7 +205,9 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                 text:
                     error instanceof Error
                         ? error.message
-                        : t('packages.calendar.passwordRemoveFailed'),
+                        : t('packages.common.secretRemoveFailed', {
+                              name: t('packages.common.passwordFor', { name: 'CalDAV' }),
+                          }),
             });
         } finally {
             setSavingPassword(false);
@@ -241,7 +249,9 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
             setStatusMessage({
                 tone: 'error',
                 text:
-                    error instanceof Error ? error.message : t('packages.calendar.testFailed'),
+                    error instanceof Error
+                        ? error.message
+                        : t('packages.common.testFailed', { name: 'CalDAV' }),
             });
         } finally {
             setTestingConnection(false);
@@ -520,7 +530,10 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
             closeSourceEditor();
             setSourceMessage({
                 tone: 'success',
-                text: t('packages.calendar.sourceSaved', { name: cleanName }),
+                text: t('packages.common.itemSaved', {
+                    kind: t('packages.calendar.name'),
+                    name: cleanName,
+                }),
             });
         } catch (error: unknown) {
             setSourceMessage({
@@ -528,7 +541,9 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                 text:
                     error instanceof Error
                         ? error.message
-                        : t('packages.calendar.sourceSaveFailed'),
+                        : t('packages.common.itemSaveFailed', {
+                              name: t('packages.calendar.name'),
+                          }),
             });
         } finally {
             setSavingSource(false);
@@ -568,7 +583,10 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
         refreshAllWidgetQueries({ resetState: true });
         setSourceMessage({
             tone: 'info',
-            text: t('packages.calendar.sourceRemoved', { name: source.name }),
+            text: t('packages.common.itemRemoved', {
+                kind: t('packages.calendar.name'),
+                name: source.name,
+            }),
         });
     };
 
@@ -599,7 +617,10 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
         refreshAllWidgetQueries({ resetState: true });
         setSourceMessage({
             tone: 'success',
-            text: t('packages.calendar.sourceSaved', { name: nextSource.name }),
+            text: t('packages.common.itemSaved', {
+                kind: t('packages.calendar.name'),
+                name: nextSource.name,
+            }),
         });
     };
 
@@ -714,13 +735,14 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                             className="px-2 py-1 rounded-md border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-50 text-[11px] font-medium cursor-pointer transition-colors"
                                         >
                                             {isTestingThis
-                                                ? t('packages.calendar.sourceTestingShort')
-                                                : t('packages.calendar.sourceTestBtn')}
+                                                ? t('common.testing')
+                                                : t('common.testConnection')}
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => openEditSourceEditor(source)}
-                                            aria-label={t('packages.calendar.editSourceAria', {
+                                            aria-label={t('packages.common.editItemAria', {
+                                                kind: t('packages.calendar.name'),
                                                 name: source.name,
                                             })}
                                             className="w-7 h-7 rounded-md border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center justify-center cursor-pointer transition-colors"
@@ -730,7 +752,8 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                         <button
                                             type="button"
                                             onClick={() => void handleDeleteSource(source)}
-                                            aria-label={t('packages.calendar.deleteSourceAria', {
+                                            aria-label={t('packages.common.deleteItemAria', {
+                                                kind: t('packages.calendar.name'),
                                                 name: source.name,
                                             })}
                                             className="w-7 h-7 rounded-md border border-red-200 dark:border-red-900/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center justify-center cursor-pointer transition-colors"
@@ -809,13 +832,13 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                             </div>
                             <div>
                                 <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                                    {t('packages.calendar.sourceColorLabel')}
+                                    {t('common.color')}
                                 </label>
                                 <ColorFamilyPicker
                                     quickFamilies={CALENDAR_QUICK_COLOR_FAMILIES}
                                     compact
                                     value={sourceDraft.color}
-                                    ariaLabel={t('packages.calendar.sourceColorLabel')}
+                                    ariaLabel={t('common.color')}
                                     onChange={(color) =>
                                         setSourceDraft((previous) => ({
                                             ...previous,
@@ -924,7 +947,7 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                     </div>
                                     <div>
                                         <label className="block text-xs font-medium text-slate-500 mb-1">
-                                            {t('packages.calendar.usernameLabel')}
+                                            {t('common.username')}
                                         </label>
                                         <input
                                             type="text"
@@ -960,7 +983,7 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                     </div>
                                     <div>
                                         <label className="block text-xs font-medium text-slate-500 mb-1">
-                                            {t('packages.calendar.passwordLabel')}
+                                            {t('common.appPassword')}
                                         </label>
                                         <input
                                             type="password"
@@ -974,9 +997,7 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                             }
                                             placeholder={
                                                 hasStoredCustomPassword
-                                                    ? t(
-                                                          'packages.calendar.sourceKeepStoredPasswordPlaceholder',
-                                                      )
+                                                    ? t('common.secretKeepPlaceholder')
                                                     : t('packages.calendar.newPasswordPlaceholder')
                                             }
                                             className="w-full px-3 py-2 rounded-md bg-white dark:bg-slate-800 border border-neutral-300 dark:border-neutral-700 text-xs focus:outline-none focus:border-neutral-950 dark:focus:border-neutral-300"
@@ -994,8 +1015,8 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                 className="px-3 py-1.5 rounded-md border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-50 text-xs font-medium cursor-pointer transition-colors"
                             >
                                 {testingSourceId === 'draft'
-                                    ? t('packages.calendar.sourceTestingShort')
-                                    : t('packages.calendar.sourceTestBtn')}
+                                    ? t('common.testing')
+                                    : t('common.testConnection')}
                             </button>
                             <button
                                 type="button"
@@ -1047,7 +1068,7 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                     </div>
                     <div>
                         <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                            {t('packages.calendar.usernameLabel')}
+                            {t('common.username')}
                         </label>
                         <input
                             type="text"
@@ -1090,13 +1111,13 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
 
                 <SecretCredentialField
                     withBorderTop
-                    label={t('packages.calendar.passwordLabel')}
+                    label={t('common.appPassword')}
                     isLoadingStatus={loadingSecrets}
                     isSecretSet={isSecretSet}
                     isEnvSet={isEnvironmentPasswordActive}
-                    secretStatusLabel={t('packages.calendar.secretStatusSet')}
-                    envStatusLabel={t('packages.calendar.secretStatusEnv')}
-                    unsetStatusLabel={t('packages.calendar.secretStatusUnset')}
+                    secretStatusLabel={t('packages.common.secretStatusStore')}
+                    envStatusLabel={t('packages.common.secretStatusEnv')}
+                    unsetStatusLabel={t('packages.common.secretStatusMissing')}
                     editing={editingPassword}
                     onToggleEdit={() => {
                         setEditingPassword((previous) => !previous);
@@ -1107,10 +1128,10 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                     onSave={() => void handleSavePassword()}
                     onRemove={() => void handleRemovePassword()}
                     saving={savingPassword}
-                    changeLabel={t('packages.calendar.changePasswordBtn')}
-                    setLabel={t('packages.calendar.setPasswordBtn')}
-                    saveLabel={t('packages.calendar.savePasswordBtn')}
-                    removeLabel={t('packages.calendar.removePasswordBtn')}
+                    changeLabel={t('packages.common.changeSecret', { name: t('common.password') })}
+                    setLabel={t('packages.common.setSecret', { name: t('common.password') })}
+                    saveLabel={t('common.save')}
+                    removeLabel={t('packages.common.removeSecret', { name: t('common.password') })}
                     inputPlaceholder={t('packages.calendar.newPasswordPlaceholder')}
                     hint={t('packages.calendar.setupHint')}
                     extraActions={
@@ -1197,8 +1218,8 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                                 className="text-[11px] font-medium text-accent-600 dark:text-accent-400 cursor-pointer hover:underline"
                                             >
                                                 {isDefault
-                                                    ? t('packages.calendar.defaultActiveLabel')
-                                                    : t('packages.calendar.setAsDefaultBtn')}
+                                                    ? t('common.default')
+                                                    : t('common.setAsDefault')}
                                             </button>
                                         </span>
                                     </div>

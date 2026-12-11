@@ -549,10 +549,10 @@ export const Stopwatch: React.FC<WidgetProps> = ({
     };
 
     const statusLabel = stopwatchState.running
-        ? t('packages.core.stopwatchStatusRunning')
+        ? t('common.running')
         : hasStarted
-          ? t('packages.core.stopwatchStatusPaused')
-          : t('packages.core.stopwatchStatusReady');
+          ? t('common.paused')
+          : t('common.ready');
 
     const lapCountText =
         lapEntries.length === 1
@@ -567,10 +567,10 @@ export const Stopwatch: React.FC<WidgetProps> = ({
         : null;
 
     const labels: StopwatchLabels = {
-        startLabel: t('packages.core.stopwatchStartLabel'),
-        pauseLabel: t('packages.core.stopwatchPauseLabel'),
+        startLabel: t('common.start'),
+        pauseLabel: t('common.pause'),
         lapLabel: t('packages.core.stopwatchLapLabel'),
-        resetLabel: t('packages.core.stopwatchResetLabel'),
+        resetLabel: t('common.reset'),
         startAria: t('packages.core.stopwatchStartAria'),
         pauseAria: t('packages.core.stopwatchPauseAria'),
         lapAria: t('packages.core.stopwatchLapAria'),

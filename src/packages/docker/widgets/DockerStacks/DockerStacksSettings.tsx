@@ -105,7 +105,9 @@ export const DockerStacksSettings: React.FC<WidgetSettingsProps> = ({
                                     : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
                             }`}
                         >
-                            {t(`packages.docker.confirmOverride_${option}`)}
+                            {option === 'global'
+                                ? t('common.global')
+                                : t(`packages.docker.confirmOverride_${option}`)}
                         </button>
                     ))}
                 </div>

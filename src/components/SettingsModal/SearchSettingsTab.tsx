@@ -212,7 +212,7 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                     } py-2.5 border-b-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors flex items-center gap-1.5`}
                 >
                     <i className="ph ph-sliders text-sm"></i>
-                    <span>{t('searchSettings.tabGeneral')}</span>
+                    <span>{t('settings.groupGeneral')}</span>
                 </button>
                 <button
                     type="button"
@@ -387,8 +387,8 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                 } px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 transition-colors`}
                             >
                                 {settings.search.openNewTab
-                                    ? t('searchSettings.openNewTabYes')
-                                    : t('searchSettings.openNewTabNo')}
+                                    ? t('common.newTab')
+                                    : t('common.sameTab')}
                             </button>
                         </div>
 
@@ -795,8 +795,8 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                             setDirectJumps(next);
                                             onPersistShortcuts(searchBangs, next);
                                         }}
-                                        placeholder={t('searchSettings.jumpTitlePlaceholder')}
-                                        aria-label={t('searchSettings.jumpTitleAria')}
+                                        placeholder={t('common.label')}
+                                        aria-label={t('common.label')}
                                         className="w-full sm:w-32 h-9 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-accent-500"
                                     />
                                     <select
@@ -835,8 +835,8 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                                 setDirectJumps(next);
                                                 onPersistShortcuts(searchBangs, next);
                                             }}
-                                            placeholder={t('searchSettings.jumpUrlPlaceholder')}
-                                            aria-label={t('searchSettings.jumpUrlAria')}
+                                            placeholder={t('common.urlPlaceholder')}
+                                            aria-label={t('common.targetUrl')}
                                             className="flex-1 min-w-0 h-9 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:border-accent-500"
                                         />
                                     ) : (
@@ -849,7 +849,7 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                                 setDirectJumps(next);
                                                 onPersistShortcuts(searchBangs, next);
                                             }}
-                                            aria-label={t('searchSettings.jumpDashboardAria')}
+                                            aria-label={t('common.targetDashboard')}
                                             className="flex-1 min-w-0 h-9 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:border-accent-500"
                                         >
                                             {screenOrder.map((sk) => (
@@ -934,8 +934,8 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                 onChange={(e) =>
                                     setNewJumpForm((f) => ({ ...f, title: e.target.value }))
                                 }
-                                placeholder={t('searchSettings.newJumpTitlePlaceholder')}
-                                aria-label={t('searchSettings.newJumpTitleAria')}
+                                placeholder={t('common.label')}
+                                aria-label={t('common.label')}
                                 className="sm:col-span-3 h-9 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-accent-500"
                             />
                             <select
@@ -966,7 +966,7 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                         setNewJumpForm((f) => ({ ...f, target: e.target.value }))
                                     }
                                     placeholder="https://192.168.178.102:8006"
-                                    aria-label={t('searchSettings.newJumpTargetUrlAria')}
+                                    aria-label={t('common.targetUrl')}
                                     className="sm:col-span-3 h-9 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-xs focus:outline-none focus:border-accent-500"
                                 />
                             ) : (
@@ -975,7 +975,7 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                     onChange={(e) =>
                                         setNewJumpForm((f) => ({ ...f, target: e.target.value }))
                                     }
-                                    aria-label={t('searchSettings.newJumpTargetDashAria')}
+                                    aria-label={t('common.targetDashboard')}
                                     className="sm:col-span-3 h-9 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-accent-500"
                                 >
                                     {screenOrder.map((sk) => (

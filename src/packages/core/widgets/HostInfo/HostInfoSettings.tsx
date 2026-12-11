@@ -25,7 +25,7 @@ export const HostInfoSettings: React.FC<WidgetSettingsProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                        {t('packages.core.hostInfoPollLabel')}
+                        {t('packages.common.pollInterval')}
                     </label>
                     <div className="grid grid-cols-4 gap-1.5">
                         {[5, 15, 30, 60].map((sec) => (

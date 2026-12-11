@@ -81,7 +81,7 @@ export const UptimeSettings: React.FC<WidgetSettingsProps> = ({ widget, onUpdate
                         onClick={handleRestoreDefaults}
                         className="px-2 py-0.5 rounded-md border border-neutral-300 dark:border-neutral-700 text-[11px] font-medium text-slate-700 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer transition-colors"
                     >
-                        {t('packages.core.uptimeResetDefaults')}
+                        {t('common.restoreDefaults')}
                     </button>
                 </div>
 

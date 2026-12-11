@@ -149,7 +149,7 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                         onClick={() => onOpenScreen(activeSettingsScreenKey)}
                         className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium whitespace-nowrap cursor-pointer transition-colors"
                     >
-                        {t('screens.openBtn')}
+                        {t('common.open')}
                     </button>
 
                     {screenOrder.length > 1 && confirmDeleteScreenKey !== activeSettingsScreenKey && (
@@ -161,7 +161,7 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                             className="px-2.5 py-1.5 rounded-lg border border-red-200 dark:border-red-900/70 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
                         >
                             <i className="ph ph-trash text-sm"></i>
-                            <span className="hidden sm:inline">{t('screens.deleteBtn')}</span>
+                            <span className="hidden sm:inline">{t('common.delete')}</span>
                         </button>
                     )}
 
@@ -172,7 +172,7 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                 onClick={() => onDeleteScreen(activeSettingsScreenKey)}
                                 className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors"
                             >
-                                {t('screens.confirmDeleteBtn')}
+                                {t('common.confirmDelete')}
                             </button>
                             <button
                                 type="button"
@@ -398,7 +398,7 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                         className="px-2.5 py-1.5 rounded-lg border border-red-200 dark:border-red-900/70 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
                                     >
                                         <i className="ph ph-trash text-xs"></i>
-                                        <span>{t('screens.removeBg')}</span>
+                                        <span>{t('common.remove')}</span>
                                     </button>
                                 )}
                             </div>
@@ -573,7 +573,7 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                 <button
                                     type="button"
                                     onClick={() => setWidgetSettingsSearch('')}
-                                    aria-label={t('screens.clearFilterAria')}
+                                    aria-label={t('common.clearFilter')}
                                     className="absolute right-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                                 >
                                     <i className="ph-bold ph-x text-xs"></i>
@@ -594,7 +594,7 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                 className="h-9 px-3 rounded-xl bg-accent-600 hover:bg-accent-700 text-accent-contrast text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
                             >
                                 <i className="ph-bold ph-plus text-xs"></i>
-                                <span>{t('screens.addTileBtn')}</span>
+                                <span>{t('common.addTile')}</span>
                             </button>
                         </div>
                     </div>
@@ -638,7 +638,7 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                             ) : (
                                                 !w.visible && (
                                                     <span className="text-amber-600 dark:text-amber-400 font-medium">
-                                                        {t('screens.hiddenShort')}
+                                                        {t('common.off')}
                                                     </span>
                                                 )
                                             )}
@@ -688,8 +688,8 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                             } px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors`}
                                         >
                                             {selectedWidget.visible
-                                                ? t('screens.visibleBtn')
-                                                : t('screens.hiddenBtn')}
+                                                ? t('common.visible')
+                                                : t('common.hidden')}
                                         </button>
                                         <button
                                             type="button"
@@ -725,7 +725,7 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
                                     <div>
                                         <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                                            {t('screens.titleFieldLabel')}
+                                            {t('common.displayNameTitle')}
                                         </label>
                                         <input
                                             type="text"
@@ -743,7 +743,7 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                     {selectedWidget.availableSizes.length > 1 && (
                                         <div>
                                             <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                                                {t('screens.tileSizeFieldLabel')}
+                                                {t('common.tileSizeSpanLabel')}
                                             </label>
                                             <div className="flex flex-wrap gap-1.5">
                                                 {selectedWidget.availableSizes.map((sz) => (
@@ -777,7 +777,7 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                 {selectedWidget.subtitle !== undefined && (
                                     <div>
                                         <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                                            {t('screens.subtitleFieldLabel')}
+                                            {t('common.subtitleLabel')}
                                         </label>
                                         <input
                                             type="text"
@@ -817,13 +817,13 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                     <div className="grid grid-cols-1 gap-4">
                                         <div>
                                             <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                                                {t('screens.iconFieldLabel')}
+                                                {t('common.icon')}
                                             </label>
                                             <IconPicker
                                                 value={selectedWidget.icon}
                                                 options={WIDGET_ICON_OPTIONS}
                                                 iconColorClass={selectedWidget.iconColor}
-                                                ariaLabel={t('screens.selectWidgetIconAria')}
+                                                ariaLabel={t('common.selectWidgetIconAria')}
                                                 onChange={(icon) =>
                                                     onUpdateWidget(selectedWidget.id, { icon })
                                                 }
@@ -831,12 +831,12 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                         </div>
                                         <div>
                                             <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                                                {t('screens.colorFieldLabel')}
+                                                {t('common.color')}
                                             </label>
                                             <ColorPicker
                                                 value={selectedWidget.iconColor}
                                                 options={WIDGET_COLOR_OPTIONS}
-                                                ariaLabel={t('screens.selectWidgetColorAria')}
+                                                ariaLabel={t('common.selectWidgetColorAria')}
                                                 onChange={(iconColor) =>
                                                     onUpdateWidget(selectedWidget.id, { iconColor })
                                                 }

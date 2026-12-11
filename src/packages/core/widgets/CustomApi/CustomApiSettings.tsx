@@ -100,7 +100,7 @@ export const CustomApiSettings: React.FC<WidgetSettingsProps> = ({
         <div className="space-y-4 pt-2 border-t border-slate-100 dark:border-slate-800">
             <div>
                 <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                    {t('packages.core.customApiPresetsLabel')}
+                    {t('common.quickPresets')}
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                     {API_PRESETS.map((preset) => (
@@ -186,7 +186,7 @@ export const CustomApiSettings: React.FC<WidgetSettingsProps> = ({
 
             <div>
                 <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                    {t('packages.core.customApiPollLabel')}
+                    {t('packages.common.pollInterval')}
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                     {POLL_PRESETS.map((sec) => (
@@ -223,7 +223,7 @@ export const CustomApiSettings: React.FC<WidgetSettingsProps> = ({
                         aria-label={t('packages.core.customApiThresholdsLabel')}
                         className="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-accent-500"
                     >
-                        <option value="none">{t('packages.core.thresholdNone')}</option>
+                        <option value="none">{t('common.off')}</option>
                         <option value="above">{t('packages.core.thresholdAbove')}</option>
                         <option value="below">{t('packages.core.thresholdBelow')}</option>
                     </select>
@@ -281,7 +281,7 @@ export const CustomApiSettings: React.FC<WidgetSettingsProps> = ({
                         className="text-[11px] text-accent-600 dark:text-accent-400 hover:underline cursor-pointer"
                     >
                         {showSecrets
-                            ? t('packages.core.hideHeadersBtn')
+                            ? t('common.hide')
                             : t('packages.core.showHeadersBtn')}
                     </button>
                 </div>
@@ -376,7 +376,7 @@ export const CustomApiSettings: React.FC<WidgetSettingsProps> = ({
                         ></i>
                         <span>
                             {testing
-                                ? t('packages.core.testingBtn')
+                                ? t('common.loading')
                                 : t('packages.core.testNowBtn')}
                         </span>
                     </button>

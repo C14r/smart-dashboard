@@ -24,7 +24,7 @@ export const SportsPackageSettings: React.FC<PackageSettingsProps> = ({
 
             <div className="divide-y divide-slate-100 dark:divide-slate-800 border-y border-slate-100 dark:border-slate-800 text-sm">
                 <div className="py-4 flex items-center justify-between gap-4">
-                    <span className="font-medium">{t('packages.sports.dataSource')}</span>
+                    <span className="font-medium">{t('packages.common.dataSource')}</span>
                     <span className="text-xs text-slate-500">{settings.sports.provider}</span>
                 </div>
 
@@ -103,7 +103,7 @@ export const SportsPackageSettings: React.FC<PackageSettingsProps> = ({
                 </div>
 
                 <div className="py-4 flex items-center justify-between gap-4">
-                    <span className="font-medium">{t('packages.sports.pollInterval')}</span>
+                    <span className="font-medium">{t('packages.common.pollInterval')}</span>
                     <button
                         type="button"
                         onClick={() =>

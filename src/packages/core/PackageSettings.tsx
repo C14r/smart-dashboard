@@ -46,7 +46,7 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
                             : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                     } px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors`}
                 >
-                    {t('packages.core.allSections')}
+                    {t('common.all')}
                 </button>
                 {CORE_SUBCATEGORIES.map((sub) => (
                     <button
@@ -143,7 +143,7 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
                                                     : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                                             }`}
                                         >
-                                            {`${m} ${t('common.minShort')}`}
+                                            {t('common.minShort', { min: m })}
                                         </button>
                                     ))}
                                 </div>
@@ -213,7 +213,7 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
                         <div className="divide-y divide-slate-100 dark:divide-slate-800 border-y border-slate-100 dark:border-slate-800">
                             <div className="py-3.5 flex items-center justify-between gap-4">
                                 <div>
-                                    <div className="font-medium">{t('packages.core.openBookmarksNewTab')}</div>
+                                    <div className="font-medium">{t('system.openLinksTitle')}</div>
                                     <div className="text-xs text-slate-500">
                                         {t('packages.core.openBookmarksNewTabDesc')}
                                     </div>
@@ -353,7 +353,7 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
                         <div className="divide-y divide-slate-100 dark:divide-slate-800 border-y border-slate-100 dark:border-slate-800">
                             <div className="py-3.5 flex items-center justify-between gap-4">
                                 <div>
-                                    <div className="font-medium">{t('packages.core.glassModeTitle')}</div>
+                                    <div className="font-medium">{t('design.glassModeTitle')}</div>
                                     <div className="text-xs text-slate-500">
                                         {t('packages.core.glassModeDesc')}
                                     </div>

@@ -165,7 +165,7 @@ export const FritzSmartHome: React.FC<WidgetProps> = ({
 
     const formatTargetDisplay = (device: FritzSmartHomeDevice): string => {
         if (device.thermostatMode === 'off') {
-            return t('packages.hue.statusOff');
+            return t('common.off').toUpperCase();
         }
         if (device.thermostatMode === 'boost') {
             return 'Boost';
@@ -258,7 +258,9 @@ export const FritzSmartHome: React.FC<WidgetProps> = ({
                             <div className="min-w-0">
                                 <h2 className="text-sm font-semibold truncate">{resolved.title}</h2>
                                 <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                                    {t('packages.fritzbox.unconfigured')}
+                                    {t('packages.common.unconfigured', {
+                                        name: t('packages.fritzbox.name'),
+                                    })}
                                 </p>
                             </div>
                         </div>
@@ -291,7 +293,9 @@ export const FritzSmartHome: React.FC<WidgetProps> = ({
                         />
                         <WidgetUnconfiguredState
                             iconClass="ph ph-plugs-connected"
-                            message={t('packages.fritzbox.unconfigured')}
+                            message={t('packages.common.unconfigured', {
+                                name: t('packages.fritzbox.name'),
+                            })}
                             onOpenSettings={() => onOpenSettings('pkg-fritzbox')}
                             arrangeMode={arrangeMode}
                             compact={isCompactTile}
@@ -402,8 +406,8 @@ export const FritzSmartHome: React.FC<WidgetProps> = ({
                         }`}
                     >
                         {primaryDevice.switchState
-                            ? t('packages.hue.statusOn')
-                            : t('packages.hue.statusOff')}
+                            ? t('common.on').toUpperCase()
+                            : t('common.off').toUpperCase()}
                     </button>
                 ) : primaryDevice.isThermostat ? (
                     <div className="flex items-center gap-1 shrink-0">
@@ -571,8 +575,8 @@ export const FritzSmartHome: React.FC<WidgetProps> = ({
                                         }`}
                                     >
                                         {device.switchState
-                                            ? t('packages.hue.statusOn')
-                                            : t('packages.hue.statusOff')}
+                                            ? t('common.on').toUpperCase()
+                                            : t('common.off').toUpperCase()}
                                     </button>
                                 )}
 

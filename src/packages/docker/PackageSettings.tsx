@@ -142,10 +142,12 @@ export const DockerPackageSettings: React.FC<PackageSettingsProps> = ({
             refreshAllWidgetQueries({ resetState: true });
             setStatusMessage({
                 tone: 'success',
-                text:
-                    authMode === 'apiKey'
-                        ? t('packages.docker.apiKeySaved')
-                        : t('packages.docker.passwordSaved'),
+                text: t('packages.common.secretSaved', {
+                    name:
+                        authMode === 'apiKey'
+                            ? t('packages.common.apiKeyFor', { name: 'Portainer' })
+                            : t('packages.common.passwordFor', { name: 'Portainer' }),
+                }),
             });
         } catch (error: unknown) {
             setStatusMessage({
@@ -153,7 +155,7 @@ export const DockerPackageSettings: React.FC<PackageSettingsProps> = ({
                 text:
                     error instanceof Error
                         ? error.message
-                        : t('packages.docker.secretSaveFailed'),
+                        : t('packages.common.itemSaveFailed', { name: 'Secret' }),
             });
         } finally {
             setSavingSecret(false);
@@ -186,10 +188,12 @@ export const DockerPackageSettings: React.FC<PackageSettingsProps> = ({
             refreshAllWidgetQueries({ resetState: true });
             setStatusMessage({
                 tone: 'info',
-                text:
-                    authMode === 'apiKey'
-                        ? t('packages.docker.apiKeyRemoved')
-                        : t('packages.docker.passwordRemoved'),
+                text: t('packages.common.secretRemoved', {
+                    name:
+                        authMode === 'apiKey'
+                            ? t('packages.common.apiKeyFor', { name: 'Portainer' })
+                            : t('packages.common.passwordFor', { name: 'Portainer' }),
+                }),
             });
         } catch (error: unknown) {
             setStatusMessage({
@@ -197,7 +201,7 @@ export const DockerPackageSettings: React.FC<PackageSettingsProps> = ({
                 text:
                     error instanceof Error
                         ? error.message
-                        : t('packages.docker.secretRemoveFailed'),
+                        : t('packages.common.secretRemoveFailed', { name: 'Secret' }),
             });
         } finally {
             setSavingSecret(false);
@@ -279,13 +283,17 @@ export const DockerPackageSettings: React.FC<PackageSettingsProps> = ({
                 refreshAllWidgetQueries({ resetState: true });
                 setStatusMessage({
                     tone: 'error',
-                    text: result.error || t('packages.docker.testFailed'),
+                    text:
+                        result.error || t('packages.common.testFailed', { name: 'Portainer' }),
                 });
             }
         } catch (error: unknown) {
             setStatusMessage({
                 tone: 'error',
-                text: error instanceof Error ? error.message : t('packages.docker.testFailed'),
+                text:
+                    error instanceof Error
+                        ? error.message
+                        : t('packages.common.testFailed', { name: 'Portainer' }),
             });
         } finally {
             setTesting(false);
@@ -315,8 +323,8 @@ export const DockerPackageSettings: React.FC<PackageSettingsProps> = ({
                     tone={isBannerLive ? 'success' : 'warning'}
                     title={
                         isBannerLive
-                            ? t('packages.docker.statusLiveTitle')
-                            : t('packages.docker.statusDemoTitle')
+                            ? t('packages.common.liveModeActive', { name: 'Portainer' })
+                            : t('packages.common.demoModeActive', { name: 'Portainer' })
                     }
                     message={
                         isBannerLive
@@ -444,9 +452,9 @@ export const DockerPackageSettings: React.FC<PackageSettingsProps> = ({
                     isLoadingStatus={loadingSecrets}
                     isSecretSet={activeSecretSet}
                     isEnvSet={activeEnvSet}
-                    secretStatusLabel={t('packages.docker.secretStatusSet')}
-                    envStatusLabel={t('packages.docker.secretStatusEnv')}
-                    unsetStatusLabel={t('packages.docker.secretStatusUnset')}
+                    secretStatusLabel={t('packages.common.secretStatusStore')}
+                    envStatusLabel={t('packages.common.secretStatusEnv')}
+                    unsetStatusLabel={t('packages.common.secretStatusMissing')}
                     editing={editingSecret}
                     onToggleEdit={() => {
                         setEditingSecret((previous) => !previous);
@@ -459,20 +467,22 @@ export const DockerPackageSettings: React.FC<PackageSettingsProps> = ({
                     saving={savingSecret}
                     changeLabel={
                         authMode === 'apiKey'
-                            ? t('packages.docker.changeApiKeyBtn')
-                            : t('packages.docker.changePasswordBtn')
+                            ? t('packages.common.changeSecret', { name: 'API-Key' })
+                            : t('packages.common.changeSecret', { name: t('common.password') })
                     }
                     setLabel={
                         authMode === 'apiKey'
-                            ? t('packages.docker.setApiKeyBtn')
-                            : t('packages.docker.setPasswordBtn')
+                            ? t('packages.common.setSecret', { name: 'API-Key' })
+                            : t('packages.common.setSecret', { name: t('common.password') })
                     }
-                    saveLabel={t('packages.docker.saveSecretBtn')}
-                    removeLabel={t('packages.docker.removeSecretBtn')}
+                    saveLabel={t('common.save')}
+                    removeLabel={t('packages.common.removeSecret', { name: 'Secret' })}
                     inputPlaceholder={
                         authMode === 'apiKey'
                             ? t('packages.docker.newApiKeyPlaceholder')
-                            : t('packages.docker.newPasswordPlaceholder')
+                            : t('packages.common.enterSecretPlaceholder', {
+                                  name: t('packages.common.passwordFor', { name: 'Portainer' }),
+                              })
                     }
                     hint={t('packages.docker.portainerSetupHint')}
                     extraActions={
@@ -484,9 +494,7 @@ export const DockerPackageSettings: React.FC<PackageSettingsProps> = ({
                         >
                             <i className="ph ph-plugs-connected text-sm"></i>
                             <span>
-                                {testing
-                                    ? t('packages.docker.testingBtn')
-                                    : t('packages.docker.testAndDiscoverBtn')}
+                                {testing ? t('common.testing') : t('common.testConnection')}
                             </span>
                         </button>
                     }
@@ -495,7 +503,7 @@ export const DockerPackageSettings: React.FC<PackageSettingsProps> = ({
                 <div className="flex items-center justify-between gap-3 py-2.5 px-3 rounded-md bg-slate-50/80 dark:bg-slate-900/50 border border-neutral-200 dark:border-neutral-800 max-w-xl">
                     <div>
                         <div className="text-xs font-medium text-slate-800 dark:text-slate-100">
-                            {t('packages.docker.allowSelfSignedLabel')}
+                            {t('common.allowSelfSignedTls')}
                         </div>
                         <div className="text-[11px] text-slate-500 dark:text-slate-400">
                             {t('packages.docker.allowSelfSignedDesc')}
@@ -608,8 +616,8 @@ export const DockerPackageSettings: React.FC<PackageSettingsProps> = ({
                                                 }`}
                                             >
                                                 {endpoint.status === 'online'
-                                                    ? t('packages.docker.endpointOnline')
-                                                    : t('packages.docker.endpointOffline')}
+                                                    ? t('common.online')
+                                                    : t('common.offline')}
                                             </span>
                                             <span className="text-xs font-medium text-slate-800 dark:text-slate-100 truncate">
                                                 {endpoint.name}
@@ -623,8 +631,8 @@ export const DockerPackageSettings: React.FC<PackageSettingsProps> = ({
                                         </span>
                                         <span className="text-[11px] font-medium text-accent-600 dark:text-accent-400 shrink-0">
                                             {isDefault
-                                                ? t('packages.docker.defaultActiveLabel')
-                                                : t('packages.docker.setAsDefaultBtn')}
+                                                ? t('common.default')
+                                                : t('common.setAsDefault')}
                                         </span>
                                     </button>
                                 );
@@ -662,7 +670,7 @@ export const DockerPackageSettings: React.FC<PackageSettingsProps> = ({
                 </div>
 
                 <IntervalSelector
-                    label={t('packages.docker.pollIntervalLabel')}
+                    label={t('packages.common.pollInterval')}
                     value={settings.docker.pollSec}
                     options={POLL_OPTIONS.map((seconds) => ({
                         value: seconds,

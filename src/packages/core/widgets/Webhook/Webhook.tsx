@@ -212,7 +212,7 @@ export const Webhook: React.FC<WidgetProps> = ({
                             }}
                             className="px-2.5 py-1 rounded-md border border-neutral-300 dark:border-neutral-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer shrink-0"
                         >
-                            {t('packages.core.webhookSetupAction')}
+                            {t('common.configureAction')}
                         </button>
                     </div>
                 ) : (
@@ -230,7 +230,7 @@ export const Webhook: React.FC<WidgetProps> = ({
                         <WidgetUnconfiguredState
                             iconClass="ph ph-lightning"
                             message={t('packages.core.webhookUnconfigured')}
-                            actionLabel={t('packages.core.webhookSetupAction')}
+                            actionLabel={t('common.configureAction')}
                             onOpenSettings={handleOpenTileSettings}
                             arrangeMode={arrangeMode}
                             compact={isCompact}

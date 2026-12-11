@@ -67,7 +67,7 @@ export const NotesSettings: React.FC<WidgetSettingsProps> = ({
                     placeholder={
                         markdownEnabled
                             ? t('packages.core.notesSettingsPlaceholder')
-                            : t('packages.core.notesPlainPlaceholder')
+                            : t('packages.core.notesFullPlaceholder')
                     }
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs leading-relaxed text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-accent-500 resize-y"
                 />

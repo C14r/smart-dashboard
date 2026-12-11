@@ -113,7 +113,12 @@ export const DockerStacks: React.FC<WidgetProps> = ({
     const showErrorState = Boolean(error && !data);
     const isWide = tileSize.startsWith('3x');
     const isCompactTile = tileSize === '1x1' || tileSize.endsWith('x1');
-    const activeFilterLabel = t(`packages.docker.stackFilter_${filterMode}`);
+    const activeFilterLabel =
+        filterMode === 'all'
+            ? t('common.all')
+            : filterMode === 'active'
+              ? t('common.active')
+              : t('packages.docker.stackFilter_inactive');
 
     const executeStackAction = async (
         stack: PortainerStackItem,
@@ -149,7 +154,7 @@ export const DockerStacks: React.FC<WidgetProps> = ({
                 setActionError(
                     mutationError instanceof Error
                         ? mutationError.message
-                        : t('packages.docker.stackActionFailed'),
+                        : t('packages.common.actionFailed', { name: 'Stack' }),
                 );
             },
         });
@@ -208,7 +213,7 @@ export const DockerStacks: React.FC<WidgetProps> = ({
                                 label={activeFilterLabel}
                                 active={isFiltered}
                                 onClick={cycleFilter}
-                                title={t('packages.docker.filterCycleTitle')}
+                                title={t('common.filterCycleTitle')}
                                 arrangeMode={arrangeMode}
                                 compact
                             />
@@ -228,7 +233,7 @@ export const DockerStacks: React.FC<WidgetProps> = ({
             ) : isUnconfigured ? (
                 <WidgetUnconfiguredState
                     iconClass="ph ph-stack"
-                    message={t('packages.docker.unconfigured')}
+                    message={t('packages.common.unconfigured', { name: 'Portainer' })}
                     onOpenSettings={() => onOpenSettings('pkg-docker')}
                     arrangeMode={arrangeMode}
                     compact={isCompactTile}
@@ -245,7 +250,7 @@ export const DockerStacks: React.FC<WidgetProps> = ({
                         <WidgetEmptyState
                             iconClass="ph ph-stack"
                             message={t('packages.docker.noStacksMatch')}
-                            actionLabel={isFiltered ? t('packages.docker.resetFilter') : undefined}
+                            actionLabel={isFiltered ? t('common.resetFilter') : undefined}
                             onAction={isFiltered ? resetFilter : undefined}
                             arrangeMode={arrangeMode}
                             compact={isCompactTile}
@@ -342,7 +347,7 @@ export const DockerStacks: React.FC<WidgetProps> = ({
                                                 >
                                                     {isActive
                                                         ? t('packages.docker.containerActionStop')
-                                                        : t('packages.docker.containerActionStart')}
+                                                        : t('common.start')}
                                                 </button>
                                             )}
                                         </div>

@@ -204,7 +204,7 @@ export const HostInfo: React.FC<WidgetProps> = ({
                                 </span>
                                 <button
                                     type="button"
-                                    aria-label={t('packages.core.hostInfoRefreshAria')}
+                                    aria-label={t('packages.common.refreshAria', { name: 'System' })}
                                     onPointerDown={(e) => {
                                         if (!arrangeMode) {e.stopPropagation();}
                                     }}
@@ -303,7 +303,7 @@ export const HostInfo: React.FC<WidgetProps> = ({
                             </div>
                             <button
                                 type="button"
-                                aria-label={t('packages.core.hostInfoRefreshAria')}
+                                aria-label={t('packages.common.refreshAria', { name: 'System' })}
                                 onPointerDown={(e) => {
                                     if (!arrangeMode) {e.stopPropagation();}
                                 }}

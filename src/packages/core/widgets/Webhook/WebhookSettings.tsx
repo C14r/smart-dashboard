@@ -105,7 +105,7 @@ export const WebhookSettings: React.FC<WidgetSettingsProps> = ({
         <div className="space-y-4 pt-2 border-t border-slate-100 dark:border-slate-800">
             <div>
                 <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                    {t('packages.core.webhookPresetsLabel')}
+                    {t('common.quickPresets')}
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                     {WEBHOOK_PRESETS.map((preset) => (
@@ -212,7 +212,7 @@ export const WebhookSettings: React.FC<WidgetSettingsProps> = ({
                         className="text-[11px] text-accent-600 dark:text-accent-400 hover:underline cursor-pointer"
                     >
                         {showSecrets
-                            ? t('packages.core.hideHeadersBtn')
+                            ? t('common.hide')
                             : t('packages.core.showHeadersBtn')}
                     </button>
                 </div>

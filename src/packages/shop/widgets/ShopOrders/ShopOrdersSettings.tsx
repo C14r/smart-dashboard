@@ -20,14 +20,14 @@ export const ShopOrdersSettings: React.FC<WidgetSettingsProps> = ({
         <div className="space-y-4">
             <div>
                 <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                    {t('packages.shop.defaultOrdersFilterLabel')}
+                    {t('common.defaultFilter')}
                 </label>
                 <div className="flex flex-wrap items-center gap-2">
                     {(
                         [
                             ['open', t('packages.shop.filterOpen')],
                             ['unfulfilled', t('packages.shop.filterUnfulfilled')],
-                            ['all', t('packages.shop.filterAll')],
+                            ['all', t('common.all')],
                         ] as const
                     ).map(([filterKey, label]) => {
                         const isActive = defaultFilter === filterKey;

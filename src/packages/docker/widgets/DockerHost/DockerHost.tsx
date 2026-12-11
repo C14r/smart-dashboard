@@ -117,8 +117,8 @@ export const DockerHost: React.FC<WidgetProps> = ({
                             }`}
                         >
                             {host.status === 'online'
-                                ? t('packages.docker.endpointOnline')
-                                : t('packages.docker.endpointOffline')}
+                                ? t('common.online')
+                                : t('common.offline')}
                         </span>
                     ) : undefined
                 }
@@ -135,7 +135,7 @@ export const DockerHost: React.FC<WidgetProps> = ({
             ) : isUnconfigured ? (
                 <WidgetUnconfiguredState
                     iconClass="ph ph-hard-drives"
-                    message={t('packages.docker.unconfigured')}
+                    message={t('packages.common.unconfigured', { name: 'Portainer' })}
                     onOpenSettings={() => onOpenSettings('pkg-docker')}
                     arrangeMode={arrangeMode}
                     compact={isCompactTile}

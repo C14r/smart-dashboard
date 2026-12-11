@@ -60,7 +60,7 @@ export const BookmarkSettings: React.FC<WidgetSettingsProps> = ({
         <div className="space-y-4 pt-2 border-t border-slate-100 dark:border-slate-800">
             <div>
                 <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                    {t('packages.core.targetUrl')}
+                    {t('common.targetUrl')}
                 </label>
                 <input
                     type="text"
@@ -69,7 +69,7 @@ export const BookmarkSettings: React.FC<WidgetSettingsProps> = ({
                         setCheckResult(null);
                         setCheckError(null);
                         onUpdateWidget({
-                            detailLabel: t('packages.core.targetUrl'),
+                            detailLabel: t('common.targetUrl'),
                             detailValue: e.target.value,
                         });
                     }}
@@ -147,7 +147,7 @@ export const BookmarkSettings: React.FC<WidgetSettingsProps> = ({
                                 ></i>
                                 <span>
                                     {checking
-                                        ? t('packages.core.bookmarkStatusChecking')
+                                        ? t('common.testing')
                                         : t('packages.core.bookmarkStatusTestBtn')}
                                 </span>
                             </button>
@@ -186,12 +186,12 @@ export const BookmarkSettings: React.FC<WidgetSettingsProps> = ({
                                     ></span>
                                     <span>
                                         {checkResult.status === 'ok'
-                                            ? t('packages.core.bookmarkStatusOnline')
+                                            ? t('common.online')
                                             : checkResult.status === 'warn'
                                               ? t('packages.core.bookmarkStatusSlow')
                                               : checkResult.status === 'blocked'
                                                 ? t('packages.core.bookmarkStatusLocal')
-                                                : t('packages.core.bookmarkStatusOffline')}
+                                                : t('common.offline')}
                                     </span>
                                     {checkResult.detail && (
                                         <span className="font-normal text-slate-400 truncate max-w-[220px]">
@@ -211,7 +211,7 @@ export const BookmarkSettings: React.FC<WidgetSettingsProps> = ({
                 <div className="py-3 flex items-center justify-between gap-4">
                     <div>
                         <div className="text-xs sm:text-sm font-medium">
-                            {t('packages.core.openBookmarksNewTab')}
+                            {t('system.openLinksTitle')}
                         </div>
                         <div className="text-xs text-slate-500">
                             {t('packages.core.openLinksTileDesc')}

@@ -207,7 +207,9 @@ export const FritzGuestWifi: React.FC<WidgetProps> = ({
                             <div className="min-w-0">
                                 <h2 className="text-sm font-semibold truncate">{resolved.title}</h2>
                                 <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                                    {t('packages.fritzbox.unconfigured')}
+                                    {t('packages.common.unconfigured', {
+                                        name: t('packages.fritzbox.name'),
+                                    })}
                                 </p>
                             </div>
                         </div>
@@ -240,7 +242,9 @@ export const FritzGuestWifi: React.FC<WidgetProps> = ({
                         />
                         <WidgetUnconfiguredState
                             iconClass="ph ph-wifi-high"
-                            message={t('packages.fritzbox.unconfigured')}
+                            message={t('packages.common.unconfigured', {
+                                name: t('packages.fritzbox.name'),
+                            })}
                             onOpenSettings={() => onOpenSettings('pkg-fritzbox')}
                             arrangeMode={arrangeMode}
                             compact={isCompactTile}
@@ -291,8 +295,8 @@ export const FritzGuestWifi: React.FC<WidgetProps> = ({
                         <div className="text-[11px] text-slate-400 tabular-nums truncate">
                             <span>
                                 {data.enabled
-                                    ? t('packages.hue.statusOn')
-                                    : t('packages.hue.statusOff')}
+                                    ? t('common.on').toUpperCase()
+                                    : t('common.off').toUpperCase()}
                             </span>
                             {data.remainingMinutes !== null && (
                                 <>
@@ -347,7 +351,7 @@ export const FritzGuestWifi: React.FC<WidgetProps> = ({
                                 : 'border-neutral-300 dark:border-neutral-700 text-slate-700 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-neutral-800'
                         }`}
                     >
-                        {data.enabled ? t('packages.hue.statusOn') : t('packages.hue.statusOff')}
+                        {data.enabled ? t('common.on').toUpperCase() : t('common.off').toUpperCase()}
                     </button>
                 </div>
             </WidgetCardShell>
@@ -416,7 +420,7 @@ export const FritzGuestWifi: React.FC<WidgetProps> = ({
                                 : 'border-neutral-300 dark:border-neutral-700 text-slate-700 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-neutral-800'
                         }`}
                     >
-                        {data.enabled ? t('packages.hue.statusOn') : t('packages.hue.statusOff')}
+                        {data.enabled ? t('common.on').toUpperCase() : t('common.off').toUpperCase()}
                     </button>
                 }
             />

@@ -590,11 +590,7 @@ export const Notes: React.FC<WidgetProps> = ({
                 }
                 onUpdateWidget?.(widget.id, { noteContent: event.target.value });
             }}
-            placeholder={
-                markdownEnabled
-                    ? t('packages.core.notesFullPlaceholder')
-                    : t('packages.core.notesPlainPlaceholder')
-            }
+            placeholder={t('packages.core.notesFullPlaceholder')}
             aria-label={t('packages.core.notesTextAreaAria', { title: resolved.title })}
             className="flex-1 min-h-0 w-full resize-none rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/70 px-2.5 py-2 text-xs leading-relaxed text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-accent-500 dark:focus:border-accent-400 custom-scrollbar"
         />
@@ -751,7 +747,7 @@ export const Notes: React.FC<WidgetProps> = ({
                                             <span className="hidden sm:inline">
                                                 {isEditing
                                                     ? t('packages.core.notesPreviewBtn')
-                                                    : t('packages.core.notesEditBtn')}
+                                                    : t('common.edit')}
                                             </span>
                                         )}
                                     </button>

@@ -132,7 +132,7 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
             refreshAllWidgetQueries({ resetState: true });
             setStatusMessage({
                 tone: 'success',
-                text: t('packages.shop.configSaved'),
+                text: t('packages.common.configSaved', { name: t('packages.shop.name') }),
             });
         } catch (error: unknown) {
             setStatusMessage({
@@ -140,7 +140,7 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
                 text:
                     error instanceof Error
                         ? error.message
-                        : t('packages.shop.configSaveFailed'),
+                        : t('packages.common.configSaveFailed', { name: t('packages.shop.name') }),
             });
         } finally {
             setSaving(false);
@@ -165,7 +165,9 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
             refreshAllWidgetQueries({ resetState: true });
             setStatusMessage({
                 tone: 'info',
-                text: t('packages.shop.tokenDeleted'),
+                text: t('packages.common.secretRemoved', {
+                    name: t('packages.common.apiTokenFor', { name: t('packages.shop.name') }),
+                }),
             });
         } catch (error: unknown) {
             setStatusMessage({
@@ -173,7 +175,7 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
                 text:
                     error instanceof Error
                         ? error.message
-                        : t('packages.shop.configSaveFailed'),
+                        : t('packages.common.configSaveFailed', { name: t('packages.shop.name') }),
             });
         }
     };
@@ -217,7 +219,10 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
             setTestResult(null);
             setStatusMessage({
                 tone: 'error',
-                text: error instanceof Error ? error.message : t('packages.shop.testFailed'),
+                text:
+                    error instanceof Error
+                        ? error.message
+                        : t('packages.common.testFailed', { name: t('packages.shop.name') }),
             });
         } finally {
             setTesting(false);
@@ -234,8 +239,8 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
                 widgetTypes={widgetTypes}
                 badge={{
                     label: isLiveActive
-                        ? t('packages.shop.liveStatusBadge')
-                        : t('packages.shop.demoStatusBadge'),
+                        ? t('packages.common.liveBadge')
+                        : t('packages.common.demoBadge'),
                     tone: isLiveActive ? 'success' : 'neutral',
                 }}
             />
@@ -268,9 +273,9 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
                                 isLoading={loadingSecrets}
                                 isSecretSet={secretTokenSaved}
                                 isEnvSet={!secretTokenSaved && isEnvTokenSet}
-                                secretLabel={t('packages.shop.tokenSavedSecret')}
-                                envLabel={t('packages.shop.tokenSavedEnv')}
-                                unsetLabel={t('packages.shop.tokenMissing')}
+                                secretLabel={t('packages.common.secretStatusStore')}
+                                envLabel={t('packages.common.secretStatusEnv')}
+                                unsetLabel={t('packages.common.secretStatusMissing')}
                             />
                         </div>
                         <input
@@ -280,7 +285,7 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
                             onChange={(event) => setTokenInput(event.target.value)}
                             placeholder={
                                 effectiveTokenSaved
-                                    ? t('packages.shop.tokenKeepPlaceholder')
+                                    ? t('common.secretKeepPlaceholder')
                                     : t('packages.shop.tokenPlaceholder')
                             }
                             className="w-full px-3 py-2 rounded-md bg-white dark:bg-slate-900 border border-neutral-200 dark:border-neutral-700 text-sm focus:outline-none focus:border-neutral-950 dark:focus:border-neutral-300"
@@ -364,7 +369,7 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
                                     testing ? 'ph-spinner animate-spin' : 'ph-plugs-connected'
                                 }`}
                             ></i>
-                            <span>{t('packages.shop.testConnection')}</span>
+                            <span>{t('common.testConnection')}</span>
                         </button>
 
                         {secretTokenSaved && (
@@ -374,7 +379,7 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
                                 className="px-3 py-1.5 rounded-md border border-neutral-300 dark:border-neutral-700 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center gap-1.5 cursor-pointer"
                             >
                                 <i className="ph ph-trash text-sm"></i>
-                                <span>{t('packages.shop.deleteToken')}</span>
+                                <span>{t('packages.common.removeSecret', { name: 'Token' })}</span>
                             </button>
                         )}
                     </div>
@@ -396,8 +401,8 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
             </SettingsFieldGroup>
 
             <IntervalSelector
-                label={t('packages.shop.pollingInterval')}
-                description={t('packages.shop.pollingIntervalHint')}
+                label={t('packages.common.pollIntervalFor', { name: t('packages.shop.name') })}
+                description={t('packages.common.pollingCacheHint')}
                 value={shopSettings.pollMin ?? 5}
                 options={POLL_MINUTE_OPTIONS.map((minutes) => ({
                     value: minutes,

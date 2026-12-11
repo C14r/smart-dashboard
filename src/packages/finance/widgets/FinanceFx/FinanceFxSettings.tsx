@@ -69,7 +69,7 @@ export const FinanceFxSettings: React.FC<WidgetSettingsProps> = ({
                         onClick={() => onUpdateWidget({ detailValue: '' })}
                         className="text-[11px] text-accent-600 dark:text-accent-400 hover:underline cursor-pointer"
                     >
-                        {t('packages.finance.fxUseGlobalDefault')}
+                        {t('common.useGlobalDefault')}
                     </button>
                 )}
             </div>
@@ -114,7 +114,7 @@ export const FinanceFxSettings: React.FC<WidgetSettingsProps> = ({
 
             <div>
                 <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                    {t('packages.finance.quickPick')}
+                    {t('common.quickPick')}
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                     {QUICK_FX_PAIRS.map((pair) => {

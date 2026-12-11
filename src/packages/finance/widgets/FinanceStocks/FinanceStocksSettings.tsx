@@ -98,7 +98,7 @@ export const FinanceStocksSettings: React.FC<WidgetSettingsProps> = ({
 
             <div>
                 <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                    {t('packages.finance.quickPick')}
+                    {t('common.quickPick')}
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                     {STOCK_PRESETS.map((symbol) => {

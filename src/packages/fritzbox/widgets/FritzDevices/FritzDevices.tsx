@@ -99,7 +99,7 @@ export const FritzDevices: React.FC<WidgetProps> = ({
     const getFilterLabel = (mode: FritzDeviceFilterMode): string => {
         switch (mode) {
             case 'online':
-                return t('packages.fritzbox.filterOnline');
+                return t('common.online');
             case 'wlan':
                 return t('packages.fritzbox.filterWlan');
             case 'lan':
@@ -107,7 +107,7 @@ export const FritzDevices: React.FC<WidgetProps> = ({
             case 'guest':
                 return t('packages.fritzbox.filterGuest');
             default:
-                return t('packages.fritzbox.filterAll');
+                return t('common.all');
         }
     };
 
@@ -163,7 +163,7 @@ export const FritzDevices: React.FC<WidgetProps> = ({
                                 label={getFilterLabel(filterMode)}
                                 active={isFiltered}
                                 onClick={cycleFilter}
-                                title={t('packages.fritzbox.filterCycleTitle')}
+                                title={t('common.filterCycleTitle')}
                                 arrangeMode={arrangeMode}
                                 compact
                             />
@@ -183,7 +183,7 @@ export const FritzDevices: React.FC<WidgetProps> = ({
             ) : isUnconfigured ? (
                 <WidgetUnconfiguredState
                     iconClass="ph ph-devices"
-                    message={t('packages.fritzbox.unconfigured')}
+                    message={t('packages.common.unconfigured', { name: t('packages.fritzbox.name') })}
                     onOpenSettings={() => onOpenSettings('pkg-fritzbox')}
                     arrangeMode={arrangeMode}
                     compact={isCompactTile}

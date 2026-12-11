@@ -155,7 +155,7 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
                                     setOffsetDays(0);
                                 }
                             }}
-                            title={offsetDays !== 0 ? t('packages.calendar.todayShort') : undefined}
+                            title={offsetDays !== 0 ? t('common.today') : undefined}
                             className={`tabular-nums text-[11px] font-medium px-1 whitespace-nowrap rounded transition-colors ${
                                 offsetDays !== 0
                                     ? 'text-accent-600 dark:text-accent-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer'
@@ -232,7 +232,7 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
             ) : isUnconfigured ? (
                 <WidgetUnconfiguredState
                     iconClass="ph ph-calendar"
-                    message={t('packages.calendar.unconfigured')}
+                    message={t('packages.common.unconfigured', { name: t('packages.calendar.name') })}
                     onOpenSettings={() => onOpenSettings('pkg-calendar')}
                     arrangeMode={arrangeMode}
                     compact={isCompactTile}

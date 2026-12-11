@@ -119,7 +119,7 @@ export const ShopShopify: React.FC<WidgetProps> = ({
     const status = data?.statusBreakdown;
     const periodText = data
         ? data.label === 'Heute'
-            ? t('packages.shop.todayLabel')
+            ? t('common.today')
             : data.label === '7 Tage'
               ? t('packages.shop.weekLabel')
               : data.label
@@ -200,7 +200,9 @@ export const ShopShopify: React.FC<WidgetProps> = ({
                             <div className="min-w-0">
                                 <h2 className="text-sm font-semibold truncate">{widgetTitle}</h2>
                                 <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                                    {t('packages.shop.unconfigured')}
+                                    {t('packages.common.unconfigured', {
+                                        name: t('packages.shop.name'),
+                                    })}
                                 </p>
                             </div>
                         </div>
@@ -233,7 +235,9 @@ export const ShopShopify: React.FC<WidgetProps> = ({
                         />
                         <WidgetUnconfiguredState
                             iconClass="ph ph-storefront"
-                            message={t('packages.shop.unconfigured')}
+                            message={t('packages.common.unconfigured', {
+                                name: t('packages.shop.name'),
+                            })}
                             onOpenSettings={() => onOpenSettings('pkg-shop')}
                             arrangeMode={arrangeMode}
                             compact={isCompactTile}
@@ -278,8 +282,12 @@ export const ShopShopify: React.FC<WidgetProps> = ({
                                 {!arrangeMode && (
                                     <button
                                         type="button"
-                                        aria-label={t('packages.shop.refreshAria')}
-                                        title={t('packages.shop.refreshAria')}
+                                        aria-label={t('packages.common.refreshAria', {
+                                            name: t('packages.shop.name'),
+                                        })}
+                                        title={t('packages.common.refreshAria', {
+                                            name: t('packages.shop.name'),
+                                        })}
                                         onPointerDown={(event) => event.stopPropagation()}
                                         onClick={(event) => {
                                             event.stopPropagation();
@@ -439,8 +447,12 @@ export const ShopShopify: React.FC<WidgetProps> = ({
                             {!arrangeMode && (
                                 <button
                                     type="button"
-                                    aria-label={t('packages.shop.refreshAria')}
-                                    title={t('packages.shop.refreshAria')}
+                                    aria-label={t('packages.common.refreshAria', {
+                                        name: t('packages.shop.name'),
+                                    })}
+                                    title={t('packages.common.refreshAria', {
+                                        name: t('packages.shop.name'),
+                                    })}
                                     onPointerDown={(event) => event.stopPropagation()}
                                     onClick={(event) => {
                                         event.stopPropagation();

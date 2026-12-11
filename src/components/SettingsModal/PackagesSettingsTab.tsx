@@ -183,8 +183,8 @@ export const PackagesSettingsTab: React.FC = () => {
                                     <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 flex flex-wrap items-center gap-1.5 tabular-nums">
                                         <span>
                                             {catalogCount === 1
-                                                ? t('packageManager.catalogTilesSingular')
-                                                : t('packageManager.catalogTilesCount', {
+                                                ? t('docs.packageSummarySingular')
+                                                : t('docs.packageSummary', {
                                                       count: catalogCount,
                                                   })}
                                         </span>
@@ -211,7 +211,7 @@ export const PackagesSettingsTab: React.FC = () => {
                                         className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer transition-colors"
                                     >
                                         <i className="ph ph-sliders-horizontal text-xs"></i>
-                                        <span>{t('packageManager.openSettingsBtn')}</span>
+                                        <span>{t('settings.modalTitle')}</span>
                                     </button>
                                 )}
 

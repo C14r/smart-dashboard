@@ -59,8 +59,8 @@ export const ArrangeTileOverlay: React.FC<ArrangeTileOverlayProps> = ({
                         onEdit(screen, widget.id);
                     }
                 }}
-                title={t('arrange.editTileTitle')}
-                aria-label={t('arrange.editTileTitle')}
+                title={t('common.editTile')}
+                aria-label={t('common.editTile')}
                 className="pointer-events-auto absolute top-1.5 left-1.5 w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-accent-600 dark:hover:bg-accent-600 text-slate-500 dark:text-slate-400 hover:text-accent-contrast flex items-center justify-center transition-colors cursor-pointer"
             >
                 <i className="ph-bold ph-pencil-simple text-xs"></i>

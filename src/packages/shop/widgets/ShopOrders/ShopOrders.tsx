@@ -139,7 +139,7 @@ export const ShopOrders: React.FC<WidgetProps> = ({
             return t('packages.shop.filterUnfulfilled');
         }
         if (mode === 'all') {
-            return t('packages.shop.filterAll');
+            return t('common.all');
         }
         return t('packages.shop.filterOpen');
     };
@@ -208,14 +208,18 @@ export const ShopOrders: React.FC<WidgetProps> = ({
                                     label={activeFilterLabel}
                                     active={isFiltered}
                                     onClick={cycleFilter}
-                                    title={t('packages.shop.filterCycleTitle')}
+                                    title={t('common.filterCycleTitle')}
                                     arrangeMode={arrangeMode}
                                     compact
                                 />
                                 <button
                                     type="button"
-                                    aria-label={t('packages.shop.refreshAria')}
-                                    title={t('packages.shop.refreshAria')}
+                                    aria-label={t('packages.common.refreshAria', {
+                                        name: t('packages.shop.name'),
+                                    })}
+                                    title={t('packages.common.refreshAria', {
+                                        name: t('packages.shop.name'),
+                                    })}
                                     onPointerDown={(event) => {
                                         if (!arrangeMode) {
                                             event.stopPropagation();
@@ -246,7 +250,7 @@ export const ShopOrders: React.FC<WidgetProps> = ({
                 ) : isUnconfigured ? (
                     <WidgetUnconfiguredState
                         iconClass="ph ph-receipt"
-                        message={t('packages.shop.unconfigured')}
+                        message={t('packages.common.unconfigured', { name: t('packages.shop.name') })}
                         onOpenSettings={() => onOpenSettings('pkg-shop')}
                         arrangeMode={arrangeMode}
                         compact={isCompactTile}

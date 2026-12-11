@@ -184,7 +184,7 @@ export const HueScene: React.FC<WidgetProps> = ({
             ) : isUnconfigured ? (
                 <WidgetUnconfiguredState
                     iconClass={sceneIcon}
-                    message={t('packages.hue.unconfigured')}
+                    message={t('packages.common.unconfigured', { name: t('packages.hue.name') })}
                     onOpenSettings={() => onOpenSettings('pkg-hue')}
                     arrangeMode={arrangeMode}
                     compact={isCompactTile}

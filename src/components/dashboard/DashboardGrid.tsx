@@ -216,7 +216,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
                                 >
                                     <i className="ph-bold ph-plus text-xl mb-1.5"></i>
                                     <span className="text-xs font-medium leading-tight">
-                                        {t('shell.addTileCard')}
+                                        {t('common.addTile')}
                                     </span>
                                 </button>
                             )}

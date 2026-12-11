@@ -98,7 +98,7 @@ export const NewsRssSettings: React.FC<WidgetSettingsProps> = ({
                         {t('packages.news.articleCountTitle')}
                     </div>
                     <div className="text-xs text-slate-500">
-                        {t('packages.news.articleCountDesc')}
+                        {t('common.maxEntriesTile')}
                     </div>
                 </div>
                 <div className="flex gap-1.5 text-xs shrink-0">
@@ -135,7 +135,7 @@ export const NewsRssSettings: React.FC<WidgetSettingsProps> = ({
                 <div className="flex gap-1.5 text-xs shrink-0">
                     {(
                         [
-                            { id: 'default', label: t('packages.news.optionDefault'), val: undefined },
+                            { id: 'default', label: t('common.default'), val: undefined },
                             { id: 'on', label: t('common.on'), val: true },
                             { id: 'off', label: t('common.off'), val: false },
                         ] as const

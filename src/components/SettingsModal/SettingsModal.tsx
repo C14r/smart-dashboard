@@ -166,7 +166,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     } px-3 py-2 rounded-xl border text-xs flex items-center gap-2.5 whitespace-nowrap cursor-pointer text-left`}
                                 >
                                     <i className="ph ph-gear-six text-base shrink-0"></i>
-                                    <span>{t('settings.tabSystem')}</span>
+                                    <span>{t('system.title')}</span>
                                 </button>
 
                                 <button
@@ -179,7 +179,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     } px-3 py-2 rounded-xl border text-xs flex items-center gap-2.5 whitespace-nowrap cursor-pointer text-left`}
                                 >
                                     <i className="ph ph-palette text-base shrink-0"></i>
-                                    <span>{t('settings.tabDesign')}</span>
+                                    <span>{t('design.title')}</span>
                                 </button>
 
                                 <button
@@ -194,7 +194,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     <span className="flex items-center gap-2.5 min-w-0">
                                         <i className="ph ph-puzzle-piece text-base shrink-0"></i>
                                         <span className="truncate">
-                                            {t('settings.tabPackageManager')}
+                                            {t('settings.groupPackages')}
                                         </span>
                                     </span>
                                     <span className="text-[10px] text-slate-400 tabular-nums shrink-0">
@@ -217,7 +217,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     } px-3 py-2 rounded-xl border text-xs flex items-center gap-2.5 whitespace-nowrap cursor-pointer text-left`}
                                 >
                                     <i className="ph ph-magnifying-glass text-base shrink-0"></i>
-                                    <span>{t('settings.tabSearch')}</span>
+                                    <span>{t('searchSettings.title')}</span>
                                 </button>
 
                                 <button
@@ -230,12 +230,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     } px-3 py-2 rounded-xl border text-xs flex items-center gap-2.5 whitespace-nowrap cursor-pointer text-left`}
                                 >
                                     <i className="ph ph-book-open text-base shrink-0"></i>
-                                    <span>{t('settings.tabDocs')}</span>
+                                    <span>{t('docs.title')}</span>
                                 </button>
 
                                 <div className="hidden md:flex items-center justify-between px-2.5 pt-3.5 pb-1">
                                     <span className="text-[11px] font-semibold text-slate-400">
-                                        {t('settings.groupDashboards')}
+                                        {t('common.dashboards')}
                                     </span>
                                     <button
                                         type="button"

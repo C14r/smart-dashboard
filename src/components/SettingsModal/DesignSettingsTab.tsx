@@ -86,7 +86,7 @@ export const DesignSettingsTab: React.FC = () => {
 
                 <div className="py-4 space-y-3">
                     <div>
-                        <div className="font-medium">{t('design.accentColorTitle')}</div>
+                        <div className="font-medium">{t('common.accentColor')}</div>
                         <div className="text-xs text-slate-500">
                             {t('design.accentColorSubtitle')}
                         </div>
@@ -134,7 +134,7 @@ export const DesignSettingsTab: React.FC = () => {
                                     : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                             } px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 transition-colors`}
                         >
-                            {settings.glassMode ? t('design.glassModeActive') : t('design.glassModeOff')}
+                            {settings.glassMode ? t('common.active') : t('common.off')}
                         </button>
                     </div>
                 </div>

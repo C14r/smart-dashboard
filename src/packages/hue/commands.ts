@@ -474,17 +474,17 @@ function formatHueTargetMeta(target: HueCommandTarget, lang: AppLanguage): strin
     }
 
     if (target.reachable === false) {
-        return translate(lang, 'packages.hue.offlineLabel');
+        return translate(lang, 'common.offline');
     }
 
     if (typeof target.on === 'boolean') {
         if (target.on) {
-            const onLabel = translate(lang, 'packages.hue.statusOn');
+            const onLabel = translate(lang, 'common.on').toUpperCase();
             return typeof target.bri === 'number'
                 ? `${onLabel} · ${target.bri}%`
                 : onLabel;
         }
-        return translate(lang, 'packages.hue.statusOff');
+        return translate(lang, 'common.off').toUpperCase();
     }
 
     return translate(lang, 'packages.hue.commands.sourceTile');

@@ -101,7 +101,7 @@ export const ShopBestsellers: React.FC<WidgetProps> = ({
     };
 
     const activePeriodLabel =
-        period === 'week' ? t('packages.shop.weekLabel') : t('packages.shop.todayLabel');
+        period === 'week' ? t('packages.shop.weekLabel') : t('common.today');
     const items = data?.items || [];
     const isCompactTile = tileSize === '1x1' || tileSize.endsWith('x1');
 
@@ -154,8 +154,12 @@ export const ShopBestsellers: React.FC<WidgetProps> = ({
                             />
                             <button
                                 type="button"
-                                aria-label={t('packages.shop.refreshAria')}
-                                title={t('packages.shop.refreshAria')}
+                                aria-label={t('packages.common.refreshAria', {
+                                    name: t('packages.shop.name'),
+                                })}
+                                title={t('packages.common.refreshAria', {
+                                    name: t('packages.shop.name'),
+                                })}
                                 onPointerDown={(event) => {
                                     if (!arrangeMode) {
                                         event.stopPropagation();
@@ -186,7 +190,7 @@ export const ShopBestsellers: React.FC<WidgetProps> = ({
             ) : isUnconfigured ? (
                 <WidgetUnconfiguredState
                     iconClass="ph ph-ranking"
-                    message={t('packages.shop.unconfigured')}
+                    message={t('packages.common.unconfigured', { name: t('packages.shop.name') })}
                     onOpenSettings={() => onOpenSettings('pkg-shop')}
                     arrangeMode={arrangeMode}
                     compact={isCompactTile}

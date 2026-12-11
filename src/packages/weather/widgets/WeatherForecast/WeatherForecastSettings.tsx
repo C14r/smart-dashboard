@@ -49,7 +49,7 @@ export const WeatherForecastSettings: React.FC<WidgetSettingsProps> = ({
                                     : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                             } px-3 py-1.5 rounded-lg font-medium cursor-pointer`}
                         >
-                            {t('packages.weather.globalBtn')}
+                            {t('common.global')}
                         </button>
                         <button
                             type="button"

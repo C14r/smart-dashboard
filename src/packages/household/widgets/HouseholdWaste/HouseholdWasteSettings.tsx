@@ -444,7 +444,7 @@ export const HouseholdWasteSettings: React.FC<WidgetSettingsProps> = ({
                                 {tab === 'upcoming'
                                     ? t('packages.household.wasteFilterUpcoming')
                                     : tab === 'all'
-                                      ? t('packages.household.wasteFilterAll')
+                                      ? t('common.all')
                                       : t('packages.household.wasteFilterPast')}
                             </button>
                         ))}
@@ -568,14 +568,14 @@ export const HouseholdWasteSettings: React.FC<WidgetSettingsProps> = ({
 
             <div>
                 <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                    {t('packages.household.accentColorLabel')}
+                    {t('common.accentColor')}
                 </label>
                 <ColorFamilyPicker
                     quickFamilies={HOUSEHOLD_QUICK_COLOR_FAMILIES}
                     compact
                     value={widget.accent || widget.iconColor || 'emerald'}
                     fallbackFamily="emerald"
-                    ariaLabel={t('packages.household.accentColorLabel')}
+                    ariaLabel={t('common.accentColor')}
                     onChange={(accent) => {
                         const iconColor = resolveIconColorClassForAccent(accent);
                         onUpdateWidget({

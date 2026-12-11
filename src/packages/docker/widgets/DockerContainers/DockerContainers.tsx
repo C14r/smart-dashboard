@@ -166,7 +166,8 @@ export const DockerContainers: React.FC<WidgetProps> = ({
 
     const runningCount = containers.filter((container) => container.running).length;
     const showErrorState = Boolean(error && !data);
-    const activeFilterLabel = t(`packages.docker.filter_${filterMode}`);
+    const activeFilterLabel =
+        filterMode === 'all' ? t('common.all') : t(`packages.docker.filter_${filterMode}`);
 
     const executeAction = async (
         container: ContainerItem,
@@ -213,7 +214,7 @@ export const DockerContainers: React.FC<WidgetProps> = ({
                 setActionError(
                     mutationError instanceof Error
                         ? mutationError.message
-                        : t('packages.docker.containerActionFailed'),
+                        : t('packages.common.actionFailed', { name: 'Container' }),
                 );
             },
         });
@@ -339,7 +340,7 @@ export const DockerContainers: React.FC<WidgetProps> = ({
                                 className="px-2.5 py-1.5 rounded-md border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-50 text-xs font-medium cursor-pointer flex items-center gap-1"
                             >
                                 <i className="ph ph-arrows-clockwise text-xs"></i>
-                                <span>{t('packages.docker.logsRefresh')}</span>
+                                <span>{t('common.refresh')}</span>
                             </button>
                             <button
                                 type="button"
@@ -418,7 +419,7 @@ export const DockerContainers: React.FC<WidgetProps> = ({
                                     label={activeFilterLabel}
                                     active={isFiltered}
                                     onClick={cycleFilter}
-                                    title={t('packages.docker.filterCycleTitle')}
+                                    title={t('common.filterCycleTitle')}
                                     arrangeMode={arrangeMode}
                                     compact
                                 />
@@ -438,7 +439,7 @@ export const DockerContainers: React.FC<WidgetProps> = ({
                 ) : isUnconfigured ? (
                     <WidgetUnconfiguredState
                         iconClass="ph ph-cube"
-                        message={t('packages.docker.unconfigured')}
+                        message={t('packages.common.unconfigured', { name: 'Portainer' })}
                         onOpenSettings={() => onOpenSettings('pkg-docker')}
                         arrangeMode={arrangeMode}
                         compact={isCompactTile}
@@ -476,7 +477,7 @@ export const DockerContainers: React.FC<WidgetProps> = ({
                                 message={t('packages.docker.noContainersMatch')}
                                 actionLabel={
                                     isFiltered || searchQuery
-                                        ? t('packages.docker.resetFilter')
+                                        ? t('common.resetFilter')
                                         : undefined
                                 }
                                 onAction={
@@ -641,9 +642,7 @@ export const DockerContainers: React.FC<WidgetProps> = ({
                                                                 ? t(
                                                                       'packages.docker.containerActionStop',
                                                                   )
-                                                                : t(
-                                                                      'packages.docker.containerActionStart',
-                                                                  )}
+                                                                : t('common.start')}
                                                         </button>
                                                     </>
                                                 )}

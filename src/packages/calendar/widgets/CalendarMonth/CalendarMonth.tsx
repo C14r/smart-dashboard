@@ -310,7 +310,7 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
             ) : isUnconfigured ? (
                 <WidgetUnconfiguredState
                     iconClass="ph ph-calendar-check"
-                    message={t('packages.calendar.unconfigured')}
+                    message={t('packages.common.unconfigured', { name: t('packages.calendar.name') })}
                     onOpenSettings={() => onOpenSettings('pkg-calendar')}
                     arrangeMode={arrangeMode}
                     compact={isCompactTile}

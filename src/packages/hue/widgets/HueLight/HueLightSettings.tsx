@@ -88,10 +88,10 @@ export const HueLightSettings: React.FC<WidgetSettingsProps> = ({
                             <option key={light.id} value={light.id}>
                                 {`${light.name} (${
                                     !light.reachable
-                                        ? t('packages.hue.offlineLabel')
+                                        ? t('common.offline')
                                         : light.on
-                                          ? `${t('packages.hue.statusOn')} · ${light.bri}%`
-                                          : t('packages.hue.statusOff')
+                                          ? `${t('common.on').toUpperCase()} · ${light.bri}%`
+                                          : t('common.off').toUpperCase()
                                 } · ID ${light.id})`}
                             </option>
                         ))}
@@ -111,12 +111,12 @@ export const HueLightSettings: React.FC<WidgetSettingsProps> = ({
             </div>
 
             <IconPicker
-                label={t('quickEdit.iconLabel')}
+                label={t('common.icon')}
                 value={widget.icon}
                 fallbackValue={DEFAULT_HUE_WIDGET_ICONS['hue:light']}
                 options={HUE_ICON_OPTIONS}
                 iconColorClass={widget.iconColor || 'text-amber-500'}
-                ariaLabel={t('quickEdit.selectIconAria')}
+                ariaLabel={t('common.selectWidgetIconAria')}
                 onChange={(icon) => onUpdateWidget({ icon })}
             />
         </div>

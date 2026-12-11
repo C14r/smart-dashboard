@@ -26,7 +26,7 @@ export const CountdownSettings: React.FC<WidgetSettingsProps> = ({
                             onClick={() => onUpdateWidget({ countdownMin: undefined })}
                             className="text-[11px] text-accent-600 dark:text-accent-400 hover:underline cursor-pointer"
                         >
-                            {t('packages.core.useGlobalDefault')}
+                            {t('common.useGlobalDefault')}
                         </button>
                     )}
                 </div>

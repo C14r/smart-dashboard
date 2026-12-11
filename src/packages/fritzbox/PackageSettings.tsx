@@ -69,7 +69,9 @@ export const FritzboxPackageSettings: React.FC<PackageSettingsProps> = ({
             refreshAllWidgetQueries({ resetState: true });
             setStatusMessage({
                 tone: 'success',
-                text: t('packages.fritzbox.passwordSaved'),
+                text: t('packages.common.secretSaved', {
+                    name: t('packages.common.passwordFor', { name: t('packages.fritzbox.name') }),
+                }),
             });
         } catch (error: unknown) {
             setStatusMessage({
@@ -77,7 +79,11 @@ export const FritzboxPackageSettings: React.FC<PackageSettingsProps> = ({
                 text:
                     error instanceof Error
                         ? error.message
-                        : t('packages.fritzbox.passwordSaveFailed'),
+                        : t('packages.common.itemSaveFailed', {
+                              name: t('packages.common.passwordFor', {
+                                  name: t('packages.fritzbox.name'),
+                              }),
+                          }),
             });
         } finally {
             setSavingPassword(false);
@@ -104,7 +110,9 @@ export const FritzboxPackageSettings: React.FC<PackageSettingsProps> = ({
             refreshAllWidgetQueries({ resetState: true });
             setStatusMessage({
                 tone: 'info',
-                text: t('packages.fritzbox.passwordRemoved'),
+                text: t('packages.common.secretRemoved', {
+                    name: t('packages.common.passwordFor', { name: t('packages.fritzbox.name') }),
+                }),
             });
         } catch (error: unknown) {
             setStatusMessage({
@@ -112,7 +120,11 @@ export const FritzboxPackageSettings: React.FC<PackageSettingsProps> = ({
                 text:
                     error instanceof Error
                         ? error.message
-                        : t('packages.fritzbox.passwordRemoveFailed'),
+                        : t('packages.common.secretRemoveFailed', {
+                              name: t('packages.common.passwordFor', {
+                                  name: t('packages.fritzbox.name'),
+                              }),
+                          }),
             });
         } finally {
             setSavingPassword(false);
@@ -157,13 +169,19 @@ export const FritzboxPackageSettings: React.FC<PackageSettingsProps> = ({
             } else {
                 setStatusMessage({
                     tone: 'error',
-                    text: result.tr64Error || result.ahaError || t('packages.fritzbox.testFailed'),
+                    text:
+                        result.tr64Error ||
+                        result.ahaError ||
+                        t('packages.common.testFailed', { name: t('packages.fritzbox.name') }),
                 });
             }
         } catch (error: unknown) {
             setStatusMessage({
                 tone: 'error',
-                text: error instanceof Error ? error.message : t('packages.fritzbox.testFailed'),
+                text:
+                    error instanceof Error
+                        ? error.message
+                        : t('packages.common.testFailed', { name: t('packages.fritzbox.name') }),
             });
         } finally {
             setTestingConnection(false);
@@ -199,7 +217,7 @@ export const FritzboxPackageSettings: React.FC<PackageSettingsProps> = ({
                     </div>
                     <div>
                         <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                            {t('packages.fritzbox.usernameLabel')}
+                            {t('common.username')}
                         </label>
                         <input
                             type="text"
@@ -285,13 +303,13 @@ export const FritzboxPackageSettings: React.FC<PackageSettingsProps> = ({
 
                 <SecretCredentialField
                     withBorderTop
-                    label={t('packages.fritzbox.passwordLabel')}
+                    label={t('packages.common.passwordFor', { name: t('packages.fritzbox.name') })}
                     isLoadingStatus={loadingSecrets}
                     isSecretSet={isSecretSet}
                     isEnvSet={isEnvironmentPasswordActive}
-                    secretStatusLabel={t('packages.fritzbox.secretStatusSet')}
-                    envStatusLabel={t('packages.fritzbox.secretStatusEnv')}
-                    unsetStatusLabel={t('packages.fritzbox.secretStatusUnset')}
+                    secretStatusLabel={t('packages.common.secretStatusStore')}
+                    envStatusLabel={t('packages.common.secretStatusEnv')}
+                    unsetStatusLabel={t('packages.common.secretStatusMissing')}
                     editing={editingPassword}
                     onToggleEdit={() => {
                         setEditingPassword((previous) => !previous);
@@ -302,11 +320,15 @@ export const FritzboxPackageSettings: React.FC<PackageSettingsProps> = ({
                     onSave={() => void handleSavePassword()}
                     onRemove={() => void handleRemovePassword()}
                     saving={savingPassword}
-                    changeLabel={t('packages.fritzbox.changePasswordBtn')}
-                    setLabel={t('packages.fritzbox.setPasswordBtn')}
-                    saveLabel={t('packages.fritzbox.savePasswordBtn')}
-                    removeLabel={t('packages.fritzbox.removePasswordBtn')}
-                    inputPlaceholder={t('packages.fritzbox.newPasswordPlaceholder')}
+                    changeLabel={t('common.change')}
+                    setLabel={t('packages.common.setSecret', { name: t('common.password') })}
+                    saveLabel={t('common.save')}
+                    removeLabel={t('common.remove')}
+                    inputPlaceholder={t('packages.common.enterSecretPlaceholder', {
+                        name: t('packages.common.passwordFor', {
+                            name: t('packages.fritzbox.name'),
+                        }),
+                    })}
                     hint={t('packages.fritzbox.setupHint')}
                     extraActions={
                         <button
@@ -318,8 +340,8 @@ export const FritzboxPackageSettings: React.FC<PackageSettingsProps> = ({
                             <i className="ph ph-plugs-connected text-sm"></i>
                             <span>
                                 {testingConnection
-                                    ? t('packages.fritzbox.testingBtn')
-                                    : t('packages.fritzbox.testConnectionBtn')}
+                                    ? t('common.testing')
+                                    : t('common.testConnection')}
                             </span>
                         </button>
                     }
@@ -330,7 +352,7 @@ export const FritzboxPackageSettings: React.FC<PackageSettingsProps> = ({
                 )}
 
                 <IntervalSelector
-                    label={t('packages.fritzbox.pollIntervalLabel')}
+                    label={t('packages.common.pollInterval')}
                     description={t('packages.fritzbox.pollIntervalDesc')}
                     value={settings.fritz.pollSec}
                     options={POLL_INTERVAL_OPTIONS.map((seconds) => ({

@@ -369,7 +369,7 @@ function resolveDefaultActionForTarget(
 
 function getActionLabel(action: PortainerContainerAction, lang: AppLanguage): string {
     if (action === 'start') {
-        return translate(lang, 'packages.docker.containerActionStart');
+        return translate(lang, 'common.start');
     }
     if (action === 'stop') {
         return translate(lang, 'packages.docker.containerActionStop');
@@ -432,7 +432,7 @@ async function performDockerExecution(parameters: {
         const message =
             error instanceof Error && error.message
                 ? error.message
-                : translate(lang, 'packages.docker.commands.toast.failed');
+                : translate(lang, 'packages.common.actionFailed', { name: 'Docker' });
         context.onNotify?.(message, 'error');
     }
 }

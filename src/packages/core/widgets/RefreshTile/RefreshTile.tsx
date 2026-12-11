@@ -35,7 +35,7 @@ export const RefreshTile: React.FC<WidgetProps> = ({
     const resolved = resolveWidgetText(widget, lang);
     const statusLabel = justRefreshed
         ? t('packages.core.refreshDone')
-        : t('packages.core.refreshReady');
+        : t('common.refresh');
 
     const handleTrigger = () => {
         if (arrangeMode) {return;}

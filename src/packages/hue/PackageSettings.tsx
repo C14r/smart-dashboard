@@ -143,12 +143,19 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
             refreshAllWidgetQueries({ resetState: true });
             setStatusMessage({
                 tone: 'success',
-                text: t('packages.hue.tokenSaved'),
+                text: t('packages.common.secretSaved', {
+                    name: t('packages.common.apiTokenFor', { name: 'Hue' }),
+                }),
             });
         } catch (error: unknown) {
             setStatusMessage({
                 tone: 'error',
-                text: error instanceof Error ? error.message : t('packages.hue.tokenSaveFailed'),
+                text:
+                    error instanceof Error
+                        ? error.message
+                        : t('packages.common.itemSaveFailed', {
+                              name: t('packages.common.apiTokenFor', { name: 'Hue' }),
+                          }),
             });
         } finally {
             setSavingToken(false);
@@ -175,12 +182,19 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
             refreshAllWidgetQueries({ resetState: true });
             setStatusMessage({
                 tone: 'info',
-                text: t('packages.hue.tokenRemoved'),
+                text: t('packages.common.secretRemoved', {
+                    name: t('packages.common.apiTokenFor', { name: 'Hue' }),
+                }),
             });
         } catch (error: unknown) {
             setStatusMessage({
                 tone: 'error',
-                text: error instanceof Error ? error.message : t('packages.hue.tokenRemoveFailed'),
+                text:
+                    error instanceof Error
+                        ? error.message
+                        : t('packages.common.secretRemoveFailed', {
+                              name: t('packages.common.apiTokenFor', { name: 'Hue' }),
+                          }),
             });
         } finally {
             setSavingToken(false);
@@ -214,7 +228,10 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
         } catch (error: unknown) {
             setStatusMessage({
                 tone: 'error',
-                text: error instanceof Error ? error.message : t('packages.hue.testFailed'),
+                text:
+                    error instanceof Error
+                        ? error.message
+                        : t('packages.common.testFailed', { name: t('packages.hue.name') }),
             });
         } finally {
             setTesting(false);
@@ -293,9 +310,9 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
                         isLoadingStatus={loadingSecrets}
                         isSecretSet={isSecretSet}
                         isEnvSet={isEnvironmentTokenActive}
-                        secretStatusLabel={t('packages.hue.secretStatusSet')}
-                        envStatusLabel={t('packages.hue.secretStatusEnv')}
-                        unsetStatusLabel={t('packages.hue.secretStatusUnset')}
+                        secretStatusLabel={t('packages.common.secretStatusStore')}
+                        envStatusLabel={t('packages.common.secretStatusEnv')}
+                        unsetStatusLabel={t('packages.common.secretStatusMissing')}
                         editing={editingToken}
                         onToggleEdit={() => {
                             setEditingToken((previous) => !previous);
@@ -306,11 +323,13 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
                         onSave={() => void handleSaveToken()}
                         onRemove={() => void handleRemoveToken()}
                         saving={savingToken}
-                        changeLabel={t('packages.hue.changeTokenBtn')}
-                        setLabel={t('packages.hue.setTokenBtn')}
-                        saveLabel={t('packages.hue.saveTokenBtn')}
-                        removeLabel={t('packages.hue.removeTokenBtn')}
-                        inputPlaceholder={t('packages.hue.newTokenPlaceholder')}
+                        changeLabel={t('common.change')}
+                        setLabel={t('packages.common.setSecret', { name: 'Token' })}
+                        saveLabel={t('common.save')}
+                        removeLabel={t('common.remove')}
+                        inputPlaceholder={t('packages.common.enterSecretPlaceholder', {
+                            name: t('packages.common.apiTokenFor', { name: 'Hue' }),
+                        })}
                         hint={t('packages.hue.pairHint')}
                         extraActions={
                             <>
@@ -335,8 +354,8 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
                                     className="px-3 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-50 text-xs font-medium cursor-pointer transition-colors whitespace-nowrap"
                                 >
                                     {testing
-                                        ? t('packages.hue.testingBtn')
-                                        : t('packages.hue.testConnectionBtn')}
+                                        ? t('common.testing')
+                                        : t('common.testConnection')}
                                 </button>
                             </>
                         }
@@ -360,7 +379,7 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
                 )}
 
                 <IntervalSelector
-                    label={t('packages.hue.pollInterval')}
+                    label={t('packages.common.pollInterval')}
                     description={t('packages.hue.pollIntervalDesc')}
                     value={settings.hue.pollSec}
                     options={POLL_OPTIONS.map((seconds) => ({

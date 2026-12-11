@@ -172,7 +172,7 @@ export const MailImap: React.FC<WidgetProps> = ({
         : widget.detailValue || widgetTitle;
 
     const filterLabel =
-        filterMode === 'unread' ? t('packages.mail.filterUnread') : t('packages.mail.filterAll');
+        filterMode === 'unread' ? t('packages.mail.filterUnread') : t('common.all');
 
     const handleOpenMailPreview = (mailItem: MailItem) => {
         if (arrangeMode) {
@@ -370,7 +370,7 @@ export const MailImap: React.FC<WidgetProps> = ({
                                         )}
                                         <span className="tabular-nums text-[11px]">
                                             {mail.time === 'Gestern'
-                                                ? t('packages.mail.yesterday')
+                                                ? t('common.yesterday')
                                                 : mail.time}
                                         </span>
                                     </div>

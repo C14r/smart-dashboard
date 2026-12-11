@@ -51,7 +51,7 @@ export const MailImapSettings: React.FC<WidgetSettingsProps> = ({
                         {accounts.map((account) => (
                             <option key={account.id} value={account.id}>
                                 {account.name} ({account.username || account.host})
-                                {!account.enabled ? ` — ${t('packages.mail.disabledSuffix')}` : ''}
+                                {!account.enabled ? ` — ${t('common.paused').toLowerCase()}` : ''}
                             </option>
                         ))}
                     </select>
@@ -100,7 +100,7 @@ export const MailImapSettings: React.FC<WidgetSettingsProps> = ({
 
             <div>
                 <label className="block text-xs font-medium text-slate-500 mb-1">
-                    {t('packages.mail.defaultFilterLabel')}
+                    {t('common.defaultFilter')}
                 </label>
                 <div className="inline-flex rounded-md border border-neutral-200 dark:border-neutral-700 p-0.5 bg-slate-50 dark:bg-slate-800/60">
                     {(['all', 'unread'] as const).map((mode) => {
@@ -124,7 +124,7 @@ export const MailImapSettings: React.FC<WidgetSettingsProps> = ({
                                 }`}
                             >
                                 {mode === 'all'
-                                    ? t('packages.mail.filterAll')
+                                    ? t('common.all')
                                     : t('packages.mail.filterUnread')}
                             </button>
                         );

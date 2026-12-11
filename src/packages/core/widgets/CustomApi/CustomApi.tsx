@@ -179,7 +179,7 @@ export const CustomApi: React.FC<WidgetProps> = ({
                             }}
                             className="px-2.5 py-1 rounded-md border border-neutral-300 dark:border-neutral-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer shrink-0"
                         >
-                            {t('packages.core.customApiSetupAction')}
+                            {t('common.configureAction')}
                         </button>
                     </div>
                 ) : (
@@ -195,7 +195,7 @@ export const CustomApi: React.FC<WidgetProps> = ({
                         <WidgetUnconfiguredState
                             iconClass="ph ph-brackets-curly"
                             message={t('packages.core.customApiUnconfigured')}
-                            actionLabel={t('packages.core.customApiSetupAction')}
+                            actionLabel={t('common.configureAction')}
                             onOpenSettings={handleOpenTileSettings}
                             arrangeMode={arrangeMode}
                             compact={isCompact}
@@ -249,7 +249,7 @@ export const CustomApi: React.FC<WidgetProps> = ({
                                     )}
                                     <button
                                         type="button"
-                                        aria-label={t('packages.core.customApiRefreshAria')}
+                                        aria-label={t('packages.common.refreshAria', { name: 'API' })}
                                         onClick={(event) => {
                                             event.stopPropagation();
                                             if (!arrangeMode) {

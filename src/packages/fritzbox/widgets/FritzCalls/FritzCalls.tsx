@@ -104,7 +104,7 @@ export const FritzCalls: React.FC<WidgetProps> = ({
             case 'outgoing':
                 return t('packages.fritzbox.callFilterOutgoing');
             default:
-                return t('packages.fritzbox.filterAll');
+                return t('common.all');
         }
     };
 
@@ -158,7 +158,7 @@ export const FritzCalls: React.FC<WidgetProps> = ({
                                 label={getFilterLabel(filterMode)}
                                 active={isFiltered}
                                 onClick={cycleFilter}
-                                title={t('packages.fritzbox.filterCycleTitle')}
+                                title={t('common.filterCycleTitle')}
                                 arrangeMode={arrangeMode}
                                 compact
                             />
@@ -178,7 +178,7 @@ export const FritzCalls: React.FC<WidgetProps> = ({
             ) : isUnconfigured ? (
                 <WidgetUnconfiguredState
                     iconClass="ph ph-phone-list"
-                    message={t('packages.fritzbox.unconfigured')}
+                    message={t('packages.common.unconfigured', { name: t('packages.fritzbox.name') })}
                     onOpenSettings={() => onOpenSettings('pkg-fritzbox')}
                     arrangeMode={arrangeMode}
                     compact={isCompactTile}

@@ -204,7 +204,7 @@ export const HueLight: React.FC<WidgetProps> = ({
             ) : isUnconfigured ? (
                 <WidgetUnconfiguredState
                     iconClass={skeletonIcon}
-                    message={t('packages.hue.unconfigured')}
+                    message={t('packages.common.unconfigured', { name: t('packages.hue.name') })}
                     onOpenSettings={() => onOpenSettings('pkg-hue')}
                     arrangeMode={arrangeMode}
                     compact={isCompactTile}
@@ -225,10 +225,10 @@ export const HueLight: React.FC<WidgetProps> = ({
                         }`}
                     >
                         {!reachable
-                            ? t('packages.hue.offlineLabel')
+                            ? t('common.offline')
                             : isOn
-                              ? `${t('packages.hue.statusOn')} · ${brightnessPercent}%`
-                              : t('packages.hue.statusOff')}
+                              ? `${t('common.on').toUpperCase()} · ${brightnessPercent}%`
+                              : t('common.off').toUpperCase()}
                     </span>
 
                     {hasDimmer && reachable && (
