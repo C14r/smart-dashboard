@@ -31,7 +31,7 @@ export const householdPackageManifest: DashboardPackageManifest = {
             defaultSize: '2x2',
             availableSizes: CARD_SIZES,
             detailLabel: 'Kalender-Quelle',
-            detailValue: 'AWM Münster',
+            detailValue: '',
             prodReady: true,
         },
     ],

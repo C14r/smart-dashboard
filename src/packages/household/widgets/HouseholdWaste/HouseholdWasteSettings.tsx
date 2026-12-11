@@ -470,6 +470,40 @@ export const HouseholdWasteSettings: React.FC<WidgetSettingsProps> = ({
                             {t('packages.household.wasteLoadSamplesBtn')}
                         </button>
                     </div>
+                ) : entries.length === 0 ? (
+                    <div className="rounded-md border border-dashed border-neutral-300 dark:border-neutral-700 p-4 text-center space-y-2.5">
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                            {t('packages.household.wasteEmptyFilter')}
+                        </p>
+                        <div className="flex flex-wrap items-center justify-center gap-2">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    commitEntries(buildSampleWasteEntries(lang));
+                                    setFeedback({
+                                        tone: 'info',
+                                        text: t('packages.household.wasteSamplesFeedback'),
+                                    });
+                                }}
+                                className="px-3 py-1.5 rounded-md border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-xs font-medium cursor-pointer"
+                            >
+                                {t('packages.household.wasteLoadSamplesBtn')}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    onUpdateWidget({ wasteEntries: undefined });
+                                    setFeedback({
+                                        tone: 'info',
+                                        text: t('packages.household.wasteRestoreDemoFeedback'),
+                                    });
+                                }}
+                                className="px-3 py-1.5 rounded-md border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-xs font-medium cursor-pointer"
+                            >
+                                {t('packages.household.wasteRestoreDemoBtn')}
+                            </button>
+                        </div>
+                    </div>
                 ) : filteredEntries.length === 0 ? (
                     <div className="rounded-md border border-neutral-200 dark:border-neutral-800 p-4 text-center text-xs text-slate-400">
                         {t('packages.household.wasteEmptyFilter')}

@@ -1,5 +1,9 @@
 import fsPromises from 'node:fs/promises';
 import { collectRequiredSecretKeys, migrateSecretsInState } from '../secretStore.ts';
+import {
+    readPersistedDemoWastePlacedState,
+    replacePersistedDemoWastePlacedState,
+} from '../services/householdService.ts';
 import { isPlainRecord } from './sanitizers.ts';
 import { CURRENT_STATE_VERSION } from './stateMigrations.ts';
 import { writePersistedState } from './stateRepository.ts';
@@ -23,6 +27,7 @@ export interface DashboardBackupBundle {
     state: PersistedDashboardState;
     requiredSecrets?: string[];
     embeddedWallpapers?: Record<string, EmbeddedBackupWallpaper>;
+    demoWastePlacedBins?: Record<string, boolean>;
 }
 
 export async function buildBackupBundle(
@@ -73,6 +78,8 @@ export async function buildBackupBundle(
         };
     }
 
+    const demoWastePlacedBins = await readPersistedDemoWastePlacedState();
+
     return {
         format: 'smart-local-dashboard-backup',
         backupVersion: 1,
@@ -80,6 +87,7 @@ export async function buildBackupBundle(
         state: sanitizedState,
         ...(requiredSecrets.length > 0 ? { requiredSecrets } : {}),
         ...(Object.keys(embeddedWallpapers).length > 0 ? { embeddedWallpapers } : {}),
+        ...(Object.keys(demoWastePlacedBins).length > 0 ? { demoWastePlacedBins } : {}),
     };
 }
 
@@ -155,7 +163,11 @@ export async function restoreBackupBundle(raw: unknown): Promise<{
         }
     }
 
+    const rawDemoWastePlacedBins =
+        raw.format === 'smart-local-dashboard-backup' ? raw.demoWastePlacedBins : undefined;
     const savedState = await writePersistedState(validatedCandidate);
+    await replacePersistedDemoWastePlacedState(rawDemoWastePlacedBins);
+
     return {
         state: savedState,
         restoredWallpapers,

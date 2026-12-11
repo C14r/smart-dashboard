@@ -6,6 +6,7 @@ import {
     recordSearchHistoryEntry,
 } from '../searchHistoryStore.ts';
 import { invalidateCalendarServerCaches } from '../services/calendarService.ts';
+import { clearPersistedDemoWastePlacedState } from '../services/householdService.ts';
 import {
     invalidatePortainerServerCaches,
     resetPortainerJwtCache,
@@ -191,6 +192,7 @@ export function createStateRouter(): Router {
     router.delete('/', async (_req, res) => {
         try {
             await clearPersistedState();
+            await clearPersistedDemoWastePlacedState();
             invalidatePortainerServerCaches();
             resetPortainerJwtCache();
             invalidateCalendarServerCaches();

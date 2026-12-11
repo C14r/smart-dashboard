@@ -110,8 +110,32 @@ export function useWidgetQuery<T>(options: UseWidgetQueryOptions<T>): UseWidgetQ
     const dataRef = useRef(data);
     dataRef.current = data;
 
+    const isDemoRef = useRef(isDemo);
+    isDemoRef.current = isDemo;
+
     const lastUpdatedRef = useRef(lastUpdated);
     lastUpdatedRef.current = lastUpdated;
+
+    const setDataAndSyncCache = useCallback<React.Dispatch<React.SetStateAction<T | null>>>(
+        (updater) => {
+            setData((previous) => {
+                const next =
+                    typeof updater === 'function'
+                        ? (updater as (current: T | null) => T | null)(previous)
+                        : updater;
+                dataRef.current = next;
+                if (cacheKey) {
+                    if (next === null) {
+                        memoryCache.delete(cacheKey);
+                    } else {
+                        writeCache(cacheKey, next, isDemoRef.current, Date.now(), cacheTtlMs);
+                    }
+                }
+                return next;
+            });
+        },
+        [cacheKey, cacheTtlMs],
+    );
 
     const abortControllerRef = useRef<AbortController | null>(null);
     const mountedRef = useRef(true);
@@ -241,6 +265,6 @@ export function useWidgetQuery<T>(options: UseWidgetQueryOptions<T>): UseWidgetQ
         error,
         lastUpdated,
         refetch: executeFetch,
-        setData,
+        setData: setDataAndSyncCache,
     };
 }

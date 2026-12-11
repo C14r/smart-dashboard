@@ -1,7 +1,7 @@
 import type express from 'express';
 import { Router } from 'express';
 import { HttpApiError } from '../providers/http.ts';
-import { getWasteScheduleForWidget, setDemoWasteBinPlaced } from '../services/calendarService.ts';
+import { getWasteScheduleForWidget, setDemoWasteBinPlaced } from '../services/householdService.ts';
 import { isStorageSystemError } from '../stateStore.ts';
 
 function handleHouseholdError(
@@ -22,7 +22,10 @@ export function createHouseholdRouter(): Router {
     const router = Router();
 
     router.get('/waste', async (req, res) => {
-        const widgetId = typeof req.query.widgetId === 'string' ? req.query.widgetId : undefined;
+        const widgetId =
+            typeof req.query.widgetId === 'string'
+                ? req.query.widgetId.trim().slice(0, 96)
+                : undefined;
         const limitRaw = Number(req.query.limit);
         const limit = Number.isFinite(limitRaw) ? limitRaw : 6;
 
@@ -39,14 +42,13 @@ export function createHouseholdRouter(): Router {
             binType?: unknown;
             placedOut?: unknown;
         };
-        const binType = typeof body.binType === 'string' ? body.binType.trim() : '';
-        const placedOut = Boolean(body.placedOut);
-        if (!binType) {
-            res.status(400).json({ error: 'Abfallart fehlt.' });
+        const binType = typeof body.binType === 'string' ? body.binType.trim().slice(0, 80) : '';
+        if (!binType || typeof body.placedOut !== 'boolean') {
+            res.status(400).json({ error: 'Ungültige Abfallart oder Statusangabe.' });
             return;
         }
         try {
-            const updated = await setDemoWasteBinPlaced(binType, placedOut);
+            const updated = await setDemoWasteBinPlaced(binType, body.placedOut);
             res.json(updated);
         } catch (error) {
             handleHouseholdError(res, error, 'Abfallstatus konnte nicht gespeichert werden.');

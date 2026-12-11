@@ -25,7 +25,7 @@ export const HouseholdWaste: React.FC<WidgetProps> = ({
 }) => {
     const { lang, t } = useI18n();
     const { title: widgetTitle } = resolveWidgetText(widget, lang);
-    const source = widget.detailValue || 'AWM Münster';
+    const source = (widget.detailValue || '').trim();
     const hasCustomEntries = Array.isArray(widget.wasteEntries);
     const maxItems = tileSize.endsWith('x3') || tileSize.endsWith('x4') ? 6 : 4;
 
@@ -41,8 +41,8 @@ export const HouseholdWaste: React.FC<WidgetProps> = ({
     }, [hasCustomEntries, widget.visible]);
 
     const { data, isLoading, isFetching, error, refetch, setData } = useWidgetQuery({
-        queryKey: `household-waste:${widget.id}:${source}`,
-        cacheKey: `household-waste:${widget.id}:${source}`,
+        queryKey: `household-waste:${widget.id}`,
+        cacheKey: `household-waste:${widget.id}`,
         enabled: widget.visible && !hasCustomEntries,
         pollIntervalMs: 30 * 60 * 1000,
         fetcher: (signal) => fetchWasteSchedule({ source, widgetId: widget.id }, signal),
@@ -156,10 +156,10 @@ export const HouseholdWaste: React.FC<WidgetProps> = ({
                     )}
                 </div>
                 <span
-                    title={hasCustomEntries ? source : undefined}
+                    title={hasCustomEntries && source ? source : undefined}
                     className="text-[11px] text-slate-400 shrink-0 truncate max-w-[110px]"
                 >
-                    {hasCustomEntries
+                    {hasCustomEntries && source
                         ? source
                         : settings.household.wasteReminder
                           ? t('packages.household.reminderOn')

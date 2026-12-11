@@ -152,7 +152,6 @@ function sanitizeWidgetWasteEntries(
                 typeof entry.date === 'string' &&
                 typeof entry.type === 'string',
         )
-        .slice(0, 300)
         .map((entry, index) => {
             const date = cleanString(entry.date, 10).trim();
             const type = cleanString(entry.type, 80).trim();
@@ -171,7 +170,8 @@ function sanitizeWidgetWasteEntries(
                     : {}),
             };
         })
-        .filter((entry) => /^\d{4}-\d{2}-\d{2}$/.test(entry.date) && entry.type.length > 0);
+        .filter((entry) => /^\d{4}-\d{2}-\d{2}$/.test(entry.date) && entry.type.length > 0)
+        .slice(0, 300);
 }
 
 function validateSingleWidget(

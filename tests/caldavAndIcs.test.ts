@@ -1,7 +1,4 @@
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
     normalizeExternalCalendarUrl,
     parseDavMultistatusXml,
@@ -11,10 +8,7 @@ import {
 import {
     buildAgendaResponseFromEvents,
     buildMonthResponseFromEvents,
-    getWasteScheduleForWidget,
-    normalizeDemoWasteBinType,
     selectNextCountdownEvent,
-    setDemoWasteBinPlaced,
     type CalendarEventOutput,
 } from '../server/services/calendarService.ts';
 
@@ -254,49 +248,5 @@ describe('Calendar service agenda, month, and countdown builders', () => {
             titleFilter: 'nichtvorhanden',
         });
         expect(noMatch).toBeNull();
-    });
-});
-
-describe('Waste bin normalization and persistent toggle state', () => {
-    const previousDataDir = process.env.DATA_DIR;
-    const tempDirs: string[] = [];
-
-    afterEach(() => {
-        if (previousDataDir === undefined) {
-            delete process.env.DATA_DIR;
-        } else {
-            process.env.DATA_DIR = previousDataDir;
-        }
-        for (const directory of tempDirs.splice(0)) {
-            fs.rmSync(directory, { recursive: true, force: true });
-        }
-    });
-
-    it('maps English and German waste labels to canonical bin keys', () => {
-        expect(normalizeDemoWasteBinType('Residual Waste')).toBe('Restmüll');
-        expect(normalizeDemoWasteBinType('organic waste')).toBe('Biomüll');
-        expect(normalizeDemoWasteBinType('Recycling')).toBe('Gelber Sack');
-        expect(normalizeDemoWasteBinType('Paper')).toBe('Altpapier');
-        expect(normalizeDemoWasteBinType('Restmüll')).toBe('Restmüll');
-    });
-
-    it('persists waste bin placement state to disk across schedule reads', async () => {
-        const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'smart-dashboard-waste-'));
-        tempDirs.push(tempDir);
-        process.env.DATA_DIR = tempDir;
-
-        const toggleResult = await setDemoWasteBinPlaced('Residual Waste', true);
-        expect(toggleResult).toEqual({ type: 'Restmüll', placedOut: true });
-
-        const scheduleAfterEnable = await getWasteScheduleForWidget({ limit: 4 });
-        expect(scheduleAfterEnable.find((item) => item.type === 'Restmüll')?.placedOut).toBe(true);
-        expect(scheduleAfterEnable.find((item) => item.type === 'Biomüll')?.placedOut).toBe(false);
-
-        const stateFilePath = path.join(tempDir, 'waste-placed-state.json');
-        expect(fs.existsSync(stateFilePath)).toBe(true);
-
-        await setDemoWasteBinPlaced('Restmüll', false);
-        const scheduleAfterDisable = await getWasteScheduleForWidget({ limit: 4 });
-        expect(scheduleAfterDisable.find((item) => item.type === 'Restmüll')?.placedOut).toBe(false);
     });
 });

@@ -425,7 +425,7 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
         size: '2x2',
         availableSizes: CARD_SIZES,
         detailLabel: 'Abfuhr-Quelle',
-        detailValue: 'AWM Münster',
+        detailValue: '',
     },
     {
         id: 'w-rss-welt',
