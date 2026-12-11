@@ -30,6 +30,7 @@
     "tests/calendarColors.test.ts",
     "tests/docsLoader.test.ts",
     "tests/dashboardGridTileSize.test.ts",
-    "tests/calendarClockMonth.test.ts"
+    "tests/calendarClockMonth.test.ts",
+    "tests/authClient.test.ts"
   ]
 }

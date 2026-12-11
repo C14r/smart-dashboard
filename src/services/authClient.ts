@@ -21,6 +21,7 @@ export class AuthRateLimitError extends Error {
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 const unauthorizedListeners = new Set<() => void>();
+let pendingUnauthorizedVerification: Promise<void> | null = null;
 
 function buildAuthUrl(suffix: string): string {
     return `${API_BASE_URL}/api/auth${suffix}`;
@@ -39,10 +40,29 @@ export function notifyUnauthorized(): void {
     }
 }
 
-export function handleUnauthorizedResponse(response: Response): void {
-    if (response.status === 401) {
-        notifyUnauthorized();
+export function handleUnauthorizedResponse(response: Response): Promise<void> | void {
+    if (response.status !== 401) {
+        return;
     }
+    if (pendingUnauthorizedVerification) {
+        return pendingUnauthorizedVerification;
+    }
+
+    pendingUnauthorizedVerification = fetchAuthStatus()
+        .then((status) => {
+            if (status.required && !status.authenticated) {
+                notifyUnauthorized();
+            }
+        })
+        .catch(() => {
+            // Ignore transient status-check failures instead of showing a false login prompt
+            // when dashboard authentication is disabled.
+        })
+        .finally(() => {
+            pendingUnauthorizedVerification = null;
+        });
+
+    return pendingUnauthorizedVerification;
 }
 
 export async function fetchAuthStatus(signal?: AbortSignal): Promise<AuthStatusPayload> {

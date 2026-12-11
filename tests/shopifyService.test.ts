@@ -1,9 +1,14 @@
 import fs from 'node:fs';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import express from 'express';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { serverCache } from '../server/cache.ts';
 import { assertValidShopifyDomain, normalizeShopifyDomain } from '../server/providers/shopify.ts';
+import { createSecretsRouter } from '../server/routes/secrets.ts';
+import { createShopRouter } from '../server/routes/shopify.ts';
 import { collectRequiredSecretKeys, setSecret } from '../server/secretStore.ts';
 import {
     getShopifyBestsellers,
@@ -489,5 +494,92 @@ describe('server/services/shopifyService & security', () => {
         await expect(
             getShopifyOrders({ domain: 'other-store.myshopify.com' }),
         ).rejects.toThrow();
+    });
+
+    it('maps upstream Shopify 401 errors to HTTP 424 on /api/shop routes and invalidates shopify cache on secret changes', async () => {
+        await setSecret('shop.adminToken', 'shpat_invalid_token');
+        await writePersistedState(
+            buildMinimalPersistedState({
+                shop: {
+                    storeDomain: 'nordlicht-shop.myshopify.com',
+                    apiVersion: '2025-01',
+                    pollMin: 5,
+                    lowStockThreshold: 5,
+                    tokenPlaceholder: '{{secret:shop.adminToken}}',
+                },
+            }),
+        );
+
+        serverCache.set('shopify:shop:nordlicht-shop.myshopify.com', { cached: true }, 60_000);
+        serverCache.set(
+            'shopify:orders7d:live:nordlicht-shop.myshopify.com',
+            { cached: true },
+            60_000,
+        );
+
+        const app = express();
+        app.use(express.json());
+        app.use('/api/secrets', createSecretsRouter());
+        app.use('/api/shop', createShopRouter());
+
+        const server = http.createServer(app);
+        await new Promise<void>((resolve) => {
+            server.listen(0, '127.0.0.1', () => resolve());
+        });
+        const address = server.address() as AddressInfo;
+        const baseUrl = `http://127.0.0.1:${address.port}`;
+
+        const realFetch = originalFetch;
+        const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+            const targetUrl = String(input);
+            if (targetUrl.startsWith(baseUrl)) {
+                return realFetch(input, init);
+            }
+            return createJsonResponse({ errors: '[API] Invalid API key or access token' }, 401);
+        });
+        globalThis.fetch = fetchMock as typeof fetch;
+
+        try {
+            const secretUpdateResponse = await realFetch(
+                `${baseUrl}/api/secrets/shop.adminToken`,
+                {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ value: 'shpat_rotated_token' }),
+                },
+            );
+            expect(secretUpdateResponse.status).toBe(200);
+            expect(serverCache.get('shopify:shop:nordlicht-shop.myshopify.com')).toBeNull();
+            expect(
+                serverCache.get('shopify:orders7d:live:nordlicht-shop.myshopify.com'),
+            ).toBeNull();
+
+            const metricsResponse = await realFetch(
+                `${baseUrl}/api/shop/shopify?domain=nordlicht-shop.myshopify.com&period=today`,
+            );
+            expect(metricsResponse.status).toBe(424);
+            const metricsPayload = (await metricsResponse.json()) as { error?: string };
+            expect(metricsPayload.error).toContain('Shopify Admin API Authentifizierung');
+
+            const testResponse = await realFetch(`${baseUrl}/api/shop/test`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    storeDomain: 'nordlicht-shop.myshopify.com',
+                    accessToken: 'shpat_bad_token',
+                }),
+            });
+            expect(testResponse.status).toBe(424);
+        } finally {
+            await new Promise<void>((resolve, reject) => {
+                server.close((error) => {
+                    if (error) {
+                        reject(error);
+                        return;
+                    }
+                    resolve();
+                });
+            });
+        }
     });
 });

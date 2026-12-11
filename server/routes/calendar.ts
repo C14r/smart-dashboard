@@ -1,7 +1,7 @@
 import type express from 'express';
 import { Router } from 'express';
 import { parseForceRefresh } from '../cache.ts';
-import { HttpApiError } from '../providers/http.ts';
+import { HttpApiError, resolveProxyErrorStatus } from '../providers/http.ts';
 import {
     getCalendarAgenda,
     getCalendarConfigStatus,
@@ -22,7 +22,7 @@ function handleCalendarError(
     fallbackMessage: string,
 ): void {
     if (error instanceof HttpApiError) {
-        res.status(error.statusCode).json({ error: error.message });
+        res.status(resolveProxyErrorStatus(error.statusCode)).json({ error: error.message });
         return;
     }
     const statusCode = isStorageSystemError(error) ? 500 : 502;

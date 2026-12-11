@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { parseForceRefresh } from '../cache.ts';
 import { createEndpointRateLimiter } from '../httpSecurity.ts';
 import type { AllowedHttpMethod } from '../providers/core.ts';
-import { HttpApiError } from '../providers/http.ts';
+import { HttpApiError, resolveProxyErrorStatus } from '../providers/http.ts';
 import {
     checkBookmarkStatus,
     fetchCustomApiData,
@@ -88,7 +88,7 @@ export function createCoreRouter(): Router {
             res.json(data);
         } catch (error) {
             if (error instanceof HttpApiError) {
-                res.status(error.statusCode).json({ error: error.message });
+                res.status(resolveProxyErrorStatus(error.statusCode)).json({ error: error.message });
                 return;
             }
             res.status(502).json({ error: 'Custom-API-Anfrage fehlgeschlagen' });
@@ -130,7 +130,7 @@ export function createCoreRouter(): Router {
             res.json(result);
         } catch (error) {
             if (error instanceof HttpApiError) {
-                res.status(error.statusCode).json({ error: error.message });
+                res.status(resolveProxyErrorStatus(error.statusCode)).json({ error: error.message });
                 return;
             }
             res.status(502).json({ error: 'Webhook-Auslösung fehlgeschlagen' });
@@ -164,7 +164,7 @@ export function createCoreRouter(): Router {
             res.json(data);
         } catch (error) {
             if (error instanceof HttpApiError) {
-                res.status(error.statusCode).json({ error: error.message });
+                res.status(resolveProxyErrorStatus(error.statusCode)).json({ error: error.message });
                 return;
             }
             res.status(502).json({ error: 'Statusprüfung fehlgeschlagen' });
@@ -187,7 +187,7 @@ export function createCoreRouter(): Router {
             res.json(data);
         } catch (error) {
             if (error instanceof HttpApiError) {
-                res.status(error.statusCode).json({ error: error.message });
+                res.status(resolveProxyErrorStatus(error.statusCode)).json({ error: error.message });
                 return;
             }
             res.status(500).json({ error: 'Host-Systemdaten konnten nicht gelesen werden' });
@@ -231,7 +231,7 @@ export function createCoreRouter(): Router {
             res.json(data);
         } catch (error) {
             if (error instanceof HttpApiError) {
-                res.status(error.statusCode).json({ error: error.message });
+                res.status(resolveProxyErrorStatus(error.statusCode)).json({ error: error.message });
                 return;
             }
             const statusCode = isStorageSystemError(error) ? 500 : 502;
@@ -257,7 +257,7 @@ export function createCoreRouter(): Router {
             res.json(data);
         } catch (error) {
             if (error instanceof HttpApiError) {
-                res.status(error.statusCode).json({ error: error.message });
+                res.status(resolveProxyErrorStatus(error.statusCode)).json({ error: error.message });
                 return;
             }
             const statusCode = isStorageSystemError(error) ? 500 : 502;

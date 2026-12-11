@@ -23,6 +23,8 @@ function invalidateDependentCaches(secretKey: string): void {
         resetPortainerJwtCache();
     } else if (secretKey === 'mail.password' || secretKey.startsWith('mail.account.')) {
         serverCache.deleteByPrefix('mail:');
+    } else if (secretKey === 'shop.adminToken') {
+        serverCache.deleteByPrefix('shopify:');
     } else {
         serverCache.deleteByPrefix('core:custom-api:');
     }

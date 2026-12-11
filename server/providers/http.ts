@@ -41,6 +41,15 @@ export class HttpApiError extends Error {
     }
 }
 
+/**
+ * Upstream integration 401 errors indicate failed credentials with an external
+ * service, never a missing dashboard login session. Map them to 424 Failed
+ * Dependency so HTTP 401 on /api/* remains exclusively reserved for dashboard auth.
+ */
+export function resolveProxyErrorStatus(statusCode: number): number {
+    return statusCode === 401 ? 424 : statusCode;
+}
+
 export function isTimeoutError(error: unknown): boolean {
     return (
         (error instanceof DOMException && (error.name === 'AbortError' || error.name === 'TimeoutError')) ||
