@@ -290,7 +290,10 @@ export const FritzGuestWifi: React.FC<WidgetProps> = ({
                             <h2 className="text-sm font-semibold truncate leading-tight">
                                 {data.ssid}
                             </h2>
-                            <WidgetStatusDot isFetching={isFetchingBackground} error={backgroundError} />
+                            <WidgetStatusDot
+                                isFetching={isFetchingBackground}
+                                error={backgroundError}
+                            />
                         </div>
                         <div className="text-[11px] text-slate-400 tabular-nums truncate">
                             <span>
@@ -329,7 +332,9 @@ export const FritzGuestWifi: React.FC<WidgetProps> = ({
                             }}
                             className="px-2.5 py-1.5 rounded-md border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-xs font-medium cursor-pointer"
                         >
-                            <i className={`ph ${copiedPassword ? 'ph-check text-green-500' : 'ph-copy'}`}></i>
+                            <i
+                                className={`ph ${copiedPassword ? 'ph-check text-green-500' : 'ph-copy'}`}
+                            ></i>
                         </button>
                     )}
                     <button
@@ -351,7 +356,9 @@ export const FritzGuestWifi: React.FC<WidgetProps> = ({
                                 : 'border-neutral-300 dark:border-neutral-700 text-slate-700 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-neutral-800'
                         }`}
                     >
-                        {data.enabled ? t('common.on').toUpperCase() : t('common.off').toUpperCase()}
+                        {data.enabled
+                            ? t('common.on').toUpperCase()
+                            : t('common.off').toUpperCase()}
                     </button>
                 </div>
             </WidgetCardShell>
@@ -392,9 +399,7 @@ export const FritzGuestWifi: React.FC<WidgetProps> = ({
                     </>
                 }
                 icon={data.enabled ? 'ph-duotone ph-wifi-high' : 'ph-duotone ph-wifi-slash'}
-                iconColor={
-                    data.enabled ? 'text-green-600 dark:text-green-400' : 'text-slate-400'
-                }
+                iconColor={data.enabled ? 'text-green-600 dark:text-green-400' : 'text-slate-400'}
                 isFetching={isFetchingBackground}
                 error={backgroundError}
                 showDemoBadge={showDemoBadge}
@@ -420,14 +425,18 @@ export const FritzGuestWifi: React.FC<WidgetProps> = ({
                                 : 'border-neutral-300 dark:border-neutral-700 text-slate-700 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-neutral-800'
                         }`}
                     >
-                        {data.enabled ? t('common.on').toUpperCase() : t('common.off').toUpperCase()}
+                        {data.enabled
+                            ? t('common.on').toUpperCase()
+                            : t('common.off').toUpperCase()}
                     </button>
                 }
             />
 
             <div
                 className={`flex-1 min-h-0 flex ${
-                    isWideCard ? 'flex-row items-center gap-4' : 'flex-col items-center justify-center gap-2'
+                    isWideCard
+                        ? 'flex-row items-center gap-4'
+                        : 'flex-col items-center justify-center gap-2'
                 }`}
             >
                 {qrCodeData ? (
@@ -457,7 +466,9 @@ export const FritzGuestWifi: React.FC<WidgetProps> = ({
 
                 <div
                     className={`${
-                        isWideCard ? 'flex-1 min-w-0 space-y-2' : 'w-full flex items-center justify-between gap-2'
+                        isWideCard
+                            ? 'flex-1 min-w-0 space-y-2'
+                            : 'w-full flex items-center justify-between gap-2'
                     } text-xs`}
                 >
                     {data.passphrase ? (
@@ -486,7 +497,9 @@ export const FritzGuestWifi: React.FC<WidgetProps> = ({
                                     }}
                                     className="px-2 py-1 rounded-md border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-[11px] cursor-pointer"
                                 >
-                                    <i className={`ph ${showPassphrase ? 'ph-eye-slash' : 'ph-eye'}`}></i>
+                                    <i
+                                        className={`ph ${showPassphrase ? 'ph-eye-slash' : 'ph-eye'}`}
+                                    ></i>
                                 </button>
                                 <button
                                     type="button"

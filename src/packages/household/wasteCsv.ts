@@ -3,12 +3,7 @@ import {
     isValidTailwindColorFamily,
     normalizeTailwindColorFamily,
 } from '@/services/tailwindColors';
-import type {
-    AppLanguage,
-    WasteBinColor,
-    WasteItem,
-    WastePickupEntry,
-} from '@/types/dashboard';
+import type { AppLanguage, WasteBinColor, WasteItem, WastePickupEntry } from '@/types/dashboard';
 
 export const WASTE_COLOR_OPTIONS: Array<{
     value: WasteBinColor;
@@ -150,7 +145,9 @@ export function buildUpcomingWasteItems(
             if (!parsed) {
                 return null;
             }
-            const daysLeft = Math.round((parsed.getTime() - todayMidnight.getTime()) / dayMilliseconds);
+            const daysLeft = Math.round(
+                (parsed.getTime() - todayMidnight.getTime()) / dayMilliseconds,
+            );
             if (daysLeft < 0) {
                 return null;
             }
@@ -166,17 +163,22 @@ export function buildUpcomingWasteItems(
             };
         })
         .filter((item): item is WasteItem => item !== null)
-        .sort((left, right) => left.daysLeft - right.daysLeft || left.type.localeCompare(right.type, lang))
+        .sort(
+            (left, right) =>
+                left.daysLeft - right.daysLeft || left.type.localeCompare(right.type, lang),
+        )
         .slice(0, limit);
 }
 
 function normalizeCellValue(rawValue: string): string {
-    return rawValue
-        // eslint-disable-next-line no-control-regex
-        .replace(/[\u0000-\u001f\u007f]/g, ' ')
-        .replace(/^[=+\-@]+/, '')
-        .replace(/\s+/g, ' ')
-        .trim();
+    return (
+        rawValue
+            // eslint-disable-next-line no-control-regex
+            .replace(/[\u0000-\u001f\u007f]/g, ' ')
+            .replace(/^[=+\-@]+/, '')
+            .replace(/\s+/g, ' ')
+            .trim()
+    );
 }
 
 function tryParseFlexibleDate(rawValue: string): string | null {
@@ -194,7 +196,11 @@ function tryParseFlexibleDate(rawValue: string): string | null {
         const month = Number(isoMatch[2]);
         const day = Number(isoMatch[3]);
         const date = new Date(year, month - 1, day);
-        if (date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day) {
+        if (
+            date.getFullYear() === year &&
+            date.getMonth() === month - 1 &&
+            date.getDate() === day
+        ) {
             return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
         }
     }
@@ -206,7 +212,11 @@ function tryParseFlexibleDate(rawValue: string): string | null {
         const rawYear = Number(europeanMatch[3]);
         const year = europeanMatch[3].length === 2 ? 2000 + rawYear : rawYear;
         const date = new Date(year, month - 1, day);
-        if (date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day) {
+        if (
+            date.getFullYear() === year &&
+            date.getMonth() === month - 1 &&
+            date.getDate() === day
+        ) {
             return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
         }
     }
@@ -343,7 +353,11 @@ export function parseWasteCsvText(csvText: string): {
         }
 
         let rawType = '';
-        if (typeColumnIndex >= 0 && typeColumnIndex < row.length && typeColumnIndex !== usedDateColumn) {
+        if (
+            typeColumnIndex >= 0 &&
+            typeColumnIndex < row.length &&
+            typeColumnIndex !== usedDateColumn
+        ) {
             rawType = normalizeCellValue(row[typeColumnIndex]);
         }
         if (!rawType) {
@@ -395,7 +409,10 @@ export function parseWasteCsvText(csvText: string): {
         }
     }
 
-    entries.sort((left, right) => left.date.localeCompare(right.date) || left.type.localeCompare(right.type, 'de'));
+    entries.sort(
+        (left, right) =>
+            left.date.localeCompare(right.date) || left.type.localeCompare(right.type, 'de'),
+    );
     return { entries, skippedRows };
 }
 
@@ -410,10 +427,34 @@ export function buildSampleWasteEntries(lang: AppLanguage = 'de'): WastePickupEn
     const bins = getMessages(lang).packages.household.wasteSampleBins;
 
     return [
-        { id: `demo-${Date.now()}-1`, date: offsetIso(1), type: bins.residual, color: 'slate', placedOut: false },
-        { id: `demo-${Date.now()}-2`, date: offsetIso(3), type: bins.organic, color: 'emerald', placedOut: false },
-        { id: `demo-${Date.now()}-3`, date: offsetIso(6), type: bins.packaging, color: 'amber', placedOut: false },
-        { id: `demo-${Date.now()}-4`, date: offsetIso(9), type: bins.paper, color: 'blue', placedOut: false },
+        {
+            id: `demo-${Date.now()}-1`,
+            date: offsetIso(1),
+            type: bins.residual,
+            color: 'slate',
+            placedOut: false,
+        },
+        {
+            id: `demo-${Date.now()}-2`,
+            date: offsetIso(3),
+            type: bins.organic,
+            color: 'emerald',
+            placedOut: false,
+        },
+        {
+            id: `demo-${Date.now()}-3`,
+            date: offsetIso(6),
+            type: bins.packaging,
+            color: 'amber',
+            placedOut: false,
+        },
+        {
+            id: `demo-${Date.now()}-4`,
+            date: offsetIso(9),
+            type: bins.paper,
+            color: 'blue',
+            placedOut: false,
+        },
     ];
 }
 
@@ -438,7 +479,8 @@ export function serializeWasteCsvText(
 ): string {
     const header = getMessages(lang).packages.household.wasteCsvHeader;
     const sorted = [...entries].sort(
-        (left, right) => left.date.localeCompare(right.date) || left.type.localeCompare(right.type, lang),
+        (left, right) =>
+            left.date.localeCompare(right.date) || left.type.localeCompare(right.type, lang),
     );
     const lines = sorted.map((entry) => {
         const safeType = normalizeCellValue(entry.type).replace(/;/g, ',');

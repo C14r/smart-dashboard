@@ -250,7 +250,9 @@ export const ShopOrders: React.FC<WidgetProps> = ({
                 ) : isUnconfigured ? (
                     <WidgetUnconfiguredState
                         iconClass="ph ph-receipt"
-                        message={t('packages.common.unconfigured', { name: t('packages.shop.name') })}
+                        message={t('packages.common.unconfigured', {
+                            name: t('packages.shop.name'),
+                        })}
                         onOpenSettings={() => onOpenSettings('pkg-shop')}
                         arrangeMode={arrangeMode}
                         compact={isCompactTile}

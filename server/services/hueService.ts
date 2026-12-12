@@ -115,15 +115,71 @@ interface DemoLightRecord {
 
 const demoStore = {
     rooms: new Map<string, DemoRoomRecord>([
-        ['room-1', { id: 'room-1', name: 'Wohnzimmer', type: 'Room', on: true, bri: 82, lightsCount: 4 }],
-        ['room-2', { id: 'room-2', name: 'Schlafzimmer', type: 'Room', on: false, bri: 55, lightsCount: 2 }],
-        ['room-3', { id: 'room-3', name: 'Arbeitszimmer', type: 'Room', on: true, bri: 100, lightsCount: 2 }],
-        ['room-0', { id: 'room-0', name: 'Alle Lichter', type: 'Zone', on: true, bri: 78, lightsCount: 8 }],
+        [
+            'room-1',
+            { id: 'room-1', name: 'Wohnzimmer', type: 'Room', on: true, bri: 82, lightsCount: 4 },
+        ],
+        [
+            'room-2',
+            {
+                id: 'room-2',
+                name: 'Schlafzimmer',
+                type: 'Room',
+                on: false,
+                bri: 55,
+                lightsCount: 2,
+            },
+        ],
+        [
+            'room-3',
+            {
+                id: 'room-3',
+                name: 'Arbeitszimmer',
+                type: 'Room',
+                on: true,
+                bri: 100,
+                lightsCount: 2,
+            },
+        ],
+        [
+            'room-0',
+            { id: 'room-0', name: 'Alle Lichter', type: 'Zone', on: true, bri: 78, lightsCount: 8 },
+        ],
     ]),
     lights: new Map<string, DemoLightRecord>([
-        ['light-4', { id: 'light-4', name: 'Tischlampe', type: 'Color light', on: false, bri: 70, reachable: true }],
-        ['light-5', { id: 'light-5', name: 'Stehlampe Sofa', type: 'Color temperature light', on: true, bri: 85, reachable: true }],
-        ['light-6', { id: 'light-6', name: 'Schreibtisch Strip', type: 'Extended color light', on: true, bri: 95, reachable: true }],
+        [
+            'light-4',
+            {
+                id: 'light-4',
+                name: 'Tischlampe',
+                type: 'Color light',
+                on: false,
+                bri: 70,
+                reachable: true,
+            },
+        ],
+        [
+            'light-5',
+            {
+                id: 'light-5',
+                name: 'Stehlampe Sofa',
+                type: 'Color temperature light',
+                on: true,
+                bri: 85,
+                reachable: true,
+            },
+        ],
+        [
+            'light-6',
+            {
+                id: 'light-6',
+                name: 'Schreibtisch Strip',
+                type: 'Extended color light',
+                on: true,
+                bri: 95,
+                reachable: true,
+            },
+        ],
     ]),
     scenes: [
         { id: 'scene-abend', name: 'Abend', group: 'room-1', groupName: 'Wohnzimmer', bri: 68 },
@@ -187,14 +243,15 @@ function resolveTurnOnBrightness254(
     }
 
     return (
-        lastKnownBrightnessByTarget.get(
-            buildTargetBrightnessKey(bridgeHost, kind, resourceId),
-        ) ?? DEFAULT_RESTORE_BRI_254
+        lastKnownBrightnessByTarget.get(buildTargetBrightnessKey(bridgeHost, kind, resourceId)) ??
+        DEFAULT_RESTORE_BRI_254
     );
 }
 
 function bri254ToPct(bri?: number): number {
-    if (typeof bri !== 'number' || !Number.isFinite(bri)) {return 100;}
+    if (typeof bri !== 'number' || !Number.isFinite(bri)) {
+        return 100;
+    }
     return Math.max(1, Math.min(100, Math.round((bri / 254) * 100)));
 }
 
@@ -207,7 +264,9 @@ function normalizeBridgeResourceId(rawId: string, prefix: 'room-' | 'light-'): s
     const clean = sanitizeHueId(rawId);
     if (clean.startsWith(prefix)) {
         const stripped = clean.slice(prefix.length);
-        if (/^\d+$/.test(stripped)) {return stripped;}
+        if (/^\d+$/.test(stripped)) {
+            return stripped;
+        }
     }
     return clean;
 }
@@ -228,9 +287,16 @@ async function resolveHueConfig(overrides?: {
         const hue = state?.settings?.hue;
         if (hue && typeof hue === 'object' && !Array.isArray(hue)) {
             const hueRecord = hue as Record<string, unknown>;
-            if (typeof hueRecord.bridgeIp === 'string') {persistedBridge = hueRecord.bridgeIp.trim();}
-            if (typeof hueRecord.apiUser === 'string') {persistedUser = hueRecord.apiUser.trim();}
-            if (typeof hueRecord.transitionMs === 'number' && Number.isFinite(hueRecord.transitionMs)) {
+            if (typeof hueRecord.bridgeIp === 'string') {
+                persistedBridge = hueRecord.bridgeIp.trim();
+            }
+            if (typeof hueRecord.apiUser === 'string') {
+                persistedUser = hueRecord.apiUser.trim();
+            }
+            if (
+                typeof hueRecord.transitionMs === 'number' &&
+                Number.isFinite(hueRecord.transitionMs)
+            ) {
                 persistedTransition = hueRecord.transitionMs;
             }
         }
@@ -243,9 +309,7 @@ async function resolveHueConfig(overrides?: {
     const storedSecretUser = await readSecret('hue.apiUser');
     const rawHeaderUser = overrides?.headerApiUser?.trim() || '';
     const explicitHeaderUser =
-        rawHeaderUser && !isSecretPlaceholderReference(rawHeaderUser)
-            ? rawHeaderUser
-            : '';
+        rawHeaderUser && !isSecretPlaceholderReference(rawHeaderUser) ? rawHeaderUser : '';
     const legacyPersistedUser =
         persistedUser &&
         persistedUser !== DEMO_TOKEN &&
@@ -255,13 +319,9 @@ async function resolveHueConfig(overrides?: {
 
     const rawOverrideBridge = overrides?.bridgeIp?.trim() || '';
     const explicitOverrideBridge =
-        rawOverrideBridge && rawOverrideBridge !== DEFAULT_HUE_BRIDGE_IP
-            ? rawOverrideBridge
-            : '';
+        rawOverrideBridge && rawOverrideBridge !== DEFAULT_HUE_BRIDGE_IP ? rawOverrideBridge : '';
     const explicitPersistedBridge =
-        persistedBridge && persistedBridge !== DEFAULT_HUE_BRIDGE_IP
-            ? persistedBridge
-            : '';
+        persistedBridge && persistedBridge !== DEFAULT_HUE_BRIDGE_IP ? persistedBridge : '';
 
     const bridgeIp =
         explicitOverrideBridge ||
@@ -318,8 +378,7 @@ export interface HueStatusPayload {
 
 export async function getHueStatus(): Promise<HueStatusPayload> {
     const config = await resolveHueConfig();
-    const apiUserSource =
-        config.apiUserSource === 'header' ? 'none' : config.apiUserSource;
+    const apiUserSource = config.apiUserSource === 'header' ? 'none' : config.apiUserSource;
     return {
         bridgeIp: config.bridgeIp,
         hasApiUser: config.configured,
@@ -455,7 +514,9 @@ export async function getHueCatalog(parameters: {
                         id,
                         name: s?.name?.trim() || id,
                         group,
-                        groupName: groupNameMap.get(group) || (group === '0' ? 'Alle Lichter' : `Gruppe ${group}`),
+                        groupName:
+                            groupNameMap.get(group) ||
+                            (group === '0' ? 'Alle Lichter' : `Gruppe ${group}`),
                     };
                 })
                 .sort((a, b) => a.name.localeCompare(b.name, 'de'));
@@ -684,7 +745,9 @@ export async function updateHueSwitchState(parameters: {
 
     const transitiontime = Math.max(0, Math.round(config.transitionMs / 100));
     const body: { on?: boolean; bri?: number; transitiontime?: number } = {};
-    if (nextOn !== undefined) {body.on = nextOn;}
+    if (nextOn !== undefined) {
+        body.on = nextOn;
+    }
     if (nextBriPct !== undefined) {
         const explicitBri254 = pctToBri254(nextBriPct);
         body.bri = explicitBri254;
@@ -742,8 +805,7 @@ export async function updateHueSwitchState(parameters: {
     invalidateHueCaches(hostLabel);
     const light = await fetchHueLight(origin, config.apiUser, bridgeResourceId);
     rememberBrightness254(hostLabel, 'light', bridgeResourceId, light?.state?.bri);
-    const resolvedBri254 =
-        body.bri !== undefined && nextOn === true ? body.bri : light?.state?.bri;
+    const resolvedBri254 = body.bri !== undefined && nextOn === true ? body.bri : light?.state?.bri;
     return {
         targetId: cleanTargetId,
         name: light?.name?.trim() || `Lampe ${bridgeResourceId}`,
@@ -823,7 +885,9 @@ export async function getHueSceneState(parameters: {
         : catalog.scenes;
     const effectiveItems = filteredItems.length > 0 ? filteredItems : catalog.scenes;
     const uniqueNames = Array.from(new Set(effectiveItems.map((s) => s.name)));
-    if (!uniqueNames.includes('Aus')) {uniqueNames.push('Aus');}
+    if (!uniqueNames.includes('Aus')) {
+        uniqueNames.push('Aus');
+    }
 
     const { hostLabel } = normalizeBridgeTarget(config.bridgeIp);
     const scopeKey = `${hostLabel}:${cleanGroupId || '0'}`;
@@ -871,10 +935,16 @@ export async function activateHueSceneState(parameters: {
         if (requestedName.toLowerCase() === 'aus') {
             if (parameters.groupId?.trim()) {
                 const rm = demoStore.rooms.get(parameters.groupId.trim());
-                if (rm) {rm.on = false;}
+                if (rm) {
+                    rm.on = false;
+                }
             } else {
-                for (const rm of demoStore.rooms.values()) {rm.on = false;}
-                for (const light of demoStore.lights.values()) {light.on = false;}
+                for (const rm of demoStore.rooms.values()) {
+                    rm.on = false;
+                }
+                for (const light of demoStore.lights.values()) {
+                    light.on = false;
+                }
             }
             demoStore.activeScenes.set(scopeKey, 'Aus');
             return { activeScene: 'Aus', demo: true };
@@ -922,16 +992,29 @@ export async function activateHueSceneState(parameters: {
 
     const rawScenes = await fetchHueScenes(origin, config.apiUser);
     const entries = Object.entries(rawScenes || {});
-    const matchedEntry = entries.find(([id, s]) => {
-        if (parameters.sceneId && id === parameters.sceneId) {return true;}
-        const nameMatch = (s?.name || '').trim().toLowerCase() === requestedName.toLowerCase();
-        if (!nameMatch) {return false;}
-        if (cleanGroupId && s?.group) {return String(s.group) === cleanGroupId;}
-        return true;
-    }) ?? entries.find(([, s]) => (s?.name || '').trim().toLowerCase() === requestedName.toLowerCase());
+    const matchedEntry =
+        entries.find(([id, s]) => {
+            if (parameters.sceneId && id === parameters.sceneId) {
+                return true;
+            }
+            const nameMatch = (s?.name || '').trim().toLowerCase() === requestedName.toLowerCase();
+            if (!nameMatch) {
+                return false;
+            }
+            if (cleanGroupId && s?.group) {
+                return String(s.group) === cleanGroupId;
+            }
+            return true;
+        }) ??
+        entries.find(
+            ([, s]) => (s?.name || '').trim().toLowerCase() === requestedName.toLowerCase(),
+        );
 
     if (!matchedEntry) {
-        throw new HttpApiError(404, `Hue-Szene „${requestedName}“ wurde auf der Bridge nicht gefunden.`);
+        throw new HttpApiError(
+            404,
+            `Hue-Szene „${requestedName}“ wurde auf der Bridge nicht gefunden.`,
+        );
     }
 
     const [matchedId, matchedScene] = matchedEntry;

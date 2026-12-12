@@ -94,7 +94,9 @@ export const NewsJoke: React.FC<WidgetProps> = ({
             onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
             style={{ order }}
             className={`${spanClass} ${dragClass} bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl ${
-                isBarLayout ? 'px-5 py-3 flex flex-col items-center justify-center text-center' : 'p-4 flex flex-col justify-between text-left'
+                isBarLayout
+                    ? 'px-5 py-3 flex flex-col items-center justify-center text-center'
+                    : 'p-4 flex flex-col justify-between text-left'
             } overflow-hidden`.trim()}
         >
             {isLoading && !data ? (
@@ -130,7 +132,9 @@ export const NewsJoke: React.FC<WidgetProps> = ({
                 (isBarLayout ? (
                     <>
                         <div className="flex items-start justify-center gap-2 min-w-0 max-w-full">
-                            <i className={`${iconClass} text-base ${iconColorClass} shrink-0 mt-0.5`}></i>
+                            <i
+                                className={`${iconClass} text-base ${iconColorClass} shrink-0 mt-0.5`}
+                            ></i>
                             {data.type === 'twopart' ? (
                                 <div className="min-w-0 text-xs sm:text-sm leading-snug">
                                     <p
@@ -167,7 +171,9 @@ export const NewsJoke: React.FC<WidgetProps> = ({
                     <>
                         <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
                             <span className="flex items-center gap-1.5 font-medium truncate">
-                                <i className={`${iconClass} text-base ${iconColorClass} shrink-0`}></i>
+                                <i
+                                    className={`${iconClass} text-base ${iconColorClass} shrink-0`}
+                                ></i>
                                 <span className="truncate">{resolved.title}</span>
                                 <WidgetStatusDot isFetching={isFetching} error={error} />
                             </span>

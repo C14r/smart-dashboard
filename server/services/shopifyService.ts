@@ -47,7 +47,12 @@ import {
     type ShopifyStatusBreakdown,
 } from './shopifyDemoData.ts';
 
-export type { ShopifyDailyTrendPoint, ShopifyMetricsResponse, ShopifyPeriod, ShopifyStatusBreakdown };
+export type {
+    ShopifyDailyTrendPoint,
+    ShopifyMetricsResponse,
+    ShopifyPeriod,
+    ShopifyStatusBreakdown,
+};
 
 const PLACEHOLDER_DOMAINS = new Set([
     'mein-shop.myshopify.com',
@@ -255,7 +260,8 @@ export async function resolveShopifyRuntimeConfig(): Promise<ResolvedShopifyRunt
     const hasSettingsDomain = !isPlaceholderDomain(settingsDomainNormalized);
     const hasEnvironmentDomain = !isPlaceholderDomain(environmentDomainNormalized);
 
-    let storeDomain = settingsDomainNormalized || environmentDomainNormalized || DEFAULT_STORE_DOMAIN;
+    let storeDomain =
+        settingsDomainNormalized || environmentDomainNormalized || DEFAULT_STORE_DOMAIN;
     let accessToken = '';
     let credentialSource: ShopifyCredentialSource = 'none';
 
@@ -682,15 +688,17 @@ function mapShopifyOrderRecord(
     const customerEmail = order.customer?.email?.trim() || order.email?.trim() || '';
     const customerDisplay = customerName || shippingCity || customerEmail || 'Gastbestellung';
 
-    const tags = typeof order.tags === 'string'
-        ? order.tags
-              .split(',')
-              .map((tag) => tag.trim())
-              .filter(Boolean)
-        : [];
+    const tags =
+        typeof order.tags === 'string'
+            ? order.tags
+                  .split(',')
+                  .map((tag) => tag.trim())
+                  .filter(Boolean)
+            : [];
 
     const orderNumber =
-        order.name || (typeof order.order_number === 'number' ? `#${order.order_number}` : `#${order.id}`);
+        order.name ||
+        (typeof order.order_number === 'number' ? `#${order.order_number}` : `#${order.id}`);
 
     return {
         id: order.id,
@@ -1235,8 +1243,13 @@ export async function getShopifyCustomersOverview(parameters: {
     validateRequestedDomainBoundary(runtimeConfig, parameters.domain);
     const cacheTtlMs = clampCacheTtl(parameters.pollMin ?? runtimeConfig.pollMin);
 
-    const { shopInfo, timeZone, validOrders, fetchedAt, hit: ordersHit } =
-        await load7DayOrdersSnapshot(runtimeConfig, parameters.pollMin, parameters.forceRefresh);
+    const {
+        shopInfo,
+        timeZone,
+        validOrders,
+        fetchedAt,
+        hit: ordersHit,
+    } = await load7DayOrdersSnapshot(runtimeConfig, parameters.pollMin, parameters.forceRefresh);
     const currency = shopInfo.currency || validOrders[0]?.currency || 'EUR';
 
     const orders7dCount = validOrders.length;

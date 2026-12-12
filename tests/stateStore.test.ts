@@ -371,9 +371,9 @@ describe('server/stateStore', () => {
                 name.startsWith('dashboard-state.json.bak-v9-'),
             );
             expect(backupFiles).toHaveLength(1);
-            expect(
-                fs.readFileSync(path.join(temporaryDataDirectory, backupFiles[0]), 'utf8'),
-            ).toBe(legacyContent);
+            expect(fs.readFileSync(path.join(temporaryDataDirectory, backupFiles[0]), 'utf8')).toBe(
+                legacyContent,
+            );
         });
 
         it('leaves too-new state files untouched and refuses overwriting them', async () => {
@@ -448,9 +448,9 @@ describe('server/stateStore', () => {
                     name.startsWith(`dashboard-state.json.bak-v${CURRENT_STATE_VERSION}-`),
                 );
             expect(backupFiles).toHaveLength(1);
-            expect(
-                fs.readFileSync(path.join(temporaryDataDirectory, backupFiles[0]), 'utf8'),
-            ).toBe(originalContent);
+            expect(fs.readFileSync(path.join(temporaryDataDirectory, backupFiles[0]), 'utf8')).toBe(
+                originalContent,
+            );
 
             const writtenOnDisk = JSON.parse(fs.readFileSync(stateFilePath, 'utf8')) as {
                 version: number;
@@ -483,7 +483,8 @@ describe('server/stateStore', () => {
         });
 
         it('blocks path traversal in embeddedWallpapers and resolveUploadedWallpaperPath while restoring valid PNGs', async () => {
-            const originalWallpaperKey = '/api/state/uploads/wallpaper-1700000000000-abcdef123456.png';
+            const originalWallpaperKey =
+                '/api/state/uploads/wallpaper-1700000000000-abcdef123456.png';
             const traversalKey = '/api/state/uploads/../../etc/passwd';
             const dotDotKey = '../wallpaper-1700000000000-abcdef123456.png';
             const wrongExtensionKey = '/api/state/uploads/wallpaper-1700000000000-abcdef123456.svg';
@@ -566,9 +567,15 @@ describe('server/stateStore', () => {
         });
 
         it('identifies filesystem permission and IO error codes', () => {
-            expect(isStorageSystemError(Object.assign(new Error('denied'), { code: 'EACCES' }))).toBe(true);
-            expect(isStorageSystemError(Object.assign(new Error('readonly'), { code: 'EROFS' }))).toBe(true);
-            expect(isStorageSystemError(Object.assign(new Error('perm'), { code: 'EPERM' }))).toBe(true);
+            expect(
+                isStorageSystemError(Object.assign(new Error('denied'), { code: 'EACCES' })),
+            ).toBe(true);
+            expect(
+                isStorageSystemError(Object.assign(new Error('readonly'), { code: 'EROFS' })),
+            ).toBe(true);
+            expect(isStorageSystemError(Object.assign(new Error('perm'), { code: 'EPERM' }))).toBe(
+                true,
+            );
             expect(isStorageSystemError(new Error('validation failed'))).toBe(false);
             expect(isStorageSystemError(null)).toBe(false);
         });

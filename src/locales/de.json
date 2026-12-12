@@ -2114,15 +2114,7 @@
         "blue": "Blau (Altpapier)",
         "red": "Rot (Sondermüll)"
       },
-      "wasteWeekdayShort": [
-        "So",
-        "Mo",
-        "Di",
-        "Mi",
-        "Do",
-        "Fr",
-        "Sa"
-      ],
+      "wasteWeekdayShort": ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"],
       "wasteTodayLabel": "Heute, {wd}",
       "wasteTomorrowLabel": "Morgen, {wd}",
       "wasteDateShortFormat": "{wd}, {dd}.{mm}.",
@@ -2133,14 +2125,7 @@
         "packaging": "Gelber Sack",
         "paper": "Altpapier"
       },
-      "wasteQuickTypes": [
-        "Restmüll",
-        "Biomüll",
-        "Gelber Sack",
-        "Altpapier",
-        "Grünschnitt",
-        "Glas"
-      ],
+      "wasteQuickTypes": ["Restmüll", "Biomüll", "Gelber Sack", "Altpapier", "Grünschnitt", "Glas"],
       "wasteCsvHeader": "Datum;Abfallart",
       "searchCollectionLabel": "Abfuhr"
     },

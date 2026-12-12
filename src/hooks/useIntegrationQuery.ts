@@ -73,9 +73,7 @@ export function useIntegrationQuery<T>({
 
     const isDemoPayload = Boolean(
         queryResult.data &&
-            (queryResult.isDemo ||
-                payloadMetadata?.demo === true ||
-                payloadMetadata?.isDemo === true),
+        (queryResult.isDemo || payloadMetadata?.demo === true || payloadMetadata?.isDemo === true),
     );
 
     const isServerUnconfigured = Boolean(
@@ -88,8 +86,8 @@ export function useIntegrationQuery<T>({
 
     const showDemoBadge = Boolean(
         queryResult.data &&
-            !isUnconfigured &&
-            (isDemoPayload || (mockModeEnabled && queryResult.isDemo)),
+        !isUnconfigured &&
+        (isDemoPayload || (mockModeEnabled && queryResult.isDemo)),
     );
 
     const isFetchingBackground = queryResult.isFetching && !queryResult.isLoading;

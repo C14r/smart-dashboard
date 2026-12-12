@@ -27,7 +27,9 @@ export interface WidgetApiMutationOptions<TResponse, TBody = unknown> {
 
 const USE_ALL_BACKEND = import.meta.env.VITE_USE_BACKEND === 'true';
 const FORCE_MOCK_ONLY = import.meta.env.VITE_USE_BACKEND === 'false';
-const ENV_MOCK_MODE_RAW = String(import.meta.env.VITE_MOCK_MODE || '').trim().toLowerCase();
+const ENV_MOCK_MODE_RAW = String(import.meta.env.VITE_MOCK_MODE || '')
+    .trim()
+    .toLowerCase();
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 
 export type MockModeSource = 'url' | 'env' | 'settings';
@@ -41,19 +43,33 @@ export interface MockModeState {
 }
 
 function parseBooleanToken(raw: string | null | undefined): boolean | null {
-    if (!raw) {return null;}
+    if (!raw) {
+        return null;
+    }
     const normalized = raw.trim().toLowerCase();
-    if (normalized === '1' || normalized === 'true' || normalized === 'yes' || normalized === 'on') {
+    if (
+        normalized === '1' ||
+        normalized === 'true' ||
+        normalized === 'yes' ||
+        normalized === 'on'
+    ) {
         return true;
     }
-    if (normalized === '0' || normalized === 'false' || normalized === 'no' || normalized === 'off') {
+    if (
+        normalized === '0' ||
+        normalized === 'false' ||
+        normalized === 'no' ||
+        normalized === 'off'
+    ) {
         return false;
     }
     return null;
 }
 
 export function getEnvDefaultMockMode(): boolean {
-    if (FORCE_MOCK_ONLY) {return true;}
+    if (FORCE_MOCK_ONLY) {
+        return true;
+    }
     return parseBooleanToken(ENV_MOCK_MODE_RAW) ?? false;
 }
 
@@ -64,7 +80,9 @@ export function setRuntimeMockMode(enabled: boolean): void {
 }
 
 export function getUrlMockOverride(): boolean | null {
-    if (typeof window === 'undefined') {return null;}
+    if (typeof window === 'undefined') {
+        return null;
+    }
     try {
         const parameters = new URLSearchParams(window.location.search);
         return parseBooleanToken(parameters.get('mock'));
@@ -74,10 +92,14 @@ export function getUrlMockOverride(): boolean | null {
 }
 
 export function clearUrlMockOverride(): void {
-    if (typeof window === 'undefined') {return;}
+    if (typeof window === 'undefined') {
+        return;
+    }
     try {
         const url = new URL(window.location.href);
-        if (!url.searchParams.has('mock')) {return;}
+        if (!url.searchParams.has('mock')) {
+            return;
+        }
         url.searchParams.delete('mock');
         window.history.replaceState(window.history.state, '', url.toString());
     } catch {
@@ -130,7 +152,9 @@ function tagMockResult<T>(value: T): T {
 }
 
 export function isMockResultData(value: unknown): boolean {
-    if (value === null || value === undefined) {return false;}
+    if (value === null || value === undefined) {
+        return false;
+    }
     if (typeof value === 'object') {
         if (mockResultObjects.has(value as object)) {
             return true;
@@ -149,7 +173,9 @@ function buildRequestUrl(
 ): string {
     const basePath = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
     const fullPath = `${API_BASE_URL}${basePath}`;
-    if (!query) {return fullPath;}
+    if (!query) {
+        return fullPath;
+    }
 
     const parameters = new URLSearchParams();
     for (const [key, value] of Object.entries(query)) {
@@ -240,8 +266,7 @@ async function parseJsonResponse<T>(res: Response, endpoint: string): Promise<T>
         return JSON.parse(rawText) as T;
     } catch {
         const contentType = res.headers.get('content-type') || '';
-        const looksLikeHtml =
-            contentType.includes('text/html') || /^\s*</.test(rawText);
+        const looksLikeHtml = contentType.includes('text/html') || /^\s*</.test(rawText);
         if (looksLikeHtml) {
             throw new Error(
                 `Server lieferte HTML statt JSON für ${endpoint} (HTTP ${res.status}).`,
@@ -251,9 +276,7 @@ async function parseJsonResponse<T>(res: Response, endpoint: string): Promise<T>
     }
 }
 
-export async function requestWidgetEndpoint<T>(
-    options: WidgetApiRequestOptions<T>,
-): Promise<T> {
+export async function requestWidgetEndpoint<T>(options: WidgetApiRequestOptions<T>): Promise<T> {
     const {
         endpoint,
         query,
@@ -268,7 +291,8 @@ export async function requestWidgetEndpoint<T>(
 
     const mockState = getMockModeState();
     const forceCredentialMock = Boolean(requiresCredentials && mockState.enabled);
-    const shouldUseBackend = !FORCE_MOCK_ONLY && !forceCredentialMock && (USE_ALL_BACKEND || preferBackend);
+    const shouldUseBackend =
+        !FORCE_MOCK_ONLY && !forceCredentialMock && (USE_ALL_BACKEND || preferBackend);
 
     if (!shouldUseBackend) {
         await delayWithAbort(mockDelayMs, signal);
@@ -325,7 +349,8 @@ export async function mutateWidgetEndpoint<TResponse, TBody = unknown>(
 
     const mockState = getMockModeState();
     const forceCredentialMock = Boolean(requiresCredentials && mockState.enabled);
-    const shouldUseBackend = !FORCE_MOCK_ONLY && !forceCredentialMock && (USE_ALL_BACKEND || preferBackend);
+    const shouldUseBackend =
+        !FORCE_MOCK_ONLY && !forceCredentialMock && (USE_ALL_BACKEND || preferBackend);
 
     if (!shouldUseBackend) {
         await delayWithAbort(mockDelayMs, signal);

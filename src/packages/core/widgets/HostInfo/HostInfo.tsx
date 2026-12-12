@@ -8,7 +8,9 @@ import { formatTemp } from '@/services/constants';
 import type { WidgetProps } from '@/types/dashboard';
 
 function formatBytesCompact(bytes: number): string {
-    if (!Number.isFinite(bytes) || bytes <= 0) {return '0 GB';}
+    if (!Number.isFinite(bytes) || bytes <= 0) {
+        return '0 GB';
+    }
     const gb = bytes / (1024 * 1024 * 1024);
     if (gb >= 1000) {
         return `${(gb / 1024).toFixed(1)} TB`;
@@ -41,7 +43,11 @@ function formatUptimeCompact(
     return `${Math.max(1, mins)}${units.min}`;
 }
 
-function getMetricColors(percent: number, warn: number, crit: number): {
+function getMetricColors(
+    percent: number,
+    warn: number,
+    crit: number,
+): {
     text: string;
     bar: string;
 } {
@@ -93,7 +99,9 @@ export const HostInfo: React.FC<WidgetProps> = ({
             fetchHostInfo({ diskPath: config.diskPath, pollSec: config.pollSec }, signal),
     });
 
-    if (!widget.visible) {return null;}
+    if (!widget.visible) {
+        return null;
+    }
 
     const uptimeText = data
         ? formatUptimeCompact(data.uptimeSec, {
@@ -204,13 +212,19 @@ export const HostInfo: React.FC<WidgetProps> = ({
                                 </span>
                                 <button
                                     type="button"
-                                    aria-label={t('packages.common.refreshAria', { name: 'System' })}
+                                    aria-label={t('packages.common.refreshAria', {
+                                        name: 'System',
+                                    })}
                                     onPointerDown={(e) => {
-                                        if (!arrangeMode) {e.stopPropagation();}
+                                        if (!arrangeMode) {
+                                            e.stopPropagation();
+                                        }
                                     }}
                                     onClick={(e) => {
                                         e.stopPropagation();
-                                        if (!arrangeMode) {void refetch();}
+                                        if (!arrangeMode) {
+                                            void refetch();
+                                        }
                                     }}
                                     className="w-6 h-6 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer transition-colors"
                                 >
@@ -232,7 +246,9 @@ export const HostInfo: React.FC<WidgetProps> = ({
                                 <div className="mt-1 h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                                     <div
                                         className={`h-full rounded-full transition-all duration-300 ${cpuColors.bar}`}
-                                        style={{ width: `${Math.min(100, Math.max(2, data.cpu.percent))}%` }}
+                                        style={{
+                                            width: `${Math.min(100, Math.max(2, data.cpu.percent))}%`,
+                                        }}
                                     />
                                 </div>
                             </div>
@@ -247,7 +263,9 @@ export const HostInfo: React.FC<WidgetProps> = ({
                                 <div className="mt-1 h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                                     <div
                                         className={`h-full rounded-full transition-all duration-300 ${memColors.bar}`}
-                                        style={{ width: `${Math.min(100, Math.max(2, data.memory.percent))}%` }}
+                                        style={{
+                                            width: `${Math.min(100, Math.max(2, data.memory.percent))}%`,
+                                        }}
                                     />
                                 </div>
                             </div>
@@ -258,7 +276,9 @@ export const HostInfo: React.FC<WidgetProps> = ({
                                         {t('packages.core.hostInfoDiskShort')}
                                     </span>
                                     <span className={`font-bold ${diskColors.text}`}>
-                                        {data.disk.error ? '—' : `${Math.round(data.disk.percent)}%`}
+                                        {data.disk.error
+                                            ? '—'
+                                            : `${Math.round(data.disk.percent)}%`}
                                     </span>
                                 </div>
                                 <div className="mt-1 h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
@@ -278,7 +298,8 @@ export const HostInfo: React.FC<WidgetProps> = ({
                                 {config.showTemp && data.temperatureC !== null
                                     ? `${formatTemp(data.temperatureC, settings.weather.unit)} · `
                                     : ''}
-                                {formatBytesCompact(data.memory.usedBytes)} / {formatBytesCompact(data.memory.totalBytes)}
+                                {formatBytesCompact(data.memory.usedBytes)} /{' '}
+                                {formatBytesCompact(data.memory.totalBytes)}
                             </span>
                         </div>
                     </>
@@ -305,11 +326,15 @@ export const HostInfo: React.FC<WidgetProps> = ({
                                 type="button"
                                 aria-label={t('packages.common.refreshAria', { name: 'System' })}
                                 onPointerDown={(e) => {
-                                    if (!arrangeMode) {e.stopPropagation();}
+                                    if (!arrangeMode) {
+                                        e.stopPropagation();
+                                    }
                                 }}
                                 onClick={(e) => {
                                     e.stopPropagation();
-                                    if (!arrangeMode) {void refetch();}
+                                    if (!arrangeMode) {
+                                        void refetch();
+                                    }
                                 }}
                                 className="w-6 h-6 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer transition-colors shrink-0"
                             >
@@ -338,7 +363,9 @@ export const HostInfo: React.FC<WidgetProps> = ({
                                 <div className="mt-1 h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                                     <div
                                         className={`h-full rounded-full transition-all duration-300 ${cpuColors.bar}`}
-                                        style={{ width: `${Math.min(100, Math.max(2, data.cpu.percent))}%` }}
+                                        style={{
+                                            width: `${Math.min(100, Math.max(2, data.cpu.percent))}%`,
+                                        }}
                                     />
                                 </div>
                             </div>
@@ -349,7 +376,8 @@ export const HostInfo: React.FC<WidgetProps> = ({
                                         RAM
                                     </span>
                                     <span className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
-                                        {formatBytesCompact(data.memory.usedBytes)} / {formatBytesCompact(data.memory.totalBytes)}
+                                        {formatBytesCompact(data.memory.usedBytes)} /{' '}
+                                        {formatBytesCompact(data.memory.totalBytes)}
                                     </span>
                                     <span className={`font-bold shrink-0 ${memColors.text}`}>
                                         {data.memory.percent.toFixed(1)}%
@@ -358,7 +386,9 @@ export const HostInfo: React.FC<WidgetProps> = ({
                                 <div className="mt-1 h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                                     <div
                                         className={`h-full rounded-full transition-all duration-300 ${memColors.bar}`}
-                                        style={{ width: `${Math.min(100, Math.max(2, data.memory.percent))}%` }}
+                                        style={{
+                                            width: `${Math.min(100, Math.max(2, data.memory.percent))}%`,
+                                        }}
                                     />
                                 </div>
                             </div>
@@ -398,7 +428,9 @@ export const HostInfo: React.FC<WidgetProps> = ({
                             {config.showTemp && data.temperatureC !== null ? (
                                 <span className="flex items-center gap-1 shrink-0">
                                     <i className="ph ph-thermometer text-xs"></i>
-                                    <span>{formatTemp(data.temperatureC, settings.weather.unit)}</span>
+                                    <span>
+                                        {formatTemp(data.temperatureC, settings.weather.unit)}
+                                    </span>
                                 </span>
                             ) : (
                                 <span className="truncate shrink-0">

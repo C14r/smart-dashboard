@@ -2114,15 +2114,7 @@
         "blue": "Blue (Paper)",
         "red": "Red (Hazardous)"
       },
-      "wasteWeekdayShort": [
-        "Sun",
-        "Mon",
-        "Tue",
-        "Wed",
-        "Thu",
-        "Fri",
-        "Sat"
-      ],
+      "wasteWeekdayShort": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
       "wasteTodayLabel": "Today, {wd}",
       "wasteTomorrowLabel": "Tomorrow, {wd}",
       "wasteDateShortFormat": "{wd}, {mm}/{dd}",

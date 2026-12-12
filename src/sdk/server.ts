@@ -6,11 +6,7 @@ export type {
     ServerPluginContext,
 } from '../../server/pluginLoader.ts';
 
-export {
-    ServerCache,
-    parseForceRefresh,
-    serverCache,
-} from '../../server/cache.ts';
+export { ServerCache, parseForceRefresh, serverCache } from '../../server/cache.ts';
 export type { CacheLoadOptions, CacheLoadResult } from '../../server/cache.ts';
 
 export {

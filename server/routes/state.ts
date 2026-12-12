@@ -47,7 +47,9 @@ export function createStateRouter(): Router {
             res.json({ ok: true, entries });
         } catch (error) {
             const message =
-                error instanceof Error ? error.message : 'Verlaufseintrag konnte nicht gespeichert werden';
+                error instanceof Error
+                    ? error.message
+                    : 'Verlaufseintrag konnte nicht gespeichert werden';
             res.status(400).json({ error: message });
         }
     });
@@ -58,7 +60,9 @@ export function createStateRouter(): Router {
             res.json({ ok: true, entries });
         } catch (error) {
             const message =
-                error instanceof Error ? error.message : 'Verlaufseintrag konnte nicht gelöscht werden';
+                error instanceof Error
+                    ? error.message
+                    : 'Verlaufseintrag konnte nicht gelöscht werden';
             res.status(400).json({ error: message });
         }
     });
@@ -90,7 +94,9 @@ export function createStateRouter(): Router {
             });
         } catch (error) {
             const message =
-                error instanceof Error ? error.message : 'Gespeicherter Zustand konnte nicht geladen werden';
+                error instanceof Error
+                    ? error.message
+                    : 'Gespeicherter Zustand konnte nicht geladen werden';
             res.status(500).json({ error: message });
         }
     });
@@ -139,9 +145,7 @@ export function createStateRouter(): Router {
                 return;
             }
             const statusCode =
-                isStorageSystemError(error) || error instanceof StateVersionTooNewError
-                    ? 500
-                    : 400;
+                isStorageSystemError(error) || error instanceof StateVersionTooNewError ? 500 : 400;
             const message =
                 error instanceof Error ? error.message : 'Dashboard-Zustand ist ungültig';
             res.status(statusCode).json({ error: message });
@@ -152,7 +156,9 @@ export function createStateRouter(): Router {
         try {
             const state = await readPersistedState();
             if (!state) {
-                res.status(404).json({ error: 'Noch kein gespeicherter Zustand für ein Backup vorhanden.' });
+                res.status(404).json({
+                    error: 'Noch kein gespeicherter Zustand für ein Backup vorhanden.',
+                });
                 return;
             }
             const bundle = await buildBackupBundle(state);
@@ -199,18 +205,25 @@ export function createStateRouter(): Router {
             res.json({ ok: true });
         } catch (error) {
             const message =
-                error instanceof Error ? error.message : 'Zustand konnte nicht zurückgesetzt werden';
+                error instanceof Error
+                    ? error.message
+                    : 'Zustand konnte nicht zurückgesetzt werden';
             res.status(500).json({ error: message });
         }
     });
 
     router.post(
         '/wallpaper',
-        express.raw({ type: ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif'], limit: '6mb' }),
+        express.raw({
+            type: ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif'],
+            limit: '6mb',
+        }),
         async (req, res) => {
             try {
                 if (!Buffer.isBuffer(req.body)) {
-                    res.status(400).json({ error: 'Ungültige Bilddaten oder nicht unterstütztes Format.' });
+                    res.status(400).json({
+                        error: 'Ungültige Bilddaten oder nicht unterstütztes Format.',
+                    });
                     return;
                 }
                 const contentType = String(req.headers['content-type'] || '');
@@ -219,7 +232,9 @@ export function createStateRouter(): Router {
             } catch (error) {
                 const statusCode = isStorageSystemError(error) ? 500 : 400;
                 const message =
-                    error instanceof Error ? error.message : 'Wallpaper konnte nicht gespeichert werden';
+                    error instanceof Error
+                        ? error.message
+                        : 'Wallpaper konnte nicht gespeichert werden';
                 res.status(statusCode).json({ error: message });
             }
         },

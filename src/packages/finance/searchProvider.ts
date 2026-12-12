@@ -6,7 +6,9 @@ export function financeSearchProvider(context: PackageSearchContext): PackageSea
     const { lang, widgets, screensConfig } = context;
 
     for (const w of widgets) {
-        if (!w.visible || !w.type.startsWith('finance:')) {continue;}
+        if (!w.visible || !w.type.startsWith('finance:')) {
+            continue;
+        }
         const screenConfig = screensConfig[w.screen];
         const screenTitle = screenConfig ? resolveScreenTitle(screenConfig, lang) : w.screen;
         const resolved = resolveWidgetText(w, lang);
@@ -18,7 +20,8 @@ export function financeSearchProvider(context: PackageSearchContext): PackageSea
             kind: 'widget',
             title: resolved.title,
             subtitle: w.detailValue || '',
-            searchText: `${resolved.title} ${w.title} ${w.detailValue || ''} ${screenTitle}`.toLowerCase(),
+            searchText:
+                `${resolved.title} ${w.title} ${w.detailValue || ''} ${screenTitle}`.toLowerCase(),
             screenKey: w.screen,
             screenTitle,
             originLabel: screenTitle,

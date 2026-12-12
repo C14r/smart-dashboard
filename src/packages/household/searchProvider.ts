@@ -31,7 +31,8 @@ export function householdSearchProvider(context: PackageSearchContext): PackageS
             kind: 'widget',
             title: resolved.title,
             subtitle,
-            searchText: `${resolved.title} ${widget.title} ${subtitle} ${wasteKeywords} ${screenTitle}`.toLowerCase(),
+            searchText:
+                `${resolved.title} ${widget.title} ${subtitle} ${wasteKeywords} ${screenTitle}`.toLowerCase(),
             screenKey: widget.screen,
             screenTitle,
             originLabel: screenTitle,

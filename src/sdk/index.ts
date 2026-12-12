@@ -33,17 +33,10 @@ export { ColorFamilyPicker } from '@/components/ColorFamilyPicker';
 export { ColorPicker } from '@/components/ColorPicker';
 export { IconPicker, IconPicker as IconPickerDropdown } from '@/components/IconPicker';
 export type { IconPickerProps } from '@/components/IconPicker';
-export {
-    WidgetError,
-    WidgetSkeleton,
-    WidgetStatusDot,
-} from '@/components/WidgetState';
+export { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/WidgetState';
 
 export { useWidgetQuery } from '@/hooks/useWidgetQuery';
-export type {
-    UseWidgetQueryOptions,
-    UseWidgetQueryResult,
-} from '@/hooks/useWidgetQuery';
+export type { UseWidgetQueryOptions, UseWidgetQueryResult } from '@/hooks/useWidgetQuery';
 
 export {
     getLocalizedPackageDescription,

@@ -119,12 +119,15 @@ describe('Hue environment configuration', () => {
         });
 
         it('strips control characters and truncates device type to 40 characters', () => {
-            process.env.DEVICE_TYPE = '  smart_\n\x1bclock#very_long_device_identifier_name_over_40  ';
+            process.env.DEVICE_TYPE =
+                '  smart_\n\x1bclock#very_long_device_identifier_name_over_40  ';
             const fromEnvironment = resolveHueDeviceType();
             expect(fromEnvironment.length).toBeLessThanOrEqual(40);
             expect(fromEnvironment).toBe('smart_clock#very_long_device_identifier_');
 
-            const fromParameter = resolveHueDeviceType('  smart_\x00clock#very_long_device_identifier_name_over_40  ');
+            const fromParameter = resolveHueDeviceType(
+                '  smart_\x00clock#very_long_device_identifier_name_over_40  ',
+            );
             expect(fromParameter.length).toBeLessThanOrEqual(40);
             expect(fromParameter).toBe('smart_clock#very_long_device_identifier_');
         });
@@ -273,7 +276,10 @@ describe('Hue environment configuration', () => {
                 vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
                     const url = typeof input === 'string' ? input : input.toString();
                     if (init?.method === 'PUT') {
-                        const parsed = JSON.parse(String(init.body || '{}')) as Record<string, unknown>;
+                        const parsed = JSON.parse(String(init.body || '{}')) as Record<
+                            string,
+                            unknown
+                        >;
                         putPayloads.push({ url, body: parsed });
                         bridgeGroup = {
                             ...bridgeGroup,
@@ -334,7 +340,10 @@ describe('Hue environment configuration', () => {
                 'fetch',
                 vi.fn(async (_input: string | URL | Request, init?: RequestInit) => {
                     if (init?.method === 'PUT') {
-                        const parsed = JSON.parse(String(init.body || '{}')) as Record<string, unknown>;
+                        const parsed = JSON.parse(String(init.body || '{}')) as Record<
+                            string,
+                            unknown
+                        >;
                         putPayloads.push(parsed);
                         return new Response(JSON.stringify([{ success: { ok: true } }]), {
                             status: 200,

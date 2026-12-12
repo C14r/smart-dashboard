@@ -297,4 +297,3 @@ describe('FRITZ!Box external IP resolution', () => {
         });
     });
 });
-

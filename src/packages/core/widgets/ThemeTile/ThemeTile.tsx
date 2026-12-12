@@ -21,21 +21,17 @@ export const ThemeTile: React.FC<WidgetProps> = ({
     onCycleThemeMode,
 }) => {
     const { lang, t } = useI18n();
-    if (!widget.visible) {return null;}
+    if (!widget.visible) {
+        return null;
+    }
 
     const resolved = resolveWidgetText(widget, lang);
     const themeMode = settings.themeMode || 'system';
 
     const iconClass =
-        themeMode === 'system'
-            ? 'ph-monitor'
-            : themeMode === 'light'
-              ? 'ph-sun'
-              : 'ph-moon';
+        themeMode === 'system' ? 'ph-monitor' : themeMode === 'light' ? 'ph-sun' : 'ph-moon';
 
-    const resolvedAppearancesLabel = darkMode
-        ? t('design.themeDark')
-        : t('design.themeLight');
+    const resolvedAppearancesLabel = darkMode ? t('design.themeDark') : t('design.themeLight');
 
     const modeLabel =
         themeMode === 'system'
@@ -62,7 +58,9 @@ export const ThemeTile: React.FC<WidgetProps> = ({
             onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
             style={{ order }}
             onClick={() => {
-                if (arrangeMode) {return;}
+                if (arrangeMode) {
+                    return;
+                }
                 if (onCycleThemeMode) {
                     onCycleThemeMode();
                 } else {

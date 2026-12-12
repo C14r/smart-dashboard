@@ -231,9 +231,7 @@ const StopwatchWideThreeByOne: React.FC<StopwatchLayoutProps> = ({
                     }`}
                 >
                     <i
-                        className={`ph-fill text-xs sm:text-sm ${
-                            running ? 'ph-pause' : 'ph-play'
-                        }`}
+                        className={`ph-fill text-xs sm:text-sm ${running ? 'ph-pause' : 'ph-play'}`}
                     ></i>
                     <span>{running ? labels.pauseLabel : labels.startLabel}</span>
                 </button>
@@ -331,11 +329,7 @@ const StopwatchSquareTwoByTwo: React.FC<StopwatchLayoutProps> = ({
         <div className="border-t border-slate-100 dark:border-slate-800 my-2 shrink-0" />
 
         <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
-            <StopwatchLapList
-                lapEntries={lapEntries}
-                emptyText={labels.noLapsText}
-                compact
-            />
+            <StopwatchLapList lapEntries={lapEntries} emptyText={labels.noLapsText} compact />
         </div>
     </div>
 );
@@ -368,9 +362,7 @@ const StopwatchConsoleThreeByTwo: React.FC<StopwatchLayoutProps> = ({
                 <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-2 truncate tabular-nums">
                     <span
                         className={
-                            running
-                                ? 'text-amber-600 dark:text-amber-400 font-medium'
-                                : undefined
+                            running ? 'text-amber-600 dark:text-amber-400 font-medium' : undefined
                         }
                     >
                         {labels.statusLabel}
@@ -483,10 +475,7 @@ export const Stopwatch: React.FC<WidgetProps> = ({
         };
     }, [stopwatchState.running]);
 
-    const lapEntries = useMemo(
-        () => buildLapEntries(stopwatchState.laps),
-        [stopwatchState.laps],
-    );
+    const lapEntries = useMemo(() => buildLapEntries(stopwatchState.laps), [stopwatchState.laps]);
 
     if (!widget.visible) {
         return null;

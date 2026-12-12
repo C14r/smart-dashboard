@@ -196,9 +196,7 @@ export const ColorFamilyPicker: React.FC<ColorFamilyPickerProps> = ({
                             top: coordinates.top,
                             left: coordinates.left,
                             width: coordinates.width,
-                            transform: coordinates.openUpward
-                                ? 'translateY(-100%)'
-                                : undefined,
+                            transform: coordinates.openUpward ? 'translateY(-100%)' : undefined,
                         }}
                         className="z-[75] bg-white dark:bg-slate-900 border border-neutral-200 dark:border-neutral-700 rounded-md shadow-2xl overflow-hidden flex flex-col"
                     >

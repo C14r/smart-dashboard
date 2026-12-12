@@ -291,9 +291,7 @@ export const Uptime: React.FC<WidgetProps> = ({
                             <WidgetStatusDot isFetching={isFetching} error={error} />
                         </span>
                         <span className="text-[11px] text-slate-400 shrink-0">
-                            {isFetching
-                                ? t('common.testing')
-                                : t('packages.core.uptimeCheckNow')}
+                            {isFetching ? t('common.testing') : t('packages.core.uptimeCheckNow')}
                         </span>
                     </div>
                     <div className="flex items-center justify-between gap-2 text-xs">

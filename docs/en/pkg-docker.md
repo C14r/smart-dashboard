@@ -11,10 +11,10 @@ order: 13
 
 ## Connecting Portainer (Live Mode)
 
-1. In Portainer, generate an API token under **My Account → Access Tokens** (or switch the auth toggle to *Username & Password*).
+1. In Portainer, generate an API token under **My Account → Access Tokens** (or switch the auth toggle to _Username & Password_).
 2. Enter your **Portainer URL** including port in package settings (for example `https://192.168.178.50:9443` or `http://...:9000`).
 3. If your Portainer instance uses a self-signed HTTPS certificate, enable **Allow Self-Signed TLS Certificate**.
-4. Save your API key and click **Test Connection**. Pick your default Endpoint ID if you have multiple hosts—as soon as URL and credentials are configured, Portainer automatically switches from Demo to Live.
+4. Save your API key and click **Test Connection**. Pick your default Endpoint ID if you have multiple hosts—as soon as URL and credentials are configured, Portainer switches into Live mode automatically.
 
 ## Tiles & Search Commands
 

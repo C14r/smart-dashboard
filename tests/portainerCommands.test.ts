@@ -42,9 +42,7 @@ function createDefaultSearchSettings(): DashboardSettings['search'] {
     };
 }
 
-function createCommandContext(
-    overrides: Partial<CommandActionContext> = {},
-): CommandActionContext {
+function createCommandContext(overrides: Partial<CommandActionContext> = {}): CommandActionContext {
     return {
         lang: 'de',
         activeScreen: 'main',
@@ -253,7 +251,13 @@ describe('Portainer /docker: search bar commands', () => {
     it('enforces two-step confirmation when portainerConfirmActions is enabled and executes immediately when confirmed or disabled', async () => {
         const fetchSpy = vi.fn().mockResolvedValue(
             new Response(
-                JSON.stringify({ id: 'c1-traefik', action: 'stop', running: false, state: 'exited', demo: true }),
+                JSON.stringify({
+                    id: 'c1-traefik',
+                    action: 'stop',
+                    running: false,
+                    state: 'exited',
+                    demo: true,
+                }),
                 { status: 200, headers: { 'content-type': 'application/json' } },
             ),
         );

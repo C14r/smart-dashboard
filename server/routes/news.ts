@@ -48,10 +48,7 @@ export function createNewsRouter(): Router {
     });
 
     router.get('/wiki', async (req, res) => {
-        const slug =
-            typeof req.query.slug === 'string'
-                ? req.query.slug.trim().slice(0, 120)
-                : '';
+        const slug = typeof req.query.slug === 'string' ? req.query.slug.trim().slice(0, 120) : '';
         const lang = req.query.lang === 'en' ? 'en' : 'de';
         const forceRefresh = parseForceRefresh(req.query.refresh);
 
@@ -92,7 +89,9 @@ export function createNewsRouter(): Router {
     router.get('/wiki/onthisday', async (req, res) => {
         const lang = req.query.lang === 'en' ? 'en' : 'de';
         const rawLimit = Number(req.query.limit);
-        const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(20, Math.round(rawLimit))) : 10;
+        const limit = Number.isFinite(rawLimit)
+            ? Math.max(1, Math.min(20, Math.round(rawLimit)))
+            : 10;
         const forceRefresh = parseForceRefresh(req.query.refresh);
 
         try {
@@ -111,7 +110,9 @@ export function createNewsRouter(): Router {
     router.get('/wiki/mostread', async (req, res) => {
         const lang = req.query.lang === 'en' ? 'en' : 'de';
         const rawLimit = Number(req.query.limit);
-        const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(12, Math.round(rawLimit))) : 6;
+        const limit = Number.isFinite(rawLimit)
+            ? Math.max(1, Math.min(12, Math.round(rawLimit)))
+            : 6;
         const forceRefresh = parseForceRefresh(req.query.refresh);
 
         try {
@@ -123,14 +124,18 @@ export function createNewsRouter(): Router {
                 res.status(error.statusCode).json({ error: error.message });
                 return;
             }
-            res.status(502).json({ error: 'Meistgelesene Wikipedia-Artikel konnten nicht geladen werden' });
+            res.status(502).json({
+                error: 'Meistgelesene Wikipedia-Artikel konnten nicht geladen werden',
+            });
         }
     });
 
     router.get('/wiki/news', async (req, res) => {
         const lang = req.query.lang === 'en' ? 'en' : 'de';
         const rawLimit = Number(req.query.limit);
-        const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(10, Math.round(rawLimit))) : 5;
+        const limit = Number.isFinite(rawLimit)
+            ? Math.max(1, Math.min(10, Math.round(rawLimit)))
+            : 5;
         const forceRefresh = parseForceRefresh(req.query.refresh);
 
         try {
@@ -142,7 +147,9 @@ export function createNewsRouter(): Router {
                 res.status(error.statusCode).json({ error: error.message });
                 return;
             }
-            res.status(502).json({ error: 'Aktuelle Wikipedia-Ereignisse konnten nicht geladen werden' });
+            res.status(502).json({
+                error: 'Aktuelle Wikipedia-Ereignisse konnten nicht geladen werden',
+            });
         }
     });
 
@@ -151,9 +158,12 @@ export function createNewsRouter(): Router {
         const category =
             typeof req.query.category === 'string' ? req.query.category.trim().slice(0, 32) : 'Any';
         const safeModeQuery =
-            typeof req.query.safeMode === 'string' ? req.query.safeMode.trim().toLowerCase() : 'true';
+            typeof req.query.safeMode === 'string'
+                ? req.query.safeMode.trim().toLowerCase()
+                : 'true';
         const safeMode = safeModeQuery !== 'false' && safeModeQuery !== '0';
-        const date = typeof req.query.date === 'string' ? req.query.date.trim().slice(0, 16) : undefined;
+        const date =
+            typeof req.query.date === 'string' ? req.query.date.trim().slice(0, 16) : undefined;
         const forceRefresh = parseForceRefresh(req.query.refresh);
 
         try {
@@ -177,7 +187,8 @@ export function createNewsRouter(): Router {
 
     router.get('/quote', async (req, res) => {
         const lang = req.query.lang === 'en' ? 'en' : 'de';
-        const date = typeof req.query.date === 'string' ? req.query.date.trim().slice(0, 16) : undefined;
+        const date =
+            typeof req.query.date === 'string' ? req.query.date.trim().slice(0, 16) : undefined;
         const forceRefresh = parseForceRefresh(req.query.refresh);
 
         try {

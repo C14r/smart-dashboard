@@ -11,7 +11,7 @@ order: 12
 
 ## Preparation on Your FRITZ!Box
 
-1. Open your FRITZ!Box web interface (*fritz.box*).
+1. Open your FRITZ!Box web interface (_fritz.box_).
 2. Under **Home Network → Network → Network Settings**, enable **Allow access for applications (TR-064)**.
 3. Under **System → FRITZ!Box Users**, create a dedicated user with permissions for settings, telephony, and smart home as needed.
 

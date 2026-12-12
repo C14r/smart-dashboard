@@ -17,9 +17,8 @@ vi.mock('undici', async () => {
 });
 
 vi.mock('../server/security.ts', async () => {
-    const actual = await vi.importActual<typeof import('../server/security.ts')>(
-        '../server/security.ts',
-    );
+    const actual =
+        await vi.importActual<typeof import('../server/security.ts')>('../server/security.ts');
     return {
         ...actual,
         safeOutboundFetch: mockSafeOutboundFetch,
@@ -37,9 +36,8 @@ vi.mock('../server/secretStore.ts', async () => {
 });
 
 vi.mock('../server/stateStore.ts', async () => {
-    const actual = await vi.importActual<typeof import('../server/stateStore.ts')>(
-        '../server/stateStore.ts',
-    );
+    const actual =
+        await vi.importActual<typeof import('../server/stateStore.ts')>('../server/stateStore.ts');
     return {
         ...actual,
         readPersistedState: mockReadPersistedState,
@@ -120,7 +118,9 @@ describe('Portainer provider validation & log decoding', () => {
         const decoded = decodeDockerLogsBuffer(Buffer.concat([frame1, frame2]));
         expect(decoded).toEqual(['2026-12-05 INFO ready', '2026-12-05 WARN retrying']);
 
-        const plainDecoded = decodeDockerLogsBuffer(Buffer.from('plain line 1\nplain line 2\n', 'utf8'));
+        const plainDecoded = decodeDockerLogsBuffer(
+            Buffer.from('plain line 1\nplain line 2\n', 'utf8'),
+        );
         expect(plainDecoded).toEqual(['plain line 1', 'plain line 2']);
     });
 
@@ -154,7 +154,11 @@ describe('Portainer provider validation & log decoding', () => {
 
         const aggregateConnRefused = new TypeError('fetch failed', {
             cause: new AggregateError(
-                [Object.assign(new Error('connect ECONNREFUSED 192.168.178.105:9443'), { code: 'ECONNREFUSED' })],
+                [
+                    Object.assign(new Error('connect ECONNREFUSED 192.168.178.105:9443'), {
+                        code: 'ECONNREFUSED',
+                    }),
+                ],
                 'All connections failed',
             ),
         });
@@ -252,7 +256,10 @@ describe('Portainer service (demo fallback & live API auth flows)', () => {
         });
         expect(restarted).toMatchObject({ running: true, state: 'running', demo: true });
 
-        const logs = await getPortainerContainerLogs({ containerId: 'c1-traefik', endpointId: '1' });
+        const logs = await getPortainerContainerLogs({
+            containerId: 'c1-traefik',
+            endpointId: '1',
+        });
         expect(logs.demo).toBe(true);
         expect(logs.lines.length).toBeGreaterThan(0);
 
@@ -289,68 +296,70 @@ describe('Portainer service (demo fallback & live API auth flows)', () => {
             key === 'portainer.apiKey' ? 'ptr_live_key_123' : null,
         );
 
-        mockSafeOutboundFetch.mockImplementation(async (url: string, init?: { headers?: Record<string, string>; method?: string }) => {
-            expect(init?.headers?.['X-API-Key']).toBe('ptr_live_key_123');
-            if (url.endsWith('/api/endpoints')) {
-                return makeJsonResponse(200, [
-                    {
-                        Id: 7,
-                        Name: 'homelab-prod',
-                        Type: 1,
-                        Status: 1,
-                        URL: 'unix:///var/run/docker.sock',
-                        Snapshots: [
-                            {
-                                DockerVersion: '27.4.1',
-                                TotalCPU: 12,
-                                TotalMemory: 64 * 1024 * 1024 * 1024,
-                                RunningContainerCount: 1,
-                                StoppedContainerCount: 0,
-                                HealthyContainerCount: 1,
-                                ImageCount: 14,
-                                VolumeCount: 9,
-                                StackCount: 1,
-                            },
-                        ],
-                    },
-                ]);
-            }
-            if (url.includes('/docker/containers/json')) {
-                return makeJsonResponse(200, [
-                    {
-                        Id: 'abcdef1234567890',
-                        Names: ['/caddy'],
-                        Image: 'caddy:2.9',
-                        State: 'running',
-                        Status: 'Up 3 days (healthy)',
-                        Created: 1732900000,
-                        Ports: [{ PrivatePort: 80, PublicPort: 8080, Type: 'tcp' }],
-                        Labels: { 'com.docker.compose.project': 'web' },
-                    },
-                ]);
-            }
-            if (url.endsWith('/api/stacks')) {
-                return makeJsonResponse(200, [
-                    { Id: 22, Name: 'web', Type: 2, EndpointId: 7, Status: 1 },
-                ]);
-            }
-            if (url.includes('/docker/info')) {
-                return makeJsonResponse(200, {
-                    Name: 'docker-prod-01',
-                    NCPU: 12,
-                    MemTotal: 64 * 1024 * 1024 * 1024,
-                    ServerVersion: '27.4.1',
-                    OperatingSystem: 'Ubuntu 24.04 LTS',
-                    Architecture: 'x86_64',
-                    Images: 14,
-                });
-            }
-            if (url.includes('/containers/abcdef1234567890/restart')) {
-                expect(init?.method).toBe('POST');
-                return new Response(null, { status: 204 });
-            }
-            return makeJsonResponse(404, { message: 'not found' });
-        });
+        mockSafeOutboundFetch.mockImplementation(
+            async (url: string, init?: { headers?: Record<string, string>; method?: string }) => {
+                expect(init?.headers?.['X-API-Key']).toBe('ptr_live_key_123');
+                if (url.endsWith('/api/endpoints')) {
+                    return makeJsonResponse(200, [
+                        {
+                            Id: 7,
+                            Name: 'homelab-prod',
+                            Type: 1,
+                            Status: 1,
+                            URL: 'unix:///var/run/docker.sock',
+                            Snapshots: [
+                                {
+                                    DockerVersion: '27.4.1',
+                                    TotalCPU: 12,
+                                    TotalMemory: 64 * 1024 * 1024 * 1024,
+                                    RunningContainerCount: 1,
+                                    StoppedContainerCount: 0,
+                                    HealthyContainerCount: 1,
+                                    ImageCount: 14,
+                                    VolumeCount: 9,
+                                    StackCount: 1,
+                                },
+                            ],
+                        },
+                    ]);
+                }
+                if (url.includes('/docker/containers/json')) {
+                    return makeJsonResponse(200, [
+                        {
+                            Id: 'abcdef1234567890',
+                            Names: ['/caddy'],
+                            Image: 'caddy:2.9',
+                            State: 'running',
+                            Status: 'Up 3 days (healthy)',
+                            Created: 1732900000,
+                            Ports: [{ PrivatePort: 80, PublicPort: 8080, Type: 'tcp' }],
+                            Labels: { 'com.docker.compose.project': 'web' },
+                        },
+                    ]);
+                }
+                if (url.endsWith('/api/stacks')) {
+                    return makeJsonResponse(200, [
+                        { Id: 22, Name: 'web', Type: 2, EndpointId: 7, Status: 1 },
+                    ]);
+                }
+                if (url.includes('/docker/info')) {
+                    return makeJsonResponse(200, {
+                        Name: 'docker-prod-01',
+                        NCPU: 12,
+                        MemTotal: 64 * 1024 * 1024 * 1024,
+                        ServerVersion: '27.4.1',
+                        OperatingSystem: 'Ubuntu 24.04 LTS',
+                        Architecture: 'x86_64',
+                        Images: 14,
+                    });
+                }
+                if (url.includes('/containers/abcdef1234567890/restart')) {
+                    expect(init?.method).toBe('POST');
+                    return new Response(null, { status: 204 });
+                }
+                return makeJsonResponse(404, { message: 'not found' });
+            },
+        );
 
         const testResult = await testPortainerConnection();
         expect(testResult.connected).toBe(true);
@@ -407,22 +416,24 @@ describe('Portainer service (demo fallback & live API auth flows)', () => {
         let authCalls = 0;
         let endpointCalls = 0;
 
-        mockSafeOutboundFetch.mockImplementation(async (url: string, init?: { headers?: Record<string, string> }) => {
-            if (url.endsWith('/api/auth')) {
-                authCalls += 1;
-                return makeJsonResponse(200, { jwt: `jwt-token-${authCalls}` });
-            }
-            if (url.endsWith('/api/endpoints')) {
-                endpointCalls += 1;
-                if (endpointCalls === 1) {
-                    expect(init?.headers?.Authorization).toBe('Bearer jwt-token-1');
-                    return makeJsonResponse(401, { message: 'expired' });
+        mockSafeOutboundFetch.mockImplementation(
+            async (url: string, init?: { headers?: Record<string, string> }) => {
+                if (url.endsWith('/api/auth')) {
+                    authCalls += 1;
+                    return makeJsonResponse(200, { jwt: `jwt-token-${authCalls}` });
                 }
-                expect(init?.headers?.Authorization).toBe('Bearer jwt-token-2');
-                return makeJsonResponse(200, [{ Id: 1, Name: 'local', Type: 1, Status: 1 }]);
-            }
-            return makeJsonResponse(404, {});
-        });
+                if (url.endsWith('/api/endpoints')) {
+                    endpointCalls += 1;
+                    if (endpointCalls === 1) {
+                        expect(init?.headers?.Authorization).toBe('Bearer jwt-token-1');
+                        return makeJsonResponse(401, { message: 'expired' });
+                    }
+                    expect(init?.headers?.Authorization).toBe('Bearer jwt-token-2');
+                    return makeJsonResponse(200, [{ Id: 1, Name: 'local', Type: 1, Status: 1 }]);
+                }
+                return makeJsonResponse(404, {});
+            },
+        );
 
         const result = await testPortainerConnection();
         expect(result.connected).toBe(true);
@@ -459,35 +470,35 @@ describe('Portainer service (demo fallback & live API auth flows)', () => {
         });
 
         const observedDispatchers: Array<unknown> = [];
-        mockUndiciFetch.mockImplementation(
-            async (url: string, init?: { dispatcher?: unknown }) => {
-                observedDispatchers.push(init?.dispatcher);
-                if (url.endsWith('/api/auth')) {
-                    return makeJsonResponse(200, { jwt: 'override-jwt' });
-                }
-                if (url.endsWith('/api/endpoints')) {
-                    return makeJsonResponse(200, [
-                        {
-                            Id: 1,
-                            Name: 'local',
-                            Type: 1,
-                            Status: 1,
-                            Snapshots: [{ TotalCPU: 4, TotalMemory: 8 * 1024 ** 3, DockerVersion: '27.4.1' }],
-                        },
-                    ]);
-                }
-                if (url.includes('/docker/containers/json')) {
-                    return makeJsonResponse(200, []);
-                }
-                if (url.endsWith('/api/stacks')) {
-                    return makeJsonResponse(200, []);
-                }
-                if (url.includes('/docker/info')) {
-                    return makeJsonResponse(200, { Name: 'host-1', NCPU: 4, MemTotal: 8 * 1024 ** 3 });
-                }
-                return makeJsonResponse(404, {});
-            },
-        );
+        mockUndiciFetch.mockImplementation(async (url: string, init?: { dispatcher?: unknown }) => {
+            observedDispatchers.push(init?.dispatcher);
+            if (url.endsWith('/api/auth')) {
+                return makeJsonResponse(200, { jwt: 'override-jwt' });
+            }
+            if (url.endsWith('/api/endpoints')) {
+                return makeJsonResponse(200, [
+                    {
+                        Id: 1,
+                        Name: 'local',
+                        Type: 1,
+                        Status: 1,
+                        Snapshots: [
+                            { TotalCPU: 4, TotalMemory: 8 * 1024 ** 3, DockerVersion: '27.4.1' },
+                        ],
+                    },
+                ]);
+            }
+            if (url.includes('/docker/containers/json')) {
+                return makeJsonResponse(200, []);
+            }
+            if (url.endsWith('/api/stacks')) {
+                return makeJsonResponse(200, []);
+            }
+            if (url.includes('/docker/info')) {
+                return makeJsonResponse(200, { Name: 'host-1', NCPU: 4, MemTotal: 8 * 1024 ** 3 });
+            }
+            return makeJsonResponse(404, {});
+        });
 
         const containers = await getPortainerContainers({
             endpointId: '1',
@@ -581,7 +592,10 @@ describe('Portainer service (demo fallback & live API auth flows)', () => {
         const first = await getPortainerContainers({ endpointId: '1', allowSelfSigned: false });
         expect(first.hit).toBe(false);
 
-        const secondSame = await getPortainerContainers({ endpointId: '1', allowSelfSigned: false });
+        const secondSame = await getPortainerContainers({
+            endpointId: '1',
+            allowSelfSigned: false,
+        });
         expect(secondSame.hit).toBe(true);
 
         const thirdDifferentTls = await getPortainerContainers({

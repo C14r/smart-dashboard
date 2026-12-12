@@ -9,13 +9,62 @@ interface QrVersionSpecification {
 
 // ISO/IEC 18004 QR Code Model 2, Error Correction Level L (Versions 1..7)
 const QR_VERSIONS_LEVEL_L: readonly QrVersionSpecification[] = [
-    { version: 1, size: 21, totalDataCodewords: 19, errorCorrectionPerBlock: 7, blockCount: 1, alignmentCenters: [] },
-    { version: 2, size: 25, totalDataCodewords: 34, errorCorrectionPerBlock: 10, blockCount: 1, alignmentCenters: [6, 18] },
-    { version: 3, size: 29, totalDataCodewords: 55, errorCorrectionPerBlock: 15, blockCount: 1, alignmentCenters: [6, 22] },
-    { version: 4, size: 33, totalDataCodewords: 80, errorCorrectionPerBlock: 20, blockCount: 1, alignmentCenters: [6, 26] },
-    { version: 5, size: 37, totalDataCodewords: 108, errorCorrectionPerBlock: 26, blockCount: 1, alignmentCenters: [6, 30] },
-    { version: 6, size: 41, totalDataCodewords: 136, errorCorrectionPerBlock: 18, blockCount: 2, alignmentCenters: [6, 34] },
-    { version: 7, size: 45, totalDataCodewords: 156, errorCorrectionPerBlock: 20, blockCount: 2, alignmentCenters: [6, 22, 38] },
+    {
+        version: 1,
+        size: 21,
+        totalDataCodewords: 19,
+        errorCorrectionPerBlock: 7,
+        blockCount: 1,
+        alignmentCenters: [],
+    },
+    {
+        version: 2,
+        size: 25,
+        totalDataCodewords: 34,
+        errorCorrectionPerBlock: 10,
+        blockCount: 1,
+        alignmentCenters: [6, 18],
+    },
+    {
+        version: 3,
+        size: 29,
+        totalDataCodewords: 55,
+        errorCorrectionPerBlock: 15,
+        blockCount: 1,
+        alignmentCenters: [6, 22],
+    },
+    {
+        version: 4,
+        size: 33,
+        totalDataCodewords: 80,
+        errorCorrectionPerBlock: 20,
+        blockCount: 1,
+        alignmentCenters: [6, 26],
+    },
+    {
+        version: 5,
+        size: 37,
+        totalDataCodewords: 108,
+        errorCorrectionPerBlock: 26,
+        blockCount: 1,
+        alignmentCenters: [6, 30],
+    },
+    {
+        version: 6,
+        size: 41,
+        totalDataCodewords: 136,
+        errorCorrectionPerBlock: 18,
+        blockCount: 2,
+        alignmentCenters: [6, 34],
+    },
+    {
+        version: 7,
+        size: 45,
+        totalDataCodewords: 156,
+        errorCorrectionPerBlock: 20,
+        blockCount: 2,
+        alignmentCenters: [6, 22, 38],
+    },
 ];
 
 const GF_EXPONENT = new Uint8Array(512);
@@ -66,7 +115,11 @@ function computeReedSolomonRemainder(data: Uint8Array, errorCorrectionLength: nu
         remainder.copyWithin(0, 1);
         remainder[errorCorrectionLength - 1] = 0;
         if (factor !== 0) {
-            for (let coefficientIndex = 0; coefficientIndex < errorCorrectionLength; coefficientIndex += 1) {
+            for (
+                let coefficientIndex = 0;
+                coefficientIndex < errorCorrectionLength;
+                coefficientIndex += 1
+            ) {
                 remainder[coefficientIndex] ^= gfMultiply(divisor[coefficientIndex], factor);
             }
         }
@@ -81,7 +134,10 @@ function appendBits(targetBits: number[], value: number, bitCount: number): void
     }
 }
 
-function encodeByteCodewords(payloadBytes: Uint8Array, specification: QrVersionSpecification): Uint8Array {
+function encodeByteCodewords(
+    payloadBytes: Uint8Array,
+    specification: QrVersionSpecification,
+): Uint8Array {
     const bits: number[] = [];
     // Byte mode indicator: 0100
     appendBits(bits, 0b0100, 4);

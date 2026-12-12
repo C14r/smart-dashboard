@@ -2,10 +2,7 @@ import React from 'react';
 import { useI18n } from '@/i18n';
 import type { WidgetSettingsProps } from '@/types/dashboard';
 
-export const NotesSettings: React.FC<WidgetSettingsProps> = ({
-    widget,
-    onUpdateWidget,
-}) => {
+export const NotesSettings: React.FC<WidgetSettingsProps> = ({ widget, onUpdateWidget }) => {
     const { t } = useI18n();
     const content = widget.noteContent ?? '';
     const markdownEnabled = widget.config?.markdown !== false;
@@ -75,4 +72,3 @@ export const NotesSettings: React.FC<WidgetSettingsProps> = ({
         </div>
     );
 };
-

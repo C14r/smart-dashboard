@@ -165,9 +165,7 @@ function sanitizeWidgetWasteEntries(
                 date,
                 type,
                 ...(color ? { color } : {}),
-                ...(typeof entry.placedOut === 'boolean'
-                    ? { placedOut: entry.placedOut }
-                    : {}),
+                ...(typeof entry.placedOut === 'boolean' ? { placedOut: entry.placedOut } : {}),
             };
         })
         .filter((entry) => /^\d{4}-\d{2}-\d{2}$/.test(entry.date) && entry.type.length > 0)
@@ -397,9 +395,7 @@ export function validateAndNormalizeState(
     const version = expectedVersion as typeof CURRENT_STATE_VERSION;
 
     const revision =
-        typeof raw.revision === 'number' &&
-        Number.isInteger(raw.revision) &&
-        raw.revision >= 1
+        typeof raw.revision === 'number' && Number.isInteger(raw.revision) && raw.revision >= 1
             ? raw.revision
             : 1;
 

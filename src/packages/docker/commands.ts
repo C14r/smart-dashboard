@@ -97,9 +97,7 @@ export function resolveDockerCommandSettings(
     const widgetEndpoint = context?.widgetInstances
         ?.find(
             (widget) =>
-                widget.visible &&
-                widget.type === 'docker:containers' &&
-                widget.detailValue?.trim(),
+                widget.visible && widget.type === 'docker:containers' && widget.detailValue?.trim(),
         )
         ?.detailValue?.trim();
 
@@ -150,7 +148,9 @@ async function loadDockerContainersCached(
     return payload;
 }
 
-function readCachedOrMockContainers(settings: ResolvedDockerCommandSettings): ContainerItem[] | null {
+function readCachedOrMockContainers(
+    settings: ResolvedDockerCommandSettings,
+): ContainerItem[] | null {
     const cached = clientContainersCache.get(buildCacheKey(settings));
     if (cached) {
         return cached.data.containers;
@@ -595,10 +595,7 @@ async function runDockerCommand(
 
     if (!parsedArguments.targetQuery && parsedArguments.action) {
         context.onFocusSearch(`/docker:${parsedArguments.action} `);
-        context.onNotify?.(
-            translate(lang, 'packages.docker.commands.toast.selectTarget'),
-            'info',
-        );
+        context.onNotify?.(translate(lang, 'packages.docker.commands.toast.selectTarget'), 'info');
         return;
     }
 

@@ -74,7 +74,9 @@ describe('server/auth and server/secretStore', () => {
     let temporaryDataDirectory = '';
 
     beforeEach(() => {
-        temporaryDataDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'smart-dashboard-auth-test-'));
+        temporaryDataDirectory = fs.mkdtempSync(
+            path.join(os.tmpdir(), 'smart-dashboard-auth-test-'),
+        );
         process.env.DATA_DIR = temporaryDataDirectory;
         delete process.env.DASHBOARD_ACCESS_PASSWORD;
         delete process.env.DASHBOARD_AUTH;
@@ -128,7 +130,8 @@ describe('server/auth and server/secretStore', () => {
 
         it('issues signed session cookies, rejects tampered tokens, and enforces brute-force lockout', async () => {
             process.env.DASHBOARD_ACCESS_PASSWORD = 'super-secret-password';
-            process.env.DASHBOARD_SESSION_SECRET = '0123456789abcdef0123456789abcdef0123456789abcdef';
+            process.env.DASHBOARD_SESSION_SECRET =
+                '0123456789abcdef0123456789abcdef0123456789abcdef';
 
             const runtime = await initializeAuthRuntime();
             const testServer = await startTestAuthServer(runtime);
@@ -240,7 +243,9 @@ describe('server/auth and server/secretStore', () => {
         it('extracts and resolves secret placeholders and rejects missing secrets', async () => {
             await setSecret('grafana.key', 'gf-12345');
             expect(
-                extractSecretKeysFromText('Bearer {{secret:grafana.key}} & {{ secret:grafana.key }}'),
+                extractSecretKeysFromText(
+                    'Bearer {{secret:grafana.key}} & {{ secret:grafana.key }}',
+                ),
             ).toEqual(['grafana.key']);
 
             const resolved = await resolveSecretsInText(

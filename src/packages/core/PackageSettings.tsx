@@ -74,7 +74,9 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
                         <div className="divide-y divide-slate-100 dark:divide-slate-800 border-y border-slate-100 dark:border-slate-800">
                             <div className="py-3.5 flex items-center justify-between gap-4">
                                 <div>
-                                    <div className="font-medium">{t('packages.core.showSeconds')}</div>
+                                    <div className="font-medium">
+                                        {t('packages.core.showSeconds')}
+                                    </div>
                                     <div className="text-xs text-slate-500">
                                         {t('packages.core.showSecondsDesc')}
                                     </div>
@@ -84,7 +86,10 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
                                     onClick={() =>
                                         onUpdateSettings((previous) => ({
                                             ...previous,
-                                            clock: { ...previous.clock, showSeconds: !previous.clock.showSeconds },
+                                            clock: {
+                                                ...previous.clock,
+                                                showSeconds: !previous.clock.showSeconds,
+                                            },
                                         }))
                                     }
                                     className={`px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
@@ -98,7 +103,9 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
                             </div>
                             <div className="py-3.5 flex items-center justify-between gap-4">
                                 <div>
-                                    <div className="font-medium">{t('packages.core.timeFormat')}</div>
+                                    <div className="font-medium">
+                                        {t('packages.core.timeFormat')}
+                                    </div>
                                     <div className="text-xs text-slate-500">
                                         {t('packages.core.timeFormatDesc')}
                                     </div>
@@ -108,7 +115,10 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
                                     onClick={() => {
                                         onUpdateSettings((previous) => ({
                                             ...previous,
-                                            clock: { ...previous.clock, format24h: !previous.clock.format24h },
+                                            clock: {
+                                                ...previous.clock,
+                                                format24h: !previous.clock.format24h,
+                                            },
                                         }));
                                         onClockFormatChanged?.();
                                     }}
@@ -121,7 +131,9 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
                             </div>
                             <div className="py-3.5 flex items-center justify-between gap-4">
                                 <div>
-                                    <div className="font-medium">{t('packages.core.defaultCountdown')}</div>
+                                    <div className="font-medium">
+                                        {t('packages.core.defaultCountdown')}
+                                    </div>
                                     <div className="text-xs text-slate-500">
                                         {t('packages.core.defaultCountdownDesc')}
                                     </div>
@@ -134,7 +146,10 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
                                             onClick={() =>
                                                 onUpdateSettings((previous) => ({
                                                     ...previous,
-                                                    clock: { ...previous.clock, defaultCountdownMin: m },
+                                                    clock: {
+                                                        ...previous.clock,
+                                                        defaultCountdownMin: m,
+                                                    },
                                                 }))
                                             }
                                             className={`px-3 py-1.5 rounded-lg tabular-nums font-medium cursor-pointer ${
@@ -160,7 +175,9 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
                         <div className="divide-y divide-slate-100 dark:divide-slate-800 border-y border-slate-100 dark:border-slate-800">
                             <div className="py-3.5 flex items-center justify-between gap-4">
                                 <div>
-                                    <div className="font-medium">{t('packages.core.cleanupTodos')}</div>
+                                    <div className="font-medium">
+                                        {t('packages.core.cleanupTodos')}
+                                    </div>
                                     <div className="text-xs text-slate-500 tabular-nums">
                                         {t('packages.core.todoCountSummary', {
                                             open: openCount,
@@ -173,7 +190,9 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
                                         type="button"
                                         disabled={!onUpdateTodos || doneCount === 0}
                                         onClick={() =>
-                                            onUpdateTodos?.((previous) => previous.filter((item) => !item.done))
+                                            onUpdateTodos?.((previous) =>
+                                                previous.filter((item) => !item.done),
+                                            )
                                         }
                                         className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-xs font-medium cursor-pointer"
                                     >
@@ -195,7 +214,9 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
                             </div>
                             <div className="py-3.5 flex items-center justify-between gap-4">
                                 <div>
-                                    <div className="font-medium">{t('packages.core.notesTilesTitle')}</div>
+                                    <div className="font-medium">
+                                        {t('packages.core.notesTilesTitle')}
+                                    </div>
                                     <div className="text-xs text-slate-500">
                                         {t('packages.core.notesTilesDesc')}
                                     </div>
@@ -232,7 +253,9 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
                                             : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                                     }`}
                                 >
-                                    {settings.openLinksNewTab ? t('common.newTab') : t('common.sameTab')}
+                                    {settings.openLinksNewTab
+                                        ? t('common.newTab')
+                                        : t('common.sameTab')}
                                 </button>
                             </div>
                             <div className="py-3.5 flex items-center justify-between gap-4">
@@ -289,7 +312,9 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
                         <div className="divide-y divide-slate-100 dark:divide-slate-800 border-y border-slate-100 dark:border-slate-800">
                             <div className="py-3.5 flex items-center justify-between gap-4">
                                 <div>
-                                    <div className="font-medium">{t('packages.core.maskWanLabel')}</div>
+                                    <div className="font-medium">
+                                        {t('packages.core.maskWanLabel')}
+                                    </div>
                                     <div className="text-xs text-slate-500">
                                         {t('packages.core.maskWanDesc')}
                                     </div>
@@ -311,11 +336,15 @@ export const CorePackageSettings: React.FC<PackageSettingsProps> = ({
                                             : 'border border-neutral-300 dark:border-neutral-700 text-slate-700 dark:text-slate-200'
                                     }`}
                                 >
-                                    {settings.core.maskPublicIp ? t('common.active') : t('common.off')}
+                                    {settings.core.maskPublicIp
+                                        ? t('common.active')
+                                        : t('common.off')}
                                 </button>
                             </div>
                             <div className="py-3.5 flex flex-wrap items-center justify-between gap-4">
-                                <span className="font-medium">{t('packages.core.checkIntervalLabel')}</span>
+                                <span className="font-medium">
+                                    {t('packages.core.checkIntervalLabel')}
+                                </span>
                                 <div className="flex gap-1.5">
                                     {[5, 10, 15, 30].map((seconds) => (
                                         <button

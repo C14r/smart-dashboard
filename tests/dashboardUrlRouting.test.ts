@@ -202,4 +202,3 @@ describe('formatDashboardDocumentTitle', () => {
         expect(formatDashboardDocumentTitle('Smart Dashboard')).toBe('Smart Dashboard');
     });
 });
-

@@ -22,11 +22,7 @@ import {
 } from '../services/portainerService.ts';
 import { isStorageSystemError } from '../stateStore.ts';
 
-function handleHomelabError(
-    res: express.Response,
-    error: unknown,
-    fallbackMessage: string,
-): void {
+function handleHomelabError(res: express.Response, error: unknown, fallbackMessage: string): void {
     if (error instanceof HttpApiError) {
         res.status(resolveProxyErrorStatus(error.statusCode)).json({ error: error.message });
         return;
@@ -210,7 +206,9 @@ export function createHomelabRouter(): Router {
         >;
         const action = body.action;
         if (action !== 'start' && action !== 'stop' && action !== 'restart') {
-            res.status(400).json({ error: 'Ungültige Container-Aktion (erlaubt: start, stop, restart).' });
+            res.status(400).json({
+                error: 'Ungültige Container-Aktion (erlaubt: start, stop, restart).',
+            });
             return;
         }
         const overrides = parsePortainerOverrides(body);

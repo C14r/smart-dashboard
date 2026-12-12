@@ -31,9 +31,7 @@ export const StateSaveErrorBanner: React.FC<StateSaveErrorBannerProps> = ({
                     aria-hidden="true"
                 ></i>
                 <div className="min-w-0">
-                    <p className="font-semibold leading-snug">
-                        {t('shell.stateSaveErrorTitle')}
-                    </p>
+                    <p className="font-semibold leading-snug">{t('shell.stateSaveErrorTitle')}</p>
                     <p className="mt-0.5 text-xs text-neutral-700 dark:text-neutral-300">
                         {t('shell.stateSaveErrorDescription')}
                     </p>

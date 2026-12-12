@@ -31,8 +31,7 @@ export const IpAddress: React.FC<WidgetProps> = ({
         cacheKey: `core-ip:${widget.id}`,
         enabled: widget.visible,
         pollIntervalMs: Math.max(settings.core.pingSec, 30) * 1000,
-        fetcher: (signal) =>
-            fetchNetworkIpInfo({ fallbackLocalIp: widget.detailValue }, signal),
+        fetcher: (signal) => fetchNetworkIpInfo({ fallbackLocalIp: widget.detailValue }, signal),
     });
 
     useEffect(() => {

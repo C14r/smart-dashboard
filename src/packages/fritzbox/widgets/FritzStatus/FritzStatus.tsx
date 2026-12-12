@@ -263,7 +263,10 @@ export const FritzStatus: React.FC<WidgetProps> = ({
                             <h2 className="text-sm font-semibold truncate leading-tight">
                                 {resolved.title}
                             </h2>
-                            <WidgetStatusDot isFetching={isFetchingBackground} error={backgroundError} />
+                            <WidgetStatusDot
+                                isFetching={isFetchingBackground}
+                                error={backgroundError}
+                            />
                         </div>
                         <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums truncate">
                             <span
@@ -273,9 +276,7 @@ export const FritzStatus: React.FC<WidgetProps> = ({
                                         : 'text-red-600 dark:text-red-400 font-medium'
                                 }
                             >
-                                {data.online
-                                    ? t('common.online')
-                                    : t('common.offline')}
+                                {data.online ? t('common.online') : t('common.offline')}
                             </span>
                             <span aria-hidden="true"> · </span>
                             <span>{`↓ ${data.downMbps} / ↑ ${data.upMbps} ${t('packages.fritzbox.syncSuffix')}`}</span>
@@ -353,9 +354,7 @@ export const FritzStatus: React.FC<WidgetProps> = ({
                                     : 'text-red-600 dark:text-red-400 font-medium'
                             }
                         >
-                            {data.online
-                                ? t('common.online')
-                                : t('common.offline')}
+                            {data.online ? t('common.online') : t('common.offline')}
                         </span>
                         <span aria-hidden="true"> · </span>
                         <span>{data.wanAccessType || data.host}</span>
@@ -445,7 +444,9 @@ export const FritzStatus: React.FC<WidgetProps> = ({
                     <span className="truncate">{activeGuestSsid}</span>
                 </span>
                 <span className="tabular-nums font-semibold shrink-0">
-                    {data.guestWifiOn ? t('common.on').toUpperCase() : t('common.off').toUpperCase()}
+                    {data.guestWifiOn
+                        ? t('common.on').toUpperCase()
+                        : t('common.off').toUpperCase()}
                 </span>
             </button>
         </WidgetCardShell>

@@ -58,25 +58,22 @@ export function useSlideshowAndFullscreen({
             return;
         }
 
-        const timer = window.setInterval(() => {
-            if (document.visibilityState !== 'visible') {
-                return;
-            }
-            onAdvanceScreen((current) => {
-                const index = visibleScreenOrder.indexOf(current);
-                const nextIndex = index === -1 ? 0 : (index + 1) % visibleScreenOrder.length;
-                return visibleScreenOrder[nextIndex];
-            });
-        }, Math.max(5, slideshowIntervalSec) * 1000);
+        const timer = window.setInterval(
+            () => {
+                if (document.visibilityState !== 'visible') {
+                    return;
+                }
+                onAdvanceScreen((current) => {
+                    const index = visibleScreenOrder.indexOf(current);
+                    const nextIndex = index === -1 ? 0 : (index + 1) % visibleScreenOrder.length;
+                    return visibleScreenOrder[nextIndex];
+                });
+            },
+            Math.max(5, slideshowIntervalSec) * 1000,
+        );
 
         return () => window.clearInterval(timer);
-    }, [
-        onAdvanceScreen,
-        paused,
-        slideshowActive,
-        slideshowIntervalSec,
-        visibleScreenOrder,
-    ]);
+    }, [onAdvanceScreen, paused, slideshowActive, slideshowIntervalSec, visibleScreenOrder]);
 
     return {
         isFullscreen,

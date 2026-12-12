@@ -79,7 +79,7 @@ const MAX_RRULE_ITERATIONS = 3000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const WINDOWS_TO_IANA_TZ: Record<string, string> = {
-    'UTC': 'UTC',
+    UTC: 'UTC',
     'Coordinated Universal Time': 'UTC',
     'W. Europe Standard Time': 'Europe/Berlin',
     'Central Europe Standard Time': 'Europe/Budapest',
@@ -206,7 +206,10 @@ async function readLimitedResponseText(
     if (!response.body) {
         const text = await response.text();
         if (Buffer.byteLength(text, 'utf8') > maxBytes) {
-            throw new HttpApiError(502, 'Antwort des Kalender-Servers überschreitet das Größenlimit.');
+            throw new HttpApiError(
+                502,
+                'Antwort des Kalender-Servers überschreitet das Größenlimit.',
+            );
         }
         return text;
     }
@@ -227,7 +230,10 @@ async function readLimitedResponseText(
         totalBytes += chunk.byteLength;
         if (totalBytes > maxBytes) {
             await reader.cancel().catch(() => undefined);
-            throw new HttpApiError(502, 'Antwort des Kalender-Servers überschreitet das Größenlimit.');
+            throw new HttpApiError(
+                502,
+                'Antwort des Kalender-Servers überschreitet das Größenlimit.',
+            );
         }
         chunks.push(chunk);
     }
@@ -348,7 +354,9 @@ export function parseDavMultistatusXml(xml: string): DavResponseBlock[] {
 
         const principalBlocks = extractXmlBlocks(block, 'current-user-principal');
         const currentUserPrincipalHref =
-            principalBlocks.length > 0 ? extractFirstXmlText(principalBlocks[0], 'href') : undefined;
+            principalBlocks.length > 0
+                ? extractFirstXmlText(principalBlocks[0], 'href')
+                : undefined;
 
         const homeSetBlocks = extractXmlBlocks(block, 'calendar-home-set');
         const calendarHomeSetHref =
@@ -438,7 +446,9 @@ export async function discoverCaldavCalendars(
     let activeUrl = baseUrl.toString();
     let rootResponse = await requestPropfind(activeUrl, '0', rootPropfindXml);
     if (
-        (rootResponse.status === 404 || rootResponse.status === 405 || rootResponse.status === 200) &&
+        (rootResponse.status === 404 ||
+            rootResponse.status === 405 ||
+            rootResponse.status === 200) &&
         (baseUrl.pathname === '/' || baseUrl.pathname === '')
     ) {
         const wellKnownUrl = new URL('/.well-known/caldav', baseUrl.origin).toString();
@@ -476,7 +486,10 @@ export async function discoverCaldavCalendars(
 
     for (const entry of rootEntries) {
         if (!principalUrl && entry.currentUserPrincipalHref) {
-            principalUrl = new URL(entry.currentUserPrincipalHref, rootResponse.finalUrl).toString();
+            principalUrl = new URL(
+                entry.currentUserPrincipalHref,
+                rootResponse.finalUrl,
+            ).toString();
         }
         if (!calendarHomeUrl && entry.calendarHomeSetHref) {
             calendarHomeUrl = new URL(entry.calendarHomeSetHref, rootResponse.finalUrl).toString();
@@ -531,11 +544,7 @@ export async function discoverCaldavCalendars(
             continue;
         }
         seenPaths.add(resolvedUrl.pathname);
-        const fallbackName =
-            resolvedUrl.pathname
-                .split('/')
-                .filter(Boolean)
-                .pop() || 'Kalender';
+        const fallbackName = resolvedUrl.pathname.split('/').filter(Boolean).pop() || 'Kalender';
         calendars.push({
             path: resolvedUrl.pathname,
             displayName: entry.displayName || decodeURIComponent(fallbackName),
@@ -791,7 +800,12 @@ function parseRRule(rawRule: string): ParsedRRule | null {
         const key = part.slice(0, equalsIndex).trim().toUpperCase();
         const value = part.slice(equalsIndex + 1).trim();
         if (key === 'FREQ') {
-            if (value === 'DAILY' || value === 'WEEKLY' || value === 'MONTHLY' || value === 'YEARLY') {
+            if (
+                value === 'DAILY' ||
+                value === 'WEEKLY' ||
+                value === 'MONTHLY' ||
+                value === 'YEARLY'
+            ) {
                 freq = value;
             }
         } else if (key === 'INTERVAL') {
@@ -818,12 +832,21 @@ function parseRRule(rawRule: string): ParsedRRule | null {
             byMonthDay = value
                 .split(',')
                 .map((token) => Number.parseInt(token, 10))
-                .filter((parsedNumber) => Number.isFinite(parsedNumber) && parsedNumber !== 0 && parsedNumber >= -31 && parsedNumber <= 31);
+                .filter(
+                    (parsedNumber) =>
+                        Number.isFinite(parsedNumber) &&
+                        parsedNumber !== 0 &&
+                        parsedNumber >= -31 &&
+                        parsedNumber <= 31,
+                );
         } else if (key === 'BYMONTH') {
             byMonth = value
                 .split(',')
                 .map((token) => Number.parseInt(token, 10))
-                .filter((parsedNumber) => Number.isFinite(parsedNumber) && parsedNumber >= 1 && parsedNumber <= 12);
+                .filter(
+                    (parsedNumber) =>
+                        Number.isFinite(parsedNumber) && parsedNumber >= 1 && parsedNumber <= 12,
+                );
         }
     }
 
@@ -854,8 +877,7 @@ function getNthWeekdayOfMonth(
     if (ordinal === 0) {
         return null;
     }
-    const targetDay =
-        ordinal > 0 ? matches[ordinal - 1] : matches[matches.length + ordinal];
+    const targetDay = ordinal > 0 ? matches[ordinal - 1] : matches[matches.length + ordinal];
     if (!targetDay) {
         return null;
     }
@@ -976,10 +998,7 @@ function expandRRuleOccurrences(
                     seconds,
                     0,
                 );
-                if (
-                    rule.byMonth.length > 0 &&
-                    !rule.byMonth.includes(candidate.getMonth() + 1)
-                ) {
+                if (rule.byMonth.length > 0 && !rule.byMonth.includes(candidate.getMonth() + 1)) {
                     continue;
                 }
                 if (!pushCandidate(candidate.getTime())) {
@@ -1001,7 +1020,11 @@ function expandRRuleOccurrences(
         let stop = false;
         for (let iter = 0; iter < MAX_RRULE_ITERATIONS && !stop; iter += 1) {
             const totalMonths = (monthStep + iter) * rule.interval;
-            const probeMonth = new Date(baseDate.getFullYear(), baseDate.getMonth() + totalMonths, 1);
+            const probeMonth = new Date(
+                baseDate.getFullYear(),
+                baseDate.getMonth() + totalMonths,
+                1,
+            );
             const year = probeMonth.getFullYear();
             const month = probeMonth.getMonth();
             if (rule.byMonth.length > 0 && !rule.byMonth.includes(month + 1)) {
@@ -1042,7 +1065,9 @@ function expandRRuleOccurrences(
                 candidateDays.push(baseDate.getDate());
             }
 
-            const sortedDays = Array.from(new Set(candidateDays)).sort((left, right) => left - right);
+            const sortedDays = Array.from(new Set(candidateDays)).sort(
+                (left, right) => left - right,
+            );
             for (const day of sortedDays) {
                 const candidate = new Date(year, month, day, hours, minutes, seconds, 0);
                 if (!pushCandidate(candidate.getTime())) {
@@ -1158,7 +1183,10 @@ export function parseIcsCalendar(
                 } else if (durationMs !== null && durationMs > 0) {
                     endMs = startMs + durationMs;
                     endDateExclusiveIso = dtStart.allDay
-                        ? addDaysToDateIso(dtStart.dateIso, Math.max(1, Math.round(durationMs / DAY_MS)))
+                        ? addDaysToDateIso(
+                              dtStart.dateIso,
+                              Math.max(1, Math.round(durationMs / DAY_MS)),
+                          )
                         : formatLocalDateIso(new Date(endMs));
                 } else {
                     endMs = startMs + defaultDuration;
@@ -1300,18 +1328,19 @@ export function projectParsedEventsForRange(
         const exdateIsoSet = new Set(event.exdates.map((ms) => formatLocalDateIso(new Date(ms))));
         const overrideSet = overridesByUid.get(event.uid);
 
-        const candidateStartTimes = event.recurrenceIdMs !== undefined
-            ? [event.startMs]
-            : Array.from(
-                  new Set([
-                      ...expandRRuleOccurrences(
-                          event,
-                          rangeStartMs - Math.max(durationMs, spanDays * DAY_MS),
-                          rangeEndMs,
-                      ),
-                      ...event.rdates,
-                  ]),
-              );
+        const candidateStartTimes =
+            event.recurrenceIdMs !== undefined
+                ? [event.startMs]
+                : Array.from(
+                      new Set([
+                          ...expandRRuleOccurrences(
+                              event,
+                              rangeStartMs - Math.max(durationMs, spanDays * DAY_MS),
+                              rangeEndMs,
+                          ),
+                          ...event.rdates,
+                      ]),
+                  );
 
         for (const occurrenceStartMs of candidateStartTimes) {
             if (event.recurrenceIdMs === undefined) {
@@ -1374,9 +1403,12 @@ export function projectParsedEventsForRange(
             let safety = 0;
             while (cursorIso <= maxCursorIso && safety < 62) {
                 safety += 1;
-                const displayTime = cursorIso === startDayIso ? formatLocalTimeHm(startDate) : '00:00';
+                const displayTime =
+                    cursorIso === startDayIso ? formatLocalTimeHm(startDate) : '00:00';
                 const displayEndTime =
-                    cursorIso === endDayIso && durationMs > 0 ? formatLocalTimeHm(endDate) : undefined;
+                    cursorIso === endDayIso && durationMs > 0
+                        ? formatLocalTimeHm(endDate)
+                        : undefined;
                 projected.push({
                     id: `${event.uid}:${occurrenceStartMs}:${cursorIso}`,
                     dateIso: cursorIso,
@@ -1443,7 +1475,10 @@ export async function fetchCaldavEventsInRange(options: {
     if (/^https?:\/\//i.test(targetPath)) {
         const parsedTarget = await validateCalendarEndpointUrl(targetPath);
         if (parsedTarget.origin !== baseUrl.origin) {
-            throw new HttpApiError(400, 'Kalender-Pfad muss zur konfigurierten CalDAV-Domain gehören.');
+            throw new HttpApiError(
+                400,
+                'Kalender-Pfad muss zur konfigurierten CalDAV-Domain gehören.',
+            );
         }
         targetUrl = parsedTarget.toString();
     } else {
@@ -1543,7 +1578,10 @@ export async function fetchIcsFeedEventsInRange(options: {
     }
 
     if (!response.text.includes('BEGIN:VCALENDAR') && !response.text.includes('BEGIN:VEVENT')) {
-        throw new HttpApiError(502, 'Die angegebene URL liefert keinen gültigen iCalendar-Feed (ICS).');
+        throw new HttpApiError(
+            502,
+            'Die angegebene URL liefert keinen gültigen iCalendar-Feed (ICS).',
+        );
     }
 
     const parsed = parseIcsCalendar(response.text, {

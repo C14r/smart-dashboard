@@ -11,10 +11,7 @@ const PRIMARY_BUTTON_CLASS =
 const SECONDARY_BUTTON_CLASS =
     'bg-transparent border border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800';
 
-export const NewsQuoteSettings: React.FC<WidgetSettingsProps> = ({
-    widget,
-    onUpdateWidget,
-}) => {
+export const NewsQuoteSettings: React.FC<WidgetSettingsProps> = ({ widget, onUpdateWidget }) => {
     const { lang, t } = useI18n();
     const quoteSettings = readQuoteWidgetSettings(widget.config);
 
@@ -31,9 +28,7 @@ export const NewsQuoteSettings: React.FC<WidgetSettingsProps> = ({
         <div className="divide-y divide-neutral-200 dark:divide-neutral-800 rounded-md border border-neutral-200 dark:border-neutral-800 shadow-xs px-4">
             <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                    <div className="text-xs sm:text-sm font-medium">
-                        {t('common.tileLanguage')}
-                    </div>
+                    <div className="text-xs sm:text-sm font-medium">{t('common.tileLanguage')}</div>
                     <div className="text-xs text-neutral-500 dark:text-neutral-400">
                         {t('packages.news.dailyTileLangDesc', { lang: lang.toUpperCase() })}
                     </div>

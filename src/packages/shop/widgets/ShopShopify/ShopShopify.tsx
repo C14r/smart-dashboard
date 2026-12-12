@@ -135,7 +135,8 @@ export const ShopShopify: React.FC<WidgetProps> = ({
             .replace(/\.$/, '');
     };
 
-    const isInteractive = !isUnconfigured && Boolean(data) && !(isLoading && !data) && !(error && !data);
+    const isInteractive =
+        !isUnconfigured && Boolean(data) && !(isLoading && !data) && !(error && !data);
 
     return (
         <WidgetCardShell

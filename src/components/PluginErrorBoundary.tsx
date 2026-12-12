@@ -12,7 +12,11 @@ interface TileBoundaryProps {
     order: number;
     arrangeMode: boolean;
     onPointerDown: (event: React.PointerEvent<HTMLElement>, sk: ScreenKey, tileId: string) => void;
-    onResizePointerDown: (event: React.PointerEvent<HTMLElement>, sk: ScreenKey, tileId: string) => void;
+    onResizePointerDown: (
+        event: React.PointerEvent<HTMLElement>,
+        sk: ScreenKey,
+        tileId: string,
+    ) => void;
     onEdit: (sk: ScreenKey, tileId: string) => void;
     onDelete: (sk: ScreenKey, tileId: string) => void;
     children: React.ReactNode;
@@ -32,7 +36,11 @@ const TileErrorFallback: React.FC<{
     order: number;
     arrangeMode: boolean;
     onPointerDown: (event: React.PointerEvent<HTMLElement>, sk: ScreenKey, tileId: string) => void;
-    onResizePointerDown: (event: React.PointerEvent<HTMLElement>, sk: ScreenKey, tileId: string) => void;
+    onResizePointerDown: (
+        event: React.PointerEvent<HTMLElement>,
+        sk: ScreenKey,
+        tileId: string,
+    ) => void;
     onEdit: (sk: ScreenKey, tileId: string) => void;
     onDelete: (sk: ScreenKey, tileId: string) => void;
     onReset: () => void;
@@ -51,7 +59,9 @@ const TileErrorFallback: React.FC<{
     onReset,
 }) => {
     const { t } = useI18n();
-    if (!widget.visible) {return null;}
+    if (!widget.visible) {
+        return null;
+    }
 
     return (
         <div
@@ -161,7 +171,10 @@ const SettingsErrorFallback: React.FC<{ onReset: () => void }> = ({ onReset }) =
     );
 };
 
-export class PluginSettingsErrorBoundary extends React.Component<SettingsBoundaryProps, BoundaryState> {
+export class PluginSettingsErrorBoundary extends React.Component<
+    SettingsBoundaryProps,
+    BoundaryState
+> {
     state: BoundaryState = {
         hasError: false,
         errorMessage: '',

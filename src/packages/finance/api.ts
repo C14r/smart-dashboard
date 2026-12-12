@@ -40,9 +40,8 @@ export function fetchFxRate(
         mockDelayMs: 560,
         mockResolver: () => {
             const match =
-                MOCK_FX_PAIRS.find(
-                    (f) => f.pair.toLowerCase() === parameters.pair.toLowerCase(),
-                ) || MOCK_FX_PAIRS[0];
+                MOCK_FX_PAIRS.find((f) => f.pair.toLowerCase() === parameters.pair.toLowerCase()) ||
+                MOCK_FX_PAIRS[0];
             return { ...match };
         },
     });

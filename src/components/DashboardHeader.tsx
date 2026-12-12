@@ -117,7 +117,9 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
 
     useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
-            if (modalsOpen) {return;}
+            if (modalsOpen) {
+                return;
+            }
             if (e.key === 'Escape' && screenMenuOpen) {
                 e.preventDefault();
                 setScreenMenuOpen(false);
@@ -126,8 +128,6 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
     }, [modalsOpen, screenMenuOpen]);
-
-
 
     return (
         <header className="mb-6 flex flex-col md:flex-row items-center justify-between gap-4 md:gap-8">
@@ -165,7 +165,9 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                         >
                             {screenOrder.map((sk) => {
                                 const config = screensConfig[sk];
-                                if (!config) {return null;}
+                                if (!config) {
+                                    return null;
+                                }
                                 const active = screen === sk;
                                 return (
                                     <button
@@ -250,7 +252,9 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                             type="button"
                             onClick={onToggleDarkMode}
                             aria-label={
-                                darkMode ? t('shell.switchToLightAria') : t('shell.switchToDarkAria')
+                                darkMode
+                                    ? t('shell.switchToLightAria')
+                                    : t('shell.switchToDarkAria')
                             }
                             title={darkMode ? t('shell.lightModeTitle') : t('shell.darkModeTitle')}
                             className="w-10 h-10 flex items-center justify-center text-slate-700 dark:text-amber-400 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
@@ -277,7 +281,9 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                                     : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/80'
                             } w-10 h-10 flex items-center justify-center transition-colors cursor-pointer`}
                         >
-                            <i className={`ph text-lg ${isFullscreen ? 'ph-arrows-in' : 'ph-arrows-out'}`}></i>
+                            <i
+                                className={`ph text-lg ${isFullscreen ? 'ph-arrows-in' : 'ph-arrows-out'}`}
+                            ></i>
                         </button>
                         <button
                             type="button"
@@ -361,9 +367,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                         } h-10 px-3 transition-colors flex items-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer`}
                     >
                         <i className="ph-bold ph-dots-six-vertical text-base"></i>
-                        <span>
-                            {arrangeMode ? t('common.done') : t('shell.arrangeTiles')}
-                        </span>
+                        <span>{arrangeMode ? t('common.done') : t('shell.arrangeTiles')}</span>
                     </button>
                     <button
                         type="button"
@@ -385,7 +389,9 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                                 : t('shell.fullscreenEnterAria')
                         }
                         title={
-                            isFullscreen ? t('shell.fullscreenExitTitle') : t('shell.fullscreenTitle')
+                            isFullscreen
+                                ? t('shell.fullscreenExitTitle')
+                                : t('shell.fullscreenTitle')
                         }
                         aria-pressed={isFullscreen}
                         className={`${
@@ -394,7 +400,9 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800/80'
                         } h-10 w-10 transition-colors flex items-center justify-center shrink-0 cursor-pointer`}
                     >
-                        <i className={`ph text-lg ${isFullscreen ? 'ph-arrows-in' : 'ph-arrows-out'}`}></i>
+                        <i
+                            className={`ph text-lg ${isFullscreen ? 'ph-arrows-in' : 'ph-arrows-out'}`}
+                        ></i>
                     </button>
                     <button
                         type="button"

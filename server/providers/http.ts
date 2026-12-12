@@ -5,12 +5,12 @@ export type OutboundHeadersInput =
     | Iterable<readonly [string, string]>
     | Record<string, string | readonly string[] | undefined>;
 
-export function applyOutboundUserAgent(
-    headers?: OutboundHeadersInput,
-): Record<string, string> {
+export function applyOutboundUserAgent(headers?: OutboundHeadersInput): Record<string, string> {
     const normalized: Record<string, string> = {};
     if (headers) {
-        if (typeof (headers as Iterable<readonly [string, string]>)[Symbol.iterator] === 'function') {
+        if (
+            typeof (headers as Iterable<readonly [string, string]>)[Symbol.iterator] === 'function'
+        ) {
             for (const [key, value] of headers as Iterable<readonly [string, string]>) {
                 if (key.toLowerCase() !== 'user-agent') {
                     normalized[key] = value;
@@ -52,7 +52,8 @@ export function resolveProxyErrorStatus(statusCode: number): number {
 
 export function isTimeoutError(error: unknown): boolean {
     return (
-        (error instanceof DOMException && (error.name === 'AbortError' || error.name === 'TimeoutError')) ||
+        (error instanceof DOMException &&
+            (error.name === 'AbortError' || error.name === 'TimeoutError')) ||
         (error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError'))
     );
 }
@@ -89,13 +90,17 @@ export async function fetchJson<T>(
 
         return (await resp.json()) as T;
     } catch (error) {
-        if (error instanceof HttpApiError) {throw error;}
+        if (error instanceof HttpApiError) {
+            throw error;
+        }
         if (isTimeoutError(error)) {
             throw new HttpApiError(504, 'Zeitüberschreitung bei externer API');
         }
         throw new HttpApiError(
             502,
-            error instanceof Error && error.message ? error.message : 'Externe API nicht erreichbar',
+            error instanceof Error && error.message
+                ? error.message
+                : 'Externe API nicht erreichbar',
         );
     } finally {
         clearTimeout(timer);

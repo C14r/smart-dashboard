@@ -2,10 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { PWAInstallButton } from '@/components/PWAInstallButton';
 import { refreshAllWidgetQueries } from '@/hooks/useWidgetQuery';
 import { LANGUAGE_OPTIONS, useI18n } from '@/i18n';
-import {
-    parseBackupFileText,
-    type BackupPreviewSummary,
-} from '@/services/dashboardStateClient';
+import { parseBackupFileText, type BackupPreviewSummary } from '@/services/dashboardStateClient';
 import {
     clearUrlMockOverride,
     getMockModeState,
@@ -31,8 +28,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
 }) => {
     const { t, lang, formatDate } = useI18n();
     const { settings, serverProfile, activeProfile } = useDashboardState();
-    const { setLanguage: onSetLanguage, setSettings: onUpdateSettings } =
-        useDashboardActions();
+    const { setLanguage: onSetLanguage, setSettings: onUpdateSettings } = useDashboardActions();
     const [loggingOut, setLoggingOut] = useState<boolean>(false);
     const [selectedPreset, setSelectedPreset] = useState<AppProfile>(activeProfile);
     const [confirmPreset, setConfirmPreset] = useState<AppProfile | null>(null);
@@ -54,7 +50,9 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
     const mockState = getMockModeState(settings.mockMode);
 
     const handleToggleMockMode = () => {
-        if (mockState.envLockedMock) {return;}
+        if (mockState.envLockedMock) {
+            return;
+        }
         const nextMockMode = !mockState.enabled;
         clearUrlMockOverride();
         setRuntimeMockMode(nextMockMode);
@@ -66,7 +64,9 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
     };
 
     const handleConfirmPreset = async () => {
-        if (!confirmPreset || isApplyingPreset) {return;}
+        if (!confirmPreset || isApplyingPreset) {
+            return;
+        }
         const target = confirmPreset;
         setIsApplyingPreset(true);
         setPresetError('');
@@ -89,7 +89,9 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
     };
 
     const handleExportBackup = async () => {
-        if (isExportingBackup || isImportingBackup) {return;}
+        if (isExportingBackup || isImportingBackup) {
+            return;
+        }
         setIsExportingBackup(true);
         setBackupError('');
         setBackupStatus('');
@@ -106,7 +108,9 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
     const handleBackupFileSelected = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const input = event.target;
         const file = input.files?.[0];
-        if (!file) {return;}
+        if (!file) {
+            return;
+        }
 
         setBackupError('');
         setBackupStatus('');
@@ -131,7 +135,9 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
     };
 
     const handleConfirmImportBackup = async () => {
-        if (!pendingBackup || isImportingBackup) {return;}
+        if (!pendingBackup || isImportingBackup) {
+            return;
+        }
         setIsImportingBackup(true);
         setBackupError('');
         setBackupStatus('');
@@ -217,9 +223,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                                 : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                         } px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 transition-colors`}
                     >
-                        {settings.openLinksNewTab
-                            ? t('common.active')
-                            : t('common.sameTab')}
+                        {settings.openLinksNewTab ? t('common.active') : t('common.sameTab')}
                     </button>
                 </div>
 
@@ -252,9 +256,7 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                                 : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                         } px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 transition-colors disabled:opacity-60 disabled:cursor-not-allowed`}
                     >
-                        {mockState.enabled
-                            ? t('common.active')
-                            : t('common.off')}
+                        {mockState.enabled ? t('common.active') : t('common.off')}
                     </button>
                 </div>
 
@@ -334,10 +336,15 @@ export const SystemSettingsTab: React.FC<SystemSettingsTabProps> = ({
                                                 <span aria-hidden="true">·</span>
                                                 <span>
                                                     {pendingBackup.embeddedWallpaperCount === 1
-                                                        ? t('system.backupSummaryWallpapersSingular')
-                                                        : t('system.backupSummaryWallpapersPlural', {
-                                                              count: pendingBackup.embeddedWallpaperCount,
-                                                          })}
+                                                        ? t(
+                                                              'system.backupSummaryWallpapersSingular',
+                                                          )
+                                                        : t(
+                                                              'system.backupSummaryWallpapersPlural',
+                                                              {
+                                                                  count: pendingBackup.embeddedWallpaperCount,
+                                                              },
+                                                          )}
                                                 </span>
                                             </>
                                         )}

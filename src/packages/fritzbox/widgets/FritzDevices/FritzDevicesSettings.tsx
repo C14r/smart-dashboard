@@ -3,10 +3,7 @@ import { useI18n } from '@/i18n';
 import type { FritzDeviceFilterMode } from '@/packages/fritzbox/fritzHelpers';
 import type { WidgetSettingsProps } from '@/types/dashboard';
 
-export const FritzDevicesSettings: React.FC<WidgetSettingsProps> = ({
-    widget,
-    onUpdateWidget,
-}) => {
+export const FritzDevicesSettings: React.FC<WidgetSettingsProps> = ({ widget, onUpdateWidget }) => {
     const { t } = useI18n();
     const currentFilter =
         (widget.config?.defaultDeviceFilter as FritzDeviceFilterMode | undefined) || 'online';

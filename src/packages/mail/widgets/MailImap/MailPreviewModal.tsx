@@ -66,7 +66,11 @@ function formatAttachmentBytes(bytes: number): string {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function formatFullDateLabel(dateIso: string | undefined, fallbackTime: string, lang: 'de' | 'en'): string {
+function formatFullDateLabel(
+    dateIso: string | undefined,
+    fallbackTime: string,
+    lang: 'de' | 'en',
+): string {
     if (!dateIso) {
         return fallbackTime;
     }
@@ -250,9 +254,7 @@ const SafeMailNodeRenderer: React.FC<{
                     case 'table':
                         return (
                             <div key={index} className="my-2 overflow-x-auto">
-                                <table className="w-full border-collapse text-xs">
-                                    {children}
-                                </table>
+                                <table className="w-full border-collapse text-xs">{children}</table>
                             </div>
                         );
                     case 'thead':
@@ -330,11 +332,7 @@ export const MailPreviewModal: React.FC<MailPreviewModalProps> = ({
     const accountColor = activeMessage.accountColor || 'blue';
     const hasHtmlContent = Boolean(detail && detail.contentNodes.length > 0);
     const hasTextContent = Boolean(detail && detail.textBody.trim().length > 0);
-    const formattedDate = formatFullDateLabel(
-        activeMessage.dateIso,
-        activeMessage.time,
-        lang,
-    );
+    const formattedDate = formatFullDateLabel(activeMessage.dateIso, activeMessage.time, lang);
 
     return createPortal(
         <div
@@ -372,7 +370,10 @@ export const MailPreviewModal: React.FC<MailPreviewModalProps> = ({
                                         : 'text-slate-400 dark:text-slate-500'
                                 }`}
                             >
-                                · {isUnread ? t('packages.mail.statusUnread') : t('packages.mail.statusRead')}
+                                ·{' '}
+                                {isUnread
+                                    ? t('packages.mail.statusUnread')
+                                    : t('packages.mail.statusRead')}
                             </span>
                         </div>
                         <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-100 break-words">
@@ -393,7 +394,9 @@ export const MailPreviewModal: React.FC<MailPreviewModalProps> = ({
                 <div className="px-5 py-3 bg-slate-50/70 dark:bg-slate-950/40 border-b border-neutral-200 dark:border-neutral-800 text-xs space-y-1 shrink-0">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="min-w-0 truncate">
-                            <span className="text-slate-400 mr-1.5">{t('packages.mail.fromLabel')}:</span>
+                            <span className="text-slate-400 mr-1.5">
+                                {t('packages.mail.fromLabel')}:
+                            </span>
                             <span className="font-semibold text-slate-800 dark:text-slate-100">
                                 {activeMessage.sender}
                             </span>
@@ -411,7 +414,9 @@ export const MailPreviewModal: React.FC<MailPreviewModalProps> = ({
 
                     {detail && detail.to.length > 0 && (
                         <div className="truncate text-slate-500 dark:text-slate-400">
-                            <span className="text-slate-400 mr-1.5">{t('packages.mail.toLabel')}:</span>
+                            <span className="text-slate-400 mr-1.5">
+                                {t('packages.mail.toLabel')}:
+                            </span>
                             <span>{detail.to.join(', ')}</span>
                         </div>
                     )}

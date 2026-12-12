@@ -81,8 +81,7 @@ export function hasCustomTileOrderForScreen(
     const currentSizes = tileSizes[screenKey] || {};
     return defaultOrder.some(
         (id) =>
-            currentSizes[id] !==
-            getDefaultSizeForTileFromState(id, widgetInstances, defaultsMap),
+            currentSizes[id] !== getDefaultSizeForTileFromState(id, widgetInstances, defaultsMap),
     );
 }
 

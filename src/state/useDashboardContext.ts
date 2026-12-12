@@ -78,10 +78,7 @@ export function useDashboardDerived() {
     const { lang } = useI18n();
 
     const disabledPackageSet = useMemo(
-        () =>
-            new Set(
-                (state.settings.disabledPackages || []).filter((slug) => slug !== 'core'),
-            ),
+        () => new Set((state.settings.disabledPackages || []).filter((slug) => slug !== 'core')),
         [state.settings.disabledPackages],
     );
 
@@ -96,29 +93,18 @@ export function useDashboardDerived() {
     );
 
     const visibleScreenOrder = useMemo(
-        () =>
-            resolveVisibleScreenOrder(
-                state.screenOrder,
-                packageBuiltinSlugs,
-                disabledPackageSet,
-            ),
+        () => resolveVisibleScreenOrder(state.screenOrder, packageBuiltinSlugs, disabledPackageSet),
         [disabledPackageSet, packageBuiltinSlugs, state.screenOrder],
     );
 
     const activeScreenConfig = useMemo<ScreenConfig>(
-        () =>
-            resolveActiveScreenConfig(
-                state.screensConfig,
-                state.screen,
-                visibleScreenOrder,
-            ),
+        () => resolveActiveScreenConfig(state.screensConfig, state.screen, visibleScreenOrder),
         [state.screensConfig, state.screen, visibleScreenOrder],
     );
 
     const getWidget = useCallback(
         (id: string): WidgetInstanceConfig =>
-            state.widgetInstances.find((widget) => widget.id === id) ||
-            HIDDEN_WIDGET_FALLBACK,
+            state.widgetInstances.find((widget) => widget.id === id) || HIDDEN_WIDGET_FALLBACK,
         [state.widgetInstances],
     );
 
@@ -163,32 +149,19 @@ export function useDashboardDerived() {
 
     const getAllowedSizesForTile = useCallback(
         (tileId: string): TileSize[] =>
-            getAllowedSizesForTileFromState(
-                tileId,
-                state.widgetInstances,
-                WIDGET_DEFAULTS_MAP,
-            ),
+            getAllowedSizesForTileFromState(tileId, state.widgetInstances, WIDGET_DEFAULTS_MAP),
         [state.widgetInstances],
     );
 
     const getDefaultSizeForTile = useCallback(
         (tileId: string): TileSize =>
-            getDefaultSizeForTileFromState(
-                tileId,
-                state.widgetInstances,
-                WIDGET_DEFAULTS_MAP,
-            ),
+            getDefaultSizeForTileFromState(tileId, state.widgetInstances, WIDGET_DEFAULTS_MAP),
         [state.widgetInstances],
     );
 
     const getTileSize = useCallback(
         (screenKey: ScreenKey, tileId: string): TileSize =>
-            getTileSizeFromMap(
-                state.tileSizes,
-                screenKey,
-                tileId,
-                getDefaultSizeForTile(tileId),
-            ),
+            getTileSizeFromMap(state.tileSizes, screenKey, tileId, getDefaultSizeForTile(tileId)),
         [getDefaultSizeForTile, state.tileSizes],
     );
 
@@ -221,10 +194,7 @@ export function useDashboardDerived() {
     );
 
     const visiblePackages = useMemo(
-        () =>
-            profilePackages.filter(
-                (packageItem) => !disabledPackageSet.has(packageItem.slug),
-            ),
+        () => profilePackages.filter((packageItem) => !disabledPackageSet.has(packageItem.slug)),
         [disabledPackageSet, profilePackages],
     );
 
@@ -234,16 +204,13 @@ export function useDashboardDerived() {
     );
 
     const packageCatalogCount = useCallback(
-        (slug: string): number =>
-            profileCatalog.filter((item) => item.pkg === slug).length,
+        (slug: string): number => profileCatalog.filter((item) => item.pkg === slug).length,
         [profileCatalog],
     );
 
     const packagePlacedCount = useCallback(
         (slug: string): number =>
-            state.widgetInstances.filter(
-                (widget) => getWidgetPackage(widget.type) === slug,
-            ).length,
+            state.widgetInstances.filter((widget) => getWidgetPackage(widget.type) === slug).length,
         [state.widgetInstances],
     );
 
@@ -256,8 +223,7 @@ export function useDashboardDerived() {
     );
 
     const catalogCountForPackage = useCallback(
-        (packageSlug: string): number =>
-            countCatalogItemsForPackage(visibleCatalog, packageSlug),
+        (packageSlug: string): number => countCatalogItemsForPackage(visibleCatalog, packageSlug),
         [visibleCatalog],
     );
 

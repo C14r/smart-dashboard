@@ -19,9 +19,7 @@ describe('server/services/mailHtmlSanitizer', () => {
     });
 
     it('distinguishes inline base64 images from remote tracking images', () => {
-        expect(
-            sanitizeMailImageSource('data:image/png;base64,iVBORw0KGgoAAAANSUhEUg=='),
-        ).toEqual({
+        expect(sanitizeMailImageSource('data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==')).toEqual({
             src: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==',
             isRemoteImage: false,
         });

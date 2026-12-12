@@ -20,9 +20,7 @@ export const DashboardLinkSettings: React.FC<WidgetSettingsProps> = ({
         screenOrder && screenOrder.length > 0 ? screenOrder : Object.keys(screensConfig || {});
     const targetScreenKey = (widget.detailValue || '').trim() || 'main';
     const targetConfig = screensConfig?.[targetScreenKey];
-    const targetIcon = normalizeIconClass(
-        targetConfig?.icon || 'ph-duotone ph-squares-four',
-    );
+    const targetIcon = normalizeIconClass(targetConfig?.icon || 'ph-duotone ph-squares-four');
 
     return (
         <div className="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 px-4">

@@ -279,9 +279,9 @@ describe('src/state/dashboardReducer', () => {
             size: '2x1',
         });
         expect(afterResize.tileSizes.main['main-w-2']).toBe('2x1');
-        expect(
-            afterResize.widgetInstances.find((item) => item.id === 'main-w-2')?.size,
-        ).toBe('2x1');
+        expect(afterResize.widgetInstances.find((item) => item.id === 'main-w-2')?.size).toBe(
+            '2x1',
+        );
 
         const afterDelete = dashboardReducer(afterResize, {
             type: 'DELETE_WIDGET',
@@ -408,4 +408,3 @@ describe('src/state/dashboardReducer', () => {
         expect(appliedAll.screensConfig.news.glassMode).toBeUndefined();
     });
 });
-

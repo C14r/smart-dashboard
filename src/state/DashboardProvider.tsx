@@ -1,10 +1,5 @@
 import React, { useEffect, useMemo, useReducer, useRef } from 'react';
-import {
-    normalizeAppLanguage,
-    resolveCatalogItemText,
-    resolveWidgetText,
-    translate,
-} from '@/i18n';
+import { normalizeAppLanguage, resolveCatalogItemText, resolveWidgetText, translate } from '@/i18n';
 import {
     DEFAULT_TILE_ORDERS,
     DEFAULT_WIDGET_INSTANCES,
@@ -29,10 +24,7 @@ import {
 } from '@/services/dashboardGridHelpers';
 import { buildNewCustomScreenBundle } from '@/services/dashboardSnapshotHelpers';
 import { uploadDashboardWallpaper } from '@/services/dashboardStateClient';
-import {
-    buildDashboardUrlMap,
-    resolveDashboardFromPathname,
-} from '@/services/dashboardUrlRouting';
+import { buildDashboardUrlMap, resolveDashboardFromPathname } from '@/services/dashboardUrlRouting';
 import { getDefaultTileOrdersForProfile } from '@/services/productionPresetHelpers';
 import {
     DashboardActionsContext,
@@ -44,11 +36,7 @@ import { dashboardReducer } from '@/state/dashboardReducer';
 import type { TileSize } from '@/types/dashboard';
 
 export function DashboardProvider({ children }: { children: React.ReactNode }) {
-    const [state, dispatch] = useReducer(
-        dashboardReducer,
-        undefined,
-        createInitialDashboardState,
-    );
+    const [state, dispatch] = useReducer(dashboardReducer, undefined, createInitialDashboardState);
 
     const stateRef = useRef(state);
     stateRef.current = state;
@@ -68,20 +56,12 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
     );
 
     const disabledPackageSet = useMemo(
-        () =>
-            new Set(
-                (state.settings.disabledPackages || []).filter((slug) => slug !== 'core'),
-            ),
+        () => new Set((state.settings.disabledPackages || []).filter((slug) => slug !== 'core')),
         [state.settings.disabledPackages],
     );
 
     const visibleScreenOrder = useMemo(
-        () =>
-            resolveVisibleScreenOrder(
-                state.screenOrder,
-                packageBuiltinSlugs,
-                disabledPackageSet,
-            ),
+        () => resolveVisibleScreenOrder(state.screenOrder, packageBuiltinSlugs, disabledPackageSet),
         [disabledPackageSet, packageBuiltinSlugs, state.screenOrder],
     );
 
@@ -128,11 +108,7 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
             }
 
             if (window.location.pathname !== resolution.canonicalPath) {
-                window.history.replaceState(
-                    { screenKey: resolution.screenKey },
-                    '',
-                    targetPath,
-                );
+                window.history.replaceState({ screenKey: resolution.screenKey }, '', targetPath);
             }
             return;
         }
@@ -162,10 +138,7 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
                 return;
             }
             const currentMap = urlMapRef.current;
-            const resolution = resolveDashboardFromPathname(
-                window.location.pathname,
-                currentMap,
-            );
+            const resolution = resolveDashboardFromPathname(window.location.pathname, currentMap);
 
             if (!resolution.matched) {
                 pendingHistoryModeRef.current = 'replace';
@@ -292,9 +265,7 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
                 pendingHistoryModeRef.current = 'replace';
                 const current = stateRef.current;
                 const currentDisabled = new Set(
-                    (current.settings.disabledPackages || []).filter(
-                        (slug) => slug !== 'core',
-                    ),
+                    (current.settings.disabledPackages || []).filter((slug) => slug !== 'core'),
                 );
                 const currentVisibleOrder = resolveVisibleScreenOrder(
                     current.screenOrder,
@@ -389,9 +360,7 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
                 if (!file) {
                     return;
                 }
-                const activeLanguage = normalizeAppLanguage(
-                    stateRef.current.settings.language,
-                );
+                const activeLanguage = normalizeAppLanguage(stateRef.current.settings.language);
                 const allowedTypes = [
                     'image/png',
                     'image/jpeg',
@@ -595,9 +564,9 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
                 const usedSlugs = new Set(
                     current.widgetInstances.map((widget) => getWidgetPackage(widget.type)),
                 );
-                const profilePackageSlugs = getPackagesForProfile(
-                    current.activeProfile,
-                ).map((packageItem) => packageItem.slug);
+                const profilePackageSlugs = getPackagesForProfile(current.activeProfile).map(
+                    (packageItem) => packageItem.slug,
+                );
                 dispatch({
                     type: 'DISABLE_UNUSED_PACKAGES',
                     profilePackageSlugs,

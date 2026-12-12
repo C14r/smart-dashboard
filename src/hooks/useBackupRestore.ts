@@ -21,10 +21,7 @@ interface UseBackupRestoreParameters {
     setServerRevision: (revision: number | undefined) => void;
     markSnapshotSynced: (snapshot: PersistedDashboardState, revision?: number) => void;
     onSetStateConflict: (conflict: StateConflict | null) => void;
-    onApplyPresetSnapshot: (
-        nextProfile: AppProfile,
-        snapshot: PersistedDashboardState,
-    ) => void;
+    onApplyPresetSnapshot: (nextProfile: AppProfile, snapshot: PersistedDashboardState) => void;
     onApplyImportedSnapshot: (
         resolvedProfile: AppProfile,
         snapshot: PersistedDashboardState,

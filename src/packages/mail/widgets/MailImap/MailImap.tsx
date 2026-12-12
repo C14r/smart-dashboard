@@ -58,17 +58,13 @@ export const MailImap: React.FC<WidgetProps> = ({
     const messageLimit = widget.articleLimit ?? 10;
     const pollSeconds = settings.mail?.pollSec ?? settings.mailShop.imapPollSec ?? 60;
 
-    const {
-        filterMode,
-        cycleFilter,
-        resetFilter,
-        isFiltered,
-    } = useWidgetCycleFilter<MailFilterMode>({
-        options: MAIL_FILTER_OPTIONS,
-        defaultFilter: defaultFilterMode,
-        unfilteredValue: 'all',
-        arrangeMode,
-    });
+    const { filterMode, cycleFilter, resetFilter, isFiltered } =
+        useWidgetCycleFilter<MailFilterMode>({
+            options: MAIL_FILTER_OPTIONS,
+            defaultFilter: defaultFilterMode,
+            unfilteredValue: 'all',
+            arrangeMode,
+        });
 
     const [selectedMail, setSelectedMail] = useState<MailItem | null>(null);
     const [detailData, setDetailData] = useState<MailMessageDetail | null>(null);
@@ -171,8 +167,7 @@ export const MailImap: React.FC<WidgetProps> = ({
         ? `${displayAccountName} · ${folder}`
         : widget.detailValue || widgetTitle;
 
-    const filterLabel =
-        filterMode === 'unread' ? t('packages.mail.filterUnread') : t('common.all');
+    const filterLabel = filterMode === 'unread' ? t('packages.mail.filterUnread') : t('common.all');
 
     const handleOpenMailPreview = (mailItem: MailItem) => {
         if (arrangeMode) {

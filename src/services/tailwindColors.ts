@@ -577,12 +577,11 @@ export const TAILWIND_COLOR_FAMILIES: readonly TailwindColorFamilyDefinition[] =
     },
 ];
 
-export const TAILWIND_COLOR_FAMILY_MAP: Record<
-    TailwindColorFamily,
-    TailwindColorFamilyDefinition
-> = Object.fromEntries(
-    TAILWIND_COLOR_FAMILIES.map((entry) => [entry.key, entry]),
-) as Record<TailwindColorFamily, TailwindColorFamilyDefinition>;
+export const TAILWIND_COLOR_FAMILY_MAP: Record<TailwindColorFamily, TailwindColorFamilyDefinition> =
+    Object.fromEntries(TAILWIND_COLOR_FAMILIES.map((entry) => [entry.key, entry])) as Record<
+        TailwindColorFamily,
+        TailwindColorFamilyDefinition
+    >;
 
 export const VALID_TAILWIND_COLOR_FAMILIES = new Set<string>(TAILWIND_COLOR_FAMILY_KEYS);
 export const VALID_TAILWIND_SHADES = new Set<string>(TAILWIND_SHADES);
@@ -607,9 +606,7 @@ export function parseTailwindTextClass(value?: string): {
     shade: TailwindShade;
 } | null {
     const clean = (value || '').trim();
-    const match = /^text-([a-z]+)-(50|100|200|300|400|500|600|700|800|900|950)(?:\s|$)/.exec(
-        clean,
-    );
+    const match = /^text-([a-z]+)-(50|100|200|300|400|500|600|700|800|900|950)(?:\s|$)/.exec(clean);
     if (!match) {
         return null;
     }

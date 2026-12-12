@@ -365,7 +365,10 @@ export const FritzSmartHome: React.FC<WidgetProps> = ({
                             <h2 className="text-sm font-semibold truncate leading-tight">
                                 {primaryDevice.name}
                             </h2>
-                            <WidgetStatusDot isFetching={isFetchingBackground} error={backgroundError} />
+                            <WidgetStatusDot
+                                isFetching={isFetchingBackground}
+                                error={backgroundError}
+                            />
                         </div>
                         <div className="text-[11px] text-slate-400 tabular-nums truncate">
                             {primaryDevice.isThermostat ? (

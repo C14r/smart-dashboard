@@ -16,11 +16,7 @@ import {
     type HueDiscoveredBridge,
     type HueStatusPayload,
 } from '@/packages/hue/api';
-import {
-    deleteSecretValue,
-    notifySecretsChanged,
-    saveSecretValue,
-} from '@/services/secretsClient';
+import { deleteSecretValue, notifySecretsChanged, saveSecretValue } from '@/services/secretsClient';
 import type { PackageSettingsProps } from '@/types/dashboard';
 
 const POLL_OPTIONS = [2, 5, 10, 30] as const;
@@ -75,7 +71,9 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
                 }));
                 setStatusMessage({
                     tone: 'success',
-                    text: t('packages.hue.discoverFoundOne', { ip: response.bridges[0].internalIp }),
+                    text: t('packages.hue.discoverFoundOne', {
+                        ip: response.bridges[0].internalIp,
+                    }),
                 });
             }
         } catch (error: unknown) {
@@ -353,9 +351,7 @@ export const HuePackageSettings: React.FC<PackageSettingsProps> = ({
                                     onClick={() => void handleTestConnection()}
                                     className="px-3 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-50 text-xs font-medium cursor-pointer transition-colors whitespace-nowrap"
                                 >
-                                    {testing
-                                        ? t('common.testing')
-                                        : t('common.testConnection')}
+                                    {testing ? t('common.testing') : t('common.testConnection')}
                                 </button>
                             </>
                         }

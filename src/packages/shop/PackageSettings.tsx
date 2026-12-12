@@ -41,11 +41,7 @@ export const ShopPackageSettings: React.FC<PackageSettingsProps> = ({
         loadingSecrets,
     } = usePackageConfigStatus<ShopifyConfigStatusPayload>({
         fetcher: (signal) => fetchShopifyConfigStatus(signal),
-        dependencies: [
-            settings.shop?.storeDomain,
-            settings.shop?.apiVersion,
-            settings.mockMode,
-        ],
+        dependencies: [settings.shop?.storeDomain, settings.shop?.apiVersion, settings.mockMode],
     });
 
     const [domainInput, setDomainInput] = useState(shopSettings.storeDomain);

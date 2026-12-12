@@ -268,7 +268,10 @@ export function triggerFritzWakeOnLan(
     parameters: { host: string; macAddress: string },
     signal?: AbortSignal,
 ): Promise<{ ok: boolean; demo: boolean; macAddress: string }> {
-    return mutateWidgetEndpoint<{ ok: boolean; demo: boolean; macAddress: string }, typeof parameters>({
+    return mutateWidgetEndpoint<
+        { ok: boolean; demo: boolean; macAddress: string },
+        typeof parameters
+    >({
         endpoint: '/api/fritzbox/devices/wake',
         method: 'POST',
         body: parameters,

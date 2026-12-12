@@ -13,7 +13,15 @@ import { CURRENT_STATE_VERSION } from '../server/state/stateMigrations.ts';
 import { writePersistedState } from '../server/state/stateRepository.ts';
 import { validateAndNormalizeState } from '../server/state/stateValidation.ts';
 
-function createBaseState(wasteEntries?: Array<{ id: string; date: string; type: string; color?: string; placedOut?: boolean }>) {
+function createBaseState(
+    wasteEntries?: Array<{
+        id: string;
+        date: string;
+        type: string;
+        color?: string;
+        placedOut?: boolean;
+    }>,
+) {
     return {
         version: CURRENT_STATE_VERSION,
         revision: 1,
@@ -97,7 +105,9 @@ describe('Household waste persistence, validation, and backup integration', () =
 
         await setDemoWasteBinPlaced('Restmüll', false);
         const scheduleAfterDisable = await getWasteScheduleForWidget({ limit: 4 });
-        expect(scheduleAfterDisable.find((item) => item.type === 'Restmüll')?.placedOut).toBe(false);
+        expect(scheduleAfterDisable.find((item) => item.type === 'Restmüll')?.placedOut).toBe(
+            false,
+        );
 
         await setDemoWasteBinPlaced('Biomüll', true);
         await clearPersistedDemoWastePlacedState();

@@ -23,10 +23,7 @@ export default function App() {
             <I18nBridge>
                 <AuthGate>
                     {({ authRequired, onLogout }) => (
-                        <DashboardWorkspace
-                            authRequired={authRequired}
-                            onLogout={onLogout}
-                        />
+                        <DashboardWorkspace authRequired={authRequired} onLogout={onLogout} />
                     )}
                 </AuthGate>
             </I18nBridge>

@@ -8,18 +8,7 @@ export type ScreenKey = string;
 export type AppProfile = 'demo' | 'prod' | 'showcase';
 
 export type TileSize =
-    | '1x1'
-    | '1x2'
-    | '2x1'
-    | '2x2'
-    | '2x3'
-    | '2x4'
-    | '3x1'
-    | '3x2'
-    | '3x3'
-    | '3x4'
-    | '4x2'
-    | '5x2';
+    '1x1' | '1x2' | '2x1' | '2x2' | '2x3' | '2x4' | '3x1' | '3x2' | '3x3' | '3x4' | '4x2' | '5x2';
 
 export interface ScreenConfig {
     key: ScreenKey;
@@ -140,14 +129,7 @@ export interface SavedSearchShortcuts {
 }
 
 export type SearchHistoryKind =
-    | 'dashboard'
-    | 'widget'
-    | 'bookmark'
-    | 'jump'
-    | 'scoped'
-    | 'command'
-    | 'url'
-    | 'web';
+    'dashboard' | 'widget' | 'bookmark' | 'jump' | 'scoped' | 'command' | 'url' | 'web';
 
 export interface SearchHistoryEntry {
     id: string;
@@ -729,8 +711,16 @@ export interface WidgetProps {
     currentTime?: string;
     currentTimeShort?: string;
     currentDate?: string;
-    onPointerDown: (event: React.PointerEvent<HTMLElement>, screen: ScreenKey, tileId: string) => void;
-    onResizePointerDown: (event: React.PointerEvent<HTMLElement>, screen: ScreenKey, tileId: string) => void;
+    onPointerDown: (
+        event: React.PointerEvent<HTMLElement>,
+        screen: ScreenKey,
+        tileId: string,
+    ) => void;
+    onResizePointerDown: (
+        event: React.PointerEvent<HTMLElement>,
+        screen: ScreenKey,
+        tileId: string,
+    ) => void;
     onEdit: (screen: ScreenKey, tileId: string) => void;
     onDelete: (screen: ScreenKey, tileId: string) => void;
     onToggleClockSeconds: () => void;
@@ -1068,8 +1058,6 @@ export interface PersistedDashboardState {
     directJumps: DirectJump[];
 }
 
-export type UnvalidatedDashboardState = Partial<
-    Omit<PersistedDashboardState, 'version'>
-> & {
+export type UnvalidatedDashboardState = Partial<Omit<PersistedDashboardState, 'version'>> & {
     version?: number;
 };

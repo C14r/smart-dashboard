@@ -3,10 +3,7 @@ import { useI18n } from '@/i18n';
 import type { FritzCallFilterMode } from '@/packages/fritzbox/fritzHelpers';
 import type { WidgetSettingsProps } from '@/types/dashboard';
 
-export const FritzCallsSettings: React.FC<WidgetSettingsProps> = ({
-    widget,
-    onUpdateWidget,
-}) => {
+export const FritzCallsSettings: React.FC<WidgetSettingsProps> = ({ widget, onUpdateWidget }) => {
     const { t } = useI18n();
     const currentFilter =
         (widget.config?.defaultCallFilter as FritzCallFilterMode | undefined) || 'all';

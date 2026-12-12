@@ -18,8 +18,12 @@ export function newsSearchProvider(context: PackageSearchContext): PackageSearch
     const { lang, widgets, screensConfig } = context;
 
     for (const w of widgets) {
-        if (!w.visible) {continue;}
-        if (!NEWS_WIDGET_TYPES.has(w.type)) {continue;}
+        if (!w.visible) {
+            continue;
+        }
+        if (!NEWS_WIDGET_TYPES.has(w.type)) {
+            continue;
+        }
 
         const screenConfig = screensConfig[w.screen];
         const screenTitle = screenConfig ? resolveScreenTitle(screenConfig, lang) : w.screen;
@@ -51,7 +55,8 @@ export function newsSearchProvider(context: PackageSearchContext): PackageSearch
             kind: 'widget',
             title: resolved.title,
             subtitle,
-            searchText: `${resolved.title} ${w.title} ${w.detailValue || ''} ${subtitle} ${screenTitle}`.toLowerCase(),
+            searchText:
+                `${resolved.title} ${w.title} ${w.detailValue || ''} ${subtitle} ${screenTitle}`.toLowerCase(),
             screenKey: w.screen,
             screenTitle,
             originLabel: screenTitle,

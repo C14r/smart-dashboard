@@ -99,9 +99,7 @@ describe('lockfile consistency and multi-architecture native bindings', () => {
         const result = verifyLockfileConsistency(directory);
         expect(result.ok).toBe(false);
         expect(
-            result.errors.some((message) =>
-                message.includes('@rollup/rollup-linux-arm64-gnu'),
-            ),
+            result.errors.some((message) => message.includes('@rollup/rollup-linux-arm64-gnu')),
         ).toBe(true);
     });
 });

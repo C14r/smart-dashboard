@@ -93,9 +93,7 @@ export const DockerStacksSettings: React.FC<WidgetSettingsProps> = ({
                                     config: {
                                         ...currentConfig,
                                         confirmActions:
-                                            option === 'global'
-                                                ? undefined
-                                                : option === 'always',
+                                            option === 'global' ? undefined : option === 'always',
                                     },
                                 })
                             }

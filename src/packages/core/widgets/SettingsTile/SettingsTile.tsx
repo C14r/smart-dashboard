@@ -18,7 +18,9 @@ export const SettingsTile: React.FC<WidgetProps> = ({
     onOpenSettings,
 }) => {
     const { lang } = useI18n();
-    if (!widget.visible) {return null;}
+    if (!widget.visible) {
+        return null;
+    }
 
     const resolved = resolveWidgetText(widget, lang);
 
@@ -31,11 +33,15 @@ export const SettingsTile: React.FC<WidgetProps> = ({
             onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
             style={{ order }}
             onClick={() => {
-                if (!arrangeMode) {onOpenSettings();}
+                if (!arrangeMode) {
+                    onOpenSettings();
+                }
             }}
             className={`${spanClass} ${dragClass} tile-interactive bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-accent-400 dark:hover:border-accent-500 text-slate-800 dark:text-slate-100 rounded-2xl p-3 flex flex-col items-center justify-center text-center cursor-pointer`.trim()}
         >
-            <i className={`${widget.icon || 'ph-duotone ph-gear'} text-2xl mb-1.5 ${widget.iconColor || 'text-accent-600 dark:text-accent-400'}`}></i>
+            <i
+                className={`${widget.icon || 'ph-duotone ph-gear'} text-2xl mb-1.5 ${widget.iconColor || 'text-accent-600 dark:text-accent-400'}`}
+            ></i>
             <span className="text-xs font-semibold leading-tight">{resolved.title}</span>
 
             <ArrangeTileOverlay

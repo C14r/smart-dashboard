@@ -8,7 +8,8 @@ export const sportsPackageManifest: DashboardPackageManifest = {
     slug: 'sports',
     name: 'Sport',
     icon: 'ph ph-trophy',
-    description: 'Aktuelle Spielergebnisse, Tabellenstand, Formkurve und nächste Partien deines Lieblingsvereins.',
+    description:
+        'Aktuelle Spielergebnisse, Tabellenstand, Formkurve und nächste Partien deines Lieblingsvereins.',
     origin: 'builtin',
     defaultSettings: {
         sports: {

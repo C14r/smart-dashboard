@@ -13,12 +13,7 @@ import {
     WIDGET_ICON_OPTIONS,
     getWidgetPackage,
 } from '@/services/api';
-import type {
-    ScreenConfig,
-    ScreenKey,
-    TileSize,
-    WidgetInstanceConfig,
-} from '@/types/dashboard';
+import type { ScreenConfig, ScreenKey, TileSize, WidgetInstanceConfig } from '@/types/dashboard';
 
 interface QuickEditModalProps {
     open: boolean;
@@ -54,7 +49,9 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
         }
     }, [open, titleInputRef]);
 
-    if (!open) {return null;}
+    if (!open) {
+        return null;
+    }
 
     const resolved = resolveWidgetText(widget, lang);
     const appearance = resolveLocalizedWidgetAppearance(widget, screensConfig, lang);
@@ -73,7 +70,9 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
         <div
             className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/60 backdrop-blur-xs"
             onClick={(e) => {
-                if (e.target === e.currentTarget) {onClose();}
+                if (e.target === e.currentTarget) {
+                    onClose();
+                }
             }}
         >
             <div
@@ -84,7 +83,9 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
             >
                 <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
                     <div className="flex items-center gap-2.5 min-w-0">
-                        <i className={`text-xl shrink-0 ${appearance.icon} ${widget.iconColor}`}></i>
+                        <i
+                            className={`text-xl shrink-0 ${appearance.icon} ${widget.iconColor}`}
+                        ></i>
                         <div className="min-w-0">
                             <h2 className="font-display text-base font-bold truncate">
                                 {appearance.title || t('common.editTile')}
@@ -114,7 +115,9 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
                                 : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                         } px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors flex items-center gap-1.5`}
                     >
-                        <i className={`ph text-sm ${widget.visible ? 'ph-eye' : 'ph-eye-slash'}`}></i>
+                        <i
+                            className={`ph text-sm ${widget.visible ? 'ph-eye' : 'ph-eye-slash'}`}
+                        ></i>
                         <span>{widget.visible ? t('common.visible') : t('common.hidden')}</span>
                     </button>
 
@@ -161,7 +164,9 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
                             <input
                                 type="text"
                                 value={resolved.subtitle || ''}
-                                onChange={(e) => onUpdateWidget(widget.id, { subtitle: e.target.value })}
+                                onChange={(e) =>
+                                    onUpdateWidget(widget.id, { subtitle: e.target.value })
+                                }
                                 placeholder={t('quickEdit.subtitlePlaceholder')}
                                 className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-accent-500"
                             />
@@ -176,7 +181,9 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
                             <input
                                 type="text"
                                 value={widget.detailValue || ''}
-                                onChange={(e) => onUpdateWidget(widget.id, { detailValue: e.target.value })}
+                                onChange={(e) =>
+                                    onUpdateWidget(widget.id, { detailValue: e.target.value })
+                                }
                                 placeholder={t('common.urlPlaceholder')}
                                 className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-accent-500"
                             />
@@ -206,7 +213,9 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
                                     value={widget.iconColor}
                                     options={WIDGET_COLOR_OPTIONS}
                                     ariaLabel={t('common.selectWidgetColorAria')}
-                                    onChange={(iconColor) => onUpdateWidget(widget.id, { iconColor })}
+                                    onChange={(iconColor) =>
+                                        onUpdateWidget(widget.id, { iconColor })
+                                    }
                                 />
                             </div>
                         </div>
@@ -240,9 +249,7 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
                 </div>
 
                 <div className="px-5 py-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
-                    <span className="text-[11px] text-slate-400">
-                        {t('quickEdit.liveNotice')}
-                    </span>
+                    <span className="text-[11px] text-slate-400">{t('quickEdit.liveNotice')}</span>
                     <button
                         type="button"
                         onClick={onClose}
@@ -255,4 +262,3 @@ export const QuickEditModal: React.FC<QuickEditModalProps> = ({
         </div>
     );
 };
-

@@ -139,7 +139,10 @@ const insecureRouterDispatcher = new Agent({
 });
 
 function isDisallowedFritzHost(hostname: string): boolean {
-    const clean = hostname.trim().toLowerCase().replace(/^\[|\]$/g, '');
+    const clean = hostname
+        .trim()
+        .toLowerCase()
+        .replace(/^\[|\]$/g, '');
     if (!clean) {
         return true;
     }
@@ -188,7 +191,9 @@ export function normalizeFritzTarget(
 
     const explicitHttps = /^https:\/\//i.test(trimmed);
     const useHttps = typeof options?.useHttps === 'boolean' ? options.useHttps : explicitHttps;
-    const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `${useHttps ? 'https' : 'http'}://${trimmed}`;
+    const withScheme = /^https?:\/\//i.test(trimmed)
+        ? trimmed
+        : `${useHttps ? 'https' : 'http'}://${trimmed}`;
 
     let parsed: URL;
     try {
@@ -263,10 +268,7 @@ async function fetchFritzText(
     const timer = setTimeout(() => controller.abort(), timeoutMilliseconds);
 
     try {
-        const response = await undiciFetch(
-            url,
-            buildFetchInit(target, init, controller.signal),
-        );
+        const response = await undiciFetch(url, buildFetchInit(target, init, controller.signal));
         const body = await response.text();
         return {
             status: response.status,
@@ -543,7 +545,10 @@ async function fetchAuthorizedTr64Path(
     }
 
     if (response.status < 200 || response.status >= 300) {
-        throw new HttpApiError(502, `FRITZ!Box XML-Abruf fehlgeschlagen (HTTP ${response.status}).`);
+        throw new HttpApiError(
+            502,
+            `FRITZ!Box XML-Abruf fehlgeschlagen (HTTP ${response.status}).`,
+        );
     }
 
     return response.body;
@@ -602,12 +607,8 @@ export function parseFritzDslLinkRatesKbps(xml: string): {
     if (rawStatus && rawStatus !== 'up') {
         return { downCurrKbps: 0, upCurrKbps: 0 };
     }
-    const downCurrKbps = Number.parseFloat(
-        extractXmlTagText(xml, 'NewDownstreamCurrRate') || '0',
-    );
-    const upCurrKbps = Number.parseFloat(
-        extractXmlTagText(xml, 'NewUpstreamCurrRate') || '0',
-    );
+    const downCurrKbps = Number.parseFloat(extractXmlTagText(xml, 'NewDownstreamCurrRate') || '0');
+    const upCurrKbps = Number.parseFloat(extractXmlTagText(xml, 'NewUpstreamCurrRate') || '0');
     return {
         downCurrKbps: Number.isFinite(downCurrKbps) && downCurrKbps > 0 ? downCurrKbps : 0,
         upCurrKbps: Number.isFinite(upCurrKbps) && upCurrKbps > 0 ? upCurrKbps : 0,
@@ -726,14 +727,22 @@ export function selectBestFritzWanConnection(
     };
 
     const bestIpCandidate =
-        candidates.find((entry) => isConnectedStatus(entry.connectionStatus) && entry.externalIpv4) ||
+        candidates.find(
+            (entry) => isConnectedStatus(entry.connectionStatus) && entry.externalIpv4,
+        ) ||
         candidates.find((entry) => entry.externalIpv4) ||
-        candidates.find((entry) => isConnectedStatus(entry.connectionStatus) && entry.externalIpv6) ||
+        candidates.find(
+            (entry) => isConnectedStatus(entry.connectionStatus) && entry.externalIpv6,
+        ) ||
         candidates.find((entry) => entry.externalIpv6);
 
     const bestStatusCandidate =
-        candidates.find((entry) => isConnectedStatus(entry.connectionStatus) && entry.externalIpv4) ||
-        candidates.find((entry) => isConnectedStatus(entry.connectionStatus) && entry.externalIpv6) ||
+        candidates.find(
+            (entry) => isConnectedStatus(entry.connectionStatus) && entry.externalIpv4,
+        ) ||
+        candidates.find(
+            (entry) => isConnectedStatus(entry.connectionStatus) && entry.externalIpv6,
+        ) ||
         candidates.find((entry) => isConnectedStatus(entry.connectionStatus)) ||
         candidates.find((entry) => isConfiguredStatus(entry.connectionStatus)) ||
         candidates[0];
@@ -778,8 +787,7 @@ export async function fetchFritzWanLinkAndTraffic(
         extractXmlTagText(linkPropertiesXml, 'NewLayer1UpstreamMaxBitRate') || '0',
     );
 
-    const isDslLink =
-        wanAccessType.trim() === '' || wanAccessType.toLowerCase().includes('dsl');
+    const isDslLink = wanAccessType.trim() === '' || wanAccessType.toLowerCase().includes('dsl');
 
     let downCurrentMbps = 0;
     let upCurrentMbps = 0;
@@ -1050,7 +1058,10 @@ export async function fetchFritzHosts(
     });
     const totalCount = Math.min(
         64,
-        Math.max(0, Number.parseInt(extractXmlTagText(countXml, 'NewHostNumberOfEntries') || '0', 10) || 0),
+        Math.max(
+            0,
+            Number.parseInt(extractXmlTagText(countXml, 'NewHostNumberOfEntries') || '0', 10) || 0,
+        ),
     );
     const hosts: FritzHostDevice[] = [];
 
@@ -1184,10 +1195,12 @@ export async function fetchFritzCallList(
         const durationSeconds = parseCallDurationSeconds(
             extractXmlTagText(block, 'Duration') || '0:00',
         );
-        const portName = extractXmlTagText(block, 'Device') || extractXmlTagText(block, 'Port') || '';
+        const portName =
+            extractXmlTagText(block, 'Device') || extractXmlTagText(block, 'Port') || '';
         const identifier = extractXmlTagText(block, 'Id') || `call-${index}`;
 
-        const displayNumber = direction === 'outgoing' ? calledNumber || callerNumber : callerNumber;
+        const displayNumber =
+            direction === 'outgoing' ? calledNumber || callerNumber : callerNumber;
         return {
             identifier,
             direction,
@@ -1214,7 +1227,9 @@ async function discoverWlanServiceIndices(target: FritzTarget): Promise<number[]
             const matches = Array.from(
                 response.body.matchAll(/urn:dslforum-org:service:WLANConfiguration:(\d+)/gi),
             ).map((match) => Number.parseInt(match[1], 10));
-            const uniqueIndices = Array.from(new Set(matches.filter((value) => value >= 1 && value <= 6)));
+            const uniqueIndices = Array.from(
+                new Set(matches.filter((value) => value >= 1 && value <= 6)),
+            );
             if (uniqueIndices.length > 0) {
                 return uniqueIndices.sort((left, right) => right - left);
             }
@@ -1388,13 +1403,7 @@ function solvePbkdf2Challenge(challenge: string, password: string): string {
         32,
         'sha256',
     );
-    const secondDigest = crypto.pbkdf2Sync(
-        firstDigest,
-        secondSalt,
-        secondIterations,
-        32,
-        'sha256',
-    );
+    const secondDigest = crypto.pbkdf2Sync(firstDigest, secondSalt, secondIterations, 32, 'sha256');
 
     return `${secondSaltHex}$${secondDigest.toString('hex')}`;
 }
@@ -1538,10 +1547,7 @@ async function executeAhaCommand(
     }
 
     if (response.status === 403) {
-        throw new HttpApiError(
-            403,
-            'FRITZ!Box Benutzer hat keine Smart-Home-Berechtigung.',
-        );
+        throw new HttpApiError(403, 'FRITZ!Box Benutzer hat keine Smart-Home-Berechtigung.');
     }
     if (response.status < 200 || response.status >= 300) {
         throw new HttpApiError(
@@ -1624,8 +1630,7 @@ export async function fetchFritzSmartHomeDevices(
         }
 
         const rawSwitchState = switchBlock ? extractXmlTagText(switchBlock, 'state') : null;
-        const switchState =
-            rawSwitchState === '1' ? true : rawSwitchState === '0' ? false : null;
+        const switchState = rawSwitchState === '1' ? true : rawSwitchState === '0' ? false : null;
 
         const rawPowerMw = powerBlock ? extractXmlTagText(powerBlock, 'power') : null;
         const powerWatts =
@@ -1742,7 +1747,10 @@ export async function setFritzSmartHomeTemperature(
         resolvedMode = 'boost';
     } else {
         if (typeof options.targetCelsius !== 'number' || !Number.isFinite(options.targetCelsius)) {
-            throw new HttpApiError(400, 'Bitte eine gültige Zieltemperatur zwischen 8 und 28 °C angeben.');
+            throw new HttpApiError(
+                400,
+                'Bitte eine gültige Zieltemperatur zwischen 8 und 28 °C angeben.',
+            );
         }
         const clamped = Math.max(8, Math.min(28, Math.round(options.targetCelsius * 2) / 2));
         parameterValue = String(Math.round(clamped * 2));

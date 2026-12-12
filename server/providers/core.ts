@@ -38,7 +38,9 @@ function extractCauseCodesAndMessages(error: unknown): { codes: string[]; detail
     const seen = new Set<unknown>();
 
     const visit = (node: unknown, depth: number) => {
-        if (!node || typeof node !== 'object' || seen.has(node) || depth > 4) {return;}
+        if (!node || typeof node !== 'object' || seen.has(node) || depth > 4) {
+            return;
+        }
         seen.add(node);
 
         const rec = node as {
@@ -124,9 +126,7 @@ function describeFetchError(error: unknown, targetUrl: string): string {
     if (error instanceof Error && error.message && error.message !== 'fetch failed') {
         return error.message;
     }
-    return host
-        ? `Verbindung zu „${host}“ fehlgeschlagen`
-        : 'Anfrage fehlgeschlagen';
+    return host ? `Verbindung zu „${host}“ fehlgeschlagen` : 'Anfrage fehlgeschlagen';
 }
 
 async function readLimitedText(response: UndiciResponse, maxBytes: number): Promise<string> {
@@ -139,7 +139,9 @@ async function readLimitedText(response: UndiciResponse, maxBytes: number): Prom
 
     while (true) {
         const { done, value } = await reader.read();
-        if (done) {break;}
+        if (done) {
+            break;
+        }
         if (value) {
             const remaining = maxBytes - total;
             if (remaining <= 0) {
@@ -254,7 +256,9 @@ function sendViaNodeHttp(parameters: {
                 let truncated = false;
 
                 res.on('data', (chunk: Buffer) => {
-                    if (truncated) {return;}
+                    if (truncated) {
+                        return;
+                    }
                     const remaining = MAX_RESPONSE_BYTES - total;
                     if (remaining <= 0) {
                         truncated = true;
@@ -287,7 +291,9 @@ function sendViaNodeHttp(parameters: {
 
                 res.on('end', finish);
                 res.on('close', () => {
-                    if (truncated) {finish();}
+                    if (truncated) {
+                        finish();
+                    }
                 });
                 res.on('error', (error) => {
                     parameters.signal.removeEventListener('abort', onAbort);
@@ -428,7 +434,9 @@ export async function executeTargetHttpRequest(parameters: {
 
         throw new HttpApiError(502, 'Weiterleitung fehlgeschlagen');
     } catch (error) {
-        if (error instanceof HttpApiError) {throw error;}
+        if (error instanceof HttpApiError) {
+            throw error;
+        }
         if (isTimeoutError(error)) {
             throw new HttpApiError(504, 'Zeitüberschreitung bei Ziel-URL');
         }

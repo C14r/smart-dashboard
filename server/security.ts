@@ -11,7 +11,10 @@ import { applyOutboundUserAgent, type OutboundHeadersInput } from './providers/h
 
 function isMetadataOrUnspecifiedIpv4(ipAddress: string): boolean {
     const parts = ipAddress.split('.').map((part) => Number(part));
-    if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) {
+    if (
+        parts.length !== 4 ||
+        parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)
+    ) {
         return true;
     }
     const [firstOctet, secondOctet] = parts;
@@ -29,7 +32,10 @@ function isMetadataOrUnspecifiedIpv4(ipAddress: string): boolean {
 
 function isPrivateOrReservedIpv4(ipAddress: string): boolean {
     const parts = ipAddress.split('.').map((part) => Number(part));
-    if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) {
+    if (
+        parts.length !== 4 ||
+        parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)
+    ) {
         return true;
     }
     const [firstOctet, secondOctet] = parts;
@@ -389,7 +395,11 @@ function isPrivateTargetAccessAllowed(): boolean {
     if (!raw) {
         return false;
     }
-    const unquoted = raw.trim().replace(/^["']|["']$/g, '').trim().toLowerCase();
+    const unquoted = raw
+        .trim()
+        .replace(/^["']|["']$/g, '')
+        .trim()
+        .toLowerCase();
     return unquoted === 'true';
 }
 
@@ -398,10 +408,7 @@ export interface TargetUrlPolicyOptions {
     blockLoopback?: boolean;
 }
 
-export function assertSafeTargetIp(
-    ipAddress: string,
-    options?: TargetUrlPolicyOptions,
-): void {
+export function assertSafeTargetIp(ipAddress: string, options?: TargetUrlPolicyOptions): void {
     const allowPrivate = options?.allowPrivateLan || isPrivateTargetAccessAllowed();
     if (!allowPrivate) {
         if (isPrivateOrReservedIp(ipAddress)) {
@@ -441,10 +448,7 @@ export async function assertSafeTargetUrl(
     if (!hostname || BLOCKED_METADATA_HOSTS.has(hostname)) {
         throw new Error('Dieses Ziel ist aus Sicherheitsgründen blockiert');
     }
-    if (
-        options?.blockLoopback &&
-        (hostname === 'localhost' || hostname.endsWith('.localhost'))
-    ) {
+    if (options?.blockLoopback && (hostname === 'localhost' || hostname.endsWith('.localhost'))) {
         throw new Error('Loopback-Adressen (localhost/127.0.0.1) sind nicht zulässig');
     }
 
@@ -665,7 +669,9 @@ export function sanitizeCustomHeaders(rawHeadersText: string): Record<string, st
 }
 
 export function sanitizeHttpUrl(rawUrl: string | undefined, fallback = ''): string {
-    if (!rawUrl) {return fallback;}
+    if (!rawUrl) {
+        return fallback;
+    }
     try {
         const parsed = new URL(rawUrl.trim());
         if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {

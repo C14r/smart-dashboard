@@ -13,9 +13,9 @@ order: 14
 
 Alle Kalenderquellen werden einmalig unter **Einstellungen → Kalender → Meine Kalender** angelegt:
 
-1. **Beliebige ICS / iCal-Links (z. B. iCloud, Google, Nextcloud, Verein)**: Klicke auf **Kalender hinzufügen**, wähle *ICS / iCal-Link*, vergib einen Namen und eine Erkennungsfarbe, füge den geheimen Link ein und prüfe ihn direkt mit **Testen**.
+1. **Beliebige ICS / iCal-Links (z. B. iCloud, Google, Nextcloud, Verein)**: Klicke auf **Kalender hinzufügen**, wähle _ICS / iCal-Link_, vergib einen Namen und eine Erkennungsfarbe, füge den geheimen Link ein und prüfe ihn direkt mit **Testen**.
 2. **Haupt-CalDAV-Server (optional)**: Trage Server-URL, Benutzername und Passwort ein, klicke auf **Verbindung testen & Kalender erkennen** und übernehme gefundene Kalender per Klick in deine Liste.
-3. **Weitere CalDAV-Konten**: Über *Eigenes CalDAV-Konto* lassen sich beliebig viele separate Server oder Familienkonten ergänzen.
+3. **Weitere CalDAV-Konten**: Über _Eigenes CalDAV-Konto_ lassen sich beliebig viele separate Server oder Familienkonten ergänzen.
 
 ## Auswahl pro Kachel
 

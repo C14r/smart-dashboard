@@ -43,10 +43,9 @@ export async function buildBackupBundle(
 
     for (const config of Object.values(sanitizedState.screensConfig)) {
         const backgroundUrl = config.backgroundImage || '';
-        const match =
-            /^\/api\/state\/uploads\/(wallpaper-\d+-[a-f0-9]+\.(png|jpg|webp|gif))$/.exec(
-                backgroundUrl,
-            );
+        const match = /^\/api\/state\/uploads\/(wallpaper-\d+-[a-f0-9]+\.(png|jpg|webp|gif))$/.exec(
+            backgroundUrl,
+        );
         if (!match || embeddedWallpapers[backgroundUrl]) {
             continue;
         }
@@ -111,9 +110,7 @@ export async function restoreBackupBundle(raw: unknown): Promise<{
     } else if ('screenOrder' in raw && 'screensConfig' in raw) {
         rawState = raw;
     } else {
-        throw new Error(
-            'Ungültiges Backup-Format: Es handelt sich nicht um ein Dashboard-Backup.',
-        );
+        throw new Error('Ungültiges Backup-Format: Es handelt sich nicht um ein Dashboard-Backup.');
     }
 
     // Validate state version and structure before touching uploads

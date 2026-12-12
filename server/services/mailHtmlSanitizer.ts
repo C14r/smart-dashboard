@@ -65,7 +65,18 @@ const IGNORED_SUBTREE_TAGS = new Set([
     'title',
 ]);
 
-const VOID_TAGS = new Set(['br', 'hr', 'img', 'meta', 'link', 'base', 'input', 'area', 'col', 'source']);
+const VOID_TAGS = new Set([
+    'br',
+    'hr',
+    'img',
+    'meta',
+    'link',
+    'base',
+    'input',
+    'area',
+    'col',
+    'source',
+]);
 
 const ALLOWED_ELEMENT_TAGS = new Map<string, SafeMailTag>([
     ['p', 'p'],
@@ -106,8 +117,7 @@ const ALLOWED_ELEMENT_TAGS = new Map<string, SafeMailTag>([
     ['td', 'td'],
 ]);
 
-const INLINE_IMAGE_DATA_PATTERN =
-    /^data:image\/(png|jpeg|jpg|gif|webp);base64,[a-z0-9+/=]+$/i;
+const INLINE_IMAGE_DATA_PATTERN = /^data:image\/(png|jpeg|jpg|gif|webp);base64,[a-z0-9+/=]+$/i;
 
 const MAX_AST_NODES = 1200;
 const MAX_AST_DEPTH = 24;
@@ -168,8 +178,7 @@ export function sanitizeMailImageSource(rawSource: string): {
 
 function parseAttributes(rawAttributes: string): Map<string, string> {
     const attributes = new Map<string, string>();
-    const attributePattern =
-        /([a-zA-Z0-9:-]+)\s*(?:=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+    const attributePattern = /([a-zA-Z0-9:-]+)\s*(?:=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
     let match: RegExpExecArray | null;
     while ((match = attributePattern.exec(rawAttributes)) !== null) {
         const name = match[1].toLowerCase();
@@ -184,10 +193,7 @@ function parseAttributes(rawAttributes: string): Map<string, string> {
 function stripDangerousSubtrees(rawHtml: string): string {
     let cleaned = rawHtml.replace(/<!--[\s\S]*?-->/g, '');
     for (const tagName of IGNORED_SUBTREE_TAGS) {
-        const blockPattern = new RegExp(
-            `<${tagName}\\b[^>]*>[\\s\\S]*?<\\/${tagName}>`,
-            'gi',
-        );
+        const blockPattern = new RegExp(`<${tagName}\\b[^>]*>[\\s\\S]*?<\\/${tagName}>`, 'gi');
         cleaned = cleaned.replace(blockPattern, '');
         const selfClosingPattern = new RegExp(`<${tagName}\\b[^>]*\\/?>`, 'gi');
         cleaned = cleaned.replace(selfClosingPattern, '');
@@ -312,7 +318,9 @@ export function sanitizeEmailHtmlToNodes(rawHtml: string): SanitizedMailHtmlResu
             if (sanitizedImage.isRemoteImage) {
                 hasRemoteImages = true;
             }
-            const altText = decodeHtmlEntities(attributes.get('alt') || '').trim().slice(0, 160);
+            const altText = decodeHtmlEntities(attributes.get('alt') || '')
+                .trim()
+                .slice(0, 160);
             pushNode({
                 type: 'element',
                 tag: 'img',
@@ -345,11 +353,7 @@ export function sanitizeEmailHtmlToNodes(rawHtml: string): SanitizedMailHtmlResu
 
     const plainTextParts: string[] = [];
     collectPlainText(rootChildren, plainTextParts);
-    const plainTextExcerpt = plainTextParts
-        .join('')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .slice(0, 200);
+    const plainTextExcerpt = plainTextParts.join('').replace(/\s+/g, ' ').trim().slice(0, 200);
 
     return {
         contentNodes: rootChildren,

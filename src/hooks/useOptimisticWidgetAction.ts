@@ -53,9 +53,7 @@ export function useOptimisticWidgetAction() {
                 }
                 return false;
             } finally {
-                setPendingActionKey((currentKey) =>
-                    currentKey === actionKey ? null : currentKey,
-                );
+                setPendingActionKey((currentKey) => (currentKey === actionKey ? null : currentKey));
             }
         },
         [],

@@ -24,7 +24,8 @@ export function dockerSearchProvider(context: PackageSearchContext): PackageSear
             kind: 'widget',
             title: resolved.title,
             subtitle: widget.detailValue || '',
-            searchText: `${resolved.title} ${widget.title} ${widget.detailValue || ''} ${screenTitle}`.toLowerCase(),
+            searchText:
+                `${resolved.title} ${widget.title} ${widget.detailValue || ''} ${screenTitle}`.toLowerCase(),
             screenKey: widget.screen,
             screenTitle,
             originLabel: screenTitle,

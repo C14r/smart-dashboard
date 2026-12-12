@@ -10,14 +10,7 @@ import { decodeHtmlEntities, stripHtmlToText } from '../security.ts';
 const DAILY_CONTENT_TTL_MS = 24 * 60 * 60 * 1000;
 
 export type DailyLanguage = 'de' | 'en';
-export type JokeCategory =
-    | 'Any'
-    | 'Programming'
-    | 'Misc'
-    | 'Pun'
-    | 'Spooky'
-    | 'Christmas'
-    | 'Dark';
+export type JokeCategory = 'Any' | 'Programming' | 'Misc' | 'Pun' | 'Spooky' | 'Christmas' | 'Dark';
 
 export interface DailyJokePayload {
     dateIso: string;
@@ -289,10 +282,7 @@ export function normalizeDailyLanguage(rawLanguage: unknown): DailyLanguage {
     return rawLanguage === 'en' ? 'en' : 'de';
 }
 
-export function normalizeJokeCategory(
-    rawCategory: unknown,
-    safeMode: boolean,
-): JokeCategory {
+export function normalizeJokeCategory(rawCategory: unknown, safeMode: boolean): JokeCategory {
     const trimmed = typeof rawCategory === 'string' ? rawCategory.trim() : '';
     const matched = Array.from(VALID_JOKE_CATEGORIES).find(
         (category) => category.toLowerCase() === trimmed.toLowerCase(),
@@ -349,11 +339,11 @@ export function hasUnsafeJokeFlags(flags?: JokeApiFlags): boolean {
     }
     return Boolean(
         flags.nsfw ||
-            flags.religious ||
-            flags.political ||
-            flags.racist ||
-            flags.sexist ||
-            flags.explicit,
+        flags.religious ||
+        flags.political ||
+        flags.racist ||
+        flags.sexist ||
+        flags.explicit,
     );
 }
 
@@ -367,14 +357,17 @@ export function parseWikiquoteHauptseiteHtml(rawHtml: string): CuratedQuoteEntry
     let candidateAuthor = '';
 
     if (blockquoteMatch?.[1]) {
-        candidateText = cleanPlainDailyText(blockquoteMatch[1]).replace(/^[„"‚'«]+|[“"‘'»]+$/g, '').trim();
+        candidateText = cleanPlainDailyText(blockquoteMatch[1])
+            .replace(/^[„"‚'«]+|[“"‘'»]+$/g, '')
+            .trim();
         const afterQuote = rawHtml.slice(
             (blockquoteMatch.index ?? 0) + blockquoteMatch[0].length,
             (blockquoteMatch.index ?? 0) + blockquoteMatch[0].length + 600,
         );
         const authorBlockMatch =
-            afterQuote.match(/<(?:p|div|dd|cite|small)\b[^>]*>([\s\S]*?)<\/(?:p|div|dd|cite|small)>/i) ||
-            afterQuote.match(/—\s*([^<\n]+)/i);
+            afterQuote.match(
+                /<(?:p|div|dd|cite|small)\b[^>]*>([\s\S]*?)<\/(?:p|div|dd|cite|small)>/i,
+            ) || afterQuote.match(/—\s*([^<\n]+)/i);
         if (authorBlockMatch?.[1]) {
             candidateAuthor = cleanPlainDailyText(authorBlockMatch[1])
                 .replace(/^[-–—~·:\s]+/, '')
@@ -437,7 +430,8 @@ function getFallbackDailyQuote(parameters: {
     lang: DailyLanguage;
 }): DailyQuotePayload {
     const pool = CURATED_QUOTES[parameters.lang];
-    const index = computeDateSelectionIndex(parameters.dateIso, `quote:${parameters.lang}`) % pool.length;
+    const index =
+        computeDateSelectionIndex(parameters.dateIso, `quote:${parameters.lang}`) % pool.length;
     const picked = pool[index];
 
     return {
@@ -496,7 +490,11 @@ export async function getDailyJoke(parameters: {
                                     source: 'jokeapi',
                                 };
                             }
-                        } else if (response.type === 'twopart' && response.setup && response.delivery) {
+                        } else if (
+                            response.type === 'twopart' &&
+                            response.setup &&
+                            response.delivery
+                        ) {
                             const cleanedSetup = cleanPlainDailyText(response.setup);
                             const cleanedDelivery = cleanPlainDailyText(response.delivery);
                             if (cleanedSetup && cleanedDelivery) {

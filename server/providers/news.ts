@@ -131,7 +131,9 @@ export async function fetchPublicFeedXml(
 
         throw new HttpApiError(400, 'Zu viele Weiterleitungen beim RSS-Feed');
     } catch (error) {
-        if (error instanceof HttpApiError) {throw error;}
+        if (error instanceof HttpApiError) {
+            throw error;
+        }
         if (isTimeoutError(error)) {
             throw new HttpApiError(504, 'RSS-Feed Zeitüberschreitung');
         }
@@ -188,9 +190,7 @@ export async function fetchWikipediaOnThisDay(
     });
 }
 
-export async function fetchWikipediaRandomSummary(
-    lang: 'de' | 'en',
-): Promise<WikiSummaryResponse> {
+export async function fetchWikipediaRandomSummary(lang: 'de' | 'en'): Promise<WikiSummaryResponse> {
     const apiUrl = `https://${lang}.wikipedia.org/api/rest_v1/page/random/summary`;
     return fetchJson<WikiSummaryResponse>(apiUrl, {
         timeoutMs: 7000,
@@ -224,9 +224,7 @@ export interface BollsVerseResponse {
     text?: string;
 }
 
-export async function fetchOurMannaVerse(
-    order: 'daily' | 'random',
-): Promise<OurMannaResponse> {
+export async function fetchOurMannaVerse(order: 'daily' | 'random'): Promise<OurMannaResponse> {
     return fetchJson<OurMannaResponse>(
         `https://beta.ourmanna.com/api/v1/get?format=json&order=${order}`,
         {
@@ -263,9 +261,7 @@ export async function fetchBollsVerse(
     );
 }
 
-export async function fetchBollsRandomVerse(
-    translationCode: string,
-): Promise<BollsVerseResponse> {
+export async function fetchBollsRandomVerse(translationCode: string): Promise<BollsVerseResponse> {
     return fetchJson<BollsVerseResponse>(
         `https://bolls.life/get-random-verse/${encodeURIComponent(translationCode)}/`,
         {
@@ -356,4 +352,3 @@ export async function fetchWikiquoteMainPageHtml(
         errorPrefix: 'Wikiquote-API Fehler',
     });
 }
-

@@ -239,7 +239,11 @@ export function mergeHueCommandTargets(options: {
             const entry: HueCommandTarget = {
                 kind: 'scene',
                 ...candidate,
-                aliases: dedupeStrings([candidate.name, candidate.sceneValue, ...candidate.aliases]),
+                aliases: dedupeStrings([
+                    candidate.name,
+                    candidate.sceneValue,
+                    ...candidate.aliases,
+                ]),
             };
             byKey.set(key, entry);
             targets.push(entry);
@@ -480,9 +484,7 @@ function formatHueTargetMeta(target: HueCommandTarget, lang: AppLanguage): strin
     if (typeof target.on === 'boolean') {
         if (target.on) {
             const onLabel = translate(lang, 'common.on').toUpperCase();
-            return typeof target.bri === 'number'
-                ? `${onLabel} · ${target.bri}%`
-                : onLabel;
+            return typeof target.bri === 'number' ? `${onLabel} · ${target.bri}%` : onLabel;
         }
         return translate(lang, 'common.off').toUpperCase();
     }
@@ -542,8 +544,7 @@ async function executeHueTargetSwitch(parameters: {
             }
         }
 
-        const nextOn =
-            action === 'on' ? true : action === 'off' ? false : !(currentOn ?? false);
+        const nextOn = action === 'on' ? true : action === 'off' ? false : !(currentOn ?? false);
 
         const updated = await toggleHueSwitch({
             bridgeIp: settings.bridgeIp,
@@ -657,7 +658,7 @@ function mapHueTargetToSuggestion(parameters: {
     const resolvedAction =
         kind === 'scene'
             ? null
-            : action ?? (typeof target.on === 'boolean' ? (target.on ? 'off' : 'on') : 'toggle');
+            : (action ?? (typeof target.on === 'boolean' ? (target.on ? 'off' : 'on') : 'toggle'));
     const commandString =
         kind === 'scene'
             ? `/${trigger} ${target.sceneValue || target.name}`
@@ -803,10 +804,7 @@ async function runHueTargetedCommand(
             return;
         }
         context.onFocusSearch(`/hue:${kind} ${parsedArgs.action} `);
-        context.onNotify?.(
-            translate(lang, 'packages.hue.commands.toast.selectTarget'),
-            'info',
-        );
+        context.onNotify?.(translate(lang, 'packages.hue.commands.toast.selectTarget'), 'info');
         return;
     }
 

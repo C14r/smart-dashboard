@@ -99,8 +99,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
         const dragClass = tileDragClass(state.screen, widget.id);
         const order = derived.getTileOrderIndex(state.screen, widget.id);
         const packageSlug = getWidgetPackage(widget.type);
-        const WidgetComponent =
-            REGISTERED_PACKAGES[packageSlug]?.widgetComponents[widget.type];
+        const WidgetComponent = REGISTERED_PACKAGES[packageSlug]?.widgetComponents[widget.type];
 
         if (WidgetComponent) {
             return (

@@ -193,8 +193,7 @@ function collectFuzzyShortcutSuggestions(
                 badgeToken: jump.prefix,
                 typeLabel: translate(lang, 'search.types.jump'),
                 title: jump.title,
-                meta:
-                    jump.targetType === 'dashboard' ? `Dashboard: ${jump.target}` : jump.target,
+                meta: jump.targetType === 'dashboard' ? `Dashboard: ${jump.target}` : jump.target,
                 icon: 'ph-duotone ph-lightning',
                 iconColor: 'text-amber-500',
                 screenKey: jump.targetType === 'dashboard' ? jump.target : undefined,

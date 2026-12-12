@@ -24,12 +24,7 @@ export function hasValidImageMagicBytes(buffer: Buffer, extension: string): bool
         return false;
     }
     if (extension === 'png') {
-        return (
-            buffer[0] === 0x89 &&
-            buffer[1] === 0x50 &&
-            buffer[2] === 0x4e &&
-            buffer[3] === 0x47
-        );
+        return buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47;
     }
     if (extension === 'jpg') {
         return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;

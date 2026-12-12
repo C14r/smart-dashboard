@@ -19,10 +19,7 @@ import { useTileDragResize } from '@/hooks/useTileDragResize';
 import { useWidgetHighlight } from '@/hooks/useWidgetHighlight';
 import { refreshAllWidgetQueries } from '@/hooks/useWidgetQuery';
 import { resolveScreenTitle, useI18n } from '@/i18n';
-import {
-    APP_BASE_TITLE,
-    formatDashboardDocumentTitle,
-} from '@/services/dashboardUrlRouting';
+import { APP_BASE_TITLE, formatDashboardDocumentTitle } from '@/services/dashboardUrlRouting';
 import { setRuntimeMockMode } from '@/services/widgetClient';
 import {
     useDashboardActions,

@@ -220,7 +220,13 @@ describe('server/stateMigrations', () => {
                     { id: 'w-link', type: 'dashboard', screen: 'main', detailValue: 'homelab' },
                 ],
                 directJumps: [
-                    { id: 'j-1', prefix: '!hl', title: 'Homelab', targetType: 'dashboard', target: 'homelab' },
+                    {
+                        id: 'j-1',
+                        prefix: '!hl',
+                        title: 'Homelab',
+                        targetType: 'dashboard',
+                        target: 'homelab',
+                    },
                 ],
                 settings: {
                     disabledPackages: ['homelab'],
@@ -249,7 +255,10 @@ describe('server/stateMigrations', () => {
             expect(result.toVersion).toBe(16);
             expect(result.state.screenOrder).toEqual(['main', 'docker']);
             expect((result.state.screensConfig as Record<string, unknown>).homelab).toBeUndefined();
-            expect((result.state.screensConfig as Record<string, { key: string; title: string }>).docker).toMatchObject({
+            expect(
+                (result.state.screensConfig as Record<string, { key: string; title: string }>)
+                    .docker,
+            ).toMatchObject({
                 key: 'docker',
                 title: 'Docker & Container',
             });
@@ -265,7 +274,9 @@ describe('server/stateMigrations', () => {
                 screen: string;
                 detailValue?: string;
             }>;
-            expect(migratedWidgets.map((widget) => [widget.id, widget.type, widget.screen])).toEqual([
+            expect(
+                migratedWidgets.map((widget) => [widget.id, widget.type, widget.screen]),
+            ).toEqual([
                 ['w-portainer', 'docker:containers', 'docker'],
                 ['w-stacks', 'docker:stacks', 'docker'],
                 ['w-host', 'docker:host', 'docker'],
@@ -274,7 +285,9 @@ describe('server/stateMigrations', () => {
                 ['w-waste', 'household:waste', 'main'],
                 ['w-link', 'dashboard', 'main'],
             ]);
-            expect(migratedWidgets.find((widget) => widget.id === 'w-link')?.detailValue).toBe('docker');
+            expect(migratedWidgets.find((widget) => widget.id === 'w-link')?.detailValue).toBe(
+                'docker',
+            );
 
             const migratedJumps = result.state.directJumps as Array<{ target: string }>;
             expect(migratedJumps[0].target).toBe('docker');
@@ -291,7 +304,9 @@ describe('server/stateMigrations', () => {
                 portainerEndpointId: '2',
                 portainerConfirmActions: false,
             });
-            expect(migratedSettings.calendar).toEqual({ caldavServer: 'https://cloud.example/dav' });
+            expect(migratedSettings.calendar).toEqual({
+                caldavServer: 'https://cloud.example/dav',
+            });
             expect(migratedSettings.household).toEqual({ wasteReminder: false });
         });
 
@@ -325,13 +340,30 @@ describe('server/stateMigrations', () => {
                 widgetInstances: [
                     { id: 'w-clock', type: 'clock', screen: 'main' },
                     { id: 'w-pve-main', type: 'proxmox:host', screen: 'main' },
-                    { id: 'm-nav-proxmox', type: 'dashboard', screen: 'main', detailValue: 'proxmox' },
+                    {
+                        id: 'm-nav-proxmox',
+                        type: 'dashboard',
+                        screen: 'main',
+                        detailValue: 'proxmox',
+                    },
                     { id: 'w-pve-1', type: 'proxmox:host', screen: 'proxmox' },
                     { id: 'w-rss', type: 'news:rss', screen: 'news' },
                 ],
                 directJumps: [
-                    { id: 'j-pve', prefix: '!pve', title: 'Proxmox', targetType: 'dashboard', target: 'proxmox' },
-                    { id: 'j-news', prefix: '!news', title: 'News', targetType: 'dashboard', target: 'news' },
+                    {
+                        id: 'j-pve',
+                        prefix: '!pve',
+                        title: 'Proxmox',
+                        targetType: 'dashboard',
+                        target: 'proxmox',
+                    },
+                    {
+                        id: 'j-news',
+                        prefix: '!news',
+                        title: 'News',
+                        targetType: 'dashboard',
+                        target: 'news',
+                    },
                 ],
                 settings: {
                     disabledPackages: ['proxmox', 'mail'],
@@ -348,12 +380,24 @@ describe('server/stateMigrations', () => {
 
             expect(result.fromVersion).toBe(12);
             expect(result.toVersion).toBe(16);
-            expect(result.state.screenOrder).toEqual(['main', 'news', 'finance', 'calendar', 'mail', 'shop']);
+            expect(result.state.screenOrder).toEqual([
+                'main',
+                'news',
+                'finance',
+                'calendar',
+                'mail',
+                'shop',
+            ]);
 
-            const screens = result.state.screensConfig as Record<string, { title: string; description?: string }>;
+            const screens = result.state.screensConfig as Record<
+                string,
+                { title: string; description?: string }
+            >;
             expect(screens.proxmox).toBeUndefined();
             expect(screens.news.title).toBe('Nachrichten');
-            expect(screens.news.description).toBe('Alle Widgets des Pakets Nachrichten im Überblick');
+            expect(screens.news.description).toBe(
+                'Alle Widgets des Pakets Nachrichten im Überblick',
+            );
             expect(screens.finance.title).toBe('Finanzen');
             expect(screens.calendar.title).toBe('Kalender');
             expect(screens.mail.title).toBe('E-Mails');
@@ -362,9 +406,11 @@ describe('server/stateMigrations', () => {
             expect((result.state.tileOrders as Record<string, unknown>).proxmox).toBeUndefined();
             expect((result.state.tileOrders as Record<string, string[]>).main).toEqual(['w-clock']);
             expect((result.state.tileSizes as Record<string, unknown>).proxmox).toBeUndefined();
-            expect((result.state.tileSizes as Record<string, Record<string, string>>).main).toEqual({
-                'w-clock': '2x1',
-            });
+            expect((result.state.tileSizes as Record<string, Record<string, string>>).main).toEqual(
+                {
+                    'w-clock': '2x1',
+                },
+            );
 
             const widgets = result.state.widgetInstances as Array<{ id: string }>;
             expect(widgets.map((widget) => widget.id)).toEqual(['w-clock', 'w-rss']);
@@ -399,7 +445,10 @@ describe('server/stateMigrations', () => {
 
             expect(result.fromVersion).toBe(13);
             expect(result.toVersion).toBe(16);
-            const screens = result.state.screensConfig as Record<string, { title: string; description?: string }>;
+            const screens = result.state.screensConfig as Record<
+                string,
+                { title: string; description?: string }
+            >;
             expect(screens.sports.title).toBe('Sport');
             expect(screens.sports.description).toBe('Alle Widgets des Pakets Sport im Überblick');
 

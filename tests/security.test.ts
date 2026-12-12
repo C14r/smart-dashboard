@@ -158,10 +158,14 @@ describe('server/security', () => {
             await expect(assertSafePublicUrl('http://localhost./api')).rejects.toThrow();
             await expect(assertSafePublicUrl('http://sub.localhost/')).rejects.toThrow();
             await expect(assertSafePublicUrl('http://nas.local./')).rejects.toThrow();
-            await expect(assertSafePublicUrl('http://metadata.google.internal./')).rejects.toThrow();
+            await expect(
+                assertSafePublicUrl('http://metadata.google.internal./'),
+            ).rejects.toThrow();
 
             await expect(assertSafePublicUrl('http://127.0.0.1/')).rejects.toThrow();
-            await expect(assertSafePublicUrl('http://169.254.169.254/latest/meta-data/')).rejects.toThrow();
+            await expect(
+                assertSafePublicUrl('http://169.254.169.254/latest/meta-data/'),
+            ).rejects.toThrow();
             await expect(assertSafePublicUrl('http://[::1]/')).rejects.toThrow();
             await expect(assertSafePublicUrl('http://[0:0:0:0:0:ffff:7f00:1]/')).rejects.toThrow();
             await expect(assertSafePublicUrl('http://[fe80::1]/')).rejects.toThrow();
@@ -202,27 +206,37 @@ describe('server/security', () => {
 
         it('allows private targets when ALLOW_PRIVATE_API_TARGETS=true while still blocking metadata and link-local hosts', async () => {
             process.env.ALLOW_PRIVATE_API_TARGETS = '"true"';
-            await expect(assertSafeTargetUrl('http://192.168.178.45:9000/')).resolves.toBeInstanceOf(URL);
+            await expect(
+                assertSafeTargetUrl('http://192.168.178.45:9000/'),
+            ).resolves.toBeInstanceOf(URL);
 
             process.env.ALLOW_PRIVATE_API_TARGETS = 'true';
 
-            await expect(assertSafeTargetUrl('http://192.168.1.10/api')).resolves.toBeInstanceOf(URL);
+            await expect(assertSafeTargetUrl('http://192.168.1.10/api')).resolves.toBeInstanceOf(
+                URL,
+            );
             await expect(assertSafeTargetUrl('http://10.0.0.5:8123/')).resolves.toBeInstanceOf(URL);
-            await expect(assertSafeTargetUrl('http://127.0.0.1:8080/')).resolves.toBeInstanceOf(URL);
+            await expect(assertSafeTargetUrl('http://127.0.0.1:8080/')).resolves.toBeInstanceOf(
+                URL,
+            );
             await expect(assertSafeTargetUrl('http://[::1]:3000/')).resolves.toBeInstanceOf(URL);
 
             mockedDnsLookup.mockResolvedValueOnce([{ address: '192.168.178.50', family: 4 }]);
-            await expect(assertSafeTargetUrl('http://homeassistant.local/api')).resolves.toBeInstanceOf(
-                URL,
-            );
+            await expect(
+                assertSafeTargetUrl('http://homeassistant.local/api'),
+            ).resolves.toBeInstanceOf(URL);
 
             // Metadata hosts and link-local / unspecified addresses stay blocked
             await expect(assertSafeTargetUrl('http://metadata.google.internal/')).rejects.toThrow();
-            await expect(assertSafeTargetUrl('http://metadata.google.internal./')).rejects.toThrow();
+            await expect(
+                assertSafeTargetUrl('http://metadata.google.internal./'),
+            ).rejects.toThrow();
             await expect(assertSafeTargetUrl('http://metadata.goog/')).rejects.toThrow();
             await expect(assertSafeTargetUrl('http://169.254.169.254/')).rejects.toThrow();
             await expect(assertSafeTargetUrl('http://[fd00:ec2::254]/')).rejects.toThrow();
-            await expect(assertSafeTargetUrl('http://[fd00:0ec2:0:0:0:0:0:254]/')).rejects.toThrow();
+            await expect(
+                assertSafeTargetUrl('http://[fd00:0ec2:0:0:0:0:0:254]/'),
+            ).rejects.toThrow();
             await expect(assertSafeTargetUrl('http://[::ffff:169.254.169.254]/')).rejects.toThrow();
             await expect(assertSafeTargetUrl('http://[::ffff:a9fe:a9fe]/')).rejects.toThrow();
             await expect(assertSafeTargetUrl('http://[fe80::1]/')).rejects.toThrow();
@@ -232,7 +246,9 @@ describe('server/security', () => {
             await expect(assertSafeTargetUrl('https://evil-rebind.example.com/')).rejects.toThrow();
 
             mockedDnsLookup.mockResolvedValueOnce([{ address: 'fe80::1', family: 6 }]);
-            await expect(assertSafeTargetUrl('https://evil-linklocal.example.com/')).rejects.toThrow();
+            await expect(
+                assertSafeTargetUrl('https://evil-linklocal.example.com/'),
+            ).rejects.toThrow();
         });
     });
 
@@ -262,7 +278,9 @@ describe('server/security', () => {
         });
 
         it('blocks forbidden headers split via CRLF sequences', () => {
-            const headers = sanitizeCustomHeaders('X-Api-Key: abc\r\nHost: attacker.com\r\nSet-Cookie: a=b');
+            const headers = sanitizeCustomHeaders(
+                'X-Api-Key: abc\r\nHost: attacker.com\r\nSet-Cookie: a=b',
+            );
             expect(headers).toEqual({
                 'X-Api-Key': 'abc',
             });

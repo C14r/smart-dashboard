@@ -100,73 +100,85 @@ export function useDashboardPersistence(parameters: UseDashboardPersistenceParam
         const controller = new AbortController();
 
         fetchDashboardState(controller.signal, languageRef.current)
-            .then(({ serverProfile: resolvedServerProfile, migrated, storageWritable, storageError, state }) => {
-                if (controller.signal.aborted) {
-                    return;
-                }
+            .then(
+                ({
+                    serverProfile: resolvedServerProfile,
+                    migrated,
+                    storageWritable,
+                    storageError,
+                    state,
+                }) => {
+                    if (controller.signal.aborted) {
+                        return;
+                    }
 
-                const resolvedProfile: AppProfile =
-                    state.activeProfile || resolvedServerProfile;
-                const snapshot = buildPersistedSnapshot({
-                    activeProfile: resolvedProfile,
-                    screenOrder: state.screenOrder,
-                    screensConfig: state.screensConfig,
-                    settings: state.settings,
-                    tileOrders: state.tileOrders,
-                    tileSizes: state.tileSizes,
-                    widgetInstances: state.widgetInstances,
-                    todos: state.todos,
-                    searchBangs: state.searchBangs,
-                    directJumps: state.directJumps,
-                });
-                const snapshotJson = JSON.stringify(snapshot);
-                serverRevisionRef.current = state.revision;
-                lastSavedJsonRef.current = migrated ? '' : snapshotJson;
-                latestPersistedStateRef.current = snapshot;
-                isHydratedRef.current = true;
+                    const resolvedProfile: AppProfile =
+                        state.activeProfile || resolvedServerProfile;
+                    const snapshot = buildPersistedSnapshot({
+                        activeProfile: resolvedProfile,
+                        screenOrder: state.screenOrder,
+                        screensConfig: state.screensConfig,
+                        settings: state.settings,
+                        tileOrders: state.tileOrders,
+                        tileSizes: state.tileSizes,
+                        widgetInstances: state.widgetInstances,
+                        todos: state.todos,
+                        searchBangs: state.searchBangs,
+                        directJumps: state.directJumps,
+                    });
+                    const snapshotJson = JSON.stringify(snapshot);
+                    serverRevisionRef.current = state.revision;
+                    lastSavedJsonRef.current = migrated ? '' : snapshotJson;
+                    latestPersistedStateRef.current = snapshot;
+                    isHydratedRef.current = true;
 
-                if (!storageWritable) {
-                    setSaveError(
-                        storageError || translate(languageRef.current, 'shell.stateSaveErrorFallback'),
-                    );
-                } else {
-                    setSaveError(null);
-                }
+                    if (!storageWritable) {
+                        setSaveError(
+                            storageError ||
+                                translate(languageRef.current, 'shell.stateSaveErrorFallback'),
+                        );
+                    } else {
+                        setSaveError(null);
+                    }
 
-                setRuntimeMockMode(state.settings.mockMode);
-                hydrateCallbackRef.current(resolvedServerProfile, snapshot);
+                    setRuntimeMockMode(state.settings.mockMode);
+                    hydrateCallbackRef.current(resolvedServerProfile, snapshot);
 
-                if (migrated) {
-                    void saveDashboardState(
-                        { ...snapshot, revision: serverRevisionRef.current },
-                        {
-                            lang: normalizeAppLanguage(state.settings.language),
-                        },
-                    )
-                        .then((saveResult) => {
-                            lastSavedJsonRef.current = snapshotJson;
-                            if (typeof saveResult.revision === 'number') {
-                                serverRevisionRef.current = saveResult.revision;
-                            }
-                            setSaveError(null);
-                        })
-                        .catch((error) => {
-                            if (error instanceof StateConflictError) {
-                                setStateConflict({
-                                    serverState: error.serverState,
-                                    currentRevision: error.currentRevision,
-                                });
+                    if (migrated) {
+                        void saveDashboardState(
+                            { ...snapshot, revision: serverRevisionRef.current },
+                            {
+                                lang: normalizeAppLanguage(state.settings.language),
+                            },
+                        )
+                            .then((saveResult) => {
+                                lastSavedJsonRef.current = snapshotJson;
+                                if (typeof saveResult.revision === 'number') {
+                                    serverRevisionRef.current = saveResult.revision;
+                                }
                                 setSaveError(null);
-                                return;
-                            }
-                            setSaveError(
-                                error instanceof Error
-                                    ? error.message
-                                    : translate(languageRef.current, 'shell.stateSaveErrorFallback'),
-                            );
-                        });
-                }
-            })
+                            })
+                            .catch((error) => {
+                                if (error instanceof StateConflictError) {
+                                    setStateConflict({
+                                        serverState: error.serverState,
+                                        currentRevision: error.currentRevision,
+                                    });
+                                    setSaveError(null);
+                                    return;
+                                }
+                                setSaveError(
+                                    error instanceof Error
+                                        ? error.message
+                                        : translate(
+                                              languageRef.current,
+                                              'shell.stateSaveErrorFallback',
+                                          ),
+                                );
+                            });
+                    }
+                },
+            )
             .catch(() => {
                 if (controller.signal.aborted) {
                     return;

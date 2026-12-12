@@ -20,11 +20,7 @@ import { ensureStorageDirectories, getStateFilePath } from './storagePaths.ts';
 let writeChain: Promise<void> = Promise.resolve();
 
 function formatBackupVersionLabel(foundVersion: unknown): string {
-    if (
-        typeof foundVersion === 'number' &&
-        Number.isInteger(foundVersion) &&
-        foundVersion >= 0
-    ) {
+    if (typeof foundVersion === 'number' && Number.isInteger(foundVersion) && foundVersion >= 0) {
         return String(foundVersion);
     }
     return 'unknown';

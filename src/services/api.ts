@@ -1,8 +1,4 @@
-import {
-    MOCK_DIRECT_JUMPS,
-    MOCK_SEARCH_BANGS,
-    MOCK_TODO_ITEMS,
-} from '@/packages/core/mock';
+import { MOCK_DIRECT_JUMPS, MOCK_SEARCH_BANGS, MOCK_TODO_ITEMS } from '@/packages/core/mock';
 import {
     ACCENT_PRESETS,
     BAR_SIZES,
@@ -151,8 +147,6 @@ export const DEFAULT_SCREENS_CONFIG: Record<ScreenKey, ScreenConfig> = {
         ]),
     ),
 };
-
-
 
 export const DEFAULT_SETTINGS: DashboardSettings = {
     language: 'de',
@@ -654,8 +648,6 @@ const MAIN_SCREEN_WIDGETS: WidgetInstanceConfig[] = [
     },
 ];
 
-
-
 function buildPackageDashboardWidgets(): WidgetInstanceConfig[] {
     const result: WidgetInstanceConfig[] = [];
 
@@ -675,7 +667,8 @@ function buildPackageDashboardWidgets(): WidgetInstanceConfig[] {
         }
 
         const packageItems = WIDGET_CATALOG.filter(
-            (item) => item.pkg === package_.slug && item.type !== 'section' && item.type !== 'divider',
+            (item) =>
+                item.pkg === package_.slug && item.type !== 'section' && item.type !== 'divider',
         );
 
         if (package_.slug === 'core') {
@@ -740,10 +733,7 @@ function buildPackageDashboardWidgets(): WidgetInstanceConfig[] {
             }
 
             const safeTypeId = item.type.replace(/[:]/g, '-');
-            const size =
-                item.type === 'uptime'
-                    ? '2x2'
-                    : item.defaultSize;
+            const size = item.type === 'uptime' ? '2x2' : item.defaultSize;
             result.push({
                 id: `pkg-${package_.slug}-${safeTypeId}`,
                 type: item.type,
@@ -764,9 +754,7 @@ function buildPackageDashboardWidgets(): WidgetInstanceConfig[] {
                 ...(item.articleLimit ? { articleLimit: item.articleLimit } : {}),
                 ...(item.sportLeague ? { sportLeague: item.sportLeague } : {}),
                 ...(item.config ? { config: JSON.parse(JSON.stringify(item.config)) } : {}),
-                ...(item.type === 'notes'
-                    ? { noteContent: '- Beispiel-Notiz im Kern-Paket' }
-                    : {}),
+                ...(item.type === 'notes' ? { noteContent: '- Beispiel-Notiz im Kern-Paket' } : {}),
             });
         }
     }

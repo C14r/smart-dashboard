@@ -11,9 +11,9 @@ order: 12
 
 ## Vorbereitung auf der FRITZ!Box
 
-1. Öffne die Oberfläche deiner FRITZ!Box (*fritz.box*).
+1. Öffne die Oberfläche deiner FRITZ!Box (_fritz.box_).
 2. Aktiviere unter **Heimnetz → Netzwerk → Netzwerkeinstellungen** den Punkt **Zugriff für Anwendungen zulassen (TR-064)**.
-3. Lege unter **System → FRITZ!Box-Benutzer** einen eigenen Benutzer (z. B. *dashboard-ro*) mit den passenden Rechten für Einstellungen, Telefonie und Smart Home an.
+3. Lege unter **System → FRITZ!Box-Benutzer** einen eigenen Benutzer (z. B. _dashboard-ro_) mit den passenden Rechten für Einstellungen, Telefonie und Smart Home an.
 
 ## Einrichtung im Dashboard
 

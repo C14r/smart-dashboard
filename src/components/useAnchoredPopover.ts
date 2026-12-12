@@ -35,16 +35,13 @@ export function useAnchoredPopover(options: UseAnchoredPopoverOptions = {}) {
     const onCloseRef = useRef(onClose);
     onCloseRef.current = onClose;
 
-    const closePopover = useCallback(
-        (restoreFocus = false) => {
-            setOpen(false);
-            onCloseRef.current?.();
-            if (restoreFocus) {
-                triggerRef.current?.focus();
-            }
-        },
-        [],
-    );
+    const closePopover = useCallback((restoreFocus = false) => {
+        setOpen(false);
+        onCloseRef.current?.();
+        if (restoreFocus) {
+            triggerRef.current?.focus();
+        }
+    }, []);
 
     useEffect(() => {
         if (!open) {
@@ -59,9 +56,7 @@ export function useAnchoredPopover(options: UseAnchoredPopoverOptions = {}) {
             const rect = button.getBoundingClientRect();
             const spaceBelow = window.innerHeight - rect.bottom;
             const openUpward = spaceBelow < estimatedHeight && rect.top > spaceBelow;
-            const targetWidth = matchTriggerWidth
-                ? Math.max(rect.width, minWidth)
-                : maxWidth;
+            const targetWidth = matchTriggerWidth ? Math.max(rect.width, minWidth) : maxWidth;
             const width = Math.min(window.innerWidth - 24, targetWidth);
             const maxLeft = Math.max(12, window.innerWidth - width - 12);
             const rawLeft = align === 'left' ? rect.left : rect.right - width;
@@ -86,10 +81,7 @@ export function useAnchoredPopover(options: UseAnchoredPopoverOptions = {}) {
             if (!target) {
                 return;
             }
-            if (
-                triggerRef.current?.contains(target) ||
-                popoverRef.current?.contains(target)
-            ) {
+            if (triggerRef.current?.contains(target) || popoverRef.current?.contains(target)) {
                 return;
             }
             closePopover(false);
@@ -113,16 +105,7 @@ export function useAnchoredPopover(options: UseAnchoredPopoverOptions = {}) {
             document.removeEventListener('mousedown', handlePointerDown);
             window.removeEventListener('keydown', handleKeyDown, true);
         };
-    }, [
-        align,
-        closePopover,
-        estimatedHeight,
-        gap,
-        matchTriggerWidth,
-        maxWidth,
-        minWidth,
-        open,
-    ]);
+    }, [align, closePopover, estimatedHeight, gap, matchTriggerWidth, maxWidth, minWidth, open]);
 
     return {
         open,

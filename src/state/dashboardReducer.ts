@@ -49,16 +49,11 @@ function applySnapshotToState(
         quickEditWidgetId: '',
         confirmDeleteScreenKey: null,
         ...(options.resetPackageFilter ? { widgetPackageFilter: 'all' } : {}),
-        ...(options.resetBackgroundErrors
-            ? { bgUploadError: '', bgImageLoadError: false }
-            : {}),
+        ...(options.resetBackgroundErrors ? { bgUploadError: '', bgImageLoadError: false } : {}),
     };
 }
 
-export function dashboardReducer(
-    state: DashboardState,
-    action: DashboardAction,
-): DashboardState {
+export function dashboardReducer(state: DashboardState, action: DashboardAction): DashboardState {
     switch (action.type) {
         case 'HYDRATE_SUCCESS': {
             const resolvedProfile = action.snapshot.activeProfile || action.serverProfile;
@@ -358,8 +353,7 @@ export function dashboardReducer(
 
         case 'DELETE_WIDGET': {
             const filteredWidgets = state.widgetInstances.filter(
-                (widget) =>
-                    !(widget.screen === action.screenKey && widget.id === action.tileId),
+                (widget) => !(widget.screen === action.screenKey && widget.id === action.tileId),
             );
             let nextSelectedWidgetId = state.selectedWidgetId;
             if (state.selectedWidgetId === action.tileId) {
@@ -518,9 +512,7 @@ export function dashboardReducer(
 
         case 'APPLY_GLASS_MODE_TO_ALL_SCREENS': {
             const nextGlassMode =
-                typeof action.glassMode === 'boolean'
-                    ? action.glassMode
-                    : state.settings.glassMode;
+                typeof action.glassMode === 'boolean' ? action.glassMode : state.settings.glassMode;
             const nextScreensConfig = Object.fromEntries(
                 Object.entries(state.screensConfig).map(([key, config]) => {
                     const cleanedConfig = { ...config };
@@ -702,28 +694,19 @@ export function dashboardReducer(
         case 'SET_DASHBOARD_SETTINGS_TAB':
             return {
                 ...state,
-                dashboardSettingsTab: resolveUpdater(
-                    action.updater,
-                    state.dashboardSettingsTab,
-                ),
+                dashboardSettingsTab: resolveUpdater(action.updater, state.dashboardSettingsTab),
             };
 
         case 'SET_SEARCH_SETTINGS_TAB':
             return {
                 ...state,
-                searchSettingsTab: resolveUpdater(
-                    action.updater,
-                    state.searchSettingsTab,
-                ),
+                searchSettingsTab: resolveUpdater(action.updater, state.searchSettingsTab),
             };
 
         case 'SET_WIDGET_SETTINGS_SEARCH':
             return {
                 ...state,
-                widgetSettingsSearch: resolveUpdater(
-                    action.updater,
-                    state.widgetSettingsSearch,
-                ),
+                widgetSettingsSearch: resolveUpdater(action.updater, state.widgetSettingsSearch),
             };
 
         case 'SET_SELECTED_WIDGET_ID':

@@ -24,7 +24,9 @@ export const HouseholdPackageSettings: React.FC<PackageSettingsProps> = ({
             <div className="space-y-4 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-3 py-3 border-t border-slate-100 dark:border-slate-800">
                     <div>
-                        <div className="font-medium">{t('packages.household.wasteReminderLabel')}</div>
+                        <div className="font-medium">
+                            {t('packages.household.wasteReminderLabel')}
+                        </div>
                         <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                             {t('packages.household.wasteReminderDesc')}
                         </div>

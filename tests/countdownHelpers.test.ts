@@ -16,9 +16,7 @@ describe('src/packages/core/widgets/Countdown/countdownHelpers', () => {
     it('parses persisted countdown states including running, expired, paused, and invalid payloads', () => {
         const nowEpoch = 1700000000000;
         expect(parseCountdownState(null, 5, nowEpoch)).toEqual(createIdleCountdownState(5));
-        expect(parseCountdownState('bad-json', 10, nowEpoch)).toEqual(
-            createIdleCountdownState(10),
-        );
+        expect(parseCountdownState('bad-json', 10, nowEpoch)).toEqual(createIdleCountdownState(10));
 
         const activeRunning = parseCountdownState(
             JSON.stringify({
@@ -90,9 +88,7 @@ describe('src/packages/core/widgets/Countdown/countdownHelpers', () => {
     });
 
     it('cycles through configured preset durations and falls back cleanly for custom durations', () => {
-        expect(getNextPresetMinutes(COUNTDOWN_PRESET_MINUTES[0])).toBe(
-            COUNTDOWN_PRESET_MINUTES[1],
-        );
+        expect(getNextPresetMinutes(COUNTDOWN_PRESET_MINUTES[0])).toBe(COUNTDOWN_PRESET_MINUTES[1]);
         expect(
             getNextPresetMinutes(COUNTDOWN_PRESET_MINUTES[COUNTDOWN_PRESET_MINUTES.length - 1]),
         ).toBe(COUNTDOWN_PRESET_MINUTES[0]);

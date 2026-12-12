@@ -16,8 +16,12 @@ import {
 } from '../services/hueService.ts';
 
 function readHeaderString(value: string | string[] | undefined): string | undefined {
-    if (typeof value === 'string') {return value.trim() || undefined;}
-    if (Array.isArray(value) && typeof value[0] === 'string') {return value[0].trim() || undefined;}
+    if (typeof value === 'string') {
+        return value.trim() || undefined;
+    }
+    if (Array.isArray(value) && typeof value[0] === 'string') {
+        return value[0].trim() || undefined;
+    }
     return undefined;
 }
 

@@ -4,11 +4,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
-import {
-    createAuthMiddleware,
-    createAuthRouter,
-    initializeAuthRuntime,
-} from './server/auth.ts';
+import { createAuthMiddleware, createAuthRouter, initializeAuthRuntime } from './server/auth.ts';
 import {
     createResponseCompressionMiddleware,
     csrfOriginGuardMiddleware,

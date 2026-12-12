@@ -160,12 +160,7 @@ export function verifyLockfileConsistency(rootDirectory) {
         'optionalDependencies',
         'overrides',
     ]) {
-        compareDependencyMaps(
-            section,
-            packageManifest[section],
-            rootLockEntry[section],
-            errors,
-        );
+        compareDependencyMaps(section, packageManifest[section], rootLockEntry[section], errors);
     }
 
     for (const section of ['dependencies', 'devDependencies', 'optionalDependencies']) {
@@ -200,7 +195,10 @@ export function verifyLockfileConsistency(rootDirectory) {
                 );
                 continue;
             }
-            if (!resolvedOptional.inBundle && (!resolvedOptional.resolved || !resolvedOptional.integrity)) {
+            if (
+                !resolvedOptional.inBundle &&
+                (!resolvedOptional.resolved || !resolvedOptional.integrity)
+            ) {
                 errors.push(
                     `Optional dependency "${optionalName}" is missing resolved URL or integrity hash.`,
                 );

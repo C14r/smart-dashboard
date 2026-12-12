@@ -8,10 +8,16 @@ export function getRegisteredCommands(disabledPackages: string[] = []): PackageC
     const seenIds = new Set<string>();
 
     for (const manifest of REGISTERED_PACKAGE_LIST) {
-        if (disabled.has(manifest.slug)) {continue;}
-        if (!Array.isArray(manifest.commands)) {continue;}
+        if (disabled.has(manifest.slug)) {
+            continue;
+        }
+        if (!Array.isArray(manifest.commands)) {
+            continue;
+        }
         for (const command of manifest.commands) {
-            if (!command || seenIds.has(command.id)) {continue;}
+            if (!command || seenIds.has(command.id)) {
+                continue;
+            }
             seenIds.add(command.id);
             list.push(command);
         }
@@ -25,9 +31,15 @@ export function getLocalizedCommandText(
     lang: AppLanguage,
 ): { title: string; description: string; category: string } {
     return {
-        title: command.titleKey ? translate(lang, command.titleKey) : command.title || command.trigger,
-        description: command.descriptionKey ? translate(lang, command.descriptionKey) : command.description || '',
-        category: command.categoryKey ? translate(lang, command.categoryKey) : command.category || command.package,
+        title: command.titleKey
+            ? translate(lang, command.titleKey)
+            : command.title || command.trigger,
+        description: command.descriptionKey
+            ? translate(lang, command.descriptionKey)
+            : command.description || '',
+        category: command.categoryKey
+            ? translate(lang, command.categoryKey)
+            : command.category || command.package,
     };
 }
 
@@ -36,13 +48,19 @@ export function resolveExactCommand(
     disabledPackages: string[] = [],
 ): { command: PackageCommandDefinition; args: string } | null {
     const trimmed = rawInput.trim();
-    if (!trimmed.startsWith('/')) {return null;}
+    if (!trimmed.startsWith('/')) {
+        return null;
+    }
 
     const afterSlash = trimmed.slice(1).trim();
-    if (!afterSlash) {return null;}
+    if (!afterSlash) {
+        return null;
+    }
 
     const spaceIndex = afterSlash.indexOf(' ');
-    const triggerToken = (spaceIndex === -1 ? afterSlash : afterSlash.slice(0, spaceIndex)).toLowerCase();
+    const triggerToken = (
+        spaceIndex === -1 ? afterSlash : afterSlash.slice(0, spaceIndex)
+    ).toLowerCase();
     const arguments_ = spaceIndex === -1 ? '' : afterSlash.slice(spaceIndex + 1).trim();
 
     const commands = getRegisteredCommands(disabledPackages);
@@ -62,7 +80,9 @@ export function findMatchingCommands(
 ): PackageCommandDefinition[] {
     const clean = rawQuery.trim().replace(/^\/+/, '').toLowerCase();
     const commands = getRegisteredCommands(disabledPackages);
-    if (!clean) {return commands;}
+    if (!clean) {
+        return commands;
+    }
 
     const scored: Array<{ cmd: PackageCommandDefinition; score: number }> = [];
     for (const command of commands) {

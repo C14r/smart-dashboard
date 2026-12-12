@@ -96,9 +96,7 @@ export interface HueStatusPayload {
     deviceType: string;
 }
 
-export function fetchHueStatus(
-    signal?: AbortSignal,
-): Promise<HueStatusPayload> {
+export function fetchHueStatus(signal?: AbortSignal): Promise<HueStatusPayload> {
     return requestWidgetEndpoint<HueStatusPayload>({
         endpoint: '/api/hue/status',
         signal,
@@ -157,14 +155,56 @@ export function fetchHueCatalog(
             demo: true,
             bridgeIp: parameters.bridgeIp,
             rooms: [
-                { id: 'room-1', name: 'Wohnzimmer', type: 'Room', on: true, bri: 82, lightsCount: 4 },
-                { id: 'room-2', name: 'Schlafzimmer', type: 'Room', on: false, bri: 55, lightsCount: 2 },
-                { id: 'room-3', name: 'Arbeitszimmer', type: 'Room', on: true, bri: 100, lightsCount: 2 },
+                {
+                    id: 'room-1',
+                    name: 'Wohnzimmer',
+                    type: 'Room',
+                    on: true,
+                    bri: 82,
+                    lightsCount: 4,
+                },
+                {
+                    id: 'room-2',
+                    name: 'Schlafzimmer',
+                    type: 'Room',
+                    on: false,
+                    bri: 55,
+                    lightsCount: 2,
+                },
+                {
+                    id: 'room-3',
+                    name: 'Arbeitszimmer',
+                    type: 'Room',
+                    on: true,
+                    bri: 100,
+                    lightsCount: 2,
+                },
             ],
             lights: [
-                { id: 'light-4', name: 'Tischlampe', type: 'Color light', on: false, bri: 70, reachable: true },
-                { id: 'light-5', name: 'Stehlampe Sofa', type: 'Color temperature light', on: true, bri: 85, reachable: true },
-                { id: 'light-6', name: 'Schreibtisch Strip', type: 'Extended color light', on: true, bri: 95, reachable: true },
+                {
+                    id: 'light-4',
+                    name: 'Tischlampe',
+                    type: 'Color light',
+                    on: false,
+                    bri: 70,
+                    reachable: true,
+                },
+                {
+                    id: 'light-5',
+                    name: 'Stehlampe Sofa',
+                    type: 'Color temperature light',
+                    on: true,
+                    bri: 85,
+                    reachable: true,
+                },
+                {
+                    id: 'light-6',
+                    name: 'Schreibtisch Strip',
+                    type: 'Extended color light',
+                    on: true,
+                    bri: 95,
+                    reachable: true,
+                },
             ],
             scenes: MOCK_HUE_SCENES.filter((s) => s !== 'Aus').map((name, index) => ({
                 id: `scene-${index}`,
@@ -223,7 +263,9 @@ export function toggleHueSwitch(
             bridgeIp: parameters.bridgeIp,
             ...(typeof parameters.on === 'boolean' ? { on: parameters.on } : {}),
             ...(typeof parameters.bri === 'number' ? { bri: parameters.bri } : {}),
-            ...(typeof parameters.transitionMs === 'number' ? { transitionMs: parameters.transitionMs } : {}),
+            ...(typeof parameters.transitionMs === 'number'
+                ? { transitionMs: parameters.transitionMs }
+                : {}),
         },
         headers: buildHueHeaders(parameters.apiUser),
         signal,
@@ -292,7 +334,9 @@ export function activateHueScene(
             scene: parameters.scene,
             ...(parameters.sceneId ? { sceneId: parameters.sceneId } : {}),
             ...(parameters.groupId ? { groupId: parameters.groupId } : {}),
-            ...(typeof parameters.transitionMs === 'number' ? { transitionMs: parameters.transitionMs } : {}),
+            ...(typeof parameters.transitionMs === 'number'
+                ? { transitionMs: parameters.transitionMs }
+                : {}),
         },
         headers: buildHueHeaders(parameters.apiUser),
         signal,
@@ -314,10 +358,7 @@ export function turnOffAllHueLights(
     },
     signal?: AbortSignal,
 ): Promise<HueAllOffPayload> {
-    return mutateWidgetEndpoint<
-        HueAllOffPayload,
-        { bridgeIp: string; transitionMs?: number }
-    >({
+    return mutateWidgetEndpoint<HueAllOffPayload, { bridgeIp: string; transitionMs?: number }>({
         endpoint: '/api/hue/all-off',
         method: 'POST',
         body: {

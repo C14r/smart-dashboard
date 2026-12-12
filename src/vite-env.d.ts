@@ -20,4 +20,3 @@ declare module 'virtual:dashboard-plugins' {
     export const externalPackageManifests: DashboardPackageManifest[];
     export const discoveredExternalPlugins: DiscoveredExternalPluginMeta[];
 }
-

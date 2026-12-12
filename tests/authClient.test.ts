@@ -1,8 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-    handleUnauthorizedResponse,
-    subscribeUnauthorized,
-} from '../src/services/authClient.ts';
+import { handleUnauthorizedResponse, subscribeUnauthorized } from '../src/services/authClient.ts';
 
 describe('src/services/authClient handleUnauthorizedResponse', () => {
     const originalFetch = globalThis.fetch;

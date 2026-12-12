@@ -29,7 +29,9 @@ export const ArrangeTileOverlay: React.FC<ArrangeTileOverlayProps> = ({
     const { t, lang } = useI18n();
     const dashboardState = useContext(DashboardStateContext);
 
-    if (!arrangeMode) {return null;}
+    if (!arrangeMode) {
+        return null;
+    }
 
     const appearance = resolveLocalizedWidgetAppearance(
         widget,

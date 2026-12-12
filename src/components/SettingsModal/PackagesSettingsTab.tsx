@@ -46,7 +46,9 @@ export const PackagesSettingsTab: React.FC = () => {
 
     const filteredPackages = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
-        if (!q) {return packages;}
+        if (!q) {
+            return packages;
+        }
         return packages.filter((package_) => {
             const localizedName = getLocalizedPackageName(package_.slug, lang).toLowerCase();
             const desc = getLocalizedPackageDescription(package_.slug, lang).toLowerCase();

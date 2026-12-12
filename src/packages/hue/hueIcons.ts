@@ -57,8 +57,7 @@ export function resolveHueSwitchIconClasses(
     isOn: boolean,
 ): string {
     const candidate = (rawIcon || '').trim() || fallbackIcon;
-    const slug =
-        extractPhosphorSlug(candidate) || extractPhosphorSlug(fallbackIcon) || 'lamp';
+    const slug = extractPhosphorSlug(candidate) || extractPhosphorSlug(fallbackIcon) || 'lamp';
     return `${isOn ? 'ph-fill' : 'ph'} ph-${slug}`;
 }
 

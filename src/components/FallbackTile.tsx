@@ -13,21 +13,38 @@ interface FallbackTileProps {
     order: number;
     arrangeMode: boolean;
     onPointerDown: (event: React.PointerEvent<HTMLElement>, sk: ScreenKey, tileId: string) => void;
-    onResizePointerDown: (event: React.PointerEvent<HTMLElement>, sk: ScreenKey, tileId: string) => void;
+    onResizePointerDown: (
+        event: React.PointerEvent<HTMLElement>,
+        sk: ScreenKey,
+        tileId: string,
+    ) => void;
     onEdit: (sk: ScreenKey, tileId: string) => void;
     onDelete: (sk: ScreenKey, tileId: string) => void;
     onClick: (widget: WidgetInstanceConfig) => void;
 }
 
 const dynamicTileSurface = (w: WidgetInstanceConfig): string => {
-    if (w.type === 'empty') {return 'empty';}
-    if (w.type === 'recessed') {return 'recessed';}
-    if (w.type === 'back') {return 'inverse';}
-    if (w.type === 'clock') {return 'dark';}
+    if (w.type === 'empty') {
+        return 'empty';
+    }
+    if (w.type === 'recessed') {
+        return 'recessed';
+    }
+    if (w.type === 'back') {
+        return 'inverse';
+    }
+    if (w.type === 'clock') {
+        return 'dark';
+    }
     return 'default';
 };
 
-const dynamicTileClass = (sk: ScreenKey, currentScreen: ScreenKey, arrangeMode: boolean, w: WidgetInstanceConfig): string => {
+const dynamicTileClass = (
+    sk: ScreenKey,
+    currentScreen: ScreenKey,
+    arrangeMode: boolean,
+    w: WidgetInstanceConfig,
+): string => {
     if (w.type === 'empty') {
         return arrangeMode && currentScreen === sk
             ? 'bg-transparent border rounded-2xl'
@@ -36,7 +53,9 @@ const dynamicTileClass = (sk: ScreenKey, currentScreen: ScreenKey, arrangeMode: 
     if (w.type === 'recessed') {
         const base =
             'bg-slate-200/55 dark:bg-slate-950/75 border border-slate-300/70 dark:border-slate-800/70 shadow-[inset_0_2px_6px_rgba(15,23,42,0.08)] dark:shadow-[inset_0_2px_8px_rgba(0,0,0,0.65)] rounded-2xl';
-        return arrangeMode && currentScreen === sk ? base : `${base} pointer-events-none select-none`;
+        return arrangeMode && currentScreen === sk
+            ? base
+            : `${base} pointer-events-none select-none`;
     }
     if (w.type === 'back') {
         return 'tile-interactive bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90 rounded-2xl p-3.5 flex flex-col items-center justify-center text-center cursor-pointer';
@@ -59,7 +78,9 @@ export const FallbackTile: React.FC<FallbackTileProps> = ({
     onClick,
 }) => {
     const { lang } = useI18n();
-    if (!w.visible) {return null;}
+    if (!w.visible) {
+        return null;
+    }
 
     const isLayoutTile = w.type === 'empty' || w.type === 'recessed';
     const surface = dynamicTileSurface(w);
@@ -95,9 +116,7 @@ export const FallbackTile: React.FC<FallbackTileProps> = ({
                     <span className="w-full min-w-0">
                         <span
                             className={`block text-sm font-bold tabular-nums truncate ${
-                                w.type === 'back'
-                                    ? ''
-                                    : 'text-slate-900 dark:text-slate-100'
+                                w.type === 'back' ? '' : 'text-slate-900 dark:text-slate-100'
                             }`}
                         >
                             {resolved.subtitle || w.detailValue || resolved.title}

@@ -30,13 +30,17 @@ export const FinanceStocksSettings: React.FC<WidgetSettingsProps> = ({
     const handleAddTicker = (e: React.FormEvent) => {
         e.preventDefault();
         const clean = newTicker.trim().toUpperCase();
-        if (!clean) {return;}
+        if (!clean) {
+            return;
+        }
         commitList([...currentList, clean]);
         setNewTicker('');
     };
 
     const handleRemoveTicker = (symbol: string) => {
-        if (currentList.length <= 1) {return;}
+        if (currentList.length <= 1) {
+            return;
+        }
         commitList(currentList.filter((s) => s !== symbol));
     };
 

@@ -3,15 +3,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const { mockSafeOutboundFetch, mockAssertSafeTargetUrl, mockReadSecret, mockReadPersistedState } =
     vi.hoisted(() => ({
         mockSafeOutboundFetch: vi.fn(),
-        mockAssertSafeTargetUrl: vi.fn(async (raw: string) => new URL(raw.replace(/^webcal/i, 'http'))),
+        mockAssertSafeTargetUrl: vi.fn(
+            async (raw: string) => new URL(raw.replace(/^webcal/i, 'http')),
+        ),
         mockReadSecret: vi.fn(),
         mockReadPersistedState: vi.fn(),
     }));
 
 vi.mock('../server/security.ts', async () => {
-    const actual = await vi.importActual<typeof import('../server/security.ts')>(
-        '../server/security.ts',
-    );
+    const actual =
+        await vi.importActual<typeof import('../server/security.ts')>('../server/security.ts');
     return {
         ...actual,
         safeOutboundFetch: mockSafeOutboundFetch,
@@ -30,9 +31,8 @@ vi.mock('../server/secretStore.ts', async () => {
 });
 
 vi.mock('../server/stateStore.ts', async () => {
-    const actual = await vi.importActual<typeof import('../server/stateStore.ts')>(
-        '../server/stateStore.ts',
-    );
+    const actual =
+        await vi.importActual<typeof import('../server/stateStore.ts')>('../server/stateStore.ts');
     return {
         ...actual,
         readPersistedState: mockReadPersistedState,

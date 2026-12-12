@@ -214,9 +214,7 @@ export const SecretReferencesPanel: React.FC<SecretReferencesPanelProps> = ({
                 >
                     <i className={`ph ${isAddingNew ? 'ph-x' : 'ph-plus'} text-xs`}></i>
                     <span>
-                        {isAddingNew
-                            ? t('common.cancel')
-                            : t('packages.core.secretsAddBtn')}
+                        {isAddingNew ? t('common.cancel') : t('packages.core.secretsAddBtn')}
                     </span>
                 </button>
             </div>
@@ -256,7 +254,9 @@ export const SecretReferencesPanel: React.FC<SecretReferencesPanelProps> = ({
                     <div className="flex justify-end">
                         <button
                             type="button"
-                            disabled={busyKey !== null || !newKeyInput.trim() || !newValueInput.trim()}
+                            disabled={
+                                busyKey !== null || !newKeyInput.trim() || !newValueInput.trim()
+                            }
                             onClick={() => void handleCreateSecret()}
                             className="px-3 py-1 rounded-md bg-neutral-950 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-200 text-white dark:text-neutral-950 text-xs font-medium cursor-pointer disabled:opacity-50"
                         >
@@ -343,7 +343,9 @@ export const SecretReferencesPanel: React.FC<SecretReferencesPanelProps> = ({
                                                 ? t('common.cancel')
                                                 : isSet
                                                   ? t('common.change')
-                                                  : t('packages.common.setSecret', { name: 'Secret' })}
+                                                  : t('packages.common.setSecret', {
+                                                        name: 'Secret',
+                                                    })}
                                         </button>
 
                                         {isSet && (
@@ -368,8 +370,12 @@ export const SecretReferencesPanel: React.FC<SecretReferencesPanelProps> = ({
                                             onChange={(event) =>
                                                 setEditingValue(event.target.value)
                                             }
-                                            placeholder={t('packages.core.secretsNewValuePlaceholder')}
-                                            aria-label={t('packages.core.secretsNewValuePlaceholder')}
+                                            placeholder={t(
+                                                'packages.core.secretsNewValuePlaceholder',
+                                            )}
+                                            aria-label={t(
+                                                'packages.core.secretsNewValuePlaceholder',
+                                            )}
                                             className="flex-1 min-w-[160px] px-2.5 py-1 rounded-md bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-700 text-xs focus:outline-none focus:border-neutral-950 dark:focus:border-neutral-300"
                                         />
                                         <button

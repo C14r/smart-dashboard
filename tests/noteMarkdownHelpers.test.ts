@@ -136,9 +136,13 @@ describe('noteMarkdownHelpers and default demo notes', () => {
             expect(countMarkdownTasks('')).toEqual({ total: 0, completed: 0 });
             expect(
                 countMarkdownTasks(
-                    ['# Tasks', '- [ ] Open item', '- [x] Done item', '* [X] Also done', '- Normal'].join(
-                        '\n',
-                    ),
+                    [
+                        '# Tasks',
+                        '- [ ] Open item',
+                        '- [x] Done item',
+                        '* [X] Also done',
+                        '- Normal',
+                    ].join('\n'),
                 ),
             ).toEqual({ total: 3, completed: 2 });
         });

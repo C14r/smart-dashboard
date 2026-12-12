@@ -1,8 +1,4 @@
-import type {
-    AppProfile,
-    ScreenKey,
-    WidgetInstanceConfig,
-} from '@/types/dashboard';
+import type { AppProfile, ScreenKey, WidgetInstanceConfig } from '@/types/dashboard';
 
 export const PRODUCTION_MAIN_TITLE = 'Smart Home';
 
@@ -42,9 +38,10 @@ export function buildProductionWidgets(
             availableSizes: [...template.availableSizes],
             ...(template.config
                 ? {
-                      config: JSON.parse(
-                          JSON.stringify(template.config),
-                      ) as Record<string, unknown>,
+                      config: JSON.parse(JSON.stringify(template.config)) as Record<
+                          string,
+                          unknown
+                      >,
                   }
                 : {}),
         };

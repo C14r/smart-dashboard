@@ -73,8 +73,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         }
     }, [setShortcutFormError, state.settingsOpen]);
 
-    const normalizedTab =
-        state.settingsTab === 'appearance' ? 'design' : state.settingsTab;
+    const normalizedTab = state.settingsTab === 'appearance' ? 'design' : state.settingsTab;
     if (state.settingsOpen && normalizedTab !== 'docs') {
         lastSettingsTabRef.current = normalizedTab;
     }
@@ -257,9 +256,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                         <button
                                             key={screenKey}
                                             type="button"
-                                            onClick={() =>
-                                                actions.selectSettingsScreen(screenKey)
-                                            }
+                                            onClick={() => actions.selectSettingsScreen(screenKey)}
                                             className={`${
                                                 normalizedTab === `screen-${screenKey}`
                                                     ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
@@ -320,9 +317,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                         <span className="text-[10px] text-slate-400 tabular-nums shrink-0">
                                             {packageItem.slug === 'core'
                                                 ? t('settings.coreBadge')
-                                                : derived.catalogCountForPackage(
-                                                      packageItem.slug,
-                                                  )}
+                                                : derived.catalogCountForPackage(packageItem.slug)}
                                         </span>
                                     </button>
                                 ))}
@@ -334,9 +329,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             {normalizedTab.startsWith('screen-') && (
                                 <ScreenSettingsTab
                                     onOpenScreenAndArrange={onOpenScreenAndArrange}
-                                    renderWidgetSettingsComponent={
-                                        renderWidgetSettingsComponent
-                                    }
+                                    renderWidgetSettingsComponent={renderWidgetSettingsComponent}
                                 />
                             )}
 
@@ -410,10 +403,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                                     <span className="text-[11px] font-medium text-accent-600 dark:text-accent-400">
                                                         · {t('packageManager.externalBadge')}
                                                         {activePackageManifest.version
-                                                            ? ` ${t('packageManager.packageMetaVersion', {
-                                                                  version:
-                                                                      activePackageManifest.version,
-                                                              })}`
+                                                            ? ` ${t(
+                                                                  'packageManager.packageMetaVersion',
+                                                                  {
+                                                                      version:
+                                                                          activePackageManifest.version,
+                                                                  },
+                                                              )}`
                                                             : ''}
                                                     </span>
                                                 )}
@@ -447,36 +443,29 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     </div>
                                 )}
 
-                            {activePackageSlug &&
-                                !activePackageManifest &&
-                                activePackageMeta && (
-                                    <div className="space-y-6">
-                                        <div>
-                                            <h3 className="font-display text-base font-bold">
-                                                {getLocalizedPackageName(
-                                                    activePackageMeta.slug,
-                                                    lang,
-                                                )}
-                                            </h3>
-                                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                                {t('settings.packageMeta', {
-                                                    slug: activePackageMeta.slug,
-                                                })}
-                                                <span className="font-medium text-slate-600 dark:text-slate-300">
-                                                    {derived
-                                                        .catalogForPackage(
-                                                            activePackageMeta.slug,
-                                                        )
-                                                        .map((item) => item.type)
-                                                        .join(' · ')}
-                                                </span>
-                                            </p>
-                                        </div>
-                                        <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300">
-                                            {t('settings.packageFallbackNotice')}
-                                        </div>
+                            {activePackageSlug && !activePackageManifest && activePackageMeta && (
+                                <div className="space-y-6">
+                                    <div>
+                                        <h3 className="font-display text-base font-bold">
+                                            {getLocalizedPackageName(activePackageMeta.slug, lang)}
+                                        </h3>
+                                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                            {t('settings.packageMeta', {
+                                                slug: activePackageMeta.slug,
+                                            })}
+                                            <span className="font-medium text-slate-600 dark:text-slate-300">
+                                                {derived
+                                                    .catalogForPackage(activePackageMeta.slug)
+                                                    .map((item) => item.type)
+                                                    .join(' · ')}
+                                            </span>
+                                        </p>
                                     </div>
-                                )}
+                                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300">
+                                        {t('settings.packageFallbackNotice')}
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </div>
                 )}

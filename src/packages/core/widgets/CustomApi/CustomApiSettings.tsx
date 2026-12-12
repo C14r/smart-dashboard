@@ -55,10 +55,7 @@ const API_PRESETS: Array<{
     },
 ];
 
-export const CustomApiSettings: React.FC<WidgetSettingsProps> = ({
-    widget,
-    onUpdateWidget,
-}) => {
+export const CustomApiSettings: React.FC<WidgetSettingsProps> = ({ widget, onUpdateWidget }) => {
     const { t } = useI18n();
     const config = resolveCustomApiConfig(widget.config);
     const [showSecrets, setShowSecrets] = useState(false);
@@ -76,7 +73,9 @@ export const CustomApiSettings: React.FC<WidgetSettingsProps> = ({
     };
 
     const handleTestApi = async () => {
-        if (!config.url.trim()) {return;}
+        if (!config.url.trim()) {
+            return;
+        }
         setTesting(true);
         setTestError(null);
         try {
@@ -200,9 +199,7 @@ export const CustomApiSettings: React.FC<WidgetSettingsProps> = ({
                                     : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
                             } px-3 py-1.5 rounded-lg text-xs font-medium tabular-nums cursor-pointer transition-colors`}
                         >
-                            {sec < 60
-                                ? `${sec}s`
-                                : `${Math.round(sec / 60)}m`}
+                            {sec < 60 ? `${sec}s` : `${Math.round(sec / 60)}m`}
                         </button>
                     ))}
                 </div>
@@ -280,9 +277,7 @@ export const CustomApiSettings: React.FC<WidgetSettingsProps> = ({
                         onClick={() => setShowSecrets((v) => !v)}
                         className="text-[11px] text-accent-600 dark:text-accent-400 hover:underline cursor-pointer"
                     >
-                        {showSecrets
-                            ? t('common.hide')
-                            : t('packages.core.showHeadersBtn')}
+                        {showSecrets ? t('common.hide') : t('packages.core.showHeadersBtn')}
                     </button>
                 </div>
                 {showSecrets ? (
@@ -374,11 +369,7 @@ export const CustomApiSettings: React.FC<WidgetSettingsProps> = ({
                         <i
                             className={`ph ${testing ? 'ph-spinner animate-spin' : 'ph-play'} text-xs`}
                         ></i>
-                        <span>
-                            {testing
-                                ? t('common.loading')
-                                : t('packages.core.testNowBtn')}
-                        </span>
+                        <span>{testing ? t('common.loading') : t('packages.core.testNowBtn')}</span>
                     </button>
                 </div>
 

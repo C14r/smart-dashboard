@@ -7,10 +7,7 @@ import {
     resolveHueStaticIconClasses,
     resolveHueSwitchIconClasses,
 } from '../src/packages/hue/hueIcons.ts';
-import {
-    ALL_PHOSPHOR_ICON_SLUGS,
-    extractPhosphorSlug,
-} from '../src/services/phosphorIcons.ts';
+import { ALL_PHOSPHOR_ICON_SLUGS, extractPhosphorSlug } from '../src/services/phosphorIcons.ts';
 
 describe('Hue widget icon options and resolution', () => {
     it('contains valid unique Phosphor icons with DE and EN translations', () => {
@@ -48,27 +45,15 @@ describe('Hue widget icon options and resolution', () => {
         ).toBe('ph ph-bed');
 
         expect(
-            resolveHueSwitchIconClasses(
-                'ph-plug',
-                DEFAULT_HUE_WIDGET_ICONS['hue:light'],
-                true,
-            ),
+            resolveHueSwitchIconClasses('ph-plug', DEFAULT_HUE_WIDGET_ICONS['hue:light'], true),
         ).toBe('ph-fill ph-plug');
 
-        expect(
-            resolveHueSwitchIconClasses(
-                '',
-                DEFAULT_HUE_WIDGET_ICONS['hue:light'],
-                false,
-            ),
-        ).toBe('ph ph-lamp');
+        expect(resolveHueSwitchIconClasses('', DEFAULT_HUE_WIDGET_ICONS['hue:light'], false)).toBe(
+            'ph ph-lamp',
+        );
 
         expect(
-            resolveHueSwitchIconClasses(
-                undefined,
-                DEFAULT_HUE_WIDGET_ICONS['hue:room'],
-                true,
-            ),
+            resolveHueSwitchIconClasses(undefined, DEFAULT_HUE_WIDGET_ICONS['hue:room'], true),
         ).toBe('ph-fill ph-couch');
     });
 
@@ -81,17 +66,11 @@ describe('Hue widget icon options and resolution', () => {
         ).toBe('ph-duotone ph-film-slate');
 
         expect(
-            resolveHueStaticIconClasses(
-                'ph-moon-stars',
-                DEFAULT_HUE_WIDGET_ICONS['hue:scene'],
-            ),
+            resolveHueStaticIconClasses('ph-moon-stars', DEFAULT_HUE_WIDGET_ICONS['hue:scene']),
         ).toBe('ph-duotone ph-moon-stars');
 
-        expect(
-            resolveHueStaticIconClasses(
-                undefined,
-                DEFAULT_HUE_WIDGET_ICONS['hue:scene'],
-            ),
-        ).toBe('ph-duotone ph-palette');
+        expect(resolveHueStaticIconClasses(undefined, DEFAULT_HUE_WIDGET_ICONS['hue:scene'])).toBe(
+            'ph-duotone ph-palette',
+        );
     });
 });

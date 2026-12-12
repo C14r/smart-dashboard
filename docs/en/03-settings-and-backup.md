@@ -14,17 +14,17 @@ The **Settings** dialog brings global appearance, language, search behavior, act
 
 ## Finding Your Way Around Settings
 
-- **Design**: Color mode (Light/Dark/System), global accent color, and frosted Glass mode.
-- **System**: Interface language (German/English), bookmark tab preference, global Demo mode toggle, App installation (PWA), Backup & Restore, and workspace presets (*Production* vs. *Demo*).
+- **Design**: Color mode (Light/Dark/System), global accent color, and frosted Glass mode default (overridable per dashboard).
+- **System**: Interface language (German/English), bookmark tab preference, global Demo mode toggle, App installation (PWA), Backup & Restore, and workspace presets (_Minimal_, _Demo_, _Showcase_).
 - **Packages**: Enable or hide packages to keep your widget catalog and search bar focused.
 - **Search Bar**: Default search provider, clipboard detection, `!` Quick Jumps, and `?` Scoped Searches.
-- **Dashboards & Package Tabs**: Per-dashboard layout adjustments and integration-specific settings.
+- **Dashboards & Package Tabs**: Per-dashboard layout adjustments (including per-dashboard Glass Mode) and integration-specific settings.
 
 ## Credentials, Secrets & Demo Mode
 
 - **Protected Storage**: Passwords, API tokens, and private calendar URLs (such as FRITZ!Box, Philips Hue, Portainer, Calendar, or Custom API headers) are stored securely on the server separately from normal dashboard JSON and are never sent back to the browser in plain text.
 - **Secret Placeholders**: Inside widget and package configs, saved credentials appear strictly as safe placeholders such as `{{secret:NAME}}`.
-- **Turning Off Demo Data**: If a package still shows sample data, make sure global *Demo Mode* is turned off under **Settings → System** and run the connection test inside that package's settings tab after entering your credentials.
+- **Live vs. Demo Mode**: When global _Demo Mode_ under **Settings → System** is turned off, unconfigured integrations show a direct setup prompt instead of sample data. Enable Demo Mode whenever you want to preview widgets with sample data.
 
 ## Backup & Restore
 
@@ -39,7 +39,7 @@ Open **Settings → System → Backup & Restore**:
 Smart Dashboard can be installed like a native desktop or mobile app without browser chrome:
 
 1. **Desktop (Chrome / Edge) & Android**: Click **Install App** in the header or under **Settings → System → App Installation (PWA)**. Once launched as a standalone app, the install prompt hides automatically.
-2. **iPhone & iPad (Safari)**: Open **App Installation (PWA)** for step-by-step instructions (*Share button → Add to Home Screen*).
+2. **iPhone & iPad (Safari)**: Open **App Installation (PWA)** for step-by-step instructions (_Share button → Add to Home Screen_).
 3. **Offline Awareness**: If connectivity drops, an offline banner appears automatically so you know live telemetry is paused.
 
 > **Important:** Outside of `localhost`, browsers require **HTTPS** for PWA installation and clipboard access.

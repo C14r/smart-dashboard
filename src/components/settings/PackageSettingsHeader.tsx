@@ -41,7 +41,9 @@ export const PackageSettingsHeader: React.FC<PackageSettingsHeaderProps> = ({
             </div>
 
             {badge && (
-                <span className={`px-2.5 py-1 rounded-md border text-xs font-medium shrink-0 ${badgeClass}`}>
+                <span
+                    className={`px-2.5 py-1 rounded-md border text-xs font-medium shrink-0 ${badgeClass}`}
+                >
                     {badge.label}
                 </span>
             )}

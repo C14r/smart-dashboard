@@ -246,9 +246,7 @@ function formatWasteDateLabel(targetDate: Date, daysLeft: number): string {
     return `${weekday}, ${dayString}.${monthString}.`;
 }
 
-function buildDefaultDynamicRecords(
-    placedState: Record<string, boolean>,
-): WastePickupRecord[] {
+function buildDefaultDynamicRecords(placedState: Record<string, boolean>): WastePickupRecord[] {
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const addDays = (offset: number) => {

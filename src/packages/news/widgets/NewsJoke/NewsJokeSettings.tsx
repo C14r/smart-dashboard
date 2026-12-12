@@ -15,21 +15,18 @@ const PRIMARY_BUTTON_CLASS =
 const SECONDARY_BUTTON_CLASS =
     'bg-transparent border border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800';
 
-export const NewsJokeSettings: React.FC<WidgetSettingsProps> = ({
-    widget,
-    onUpdateWidget,
-}) => {
+export const NewsJokeSettings: React.FC<WidgetSettingsProps> = ({ widget, onUpdateWidget }) => {
     const { lang, t } = useI18n();
     const jokeSettings = readJokeWidgetSettings(widget.config);
-    const availableCategories = jokeSettings.safeMode
-        ? SAFE_JOKE_CATEGORIES
-        : ALL_JOKE_CATEGORIES;
+    const availableCategories = jokeSettings.safeMode ? SAFE_JOKE_CATEGORIES : ALL_JOKE_CATEGORIES;
 
-    const updateJokeSettings = (patch: Partial<{
-        language: DailyTileLanguageMode;
-        safeMode: boolean;
-        category: JokeCategory;
-    }>) => {
+    const updateJokeSettings = (
+        patch: Partial<{
+            language: DailyTileLanguageMode;
+            safeMode: boolean;
+            category: JokeCategory;
+        }>,
+    ) => {
         const nextSafeMode = patch.safeMode ?? jokeSettings.safeMode;
         const nextCategory = normalizeJokeCategoryValue(
             patch.category ?? jokeSettings.category,
@@ -60,9 +57,7 @@ export const NewsJokeSettings: React.FC<WidgetSettingsProps> = ({
         <div className="divide-y divide-neutral-200 dark:divide-neutral-800 rounded-md border border-neutral-200 dark:border-neutral-800 shadow-xs px-4">
             <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                    <div className="text-xs sm:text-sm font-medium">
-                        {t('common.tileLanguage')}
-                    </div>
+                    <div className="text-xs sm:text-sm font-medium">{t('common.tileLanguage')}</div>
                     <div className="text-xs text-neutral-500 dark:text-neutral-400">
                         {t('packages.news.dailyTileLangDesc', { lang: lang.toUpperCase() })}
                     </div>
@@ -87,9 +82,7 @@ export const NewsJokeSettings: React.FC<WidgetSettingsProps> = ({
 
             <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                    <div className="text-xs sm:text-sm font-medium">
-                        {t('common.safeMode')}
-                    </div>
+                    <div className="text-xs sm:text-sm font-medium">{t('common.safeMode')}</div>
                     <div className="text-xs text-neutral-500 dark:text-neutral-400">
                         {t('packages.news.jokeSafeModeDesc')}
                     </div>
@@ -97,9 +90,7 @@ export const NewsJokeSettings: React.FC<WidgetSettingsProps> = ({
                 <button
                     type="button"
                     aria-pressed={jokeSettings.safeMode}
-                    onClick={() =>
-                        updateJokeSettings({ safeMode: !jokeSettings.safeMode })
-                    }
+                    onClick={() => updateJokeSettings({ safeMode: !jokeSettings.safeMode })}
                     className={`${
                         jokeSettings.safeMode ? PRIMARY_BUTTON_CLASS : SECONDARY_BUTTON_CLASS
                     } px-3.5 py-1.5 rounded-md text-xs font-medium cursor-pointer transition-colors shrink-0`}
@@ -110,9 +101,7 @@ export const NewsJokeSettings: React.FC<WidgetSettingsProps> = ({
 
             <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4">
                 <div>
-                    <div className="text-xs sm:text-sm font-medium">
-                        {t('common.category')}
-                    </div>
+                    <div className="text-xs sm:text-sm font-medium">{t('common.category')}</div>
                     <div className="text-xs text-neutral-500 dark:text-neutral-400">
                         {t('packages.news.jokeCategoryDesc')}
                     </div>

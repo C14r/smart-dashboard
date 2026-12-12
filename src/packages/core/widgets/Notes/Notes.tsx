@@ -122,8 +122,7 @@ export const Notes: React.FC<WidgetProps> = ({
         tileSize === '3x1' || tileSize === '3x2' || tileSize === '2x3' || tileSize === '3x3';
     const isTallLargeNote = tileSize === '3x2' || tileSize === '2x3' || tileSize === '3x3';
     const isWideLargeNote = tileSize === '3x1' || tileSize === '3x2' || tileSize === '3x3';
-    const supportsSplitView =
-        markdownEnabled && (tileSize === '3x2' || tileSize === '3x3');
+    const supportsSplitView = markdownEnabled && (tileSize === '3x2' || tileSize === '3x3');
     const showMaxLengthCounter = tileSize === '3x2' || tileSize === '3x3';
 
     const [isEditing, setIsEditing] = React.useState<boolean>(
@@ -310,7 +309,9 @@ export const Notes: React.FC<WidgetProps> = ({
             ),
             table: ({ children }) => (
                 <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700 my-1.5">
-                    <table className="w-full text-left border-collapse text-[11px]">{children}</table>
+                    <table className="w-full text-left border-collapse text-[11px]">
+                        {children}
+                    </table>
                 </div>
             ),
             thead: ({ children }) => (
@@ -424,12 +425,7 @@ export const Notes: React.FC<WidgetProps> = ({
         const element = textareaRef.current;
         const selectionStart = element ? element.selectionStart : noteContent.length;
         const selectionEnd = element ? element.selectionEnd : noteContent.length;
-        const result = applyMarkdownFormatAction(
-            noteContent,
-            selectionStart,
-            selectionEnd,
-            action,
-        );
+        const result = applyMarkdownFormatAction(noteContent, selectionStart, selectionEnd, action);
         onUpdateWidget?.(widget.id, { noteContent: result.nextContent });
         window.requestAnimationFrame(() => {
             const currentElement = textareaRef.current;
@@ -530,7 +526,9 @@ export const Notes: React.FC<WidgetProps> = ({
                     enterEditMode();
                 }
             }}
-            title={!arrangeMode && !activeSplitView ? t('packages.core.notesPreviewHint') : undefined}
+            title={
+                !arrangeMode && !activeSplitView ? t('packages.core.notesPreviewHint') : undefined
+            }
             className={`flex-1 min-h-0 w-full overflow-y-auto custom-scrollbar rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/70 px-3 py-2 ${
                 activeSplitView ? '' : 'cursor-text'
             } focus:outline-none focus:border-accent-500 dark:focus:border-accent-400 ${extraClassName}`.trim()}
@@ -644,7 +642,9 @@ export const Notes: React.FC<WidgetProps> = ({
                 <div className="flex flex-col h-full min-h-0 gap-2">
                     <div className="flex items-center justify-between gap-2 shrink-0 min-w-0">
                         <div className="flex items-center gap-1.5 min-w-0">
-                            <i className={`${noteIconClass} text-base ${noteIconColor} shrink-0`}></i>
+                            <i
+                                className={`${noteIconClass} text-base ${noteIconColor} shrink-0`}
+                            ></i>
                             <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate whitespace-pre">
                                 {resolved.title}
                             </span>

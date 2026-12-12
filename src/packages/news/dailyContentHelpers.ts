@@ -2,14 +2,7 @@ import type { AppLanguage } from '@/types/dashboard';
 
 export type DailyTileLanguageMode = 'auto' | 'de' | 'en';
 
-export type JokeCategory =
-    | 'Any'
-    | 'Programming'
-    | 'Misc'
-    | 'Pun'
-    | 'Spooky'
-    | 'Christmas'
-    | 'Dark';
+export type JokeCategory = 'Any' | 'Programming' | 'Misc' | 'Pun' | 'Spooky' | 'Christmas' | 'Dark';
 
 export interface JokeWidgetSettings {
     language: DailyTileLanguageMode;
@@ -30,10 +23,7 @@ export const SAFE_JOKE_CATEGORIES: readonly JokeCategory[] = [
     'Christmas',
 ];
 
-export const ALL_JOKE_CATEGORIES: readonly JokeCategory[] = [
-    ...SAFE_JOKE_CATEGORIES,
-    'Dark',
-];
+export const ALL_JOKE_CATEGORIES: readonly JokeCategory[] = [...SAFE_JOKE_CATEGORIES, 'Dark'];
 
 export function normalizeDailyTileLanguageMode(rawValue: unknown): DailyTileLanguageMode {
     if (rawValue === 'de' || rawValue === 'en') {
@@ -42,10 +32,7 @@ export function normalizeDailyTileLanguageMode(rawValue: unknown): DailyTileLang
     return 'auto';
 }
 
-export function normalizeJokeCategoryValue(
-    rawCategory: unknown,
-    safeMode: boolean,
-): JokeCategory {
+export function normalizeJokeCategoryValue(rawCategory: unknown, safeMode: boolean): JokeCategory {
     if (typeof rawCategory === 'string') {
         const matched = ALL_JOKE_CATEGORIES.find(
             (category) => category.toLowerCase() === rawCategory.trim().toLowerCase(),
@@ -60,9 +47,7 @@ export function normalizeJokeCategoryValue(
     return 'Any';
 }
 
-export function readJokeWidgetSettings(
-    rawConfig?: Record<string, unknown>,
-): JokeWidgetSettings {
+export function readJokeWidgetSettings(rawConfig?: Record<string, unknown>): JokeWidgetSettings {
     const language = normalizeDailyTileLanguageMode(rawConfig?.language);
     const safeMode = rawConfig?.safeMode === false ? false : true;
     const category = normalizeJokeCategoryValue(rawConfig?.category, safeMode);
@@ -74,9 +59,7 @@ export function readJokeWidgetSettings(
     };
 }
 
-export function readQuoteWidgetSettings(
-    rawConfig?: Record<string, unknown>,
-): QuoteWidgetSettings {
+export function readQuoteWidgetSettings(rawConfig?: Record<string, unknown>): QuoteWidgetSettings {
     return {
         language: normalizeDailyTileLanguageMode(rawConfig?.language),
     };
@@ -99,11 +82,7 @@ export function getLocalCalendarDateIso(now = new Date()): string {
     return `${year}-${month}-${day}`;
 }
 
-export function pickDeterministicDailyEntry<T>(
-    items: readonly T[],
-    dateIso: string,
-    salt = '',
-): T {
+export function pickDeterministicDailyEntry<T>(items: readonly T[], dateIso: string, salt = ''): T {
     const input = `${dateIso}:${salt}`;
     let hash = 2166136261;
     for (let index = 0; index < input.length; index += 1) {

@@ -23,7 +23,9 @@ function buildGeneratedCss(srcDir: string, plugins: DiscoveredPlugin[]): string 
     for (const plugin of plugins) {
         for (const dir of plugin.tailwindSourceDirs) {
             const relPath = toCssPosixPath(srcDir, dir);
-            if (seen.has(relPath)) {continue;}
+            if (seen.has(relPath)) {
+                continue;
+            }
             seen.add(relPath);
             lines.push(`@source "${relPath}";`);
         }

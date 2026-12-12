@@ -78,9 +78,7 @@ describe('state version alignment & client normalization regression', () => {
         const filteredTileSizes = Object.fromEntries(
             Object.entries(demoPreset.tileSizes).map(([screenKey, sizeMap]) => [
                 screenKey,
-                Object.fromEntries(
-                    Object.entries(sizeMap).filter(([id]) => !deletedIds.has(id)),
-                ),
+                Object.fromEntries(Object.entries(sizeMap).filter(([id]) => !deletedIds.has(id))),
             ]),
         );
 
@@ -113,9 +111,7 @@ describe('state version alignment & client normalization regression', () => {
         expect(hydrated.state.version).toBe(16);
 
         for (const id of deletedIds) {
-            expect(
-                hydrated.state.widgetInstances.some((widget) => widget.id === id),
-            ).toBe(false);
+            expect(hydrated.state.widgetInstances.some((widget) => widget.id === id)).toBe(false);
         }
         expect(hydrated.state.tileOrders.core).not.toContain('pkg-core-host-info');
         expect(hydrated.state.tileOrders.news).not.toContain('pkg-news-news-wiki-potd');
@@ -169,7 +165,10 @@ describe('state version alignment & client normalization regression', () => {
         const demoPreset = buildPresetDashboardState('demo');
         const legacyClockWidgets = demoPreset.widgetInstances.map((widget) =>
             widget.type === 'clock'
-                ? { ...widget, availableSizes: ['2x1', '3x1', '2x2', '3x2'] as typeof widget.availableSizes }
+                ? {
+                      ...widget,
+                      availableSizes: ['2x1', '3x1', '2x2', '3x2'] as typeof widget.availableSizes,
+                  }
                 : widget,
         );
 
@@ -177,15 +176,21 @@ describe('state version alignment & client normalization regression', () => {
             { ...demoPreset, widgetInstances: legacyClockWidgets },
             'demo',
         );
-        const hydratedClock = hydrated.state.widgetInstances.find((widget) => widget.id === 'w-clock');
+        const hydratedClock = hydrated.state.widgetInstances.find(
+            (widget) => widget.id === 'w-clock',
+        );
         expect(hydratedClock?.availableSizes).toEqual(CLOCK_SIZES);
         expect(hydratedClock?.availableSizes).toContain('1x1');
 
-        const hydratedNote = hydrated.state.widgetInstances.find((widget) => widget.type === 'notes');
+        const hydratedNote = hydrated.state.widgetInstances.find(
+            (widget) => widget.type === 'notes',
+        );
         expect(hydratedNote?.availableSizes).toEqual(NOTE_SIZES);
         expect(hydratedNote?.availableSizes).not.toContain('1x1');
 
-        const hydratedTodo = hydrated.state.widgetInstances.find((widget) => widget.type === 'todo');
+        const hydratedTodo = hydrated.state.widgetInstances.find(
+            (widget) => widget.type === 'todo',
+        );
         expect(hydratedTodo?.availableSizes).toEqual(TODO_SIZES);
         expect(hydratedTodo?.availableSizes).not.toContain('1x1');
         expect(hydratedTodo?.availableSizes).not.toContain('2x1');
@@ -240,7 +245,9 @@ describe('state version alignment & client normalization regression', () => {
 
         expect(hydrated.state.screenOrder).not.toContain('proxmox');
         expect(hydrated.state.screensConfig.proxmox).toBeUndefined();
-        expect(hydrated.state.widgetInstances.some((widget) => widget.id === 'legacy-pve')).toBe(false);
+        expect(hydrated.state.widgetInstances.some((widget) => widget.id === 'legacy-pve')).toBe(
+            false,
+        );
         expect(hydrated.state.directJumps.some((jump) => jump.id === 'dj-pve')).toBe(false);
     });
 });

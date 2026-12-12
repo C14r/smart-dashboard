@@ -36,7 +36,9 @@ describe('phosphorIcons catalog helpers', () => {
     });
 
     it('builds icon values and normalizes screen icons for widget vs screen formats', () => {
-        expect(buildPhosphorIconValue('rocket-launch', 'widget')).toBe('ph-duotone ph-rocket-launch');
+        expect(buildPhosphorIconValue('rocket-launch', 'widget')).toBe(
+            'ph-duotone ph-rocket-launch',
+        );
         expect(buildPhosphorIconValue('rocket-launch', 'screen')).toBe('ph-rocket-launch');
         expect(normalizeScreenIconClass('ph-rocket-launch', 'ph-duotone')).toBe(
             'ph-duotone ph-rocket-launch',

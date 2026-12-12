@@ -115,14 +115,20 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
 
     const showBriefNotice = useCallback((message: string) => {
         setStatusNotice(message);
-        if (noticeTimerRef.current) {window.clearTimeout(noticeTimerRef.current);}
+        if (noticeTimerRef.current) {
+            window.clearTimeout(noticeTimerRef.current);
+        }
         noticeTimerRef.current = window.setTimeout(() => setStatusNotice(null), 2000);
     }, []);
 
     useEffect(() => {
         return () => {
-            if (copiedTimerRef.current) {window.clearTimeout(copiedTimerRef.current);}
-            if (noticeTimerRef.current) {window.clearTimeout(noticeTimerRef.current);}
+            if (copiedTimerRef.current) {
+                window.clearTimeout(copiedTimerRef.current);
+            }
+            if (noticeTimerRef.current) {
+                window.clearTimeout(noticeTimerRef.current);
+            }
         };
     }, []);
 
@@ -179,7 +185,9 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
     const focusHeaderSearch = useCallback(
         (openZeroState = true) => {
             const input = headerSearchInputRef.current;
-            if (!input) {return;}
+            if (!input) {
+                return;
+            }
             input.focus();
             input.select();
             if (openZeroState || searchQuery.trim().length > 0 || activeScopedBang) {
@@ -193,29 +201,34 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
         [activeScopedBang, inspectClipboardOnFocus, searchQuery],
     );
 
-    const setFocusWithPrefix = useCallback((prefix?: string) => {
-        if (typeof prefix === 'string' && prefix.length > 0) {
+    const setFocusWithPrefix = useCallback(
+        (prefix?: string) => {
+            if (typeof prefix === 'string' && prefix.length > 0) {
+                setActiveScopedBang(null);
+                setSearchQuery(prefix);
+                setSearchDropdownOpen(true);
+                setActiveSuggestionKey(null);
+                requestAnimationFrame(() => {
+                    const input = headerSearchInputRef.current;
+                    if (!input) {
+                        return;
+                    }
+                    input.focus();
+                    input.setSelectionRange(prefix.length, prefix.length);
+                });
+                return;
+            }
             setActiveScopedBang(null);
-            setSearchQuery(prefix);
+            setSearchQuery('');
             setSearchDropdownOpen(true);
             setActiveSuggestionKey(null);
+            void inspectClipboardOnFocus();
             requestAnimationFrame(() => {
-                const input = headerSearchInputRef.current;
-                if (!input) {return;}
-                input.focus();
-                input.setSelectionRange(prefix.length, prefix.length);
+                headerSearchInputRef.current?.focus();
             });
-            return;
-        }
-        setActiveScopedBang(null);
-        setSearchQuery('');
-        setSearchDropdownOpen(true);
-        setActiveSuggestionKey(null);
-        void inspectClipboardOnFocus();
-        requestAnimationFrame(() => {
-            headerSearchInputRef.current?.focus();
-        });
-    }, [inspectClipboardOnFocus]);
+        },
+        [inspectClipboardOnFocus],
+    );
 
     useEffect(() => {
         const onFocusSearch = (event: Event) => {
@@ -237,7 +250,9 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
     useEffect(() => {
         const updateFloating = () => {
             const slot = searchSlotRef.current;
-            if (!slot) {return;}
+            if (!slot) {
+                return;
+            }
             const shouldFloat = slot.getBoundingClientRect().top < 12;
             setIsSearchFloating((previous) => (previous === shouldFloat ? previous : shouldFloat));
         };
@@ -269,7 +284,9 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
     // Global keyboard shortcuts: "/" outside inputs focuses search bar EMPTY; Ctrl/Cmd+K focuses search bar; Escape closes dropdown
     useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
-            if (modalsOpen) {return;}
+            if (modalsOpen) {
+                return;
+            }
 
             if (e.key === 'Escape' && searchDropdownOpen) {
                 e.preventDefault();
@@ -306,7 +323,13 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
 
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [closeSearchDropdown, focusHeaderSearch, inspectClipboardOnFocus, modalsOpen, searchDropdownOpen]);
+    }, [
+        closeSearchDropdown,
+        focusHeaderSearch,
+        inspectClipboardOnFocus,
+        modalsOpen,
+        searchDropdownOpen,
+    ]);
 
     const currentSearchEngineLabel = useMemo((): string => {
         const map: Record<string, string> = {
@@ -435,7 +458,11 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
             web: t('search.groupWeb'),
         };
 
-        const groups: Array<{ id: SearchGroupId; label: string; items: Array<{ item: SearchSuggestion; flatIndex: number }> }> = [];
+        const groups: Array<{
+            id: SearchGroupId;
+            label: string;
+            items: Array<{ item: SearchSuggestion; flatIndex: number }>;
+        }> = [];
         const groupIndexMap = new Map<SearchGroupId, number>();
 
         searchSuggestions.forEach((item, flatIndex) => {
@@ -472,7 +499,9 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
     };
 
     const moveSearchSelection = (delta: number) => {
-        if (searchSuggestions.length === 0) {return;}
+        if (searchSuggestions.length === 0) {
+            return;
+        }
         if (!searchDropdownOpen) {
             setSearchDropdownOpen(true);
             setActiveSuggestionKey(searchSuggestions[0].key);
@@ -486,7 +515,9 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
 
     const handleTabCompletion = (event: React.KeyboardEvent<HTMLInputElement>) => {
         const item = activeItem;
-        if (!item) {return;}
+        if (!item) {
+            return;
+        }
 
         if (item.tabCompleteText) {
             event.preventDefault();
@@ -514,7 +545,9 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
         try {
             await navigator.clipboard.writeText(value);
             setCopiedItemKey(itemKey);
-            if (copiedTimerRef.current) {window.clearTimeout(copiedTimerRef.current);}
+            if (copiedTimerRef.current) {
+                window.clearTimeout(copiedTimerRef.current);
+            }
             copiedTimerRef.current = window.setTimeout(() => setCopiedItemKey(null), 1600);
         } catch {
             // Clipboard write unavailable
@@ -567,7 +600,11 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                 (item.kind === 'history' && item.screenKey && !item.url)) &&
             item.screenKey
         ) {
-            if ((item.kind === 'widget' || (item.kind === 'history' && item.widgetId)) && item.widgetId && onJumpToWidget) {
+            if (
+                (item.kind === 'widget' || (item.kind === 'history' && item.widgetId)) &&
+                item.widgetId &&
+                onJumpToWidget
+            ) {
                 onJumpToWidget(item.screenKey, item.widgetId);
             } else {
                 onSelectScreen(item.screenKey);
@@ -596,7 +633,9 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
 
         if (item.url) {
             const safeUrl = sanitizeExternalHttpUrl(item.url);
-            if (!safeUrl) {return;}
+            if (!safeUrl) {
+                return;
+            }
             const openInNewTab =
                 forceNewTab ||
                 (item.kind === 'bookmark' || item.historyOriginalKind === 'bookmark'
@@ -634,7 +673,9 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
         }
 
         const raw = searchQuery.trim();
-        if (!raw) {return;}
+        if (!raw) {
+            return;
+        }
 
         if (searchDropdownOpen && searchSuggestions.length > 0) {
             const active = activeItem || searchSuggestions[0];
@@ -710,7 +751,9 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
 
                     {activeScopedBang && (
                         <span className="inline-flex items-center gap-1.5 h-6 pl-2 pr-1 rounded-lg bg-accent-50 dark:bg-accent-950/50 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-800/70 text-xs font-medium shrink-0">
-                            <span className="font-mono font-semibold">{activeScopedBang.prefix}</span>
+                            <span className="font-mono font-semibold">
+                                {activeScopedBang.prefix}
+                            </span>
                             <span className="truncate max-w-[90px]">{activeScopedBang.name}</span>
                             <button
                                 type="button"
@@ -769,7 +812,9 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                         }}
                         placeholder={
                             activeScopedBang
-                                ? t('search.scopedInputPlaceholder', { name: activeScopedBang.name })
+                                ? t('search.scopedInputPlaceholder', {
+                                      name: activeScopedBang.name,
+                                  })
                                 : searchPlaceholder
                         }
                         aria-label={t('shell.searchInputAria')}
@@ -860,7 +905,10 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                                             const secondaryText = isTileOrBookmark
                                                 ? item.meta
                                                 : [item.originLabel, item.meta]
-                                                      .filter((part, index, array) => part && array.indexOf(part) === index)
+                                                      .filter(
+                                                          (part, index, array) =>
+                                                              part && array.indexOf(part) === index,
+                                                      )
                                                       .join(' · ');
 
                                             return (
@@ -868,14 +916,19 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                                                     key={item.key}
                                                     ref={(element) => {
                                                         if (element) {
-                                                            optionRefs.current.set(item.key, element);
+                                                            optionRefs.current.set(
+                                                                item.key,
+                                                                element,
+                                                            );
                                                         } else {
                                                             optionRefs.current.delete(item.key);
                                                         }
                                                     }}
                                                     role="option"
                                                     aria-selected={isActive}
-                                                    onMouseEnter={() => setActiveSuggestionKey(item.key)}
+                                                    onMouseEnter={() =>
+                                                        setActiveSuggestionKey(item.key)
+                                                    }
                                                     className={`group/row ${
                                                         isActive
                                                             ? 'bg-accent-50/80 dark:bg-accent-950/40 text-slate-900 dark:text-slate-50'
@@ -884,7 +937,12 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                                                 >
                                                     <button
                                                         type="button"
-                                                        onClick={() => void executeSearchSuggestion(item, false)}
+                                                        onClick={() =>
+                                                            void executeSearchSuggestion(
+                                                                item,
+                                                                false,
+                                                            )
+                                                        }
                                                         className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
                                                     >
                                                         <span
@@ -897,18 +955,24 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                                                             {item.colorSwatchHex ? (
                                                                 <span
                                                                     className="w-4 h-4 rounded-full border border-slate-300 dark:border-slate-600 shrink-0"
-                                                                    style={{ backgroundColor: item.colorSwatchHex }}
+                                                                    style={{
+                                                                        backgroundColor:
+                                                                            item.colorSwatchHex,
+                                                                    }}
                                                                     aria-hidden="true"
                                                                 ></span>
                                                             ) : (
-                                                                <i className={`text-lg ${item.icon} ${item.iconColor}`}></i>
+                                                                <i
+                                                                    className={`text-lg ${item.icon} ${item.iconColor}`}
+                                                                ></i>
                                                             )}
                                                         </span>
                                                         <span className="min-w-0 flex-1">
                                                             <span className="flex items-center gap-2 min-w-0">
                                                                 <span
                                                                     className={`text-xs sm:text-sm font-semibold truncate ${
-                                                                        item.kind === 'calculator' ||
+                                                                        item.kind ===
+                                                                            'calculator' ||
                                                                         item.kind === 'converter'
                                                                             ? 'font-mono tabular-nums'
                                                                             : ''
@@ -940,9 +1004,10 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                                                     </button>
 
                                                     <div className="flex items-center gap-1.5 shrink-0">
-                                                                {isCopied && (
+                                                        {isCopied && (
                                                             <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                                                                {item.copyFeedbackLabel || t('common.copied')}
+                                                                {item.copyFeedbackLabel ||
+                                                                    t('common.copied')}
                                                             </span>
                                                         )}
 
@@ -952,15 +1017,21 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                                                                     {item.copyValue
                                                                         ? t('common.copy')
                                                                         : item.keepsDropdownOpen ||
-                                                                            (item.tabCompleteText && !item.url && !item.onExecuteCommand && !item.screenKey)
-                                                                          ? t('shell.suggestionActionTab')
+                                                                            (item.tabCompleteText &&
+                                                                                !item.url &&
+                                                                                !item.onExecuteCommand &&
+                                                                                !item.screenKey)
+                                                                          ? t(
+                                                                                'shell.suggestionActionTab',
+                                                                            )
                                                                           : t('common.open')}
                                                                 </span>
                                                                 <i
                                                                     className={`ph-bold text-[10px] ${
                                                                         item.copyValue
                                                                             ? 'ph-copy'
-                                                                            : item.screenKey || item.keepsDropdownOpen
+                                                                            : item.screenKey ||
+                                                                                item.keepsDropdownOpen
                                                                               ? 'ph-arrow-right'
                                                                               : 'ph-arrow-up-right'
                                                                     }`}
@@ -968,69 +1039,104 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                                                             </span>
                                                         )}
 
-                                                        {item.screenKey && item.widgetId && onJumpToWidget && (
-                                                            <div
-                                                                className={`flex items-center gap-1 transition-opacity ${
-                                                                    isActive
-                                                                        ? 'opacity-100'
-                                                                        : 'opacity-0 group-hover/row:opacity-100 focus-within:opacity-100'
-                                                                }`}
-                                                            >
-                                                                {(item.kind === 'bookmark' ||
-                                                                    (item.kind === 'history' && Boolean(item.url))) && (
+                                                        {item.screenKey &&
+                                                            item.widgetId &&
+                                                            onJumpToWidget && (
+                                                                <div
+                                                                    className={`flex items-center gap-1 transition-opacity ${
+                                                                        isActive
+                                                                            ? 'opacity-100'
+                                                                            : 'opacity-0 group-hover/row:opacity-100 focus-within:opacity-100'
+                                                                    }`}
+                                                                >
+                                                                    {(item.kind === 'bookmark' ||
+                                                                        (item.kind === 'history' &&
+                                                                            Boolean(item.url))) && (
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={(e) => {
+                                                                                e.stopPropagation();
+                                                                                if (
+                                                                                    item.historyPayload
+                                                                                ) {
+                                                                                    onRecordHistory(
+                                                                                        item.historyPayload,
+                                                                                    );
+                                                                                }
+                                                                                setSearchQuery('');
+                                                                                setActiveScopedBang(
+                                                                                    null,
+                                                                                );
+                                                                                closeSearchDropdown(
+                                                                                    true,
+                                                                                );
+                                                                                onJumpToWidget(
+                                                                                    item.screenKey!,
+                                                                                    item.widgetId!,
+                                                                                );
+                                                                            }}
+                                                                            aria-label={t(
+                                                                                'search.locateTileAria',
+                                                                            )}
+                                                                            title={t(
+                                                                                'search.locateTileAria',
+                                                                            )}
+                                                                            className="w-7 h-7 rounded-lg text-slate-400 hover:text-accent-600 dark:hover:text-accent-400 hover:bg-accent-50 dark:hover:bg-accent-950/40 flex items-center justify-center transition-colors cursor-pointer"
+                                                                        >
+                                                                            <i className="ph-bold ph-map-pin text-xs"></i>
+                                                                        </button>
+                                                                    )}
                                                                     <button
                                                                         type="button"
                                                                         onClick={(e) => {
                                                                             e.stopPropagation();
-                                                                            if (item.historyPayload) {
-                                                                                onRecordHistory(item.historyPayload);
-                                                                            }
                                                                             setSearchQuery('');
-                                                                            setActiveScopedBang(null);
-                                                                            closeSearchDropdown(true);
-                                                                            onJumpToWidget(item.screenKey!, item.widgetId!);
+                                                                            setActiveScopedBang(
+                                                                                null,
+                                                                            );
+                                                                            closeSearchDropdown(
+                                                                                true,
+                                                                            );
+                                                                            onJumpToWidget(
+                                                                                item.screenKey!,
+                                                                                item.widgetId!,
+                                                                                {
+                                                                                    openEdit: true,
+                                                                                },
+                                                                            );
                                                                         }}
-                                                                        aria-label={t('search.locateTileAria')}
-                                                                        title={t('search.locateTileAria')}
+                                                                        aria-label={t(
+                                                                            'common.editTile',
+                                                                        )}
+                                                                        title={t('common.editTile')}
                                                                         className="w-7 h-7 rounded-lg text-slate-400 hover:text-accent-600 dark:hover:text-accent-400 hover:bg-accent-50 dark:hover:bg-accent-950/40 flex items-center justify-center transition-colors cursor-pointer"
                                                                     >
-                                                                        <i className="ph-bold ph-map-pin text-xs"></i>
+                                                                        <i className="ph-bold ph-pencil-simple text-xs"></i>
                                                                     </button>
-                                                                )}
+                                                                </div>
+                                                            )}
+
+                                                        {item.kind === 'history' &&
+                                                            item.historyId && (
                                                                 <button
                                                                     type="button"
                                                                     onClick={(e) => {
                                                                         e.stopPropagation();
-                                                                        setSearchQuery('');
-                                                                        setActiveScopedBang(null);
-                                                                        closeSearchDropdown(true);
-                                                                        onJumpToWidget(item.screenKey!, item.widgetId!, {
-                                                                            openEdit: true,
-                                                                        });
+                                                                        onDeleteHistoryEntry(
+                                                                            item.historyId!,
+                                                                        );
                                                                     }}
-                                                                    aria-label={t('common.editTile')}
-                                                                    title={t('common.editTile')}
-                                                                    className="w-7 h-7 rounded-lg text-slate-400 hover:text-accent-600 dark:hover:text-accent-400 hover:bg-accent-50 dark:hover:bg-accent-950/40 flex items-center justify-center transition-colors cursor-pointer"
+                                                                    aria-label={t(
+                                                                        'searchHistory.removeItemAria',
+                                                                    )}
+                                                                    title={t(
+                                                                        'searchHistory.removeItemAria',
+                                                                    )}
+                                                                    className="w-7 h-7 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 flex items-center justify-center transition-colors cursor-pointer"
                                                                 >
-                                                                    <i className="ph-bold ph-pencil-simple text-xs"></i>
+                                                                    <i className="ph-bold ph-x text-[11px]"></i>
                                                                 </button>
-                                                            </div>
-                                                        )}
-
-                                                        {item.kind === 'history' && item.historyId && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    onDeleteHistoryEntry(item.historyId!);
-                                                                }}
-                                                                aria-label={t('searchHistory.removeItemAria')}
-                                                                title={t('searchHistory.removeItemAria')}
-                                                                className="w-7 h-7 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 flex items-center justify-center transition-colors cursor-pointer"
-                                                            >
-                                                                <i className="ph-bold ph-x text-[11px]"></i>
-                                                            </button>
-                                                        )}
+                                                            )}
                                                     </div>
                                                 </div>
                                             );
@@ -1041,9 +1147,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
                         </div>
 
                         <div className="px-4 py-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 flex items-center justify-between gap-2 text-[11px] text-slate-400 shrink-0">
-                            <span className="truncate">
-                                {t('search.footerHints')}
-                            </span>
+                            <span className="truncate">{t('search.footerHints')}</span>
                             {activeItem?.url && (
                                 <span className="hidden sm:inline-block font-mono shrink-0">
                                     {t('search.footerNewTabHint')}

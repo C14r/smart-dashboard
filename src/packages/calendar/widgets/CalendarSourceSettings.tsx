@@ -238,7 +238,10 @@ export const CalendarSourceSettings: React.FC<CalendarSourceSettingsProps> = ({
                                             <input
                                                 type="checkbox"
                                                 checked={isChecked}
-                                                disabled={!source.enabled && resolved.calendarMode === 'all'}
+                                                disabled={
+                                                    !source.enabled &&
+                                                    resolved.calendarMode === 'all'
+                                                }
                                                 onChange={() => handleToggleCalendarId(source.id)}
                                                 className="rounded border-slate-300 dark:border-slate-600 text-accent-600 focus:ring-accent-500 cursor-pointer"
                                             />

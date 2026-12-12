@@ -6,7 +6,11 @@ import { getDocsForLanguage, type DocEntry } from '@/services/docsLoader';
 import { getPackageBySlug } from '@/services/packageRegistry';
 import { getLocalizedCommandText } from '@/services/search/commandRegistry';
 import { useDashboardActions, useDashboardDerived } from '@/state/useDashboardContext';
-import type { PackageCommandDefinition, WidgetCatalogItem, WidgetPackageMeta } from '@/types/dashboard';
+import type {
+    PackageCommandDefinition,
+    WidgetCatalogItem,
+    WidgetPackageMeta,
+} from '@/types/dashboard';
 
 interface DocsTabProps {
     onBackToSettings: () => void;
@@ -32,9 +36,7 @@ function resolveSafeDocumentHref(
     }
 
     // Internal markdown cross-link (e.g. ./02-search-and-shortcuts.md or ./pkg-hue.md)
-    const mdMatch = /^(?:\.\/|\/?docs\/(?:(?:de|en)\/)?)([a-z0-9_-]+)\.md(?:#.*)?$/i.exec(
-        trimmed,
-    );
+    const mdMatch = /^(?:\.\/|\/?docs\/(?:(?:de|en)\/)?)([a-z0-9_-]+)\.md(?:#.*)?$/i.exec(trimmed);
     if (mdMatch) {
         return { kind: 'doc', slug: mdMatch[1] };
     }
@@ -288,7 +290,9 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
                 </thead>
             ),
             tbody: ({ children }) => (
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">{children}</tbody>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {children}
+                </tbody>
             ),
             th: ({ children }) => (
                 <th className="px-3 py-2 font-semibold whitespace-nowrap">{children}</th>
@@ -427,7 +431,9 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
                                         } px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 whitespace-nowrap shrink-0 cursor-pointer text-left`}
                                     >
                                         <span className="flex items-center gap-2.5 min-w-0">
-                                            <i className={`text-base shrink-0 ${package_.icon}`}></i>
+                                            <i
+                                                className={`text-base shrink-0 ${package_.icon}`}
+                                            ></i>
                                             <span className="truncate">
                                                 {getLocalizedPackageName(package_.slug, lang)}
                                             </span>
@@ -473,7 +479,9 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
                                 </h3>
                                 <div className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1.5 mt-0.5 tabular-nums">
                                     <span>
-                                        {t('docs.minRead', { minutes: activeDocument.readingMinutes })}
+                                        {t('docs.minRead', {
+                                            minutes: activeDocument.readingMinutes,
+                                        })}
                                     </span>
                                     {activeDocument.summary && (
                                         <>
@@ -486,7 +494,10 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
                         </div>
 
                         <div className="text-[13px] leading-relaxed text-slate-700 dark:text-slate-300 space-y-3">
-                            <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+                            <ReactMarkdown
+                                remarkPlugins={[remarkGfm]}
+                                components={markdownComponents}
+                            >
                                 {activeDocument.body}
                             </ReactMarkdown>
                         </div>
@@ -527,7 +538,8 @@ export const DocsTab: React.FC<DocsTabProps> = ({ onBackToSettings }) => {
                                                 <span aria-hidden="true">·</span>
                                                 <span>
                                                     {t('docs.minRead', {
-                                                        minutes: activePackageCustomDocument.readingMinutes,
+                                                        minutes:
+                                                            activePackageCustomDocument.readingMinutes,
                                                     })}
                                                 </span>
                                             </>

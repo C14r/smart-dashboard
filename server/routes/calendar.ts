@@ -14,11 +14,7 @@ import {
 } from '../services/calendarService.ts';
 import { isStorageSystemError } from '../stateStore.ts';
 
-function handleCalendarError(
-    res: express.Response,
-    error: unknown,
-    fallbackMessage: string,
-): void {
+function handleCalendarError(res: express.Response, error: unknown, fallbackMessage: string): void {
     if (error instanceof HttpApiError) {
         res.status(resolveProxyErrorStatus(error.statusCode)).json({ error: error.message });
         return;
@@ -36,9 +32,7 @@ function parseSourceIdsParam(rawValue: unknown): string[] | undefined {
           : [];
     const cleaned = Array.from(
         new Set(
-            rawList
-                .map((item) => item.trim())
-                .filter((item) => /^[a-zA-Z0-9_-]{1,64}$/.test(item)),
+            rawList.map((item) => item.trim()).filter((item) => /^[a-zA-Z0-9_-]{1,64}$/.test(item)),
         ),
     ).slice(0, 40);
     return cleaned.length > 0 ? cleaned : undefined;
@@ -47,9 +41,7 @@ function parseSourceIdsParam(rawValue: unknown): string[] | undefined {
 function readSourceQuery(req: express.Request) {
     const rawMode = typeof req.query.selectionMode === 'string' ? req.query.selectionMode : '';
     const selectionMode: 'all' | 'selected' | 'legacy' | undefined =
-        rawMode === 'all' || rawMode === 'selected' || rawMode === 'legacy'
-            ? rawMode
-            : undefined;
+        rawMode === 'all' || rawMode === 'selected' || rawMode === 'legacy' ? rawMode : undefined;
     return {
         caldavServer:
             typeof req.query.caldavServer === 'string' ? req.query.caldavServer : undefined,
@@ -87,8 +79,7 @@ export function createCalendarRouter(): Router {
 
         try {
             const result = await testAndDiscoverCaldav({
-                caldavServer:
-                    typeof body.caldavServer === 'string' ? body.caldavServer : undefined,
+                caldavServer: typeof body.caldavServer === 'string' ? body.caldavServer : undefined,
                 username: typeof body.username === 'string' ? body.username : undefined,
             });
             res.json(result);
@@ -109,9 +100,7 @@ export function createCalendarRouter(): Router {
             icsUrl?: unknown;
         };
         const kind =
-            body.kind === 'ics' ||
-            body.kind === 'caldav-custom' ||
-            body.kind === 'caldav-shared'
+            body.kind === 'ics' || body.kind === 'caldav-custom' || body.kind === 'caldav-shared'
                 ? body.kind
                 : undefined;
 

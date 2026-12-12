@@ -297,14 +297,14 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
         : undefined;
     const hasStoredIcsSecret = Boolean(
         editingExistingSource &&
-            (editingExistingSource.icsUrlPlaceholder ||
-                editingExistingSource.icsUrl ||
-                statusMap.get(`calendar.source.${editingExistingSource.id}.icsUrl`) === true),
+        (editingExistingSource.icsUrlPlaceholder ||
+            editingExistingSource.icsUrl ||
+            statusMap.get(`calendar.source.${editingExistingSource.id}.icsUrl`) === true),
     );
     const hasStoredCustomPassword = Boolean(
         editingExistingSource &&
-            (editingExistingSource.passwordPlaceholder ||
-                statusMap.get(`calendar.source.${editingExistingSource.id}.password`) === true),
+        (editingExistingSource.passwordPlaceholder ||
+            statusMap.get(`calendar.source.${editingExistingSource.id}.password`) === true),
     );
 
     const handleTestDraftSource = async () => {
@@ -577,7 +577,9 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
             ...previous,
             calendar: {
                 ...previous.calendar,
-                sources: (previous.calendar.sources || []).filter((entry) => entry.id !== source.id),
+                sources: (previous.calendar.sources || []).filter(
+                    (entry) => entry.id !== source.id,
+                ),
             },
         }));
         refreshAllWidgetQueries({ resetState: true });
@@ -788,8 +790,14 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                             {(
                                 [
                                     ['ics', t('packages.calendar.sourceKindIcs')],
-                                    ['caldav-shared', t('packages.calendar.sourceKindCaldavShared')],
-                                    ['caldav-custom', t('packages.calendar.sourceKindCaldavCustom')],
+                                    [
+                                        'caldav-shared',
+                                        t('packages.calendar.sourceKindCaldavShared'),
+                                    ],
+                                    [
+                                        'caldav-custom',
+                                        t('packages.calendar.sourceKindCaldavCustom'),
+                                    ],
                                 ] as const
                             ).map(([kindValue, label]) => (
                                 <button
@@ -977,7 +985,9 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                                     calendarPath: event.target.value,
                                                 }))
                                             }
-                                            placeholder={t('packages.calendar.calendarPathPlaceholder')}
+                                            placeholder={t(
+                                                'packages.calendar.calendarPathPlaceholder',
+                                            )}
                                             className="w-full px-3 py-2 rounded-md bg-white dark:bg-slate-800 border border-neutral-300 dark:border-neutral-700 text-xs focus:outline-none focus:border-neutral-950 dark:focus:border-neutral-300"
                                         />
                                     </div>
@@ -1168,8 +1178,7 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                 const isAdded = configuredSources.some(
                                     (entry) =>
                                         entry.kind === 'caldav-shared' &&
-                                        (entry.calendarPath || '').trim() ===
-                                            calendar.path.trim(),
+                                        (entry.calendarPath || '').trim() === calendar.path.trim(),
                                 );
                                 return (
                                     <div
@@ -1193,7 +1202,9 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                             <button
                                                 type="button"
                                                 disabled={isAdded}
-                                                onClick={() => handleAddDiscoveredCalendar(calendar)}
+                                                onClick={() =>
+                                                    handleAddDiscoveredCalendar(calendar)
+                                                }
                                                 className={`px-2 py-0.5 rounded-md border text-[11px] font-medium transition-colors ${
                                                     isAdded
                                                         ? 'border-green-200 dark:border-green-900 text-green-700 dark:text-green-300 cursor-default'

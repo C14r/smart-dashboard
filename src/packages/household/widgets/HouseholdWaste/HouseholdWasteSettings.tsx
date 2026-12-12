@@ -60,7 +60,9 @@ export const HouseholdWasteSettings: React.FC<WidgetSettingsProps> = ({
     const sortedEntries = useMemo(
         () =>
             [...entries].sort(
-                (left, right) => left.date.localeCompare(right.date) || left.type.localeCompare(right.type, lang),
+                (left, right) =>
+                    left.date.localeCompare(right.date) ||
+                    left.type.localeCompare(right.type, lang),
             ),
         [entries, lang],
     );
@@ -77,7 +79,8 @@ export const HouseholdWasteSettings: React.FC<WidgetSettingsProps> = ({
 
     const commitEntries = (next: WastePickupEntry[]) => {
         const sorted = [...next].sort(
-            (left, right) => left.date.localeCompare(right.date) || left.type.localeCompare(right.type, lang),
+            (left, right) =>
+                left.date.localeCompare(right.date) || left.type.localeCompare(right.type, lang),
         );
         onUpdateWidget({ wasteEntries: sorted.slice(0, 300) });
     };
@@ -93,8 +96,12 @@ export const HouseholdWasteSettings: React.FC<WidgetSettingsProps> = ({
         }
 
         if (importMode === 'merge') {
-            const seen = new Set(entries.map((entry) => `${entry.date}::${entry.type.toLowerCase()}`));
-            const added = parsed.filter((entry) => !seen.has(`${entry.date}::${entry.type.toLowerCase()}`));
+            const seen = new Set(
+                entries.map((entry) => `${entry.date}::${entry.type.toLowerCase()}`),
+            );
+            const added = parsed.filter(
+                (entry) => !seen.has(`${entry.date}::${entry.type.toLowerCase()}`),
+            );
             commitEntries([...entries, ...added]);
             setFeedback({
                 tone: 'success',
@@ -181,7 +188,9 @@ export const HouseholdWasteSettings: React.FC<WidgetSettingsProps> = ({
 
     const handleTogglePlaced = (id: string) => {
         commitEntries(
-            entries.map((entry) => (entry.id === id ? { ...entry, placedOut: !entry.placedOut } : entry)),
+            entries.map((entry) =>
+                entry.id === id ? { ...entry, placedOut: !entry.placedOut } : entry,
+            ),
         );
     };
 

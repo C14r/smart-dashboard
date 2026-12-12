@@ -1,9 +1,5 @@
 import { normalizeIconClass } from '@/services/constants';
-import type {
-    ScreenConfig,
-    ScreenKey,
-    WidgetInstanceConfig,
-} from '@/types/dashboard';
+import type { ScreenConfig, ScreenKey, WidgetInstanceConfig } from '@/types/dashboard';
 
 export interface WidgetAppearance {
     title: string;
@@ -45,9 +41,7 @@ export function resolveWidgetAppearance(
     const targetTitle = targetConfig
         ? textResolver.resolveScreenTitle(targetConfig)
         : targetScreenKey;
-    const targetIcon = normalizeIconClass(
-        targetConfig?.icon || 'ph-duotone ph-squares-four',
-    );
+    const targetIcon = normalizeIconClass(targetConfig?.icon || 'ph-duotone ph-squares-four');
 
     const hasCustomTitle = widget.title.trim().length > 0;
     const hasCustomIcon = widget.icon.trim().length > 0;

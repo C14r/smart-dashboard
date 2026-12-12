@@ -50,9 +50,7 @@ export const HueSceneSettings: React.FC<WidgetSettingsProps> = ({
 
     const selectedGroup = widget.hueGroupId || '';
     const filteredScenes = useMemo(() => {
-        const list = selectedGroup
-            ? scenes.filter((s) => s.group === selectedGroup)
-            : scenes;
+        const list = selectedGroup ? scenes.filter((s) => s.group === selectedGroup) : scenes;
         const uniqueNames = Array.from(new Set(list.map((s) => s.name)));
         return uniqueNames;
     }, [scenes, selectedGroup]);

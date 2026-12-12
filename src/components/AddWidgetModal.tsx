@@ -1,9 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
-import {
-    getLocalizedPackageName,
-    resolveCatalogItemText,
-    useI18n,
-} from '@/i18n';
+import { getLocalizedPackageName, resolveCatalogItemText, useI18n } from '@/i18n';
 import { CORE_SUBCATEGORIES } from '@/services/api';
 import type { WidgetCatalogItem, WidgetPackageMeta } from '@/types/dashboard';
 
@@ -47,7 +43,9 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
     };
 
     const groupedCoreItems = useMemo(() => {
-        if (!showGroupedCoreHeaders) {return null;}
+        if (!showGroupedCoreHeaders) {
+            return null;
+        }
         const subMap = messages.subcategories as Record<string, string>;
         const groups: Array<{
             key: string;
@@ -78,7 +76,9 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
         }
     }, [open, widgetSearchInputRef]);
 
-    if (!open) {return null;}
+    if (!open) {
+        return null;
+    }
 
     const renderCatalogRow = (item: WidgetCatalogItem) => {
         const resolved = resolveCatalogItemText(item, lang);
@@ -128,7 +128,9 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
         <div
             className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/60 backdrop-blur-xs"
             onClick={(e) => {
-                if (e.target === e.currentTarget) {onClose();}
+                if (e.target === e.currentTarget) {
+                    onClose();
+                }
             }}
         >
             <div
@@ -205,12 +207,16 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
                                         {CORE_SUBCATEGORIES.map((sub) => {
                                             const filterKey = `core:${sub.key}`;
                                             const count = catalogCountForPackage(filterKey);
-                                            if (count === 0) {return null;}
+                                            if (count === 0) {
+                                                return null;
+                                            }
                                             return (
                                                 <button
                                                     key={filterKey}
                                                     type="button"
-                                                    onClick={() => setWidgetPackageFilter(filterKey)}
+                                                    onClick={() =>
+                                                        setWidgetPackageFilter(filterKey)
+                                                    }
                                                     className={`${
                                                         widgetPackageFilter === filterKey
                                                             ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
@@ -218,9 +224,14 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
                                                     } w-full px-2.5 py-1.5 rounded-lg border text-[11px] flex items-center justify-between gap-2 cursor-pointer text-left`}
                                                 >
                                                     <span className="flex items-center gap-2 min-w-0">
-                                                        <i className={`text-sm shrink-0 ${sub.icon}`}></i>
+                                                        <i
+                                                            className={`text-sm shrink-0 ${sub.icon}`}
+                                                        ></i>
                                                         <span className="truncate">
-                                                            {getSubcategoryLabel(sub.key, sub.label)}
+                                                            {getSubcategoryLabel(
+                                                                sub.key,
+                                                                sub.label,
+                                                            )}
                                                         </span>
                                                     </span>
                                                     <span className="text-[10px] tabular-nums text-slate-400 shrink-0">
@@ -242,7 +253,9 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
                                     className="w-full px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-900 hover:text-accent-600 dark:hover:text-accent-400 flex items-center gap-2 cursor-pointer transition-colors"
                                 >
                                     <i className="ph ph-puzzle-piece text-sm shrink-0"></i>
-                                    <span className="truncate">{t('addWidget.managePackagesBtn')}</span>
+                                    <span className="truncate">
+                                        {t('addWidget.managePackagesBtn')}
+                                    </span>
                                 </button>
                             </div>
                         )}
@@ -351,4 +364,3 @@ export const AddWidgetModal: React.FC<AddWidgetModalProps> = ({
         </div>
     );
 };
-

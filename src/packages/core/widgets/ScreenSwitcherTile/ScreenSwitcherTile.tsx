@@ -20,7 +20,9 @@ export const ScreenSwitcherTile: React.FC<WidgetProps> = ({
     onNavigateScreen,
 }) => {
     const { lang } = useI18n();
-    if (!widget.visible) {return null;}
+    if (!widget.visible) {
+        return null;
+    }
 
     const resolved = resolveWidgetText(widget, lang);
     const availableScreens = screenOrder.filter((sk) => Boolean(screensConfig[sk]));
@@ -54,7 +56,9 @@ export const ScreenSwitcherTile: React.FC<WidgetProps> = ({
             {isRowBar ? (
                 <div
                     onPointerDown={(e) => {
-                        if (!arrangeMode) {e.stopPropagation();}
+                        if (!arrangeMode) {
+                            e.stopPropagation();
+                        }
                     }}
                     className="flex-1 min-h-0 flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-0.5"
                 >
@@ -67,7 +71,9 @@ export const ScreenSwitcherTile: React.FC<WidgetProps> = ({
                                 key={sk}
                                 type="button"
                                 onClick={() => {
-                                    if (!arrangeMode) {onNavigateScreen(sk);}
+                                    if (!arrangeMode) {
+                                        onNavigateScreen(sk);
+                                    }
                                 }}
                                 className={`px-2.5 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                                     isActive
@@ -75,7 +81,9 @@ export const ScreenSwitcherTile: React.FC<WidgetProps> = ({
                                         : 'bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200/80 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
                                 }`}
                             >
-                                <i className={`ph ${config.icon || 'ph-squares-four'} text-sm shrink-0`}></i>
+                                <i
+                                    className={`ph ${config.icon || 'ph-squares-four'} text-sm shrink-0`}
+                                ></i>
                                 <span>{label}</span>
                             </button>
                         );
@@ -84,7 +92,9 @@ export const ScreenSwitcherTile: React.FC<WidgetProps> = ({
             ) : (
                 <div
                     onPointerDown={(e) => {
-                        if (!arrangeMode) {e.stopPropagation();}
+                        if (!arrangeMode) {
+                            e.stopPropagation();
+                        }
                     }}
                     className={`flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-0.5 grid gap-1.5 content-start ${
                         tileSize.startsWith('3x') ? 'grid-cols-2' : 'grid-cols-1'
@@ -99,7 +109,9 @@ export const ScreenSwitcherTile: React.FC<WidgetProps> = ({
                                 key={sk}
                                 type="button"
                                 onClick={() => {
-                                    if (!arrangeMode) {onNavigateScreen(sk);}
+                                    if (!arrangeMode) {
+                                        onNavigateScreen(sk);
+                                    }
                                 }}
                                 className={`w-full px-2.5 py-1.5 rounded-xl text-xs font-medium flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
                                     isActive

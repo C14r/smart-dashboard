@@ -21,7 +21,8 @@ const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const MAX_SECRET_VALUE_LENGTH = 4096;
 
 const SENSITIVE_HEADER_PATTERN = /(token|secret|key|authorization|auth|password)/i;
-const PLACEHOLDER_VALUE_PATTERN = /^(your[_-]?token|your[_-]?api[_-]?key|changeme|placeholder|example|\.\.\.|<[^>]+>)$/i;
+const PLACEHOLDER_VALUE_PATTERN =
+    /^(your[_-]?token|your[_-]?api[_-]?key|changeme|placeholder|example|\.\.\.|<[^>]+>)$/i;
 
 let secretWriteChain: Promise<void> = Promise.resolve();
 
@@ -288,7 +289,8 @@ export async function migrateSecretsInState(state: {
 
     if (state.settings && isPlainRecord(state.settings.hue)) {
         const hueSettings = state.settings.hue;
-        const rawApiUser = typeof hueSettings.apiUser === 'string' ? hueSettings.apiUser.trim() : '';
+        const rawApiUser =
+            typeof hueSettings.apiUser === 'string' ? hueSettings.apiUser.trim() : '';
         if (
             rawApiUser &&
             rawApiUser !== 'hue-demo-token' &&
@@ -426,9 +428,7 @@ export function collectRequiredSecretKeys(state: {
                     continue;
                 }
                 const sourcePasswordKey = `calendar.source.${sourceId}.password`;
-                if (
-                    isSecretPlaceholderReference(source.passwordPlaceholder, sourcePasswordKey)
-                ) {
+                if (isSecretPlaceholderReference(source.passwordPlaceholder, sourcePasswordKey)) {
                     keys.add(sourcePasswordKey);
                 }
                 const sourceIcsKey = `calendar.source.${sourceId}.icsUrl`;
@@ -450,12 +450,7 @@ export function collectRequiredSecretKeys(state: {
                     continue;
                 }
                 const accountPasswordKey = `mail.account.${accountId}.password`;
-                if (
-                    isSecretPlaceholderReference(
-                        account.passwordPlaceholder,
-                        accountPasswordKey,
-                    )
-                ) {
+                if (isSecretPlaceholderReference(account.passwordPlaceholder, accountPasswordKey)) {
                     keys.add(accountPasswordKey);
                 }
             }

@@ -225,7 +225,10 @@ export function buildClockSnapshot(
     const numericParts = extractNumericParts(now, validatedTimezone);
     const elapsedSeconds =
         numericParts.hour * 3600 + numericParts.minute * 60 + numericParts.second;
-    const dayProgressPercent = Math.min(100, Math.max(0, Math.round((elapsedSeconds / 86_400) * 100)));
+    const dayProgressPercent = Math.min(
+        100,
+        Math.max(0, Math.round((elapsedSeconds / 86_400) * 100)),
+    );
     const isoWeekNumber = computeIsoWeekNumber(
         numericParts.year,
         numericParts.month,

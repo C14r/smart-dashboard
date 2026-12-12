@@ -93,8 +93,7 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
     };
     const onUpdateScreenTitle = (title: string) =>
         updateScreenTitle(activeSettingsScreenKey, title);
-    const onUpdateScreenIcon = (icon: string) =>
-        updateScreenIcon(activeSettingsScreenKey, icon);
+    const onUpdateScreenIcon = (icon: string) => updateScreenIcon(activeSettingsScreenKey, icon);
     const screenTitle = resolveScreenTitle(activeSettingsScreen, lang);
     const screenDesc = resolveScreenDescription(activeSettingsScreen, lang);
     const urlMap = React.useMemo(
@@ -108,7 +107,11 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
     );
     const activeScreenUrlPath = urlMap.pathByScreen[activeSettingsScreenKey] || '/';
     const selectedResolved = resolveWidgetText(selectedWidget, lang);
-    const selectedAppearance = resolveLocalizedWidgetAppearance(selectedWidget, screensConfig, lang);
+    const selectedAppearance = resolveLocalizedWidgetAppearance(
+        selectedWidget,
+        screensConfig,
+        lang,
+    );
     const isSelectedDashboardLink = selectedWidget.type === 'dashboard';
     const selectedTitleInputValue =
         isSelectedDashboardLink && !selectedWidget.title.trim() ? '' : selectedResolved.title;
@@ -131,7 +134,9 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                         ></i>
                         <span className="truncate">{screenTitle}</span>
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{screenDesc}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        {screenDesc}
+                    </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -152,37 +157,39 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                         {t('common.open')}
                     </button>
 
-                    {screenOrder.length > 1 && confirmDeleteScreenKey !== activeSettingsScreenKey && (
-                        <button
-                            type="button"
-                            onClick={() => setConfirmDeleteScreenKey(activeSettingsScreenKey)}
-                            title={t('screens.deleteScreenTitle')}
-                            aria-label={t('screens.deleteScreenTitle')}
-                            className="px-2.5 py-1.5 rounded-lg border border-red-200 dark:border-red-900/70 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
-                        >
-                            <i className="ph ph-trash text-sm"></i>
-                            <span className="hidden sm:inline">{t('common.delete')}</span>
-                        </button>
-                    )}
+                    {screenOrder.length > 1 &&
+                        confirmDeleteScreenKey !== activeSettingsScreenKey && (
+                            <button
+                                type="button"
+                                onClick={() => setConfirmDeleteScreenKey(activeSettingsScreenKey)}
+                                title={t('screens.deleteScreenTitle')}
+                                aria-label={t('screens.deleteScreenTitle')}
+                                className="px-2.5 py-1.5 rounded-lg border border-red-200 dark:border-red-900/70 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+                            >
+                                <i className="ph ph-trash text-sm"></i>
+                                <span className="hidden sm:inline">{t('common.delete')}</span>
+                            </button>
+                        )}
 
-                    {screenOrder.length > 1 && confirmDeleteScreenKey === activeSettingsScreenKey && (
-                        <div className="inline-flex items-center gap-1.5">
-                            <button
-                                type="button"
-                                onClick={() => onDeleteScreen(activeSettingsScreenKey)}
-                                className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors"
-                            >
-                                {t('common.confirmDelete')}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setConfirmDeleteScreenKey(null)}
-                                className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium whitespace-nowrap cursor-pointer"
-                            >
-                                {t('common.cancel')}
-                            </button>
-                        </div>
-                    )}
+                    {screenOrder.length > 1 &&
+                        confirmDeleteScreenKey === activeSettingsScreenKey && (
+                            <div className="inline-flex items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    onClick={() => onDeleteScreen(activeSettingsScreenKey)}
+                                    className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors"
+                                >
+                                    {t('common.confirmDelete')}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteScreenKey(null)}
+                                    className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium whitespace-nowrap cursor-pointer"
+                                >
+                                    {t('common.cancel')}
+                                </button>
+                            </div>
+                        )}
                 </div>
             </div>
 
@@ -284,7 +291,9 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                 <div className="flex items-center gap-2 text-xs">
                                     <button
                                         type="button"
-                                        onClick={() => onAdjustTileSize(activeSettingsScreenKey, -4)}
+                                        onClick={() =>
+                                            onAdjustTileSize(activeSettingsScreenKey, -4)
+                                        }
                                         aria-label={t('screens.tileSizeDecreaseAria')}
                                         className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center cursor-pointer"
                                     >
@@ -394,7 +403,9 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                 {activeSettingsScreen.backgroundImage && (
                                     <button
                                         type="button"
-                                        onClick={() => onClearDashboardBackground(activeSettingsScreenKey)}
+                                        onClick={() =>
+                                            onClearDashboardBackground(activeSettingsScreenKey)
+                                        }
                                         className="px-2.5 py-1.5 rounded-lg border border-red-200 dark:border-red-900/70 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
                                     >
                                         <i className="ph ph-trash text-xs"></i>
@@ -416,7 +427,10 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                             : activeSettingsScreen.backgroundImage || ''
                                     }
                                     onChange={(e) =>
-                                        onBackgroundUrlInput(activeSettingsScreenKey, e.target.value)
+                                        onBackgroundUrlInput(
+                                            activeSettingsScreenKey,
+                                            e.target.value,
+                                        )
                                     }
                                     placeholder={t('screens.wallpaperUrlPlaceholder')}
                                     aria-label={t('screens.wallpaperUrlAria')}
@@ -463,7 +477,9 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                     </div>
                                     <div className="min-w-0">
                                         <span className="text-xs font-medium text-slate-700 dark:text-slate-200 block truncate">
-                                            {activeSettingsScreen.backgroundImage.startsWith('data:')
+                                            {activeSettingsScreen.backgroundImage.startsWith(
+                                                'data:',
+                                            )
                                                 ? t('screens.uploadedImageActive')
                                                 : t('screens.wallpaperActive')}
                                         </span>
@@ -539,9 +555,7 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                 aria-checked={glassMode}
                                 onClick={onToggleGlassMode}
                                 className={`${
-                                    glassMode
-                                        ? 'bg-accent-600'
-                                        : 'bg-slate-300 dark:bg-slate-700'
+                                    glassMode ? 'bg-accent-600' : 'bg-slate-300 dark:bg-slate-700'
                                 } w-10 h-6 rounded-full p-0.5 transition-colors cursor-pointer shrink-0 flex items-center`}
                             >
                                 <span
@@ -603,11 +617,16 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                         {/* Left Widget List */}
                         <div className="border border-slate-200 dark:border-slate-800 rounded-xl divide-y divide-slate-100 dark:divide-slate-800/80 max-h-[360px] overflow-y-auto custom-scrollbar">
                             {filteredSettingsWidgets.map((w) => {
-                                const wAppearance = resolveLocalizedWidgetAppearance(w, screensConfig, lang);
+                                const wAppearance = resolveLocalizedWidgetAppearance(
+                                    w,
+                                    screensConfig,
+                                    lang,
+                                );
                                 const wPackageSlug = getWidgetPackage(w.type);
                                 const wPackageLabel = getLocalizedPackageName(wPackageSlug, lang);
                                 const isPackageDisabled =
-                                    wPackageSlug !== 'core' && disabledPackages.includes(wPackageSlug);
+                                    wPackageSlug !== 'core' &&
+                                    disabledPackages.includes(wPackageSlug);
                                 return (
                                     <button
                                         key={w.id}
@@ -620,7 +639,9 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
                                         } w-full px-3 py-2.5 text-left transition-colors cursor-pointer flex items-center justify-between gap-2`}
                                     >
                                         <span className="flex items-center gap-2.5 min-w-0">
-                                            <i className={`text-base shrink-0 ${wAppearance.icon} ${w.iconColor}`}></i>
+                                            <i
+                                                className={`text-base shrink-0 ${wAppearance.icon} ${w.iconColor}`}
+                                            ></i>
                                             <span className="min-w-0">
                                                 <span className="block text-xs font-semibold truncate">
                                                     {wAppearance.title}
@@ -854,4 +875,3 @@ export const ScreenSettingsTab: React.FC<ScreenSettingsTabProps> = ({
         </div>
     );
 };
-

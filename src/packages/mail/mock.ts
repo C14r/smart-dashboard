@@ -64,7 +64,11 @@ const DEMO_MAIL_STORE: MockStoredMail[] = [
                         type: 'text',
                         text: 'Ihr neuer monatlicher Abschlagsplan ab Januar wurde wie gewünscht übernommen. Der monatliche Betrag bleibt unverändert bei ',
                     },
-                    { type: 'element', tag: 'strong', children: [{ type: 'text', text: '118,00 €' }] },
+                    {
+                        type: 'element',
+                        tag: 'strong',
+                        children: [{ type: 'text', text: '118,00 €' }],
+                    },
                     { type: 'text', text: '.' },
                 ],
             },
@@ -72,7 +76,10 @@ const DEMO_MAIL_STORE: MockStoredMail[] = [
                 type: 'element',
                 tag: 'p',
                 children: [
-                    { type: 'text', text: 'Alle Details zur Jahresabrechnung finden Sie im beigefügten Dokument.' },
+                    {
+                        type: 'text',
+                        text: 'Alle Details zur Jahresabrechnung finden Sie im beigefügten Dokument.',
+                    },
                 ],
             },
         ],
@@ -115,7 +122,11 @@ const DEMO_MAIL_STORE: MockStoredMail[] = [
                         type: 'text',
                         text: 'Ihre Sendung befindet sich aktuell im Zustellfahrzeug und trifft voraussichtlich heute zwischen ',
                     },
-                    { type: 'element', tag: 'strong', children: [{ type: 'text', text: '11:30 und 13:30 Uhr' }] },
+                    {
+                        type: 'element',
+                        tag: 'strong',
+                        children: [{ type: 'text', text: '11:30 und 13:30 Uhr' }],
+                    },
                     { type: 'text', text: ' ein.' },
                 ],
             },
@@ -140,8 +151,7 @@ const DEMO_MAIL_STORE: MockStoredMail[] = [
         snippet: 'C14r merged commit a8f9c2d into main: IMAP backend & preview modal.',
         to: ['max@privat.example'],
         cc: [],
-        textBody:
-            'Merged #42 into main.\n\nChecks passed: typecheck, lint, vitest (100% passing).',
+        textBody: 'Merged #42 into main.\n\nChecks passed: typecheck, lint, vitest (100% passing).',
         hasRemoteImages: false,
         contentNodes: [
             {
@@ -159,7 +169,10 @@ const DEMO_MAIL_STORE: MockStoredMail[] = [
                 type: 'element',
                 tag: 'blockquote',
                 children: [
-                    { type: 'text', text: 'Alle automatisierten Tests und Typprüfungen wurden erfolgreich abgeschlossen.' },
+                    {
+                        type: 'text',
+                        text: 'Alle automatisierten Tests und Typprüfungen wurden erfolgreich abgeschlossen.',
+                    },
                 ],
             },
         ],
@@ -187,7 +200,11 @@ const DEMO_MAIL_STORE: MockStoredMail[] = [
             'Sehr geehrte Hausgemeinschaft,\n\nam kommenden Dienstag findet zwischen 09:00 und 12:00 Uhr die jährliche Wartung der Heizungsanlage statt.',
         hasRemoteImages: false,
         contentNodes: [
-            { type: 'element', tag: 'p', children: [{ type: 'text', text: 'Sehr geehrte Hausgemeinschaft,' }] },
+            {
+                type: 'element',
+                tag: 'p',
+                children: [{ type: 'text', text: 'Sehr geehrte Hausgemeinschaft,' }],
+            },
             {
                 type: 'element',
                 tag: 'p',
@@ -216,7 +233,8 @@ const DEMO_MAIL_STORE: MockStoredMail[] = [
         dateIso: new Date(Date.now() - 45 * 60 * 1000).toISOString(),
         unread: true,
         hasAttachments: true,
-        snippet: 'Ihre Auszahlung über 1.428,50 € wurde an das hinterlegte Geschäftskonto gesendet.',
+        snippet:
+            'Ihre Auszahlung über 1.428,50 € wurde an das hinterlegte Geschäftskonto gesendet.',
         to: ['buchhaltung@firma.example'],
         cc: [],
         textBody:
@@ -229,7 +247,11 @@ const DEMO_MAIL_STORE: MockStoredMail[] = [
                 tag: 'p',
                 children: [
                     { type: 'text', text: 'Ihre Auszahlung Nr. 1084 über ' },
-                    { type: 'element', tag: 'strong', children: [{ type: 'text', text: '1.428,50 €' }] },
+                    {
+                        type: 'element',
+                        tag: 'strong',
+                        children: [{ type: 'text', text: '1.428,50 €' }],
+                    },
                     { type: 'text', text: ' wurde an das hinterlegte Geschäftskonto veranlasst.' },
                 ],
             },
@@ -308,8 +330,7 @@ export function getMockInboxPayload(options: {
 }): MailInboxPayload {
     const requestedAccountId = options.accountId?.trim();
     const account =
-        MOCK_MAIL_ACCOUNTS.find((item) => item.id === requestedAccountId) ||
-        MOCK_MAIL_ACCOUNTS[0];
+        MOCK_MAIL_ACCOUNTS.find((item) => item.id === requestedAccountId) || MOCK_MAIL_ACCOUNTS[0];
     const folder = (options.folder || 'INBOX').trim() || 'INBOX';
     const limit = Math.max(1, Math.min(50, options.limit || 10));
     const filterMode: MailFilterMode = options.filterMode === 'unread' ? 'unread' : 'all';
@@ -317,9 +338,7 @@ export function getMockInboxPayload(options: {
     const accountMessages = DEMO_MAIL_STORE.filter((item) => item.accountId === account.id);
     const unreadCount = accountMessages.filter((item) => item.unread).length;
     const filtered =
-        filterMode === 'unread'
-            ? accountMessages.filter((item) => item.unread)
-            : accountMessages;
+        filterMode === 'unread' ? accountMessages.filter((item) => item.unread) : accountMessages;
 
     return {
         demo: true,
@@ -356,8 +375,7 @@ export function getMockMailDetail(options: {
     accountId?: string;
     folder?: string;
 }): MailMessageDetail {
-    const match =
-        DEMO_MAIL_STORE.find((entry) => entry.uid === options.uid) || DEMO_MAIL_STORE[0];
+    const match = DEMO_MAIL_STORE.find((entry) => entry.uid === options.uid) || DEMO_MAIL_STORE[0];
     return {
         ...match,
         folder: options.folder || match.folder,
@@ -369,7 +387,10 @@ export function getMockMailDetail(options: {
     };
 }
 
-export function setMockMailUnread(uid: number, unread: boolean): {
+export function setMockMailUnread(
+    uid: number,
+    unread: boolean,
+): {
     id: number;
     uid: number;
     uidValidity: string;

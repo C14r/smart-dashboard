@@ -127,9 +127,7 @@ export function appendStopwatchLap(
     }
 
     const lastRecordedLap =
-        stopwatchState.laps.length > 0
-            ? stopwatchState.laps[stopwatchState.laps.length - 1]
-            : 0;
+        stopwatchState.laps.length > 0 ? stopwatchState.laps[stopwatchState.laps.length - 1] : 0;
     const nextTotalMilliseconds = Math.max(lastRecordedLap, elapsedMilliseconds);
 
     return {

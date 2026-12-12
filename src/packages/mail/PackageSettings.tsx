@@ -217,9 +217,7 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
         const cleanHost = draft.host.trim();
         const cleanUsername = draft.username.trim();
         const parsedPort = Number.parseInt(draft.port, 10);
-        const port = Number.isFinite(parsedPort)
-            ? Math.max(1, Math.min(65535, parsedPort))
-            : 993;
+        const port = Number.isFinite(parsedPort) ? Math.max(1, Math.min(65535, parsedPort)) : 993;
 
         if (!cleanHost || !cleanUsername) {
             setStatusMessage({
@@ -273,9 +271,7 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
         const cleanUsername = draft.username.trim();
         const cleanName = draft.name.trim() || cleanHost;
         const parsedPort = Number.parseInt(draft.port, 10);
-        const port = Number.isFinite(parsedPort)
-            ? Math.max(1, Math.min(65535, parsedPort))
-            : 993;
+        const port = Number.isFinite(parsedPort) ? Math.max(1, Math.min(65535, parsedPort)) : 993;
 
         if (!cleanHost || !cleanUsername) {
             setStatusMessage({
@@ -325,9 +321,7 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
                 const previousAccounts = previous.mail?.accounts || [];
                 const exists = previousAccounts.some((item) => item.id === accountId);
                 const updatedAccounts = exists
-                    ? previousAccounts.map((item) =>
-                          item.id === accountId ? nextAccount : item,
-                      )
+                    ? previousAccounts.map((item) => (item.id === accountId ? nextAccount : item))
                     : [...previousAccounts, nextAccount];
 
                 return {
@@ -368,9 +362,7 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
             mail: {
                 pollSec: previous.mail?.pollSec ?? 60,
                 accounts: (previous.mail?.accounts || []).map((account) =>
-                    account.id === accountId
-                        ? { ...account, enabled: !account.enabled }
-                        : account,
+                    account.id === accountId ? { ...account, enabled: !account.enabled } : account,
                 ),
             },
         }));

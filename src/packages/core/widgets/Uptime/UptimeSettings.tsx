@@ -93,7 +93,9 @@ export const UptimeSettings: React.FC<WidgetSettingsProps> = ({ widget, onUpdate
                                 className="px-3 py-2 flex items-center justify-between gap-2 bg-white dark:bg-slate-900"
                             >
                                 <div className="min-w-0">
-                                    <div className="text-xs font-medium truncate">{target.name}</div>
+                                    <div className="text-xs font-medium truncate">
+                                        {target.name}
+                                    </div>
                                     <div className="text-[11px] text-slate-400 truncate">
                                         {target.url}
                                     </div>

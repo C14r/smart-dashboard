@@ -17,7 +17,9 @@ export function parseAliasesInput(raw: string): string[] {
             .toLowerCase()
             .replace(/^[?!]+/, '')
             .replace(/\s+/g, '');
-        if (!cleaned || seen.has(cleaned)) {continue;}
+        if (!cleaned || seen.has(cleaned)) {
+            continue;
+        }
         seen.add(cleaned);
         list.push(cleaned);
     }
@@ -149,7 +151,14 @@ export function useDashboardSearch({
             },
         ];
         setSearchBangs(next);
-        setNewBangForm({ prefix: '', name: '', urlTemplate: '', hint: '', aliases: '', baseUrl: '' });
+        setNewBangForm({
+            prefix: '',
+            name: '',
+            urlTemplate: '',
+            hint: '',
+            aliases: '',
+            baseUrl: '',
+        });
         persistShortcuts(next, directJumps);
     };
 
@@ -161,7 +170,10 @@ export function useDashboardSearch({
 
     const resetSearchBangs = () => {
         setShortcutFormError('');
-        const next = SEARCH_BANGS.map((b) => ({ ...b, aliases: b.aliases ? [...b.aliases] : undefined }));
+        const next = SEARCH_BANGS.map((b) => ({
+            ...b,
+            aliases: b.aliases ? [...b.aliases] : undefined,
+        }));
         setSearchBangs(next);
         persistShortcuts(next, directJumps);
     };

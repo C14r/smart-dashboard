@@ -2,7 +2,10 @@ import type { ParsedScopedChip } from '@/services/search/suggestionTypes';
 import type { DirectJump, SearchBang } from '@/types/dashboard';
 
 export function bangMatchesToken(bang: SearchBang, rawToken: string): boolean {
-    const clean = rawToken.trim().toLowerCase().replace(/^[?!]+/, '');
+    const clean = rawToken
+        .trim()
+        .toLowerCase()
+        .replace(/^[?!]+/, '');
     if (!clean) {
         return false;
     }
@@ -11,12 +14,19 @@ export function bangMatchesToken(bang: SearchBang, rawToken: string): boolean {
         return true;
     }
     return (bang.aliases || []).some(
-        (alias) => alias.trim().toLowerCase().replace(/^[?!]+/, '') === clean,
+        (alias) =>
+            alias
+                .trim()
+                .toLowerCase()
+                .replace(/^[?!]+/, '') === clean,
     );
 }
 
 export function jumpMatchesToken(jump: DirectJump, rawToken: string): boolean {
-    const clean = rawToken.trim().toLowerCase().replace(/^[?!]+/, '');
+    const clean = rawToken
+        .trim()
+        .toLowerCase()
+        .replace(/^[?!]+/, '');
     if (!clean) {
         return false;
     }
@@ -25,7 +35,11 @@ export function jumpMatchesToken(jump: DirectJump, rawToken: string): boolean {
         return true;
     }
     return (jump.aliases || []).some(
-        (alias) => alias.trim().toLowerCase().replace(/^[?!]+/, '') === clean,
+        (alias) =>
+            alias
+                .trim()
+                .toLowerCase()
+                .replace(/^[?!]+/, '') === clean,
     );
 }
 

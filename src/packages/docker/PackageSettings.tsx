@@ -93,11 +93,7 @@ export const DockerPackageSettings: React.FC<PackageSettingsProps> = ({
         bannerDemoReason = unsavedSecretTyped
             ? t('packages.docker.statusDemoReasonUnsavedSecret')
             : t('packages.docker.statusDemoReasonMissingApiKey');
-    } else if (
-        authMode === 'credentials' &&
-        !trimmedUsername &&
-        serverStatus?.demo !== false
-    ) {
+    } else if (authMode === 'credentials' && !trimmedUsername && serverStatus?.demo !== false) {
         bannerDemoReason = t('packages.docker.statusDemoReasonMissingUsername');
     } else if (
         authMode === 'credentials' &&
@@ -122,9 +118,7 @@ export const DockerPackageSettings: React.FC<PackageSettingsProps> = ({
         const secretKey =
             authMode === 'apiKey' ? PORTAINER_API_KEY_SECRET : PORTAINER_PASSWORD_SECRET;
         const placeholderValue =
-            authMode === 'apiKey'
-                ? PORTAINER_API_KEY_PLACEHOLDER
-                : PORTAINER_PASSWORD_PLACEHOLDER;
+            authMode === 'apiKey' ? PORTAINER_API_KEY_PLACEHOLDER : PORTAINER_PASSWORD_PLACEHOLDER;
         try {
             await saveSecretValue(secretKey, trimmed);
             onUpdateSettings((previous) => ({
@@ -283,8 +277,7 @@ export const DockerPackageSettings: React.FC<PackageSettingsProps> = ({
                 refreshAllWidgetQueries({ resetState: true });
                 setStatusMessage({
                     tone: 'error',
-                    text:
-                        result.error || t('packages.common.testFailed', { name: 'Portainer' }),
+                    text: result.error || t('packages.common.testFailed', { name: 'Portainer' }),
                 });
             }
         } catch (error: unknown) {
@@ -643,7 +636,9 @@ export const DockerPackageSettings: React.FC<PackageSettingsProps> = ({
 
                 <div className="flex items-center justify-between gap-3 py-3 border-t border-neutral-100 dark:border-neutral-800">
                     <div>
-                        <div className="font-medium">{t('packages.docker.confirmActionsLabel')}</div>
+                        <div className="font-medium">
+                            {t('packages.docker.confirmActionsLabel')}
+                        </div>
                         <div className="text-xs text-slate-500">
                             {t('packages.docker.confirmActionsDesc')}
                         </div>

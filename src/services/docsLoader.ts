@@ -112,9 +112,7 @@ export function parseDocumentEntries(rawModules: Record<string, string>): DocEnt
         })
         .sort(
             (a, b) =>
-                a.order - b.order ||
-                a.slug.localeCompare(b.slug) ||
-                a.lang.localeCompare(b.lang),
+                a.order - b.order || a.slug.localeCompare(b.slug) || a.lang.localeCompare(b.lang),
         );
 }
 
@@ -135,9 +133,7 @@ export function getDocsForLanguage(
             bySlug.set(entry.slug, entry);
         }
     }
-    return [...bySlug.values()].sort(
-        (a, b) => a.order - b.order || a.slug.localeCompare(b.slug),
-    );
+    return [...bySlug.values()].sort((a, b) => a.order - b.order || a.slug.localeCompare(b.slug));
 }
 
 export const DOC_ENTRIES: DocEntry[] = getDocsForLanguage('de');

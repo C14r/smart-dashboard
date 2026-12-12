@@ -75,9 +75,7 @@ export const WidgetUnconfiguredState: React.FC<WidgetUnconfiguredStateProps> = (
             className="flex-1 min-h-0 flex flex-col items-center justify-center text-center px-3 py-4 gap-2"
         >
             <i className={`${iconClass} text-2xl text-slate-400 shrink-0`}></i>
-            <p className={`text-xs leading-snug max-w-[240px] ${textColorClass}`}>
-                {message}
-            </p>
+            <p className={`text-xs leading-snug max-w-[240px] ${textColorClass}`}>{message}</p>
             {onOpenSettings && (
                 <button
                     type="button"

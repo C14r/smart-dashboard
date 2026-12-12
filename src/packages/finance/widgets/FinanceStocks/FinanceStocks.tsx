@@ -54,13 +54,12 @@ export const FinanceStocks: React.FC<WidgetProps> = ({
         enabled: widget.visible,
         pollIntervalMs: settings.finance.pollMin * 60 * 1000,
         fetcher: (signal) =>
-            fetchStockQuote(
-                { symbol: activeSymbol, provider: settings.finance.provider },
-                signal,
-            ),
+            fetchStockQuote({ symbol: activeSymbol, provider: settings.finance.provider }, signal),
     });
 
-    if (!widget.visible) {return null;}
+    if (!widget.visible) {
+        return null;
+    }
 
     return (
         <div
@@ -142,11 +141,15 @@ export const FinanceStocks: React.FC<WidgetProps> = ({
                                         key={sym}
                                         type="button"
                                         onPointerDown={(e) => {
-                                            if (!arrangeMode) {e.stopPropagation();}
+                                            if (!arrangeMode) {
+                                                e.stopPropagation();
+                                            }
                                         }}
                                         onClick={(e) => {
                                             e.stopPropagation();
-                                            if (!arrangeMode) {setSymbolIndex(index);}
+                                            if (!arrangeMode) {
+                                                setSymbolIndex(index);
+                                            }
                                         }}
                                         className={`${
                                             index === activeIndex

@@ -11,10 +11,10 @@ order: 13
 
 ## Portainer verbinden (Live-Modus statt Demo)
 
-1. Erzeuge in Portainer unter **My Account → Access Tokens** einen API-Key (alternativ kannst du auch *Benutzername & Passwort* als Anmeldemethode wählen).
+1. Erzeuge in Portainer unter **My Account → Access Tokens** einen API-Key (alternativ kannst du auch _Benutzername & Passwort_ als Anmeldemethode wählen).
 2. Trage in den Paket-Einstellungen deine **Portainer-URL** inklusive Port ein (z. B. `https://192.168.178.50:9443` oder `http://...:9000`).
 3. Falls Portainer lokal ein selbstsigniertes HTTPS-Zertifikat nutzt, aktiviere **Selbstsigniertes TLS-Zertifikat erlauben**.
-4. Speichere deinen API-Key und klicke auf **Verbindung testen**. Wähle bei Bedarf die gewünschte Standard-Umgebung (`Endpoint-ID`) aus — sobald URL und Zugangsdaten erfolgreich geprüft sind, schaltet das Status-Banner auf *Live*.
+4. Speichere deinen API-Key und klicke auf **Verbindung testen**. Wähle bei Bedarf die gewünschte Standard-Umgebung (`Endpoint-ID`) aus — sobald URL und Zugangsdaten erfolgreich geprüft sind, schaltet das Status-Banner auf _Live_.
 
 ## Kacheln & Suchbefehle
 

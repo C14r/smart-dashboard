@@ -11,8 +11,16 @@ export interface WidgetCardShellProps {
     dragClass: string;
     order: number;
     arrangeMode: boolean;
-    onPointerDown: (event: React.PointerEvent<HTMLElement>, screen: ScreenKey, tileId: string) => void;
-    onResizePointerDown: (event: React.PointerEvent<HTMLElement>, screen: ScreenKey, tileId: string) => void;
+    onPointerDown: (
+        event: React.PointerEvent<HTMLElement>,
+        screen: ScreenKey,
+        tileId: string,
+    ) => void;
+    onResizePointerDown: (
+        event: React.PointerEvent<HTMLElement>,
+        screen: ScreenKey,
+        tileId: string,
+    ) => void;
     onEdit: (screen: ScreenKey, tileId: string) => void;
     onDelete: (screen: ScreenKey, tileId: string) => void;
     surface?: 'default' | 'dark' | 'amber-active';

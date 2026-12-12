@@ -6,7 +6,9 @@ export const OfflineIndicator: React.FC = () => {
     const isOnline = useOnlineStatus();
     const { t } = useI18n();
 
-    if (isOnline) {return null;}
+    if (isOnline) {
+        return null;
+    }
 
     return (
         <div

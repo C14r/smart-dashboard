@@ -41,9 +41,7 @@ export const NewsRssSettings: React.FC<WidgetSettingsProps> = ({
                     <div className="text-xs sm:text-sm font-medium">
                         {t('packages.news.feedUrlLabel')}
                     </div>
-                    <div className="text-xs text-slate-500">
-                        {t('packages.news.rssSubtitle')}
-                    </div>
+                    <div className="text-xs text-slate-500">{t('packages.news.rssSubtitle')}</div>
                 </div>
                 <input
                     type="url"
@@ -97,9 +95,7 @@ export const NewsRssSettings: React.FC<WidgetSettingsProps> = ({
                     <div className="text-xs sm:text-sm font-medium">
                         {t('packages.news.articleCountTitle')}
                     </div>
-                    <div className="text-xs text-slate-500">
-                        {t('common.maxEntriesTile')}
-                    </div>
+                    <div className="text-xs text-slate-500">{t('common.maxEntriesTile')}</div>
                 </div>
                 <div className="flex gap-1.5 text-xs shrink-0">
                     {[3, 5, 10].map((n) => (

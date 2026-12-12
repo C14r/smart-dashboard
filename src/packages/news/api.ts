@@ -123,8 +123,7 @@ export function fetchRssFeed(
     parameters: { feedUrl: string; limit: number; isHeiseHint?: boolean },
     signal?: AbortSignal,
 ): Promise<RssFeedArticle[]> {
-    const isHeise =
-        parameters.isHeiseHint || parameters.feedUrl.toLowerCase().includes('heise');
+    const isHeise = parameters.isHeiseHint || parameters.feedUrl.toLowerCase().includes('heise');
 
     return requestWidgetEndpoint<RssFeedArticle[]>({
         endpoint: '/api/news/rss',
@@ -361,7 +360,11 @@ export function fetchDailyQuote(
         mockDelayMs: 320,
         mockResolver: () => {
             const pool = MOCK_DAILY_QUOTES[parameters.lang];
-            const picked = pickDeterministicDailyEntry(pool, dateIso, `mock-quote:${parameters.lang}`);
+            const picked = pickDeterministicDailyEntry(
+                pool,
+                dateIso,
+                `mock-quote:${parameters.lang}`,
+            );
             return {
                 dateIso,
                 lang: parameters.lang,
@@ -372,4 +375,3 @@ export function fetchDailyQuote(
         },
     });
 }
-

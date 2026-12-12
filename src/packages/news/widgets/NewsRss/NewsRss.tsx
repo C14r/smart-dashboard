@@ -47,13 +47,12 @@ export const NewsRss: React.FC<WidgetProps> = ({
         enabled: widget.visible,
         pollIntervalMs: settings.news.pollMin * 60 * 1000,
         fetcher: (signal) =>
-            fetchRssFeed(
-                { feedUrl, limit: articleLimit, isHeiseHint: isHeiseFeed },
-                signal,
-            ),
+            fetchRssFeed({ feedUrl, limit: articleLimit, isHeiseHint: isHeiseFeed }, signal),
     });
 
-    if (!widget.visible) {return null;}
+    if (!widget.visible) {
+        return null;
+    }
 
     const articles = data ? data.slice(0, articleLimit) : [];
 
@@ -77,7 +76,10 @@ export const NewsRss: React.FC<WidgetProps> = ({
                         }`}
                     ></i>
                     <h2 className="text-sm font-bold tracking-tight truncate">{resolved.title}</h2>
-                    <WidgetStatusDot isFetching={isFetching && !isLoading} error={data ? error : null} />
+                    <WidgetStatusDot
+                        isFetching={isFetching && !isLoading}
+                        error={data ? error : null}
+                    />
                 </div>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
                     {t('packages.news.rssBadge', { count: articleLimit })}
@@ -108,10 +110,14 @@ export const NewsRss: React.FC<WidgetProps> = ({
                                 ? 'pt-4 pb-1'
                                 : 'pt-4 pb-4';
                         const imgKey = `${art.id}:${art.image || ''}`;
-                        const canShowImage = showImages && Boolean(art.image) && !failedImages[imgKey];
+                        const canShowImage =
+                            showImages && Boolean(art.image) && !failedImages[imgKey];
 
                         return (
-                            <article key={art.id} className={`${articlePadding} flex flex-col gap-2`}>
+                            <article
+                                key={art.id}
+                                className={`${articlePadding} flex flex-col gap-2`}
+                            >
                                 {canShowImage && (
                                     <div className="relative overflow-hidden rounded-xl h-28 w-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
                                         <img

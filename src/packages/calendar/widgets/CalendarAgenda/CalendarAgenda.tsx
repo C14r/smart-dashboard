@@ -193,7 +193,9 @@ export const CalendarAgenda: React.FC<WidgetProps> = ({
             ) : isUnconfigured ? (
                 <WidgetUnconfiguredState
                     iconClass="ph ph-calendar-dots"
-                    message={t('packages.common.unconfigured', { name: t('packages.calendar.name') })}
+                    message={t('packages.common.unconfigured', {
+                        name: t('packages.calendar.name'),
+                    })}
                     onOpenSettings={() => onOpenSettings('pkg-calendar')}
                     arrangeMode={arrangeMode}
                     compact={isCompactTile}

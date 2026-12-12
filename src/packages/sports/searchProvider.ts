@@ -6,7 +6,9 @@ export function sportsSearchProvider(context: PackageSearchContext): PackageSear
     const { lang, widgets, screensConfig } = context;
 
     for (const w of widgets) {
-        if (!w.visible || w.type !== 'sports:club') {continue;}
+        if (!w.visible || w.type !== 'sports:club') {
+            continue;
+        }
         const screenConfig = screensConfig[w.screen];
         const screenTitle = screenConfig ? resolveScreenTitle(screenConfig, lang) : w.screen;
         const resolved = resolveWidgetText(w, lang);
@@ -18,7 +20,8 @@ export function sportsSearchProvider(context: PackageSearchContext): PackageSear
             kind: 'widget',
             title: resolved.title,
             subtitle: w.detailValue || '',
-            searchText: `${resolved.title} ${w.title} ${w.detailValue || ''} ${screenTitle}`.toLowerCase(),
+            searchText:
+                `${resolved.title} ${w.title} ${w.detailValue || ''} ${screenTitle}`.toLowerCase(),
             screenKey: w.screen,
             screenTitle,
             originLabel: screenTitle,

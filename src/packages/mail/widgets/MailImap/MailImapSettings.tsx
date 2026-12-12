@@ -13,8 +13,7 @@ export const MailImapSettings: React.FC<WidgetSettingsProps> = ({
     const accounts = settings.mail?.accounts || [];
     const selectedAccountId =
         typeof widget.config?.accountId === 'string' ? widget.config.accountId : '';
-    const filterMode: MailFilterMode =
-        widget.config?.filterMode === 'unread' ? 'unread' : 'all';
+    const filterMode: MailFilterMode = widget.config?.filterMode === 'unread' ? 'unread' : 'all';
     const folder = widget.detailValue || 'INBOX';
     const articleLimit = widget.articleLimit ?? 10;
 
@@ -69,9 +68,7 @@ export const MailImapSettings: React.FC<WidgetSettingsProps> = ({
                 <input
                     type="text"
                     value={folder}
-                    onChange={(event) =>
-                        onUpdateWidget({ detailValue: event.target.value })
-                    }
+                    onChange={(event) => onUpdateWidget({ detailValue: event.target.value })}
                     placeholder="INBOX"
                     className="w-full px-3 py-2 rounded-md bg-slate-50 dark:bg-slate-800 border border-neutral-200 dark:border-neutral-700 text-sm focus:outline-none focus:border-neutral-950 dark:focus:border-neutral-300"
                 />
@@ -123,9 +120,7 @@ export const MailImapSettings: React.FC<WidgetSettingsProps> = ({
                                         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                                 }`}
                             >
-                                {mode === 'all'
-                                    ? t('common.all')
-                                    : t('packages.mail.filterUnread')}
+                                {mode === 'all' ? t('common.all') : t('packages.mail.filterUnread')}
                             </button>
                         );
                     })}

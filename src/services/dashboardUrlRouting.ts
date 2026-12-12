@@ -36,9 +36,7 @@ export function slugifyDashboardTitle(rawTitle: string): string {
         .normalize('NFKD')
         .replace(/[\u0300-\u036f]/g, '');
 
-    return transliterated
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '');
+    return transliterated.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
 export function buildDashboardUrlMap(parameters: {
@@ -51,8 +49,7 @@ export function buildDashboardUrlMap(parameters: {
     const resolveTitle = parameters.resolveTitle ?? resolveScreenTitle;
 
     const fallbackKeys = Object.keys(screensConfig);
-    const orderedKeys =
-        visibleScreenOrder.length > 0 ? visibleScreenOrder : fallbackKeys;
+    const orderedKeys = visibleScreenOrder.length > 0 ? visibleScreenOrder : fallbackKeys;
     const defaultScreenKey: ScreenKey = orderedKeys[0] || 'main';
 
     const pathByScreen: Record<ScreenKey, string> = {};
@@ -68,9 +65,7 @@ export function buildDashboardUrlMap(parameters: {
         }
 
         const config = screensConfig[screenKey];
-        const displayTitle = config
-            ? resolveTitle(config, lang)
-            : screenKey;
+        const displayTitle = config ? resolveTitle(config, lang) : screenKey;
 
         let baseSlug = slugifyDashboardTitle(displayTitle);
         if (!baseSlug) {
@@ -162,4 +157,3 @@ export function formatDashboardDocumentTitle(screenTitle?: string | null): strin
     }
     return `${trimmed} · ${APP_BASE_TITLE}`;
 }
-

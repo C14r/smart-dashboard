@@ -8,8 +8,12 @@ import type { PackageSearchContext, PackageSearchEntry } from '@/types/dashboard
 
 function normalizeUrl(rawUrl?: string): string | undefined {
     const clean = (rawUrl || '').trim();
-    if (!clean || clean === '#') {return undefined;}
-    if (/^https?:\/\//i.test(clean)) {return clean;}
+    if (!clean || clean === '#') {
+        return undefined;
+    }
+    if (/^https?:\/\//i.test(clean)) {
+        return clean;
+    }
     if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?(\/.*)?$/i.test(clean)) {
         const isLocal =
             clean.startsWith('localhost') ||
@@ -27,7 +31,9 @@ export function coreSearchProvider(context: PackageSearchContext): PackageSearch
     const { lang, widgets, screensConfig, todos } = context;
 
     for (const w of widgets) {
-        if (!w.visible) {continue;}
+        if (!w.visible) {
+            continue;
+        }
         const screenConfig = screensConfig[w.screen];
         const screenTitle = screenConfig ? resolveScreenTitle(screenConfig, lang) : w.screen;
         const resolved = resolveWidgetText(w, lang);
@@ -36,12 +42,14 @@ export function coreSearchProvider(context: PackageSearchContext): PackageSearch
             const url = normalizeUrl(w.detailValue);
             const rawTags = typeof w.config?.tags === 'string' ? w.config.tags.trim() : '';
             const subtitle =
-                resolved.subtitle ||
-                w.detailValue ||
-                translate(lang, 'search.types.bookmark');
+                resolved.subtitle || w.detailValue || translate(lang, 'search.types.bookmark');
             const details: Array<{ label: string; text: string }> = [];
-            if (rawTags) {details.push({ label: 'Tags', text: rawTags });}
-            if (url) {details.push({ label: 'URL', text: url });}
+            if (rawTags) {
+                details.push({ label: 'Tags', text: rawTags });
+            }
+            if (url) {
+                details.push({ label: 'URL', text: url });
+            }
             entries.push({
                 id: `bm:${w.id}`,
                 widgetId: w.id,
@@ -49,7 +57,8 @@ export function coreSearchProvider(context: PackageSearchContext): PackageSearch
                 kind: 'bookmark',
                 title: resolved.title,
                 subtitle,
-                searchText: `${resolved.title} ${w.title} ${resolved.subtitle || ''} ${w.subtitle || ''} ${w.detailValue || ''} ${rawTags} ${screenTitle}`.toLowerCase(),
+                searchText:
+                    `${resolved.title} ${w.title} ${resolved.subtitle || ''} ${w.subtitle || ''} ${w.detailValue || ''} ${rawTags} ${screenTitle}`.toLowerCase(),
                 screenKey: w.screen,
                 screenTitle,
                 originLabel: screenTitle,
@@ -78,7 +87,8 @@ export function coreSearchProvider(context: PackageSearchContext): PackageSearch
                 subtitle: snippet
                     ? snippet.slice(0, 90)
                     : translate(lang, 'packages.core.search.notesTileFallback'),
-                searchText: `${resolved.title} ${w.title} ${w.noteContent || ''} ${screenTitle} notizen notes`.toLowerCase(),
+                searchText:
+                    `${resolved.title} ${w.title} ${w.noteContent || ''} ${screenTitle} notizen notes`.toLowerCase(),
                 screenKey: w.screen,
                 screenTitle,
                 originLabel: screenTitle,
@@ -109,7 +119,8 @@ export function coreSearchProvider(context: PackageSearchContext): PackageSearch
                 subtitle: translate(lang, 'packages.core.search.todoOpenCountSubtitle', {
                     count: openCount,
                 }),
-                searchText: `${resolved.title} ${w.title} ${todoTexts} ${screenTitle} todo aufgaben`.toLowerCase(),
+                searchText:
+                    `${resolved.title} ${w.title} ${todoTexts} ${screenTitle} todo aufgaben`.toLowerCase(),
                 screenKey: w.screen,
                 screenTitle,
                 originLabel: screenTitle,
@@ -129,29 +140,39 @@ export function coreSearchProvider(context: PackageSearchContext): PackageSearch
                 kind: 'widget',
                 title: resolved.title,
                 subtitle: resolved.subtitle || configUrlText || resolved.detailLabel || w.type,
-                searchText: `${resolved.title} ${w.title} ${resolved.subtitle || ''} ${configUrlText} ${screenTitle} ${w.type}`.toLowerCase(),
+                searchText:
+                    `${resolved.title} ${w.title} ${resolved.subtitle || ''} ${configUrlText} ${screenTitle} ${w.type}`.toLowerCase(),
                 screenKey: w.screen,
                 screenTitle,
                 originLabel: screenTitle,
-                icon: w.icon || (w.type === 'webhook' ? 'ph-duotone ph-lightning' : 'ph-duotone ph-brackets-curly'),
+                icon:
+                    w.icon ||
+                    (w.type === 'webhook'
+                        ? 'ph-duotone ph-lightning'
+                        : 'ph-duotone ph-brackets-curly'),
                 iconColor: w.iconColor || 'text-sky-500',
-                searchableDetails: configUrlText ? [{ label: 'Endpoint', text: configUrlText }] : undefined,
+                searchableDetails: configUrlText
+                    ? [{ label: 'Endpoint', text: configUrlText }]
+                    : undefined,
             });
             continue;
         }
 
         if (w.type === 'host-info') {
-            const diskPath = typeof w.config?.diskPath === 'string' && w.config.diskPath.trim()
-                ? w.config.diskPath.trim()
-                : '/';
+            const diskPath =
+                typeof w.config?.diskPath === 'string' && w.config.diskPath.trim()
+                    ? w.config.diskPath.trim()
+                    : '/';
             entries.push({
                 id: `widget:${w.id}`,
                 widgetId: w.id,
                 widgetType: w.type,
                 kind: 'widget',
                 title: resolved.title,
-                subtitle: resolved.subtitle || translate(lang, 'packages.core.hostInfoSearchSubtitle'),
-                searchText: `${resolved.title} ${w.title} ${diskPath} ${screenTitle} cpu ram memory disk storage speicher uptime host server system`.toLowerCase(),
+                subtitle:
+                    resolved.subtitle || translate(lang, 'packages.core.hostInfoSearchSubtitle'),
+                searchText:
+                    `${resolved.title} ${w.title} ${diskPath} ${screenTitle} cpu ram memory disk storage speicher uptime host server system`.toLowerCase(),
                 screenKey: w.screen,
                 screenTitle,
                 originLabel: screenTitle,
@@ -169,7 +190,8 @@ export function coreSearchProvider(context: PackageSearchContext): PackageSearch
                 kind: 'widget',
                 title: resolved.title,
                 subtitle: w.detailValue || resolved.subtitle || '',
-                searchText: `${resolved.title} ${w.title} ${w.detailValue || ''} ${screenTitle} ${w.type}`.toLowerCase(),
+                searchText:
+                    `${resolved.title} ${w.title} ${w.detailValue || ''} ${screenTitle} ${w.type}`.toLowerCase(),
                 screenKey: w.screen,
                 screenTitle,
                 originLabel: screenTitle,
@@ -193,7 +215,8 @@ export function coreSearchProvider(context: PackageSearchContext): PackageSearch
                           title: targetTitle,
                       })
                     : resolved.subtitle || '',
-                searchText: `${appearance.title} ${w.title} ${targetTitle} ${w.detailValue || ''} ${screenTitle}`.toLowerCase(),
+                searchText:
+                    `${appearance.title} ${w.title} ${targetTitle} ${w.detailValue || ''} ${screenTitle}`.toLowerCase(),
                 screenKey: w.screen,
                 screenTitle,
                 originLabel: screenTitle,
@@ -239,8 +262,7 @@ export function coreSearchProvider(context: PackageSearchContext): PackageSearch
                 screenTitle,
                 originLabel: screenTitle,
                 icon: w.icon || (w.type === 'ip' ? 'ph-duotone ph-map-pin' : 'ph-duotone ph-globe'),
-                iconColor:
-                    w.iconColor || (w.type === 'ip' ? 'text-blue-500' : 'text-emerald-500'),
+                iconColor: w.iconColor || (w.type === 'ip' ? 'text-blue-500' : 'text-emerald-500'),
                 searchableDetails: targetDetails,
             });
         }

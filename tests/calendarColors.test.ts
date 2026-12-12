@@ -133,9 +133,6 @@ describe('Calendar unified Tailwind color family catalog & resolution', () => {
         const calendarSettings = validated.settings.calendar as {
             sources?: Array<{ color: string }>;
         };
-        expect(calendarSettings.sources?.map((source) => source.color)).toEqual([
-            'teal',
-            'violet',
-        ]);
+        expect(calendarSettings.sources?.map((source) => source.color)).toEqual(['teal', 'violet']);
     });
 });

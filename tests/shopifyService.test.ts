@@ -45,7 +45,11 @@ function buildMinimalPersistedState(settings: Record<string, unknown>) {
     };
 }
 
-function createJsonResponse(payload: unknown, status = 200, headers?: Record<string, string>): Response {
+function createJsonResponse(
+    payload: unknown,
+    status = 200,
+    headers?: Record<string, string>,
+): Response {
     return new Response(JSON.stringify(payload), {
         status,
         headers: {
@@ -491,9 +495,7 @@ describe('server/services/shopifyService & security', () => {
         expect(customersResponse.data.newCustomers7d).toBeNull();
         expect(customersResponse.data.scopeMissing).toBe('read_customers');
 
-        await expect(
-            getShopifyOrders({ domain: 'other-store.myshopify.com' }),
-        ).rejects.toThrow();
+        await expect(getShopifyOrders({ domain: 'other-store.myshopify.com' })).rejects.toThrow();
     });
 
     it('maps upstream Shopify 401 errors to HTTP 424 on /api/shop routes and invalidates shopify cache on secret changes', async () => {
@@ -540,14 +542,11 @@ describe('server/services/shopifyService & security', () => {
         globalThis.fetch = fetchMock as typeof fetch;
 
         try {
-            const secretUpdateResponse = await realFetch(
-                `${baseUrl}/api/secrets/shop.adminToken`,
-                {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ value: 'shpat_rotated_token' }),
-                },
-            );
+            const secretUpdateResponse = await realFetch(`${baseUrl}/api/secrets/shop.adminToken`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ value: 'shpat_rotated_token' }),
+            });
             expect(secretUpdateResponse.status).toBe(200);
             expect(serverCache.get('shopify:shop:nordlicht-shop.myshopify.com')).toBeNull();
             expect(

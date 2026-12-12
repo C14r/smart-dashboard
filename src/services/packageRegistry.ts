@@ -47,9 +47,13 @@ function buildRegisteredPackages(): Record<string, DashboardPackageManifest> {
     }
 
     for (const extensionManifest of externalPackageManifests) {
-        if (!extensionManifest || typeof extensionManifest.slug !== 'string') {continue;}
+        if (!extensionManifest || typeof extensionManifest.slug !== 'string') {
+            continue;
+        }
         const slug = extensionManifest.slug.trim().toLowerCase();
-        if (!slug || BUILTIN_SLUG_SET.has(slug) || map[slug]) {continue;}
+        if (!slug || BUILTIN_SLUG_SET.has(slug) || map[slug]) {
+            continue;
+        }
 
         const normalizedWidgets = Array.isArray(extensionManifest.widgets)
             ? extensionManifest.widgets.map((item) => ({
@@ -72,7 +76,8 @@ function buildRegisteredPackages(): Record<string, DashboardPackageManifest> {
 export const REGISTERED_PACKAGES: Record<string, DashboardPackageManifest> =
     buildRegisteredPackages();
 
-export const REGISTERED_PACKAGE_LIST: DashboardPackageManifest[] = Object.values(REGISTERED_PACKAGES);
+export const REGISTERED_PACKAGE_LIST: DashboardPackageManifest[] =
+    Object.values(REGISTERED_PACKAGES);
 
 export const WIDGET_PACKAGES: WidgetPackageMeta[] = REGISTERED_PACKAGE_LIST.map((manifest) => ({
     slug: manifest.slug,
@@ -97,9 +102,7 @@ export const WIDGETS_WITH_CUSTOM_DETAIL_UI = new Set<string>(
 
 export const WIDGETS_WITH_SETTINGS_COMPONENT = new Set<string>(
     REGISTERED_PACKAGE_LIST.flatMap((manifest) =>
-        manifest.widgetSettingsComponents
-            ? Object.keys(manifest.widgetSettingsComponents)
-            : [],
+        manifest.widgetSettingsComponents ? Object.keys(manifest.widgetSettingsComponents) : [],
     ),
 );
 
@@ -113,7 +116,9 @@ const WIDGET_TYPE_TO_PKG = new Map<string, string>(
 
 export function getWidgetPackage(type: string): string {
     const catalogPackage = WIDGET_TYPE_TO_PKG.get(type);
-    if (catalogPackage) {return catalogPackage;}
+    if (catalogPackage) {
+        return catalogPackage;
+    }
     const index = type.indexOf(':');
     return index === -1 ? 'core' : type.slice(0, index);
 }
@@ -127,7 +132,9 @@ export function getWidgetPackageLabel(type: string): string {
 }
 
 export function getPackageNameBySlug(slug: string): string {
-    if (slug === 'all') {return 'Alle Pakete';}
+    if (slug === 'all') {
+        return 'Alle Pakete';
+    }
     return WIDGET_PACKAGE_MAP.get(slug)?.name || slug;
 }
 

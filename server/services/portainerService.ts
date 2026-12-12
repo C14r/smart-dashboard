@@ -301,7 +301,15 @@ const demoContainersByEndpoint = new Map<string, PortainerContainerRecord[]>([
     ],
 ]);
 
-const demoStacksByEndpoint = new Map<string, Array<{ id: string; name: string; type: 'compose' | 'swarm' | 'kubernetes'; status: 'active' | 'inactive' }>>([
+const demoStacksByEndpoint = new Map<
+    string,
+    Array<{
+        id: string;
+        name: string;
+        type: 'compose' | 'swarm' | 'kubernetes';
+        status: 'active' | 'inactive';
+    }>
+>([
     [
         '1',
         [
@@ -359,9 +367,7 @@ async function resolvePortainerConfig(overrides?: {
             : undefined);
 
     const stateUsername =
-        typeof networkRaw.portainerUsername === 'string'
-            ? networkRaw.portainerUsername.trim()
-            : '';
+        typeof networkRaw.portainerUsername === 'string' ? networkRaw.portainerUsername.trim() : '';
     const envUsername = readEnvString('PORTAINER_USERNAME');
     const username =
         overrides?.username !== undefined
@@ -414,8 +420,7 @@ async function resolvePortainerConfig(overrides?: {
     );
 
     let authMode: PortainerAuthMode =
-        rawAuthMode ||
-        (!apiKey && username && password ? 'credentials' : 'apiKey');
+        rawAuthMode || (!apiKey && username && password ? 'credentials' : 'apiKey');
 
     // If no explicit override was provided (e.g. direct API call or .env-only credentials while state holds default 'apiKey'),
     // fall back cleanly to the configured credential mode when the default/stored mode has no credentials.
@@ -438,15 +443,13 @@ async function resolvePortainerConfig(overrides?: {
     }
 
     const hasSelectedCredentials =
-        authMode === 'apiKey'
-            ? Boolean(apiKey)
-            : Boolean(username && password);
+        authMode === 'apiKey' ? Boolean(apiKey) : Boolean(username && password);
 
     const configured = Boolean(
         portainerUrl &&
-            (hasSelectedCredentials ||
-                (authMode === 'apiKey' && hasApiKeyPlaceholder && apiKey) ||
-                (authMode === 'credentials' && hasPasswordPlaceholder && username && password)),
+        (hasSelectedCredentials ||
+            (authMode === 'apiKey' && hasApiKeyPlaceholder && apiKey) ||
+            (authMode === 'credentials' && hasPasswordPlaceholder && username && password)),
     );
 
     const mockMode = isEnvironmentDemoOverrideEnabled() || isStateDemoModeEnabled(state);
@@ -536,7 +539,9 @@ function resolveDemoEndpoint(requestedId?: string): PortainerEndpointInfo {
     const clean = (requestedId || '').trim();
     if (clean) {
         const match = demoEndpoints.find((ep) => ep.id === clean || ep.name === clean);
-        if (match) {return match;}
+        if (match) {
+            return match;
+        }
     }
     return demoEndpoints[0];
 }
@@ -565,14 +570,15 @@ async function resolveLiveEndpoint(
         if (matched) {
             return { endpointId: matched.id, endpointName: matched.name, endpoints };
         }
-        return { endpointId: sanitizePortainerEndpointId(candidate), endpointName: candidate, endpoints };
+        return {
+            endpointId: sanitizePortainerEndpointId(candidate),
+            endpointName: candidate,
+            endpoints,
+        };
     }
 
     const byName = candidate ? endpoints.find((ep) => ep.name === candidate) : undefined;
-    const preferred =
-        byName ||
-        endpoints.find((ep) => ep.status === 'online') ||
-        endpoints[0];
+    const preferred = byName || endpoints.find((ep) => ep.status === 'online') || endpoints[0];
 
     if (preferred) {
         return { endpointId: preferred.id, endpointName: preferred.name, endpoints };
@@ -587,7 +593,9 @@ function enrichStacksWithContainers(
 ): PortainerStackRecord[] {
     const countsByStack = new Map<string, { total: number; running: number; stopped: number }>();
     for (const container of containers) {
-        if (!container.stack) {continue;}
+        if (!container.stack) {
+            continue;
+        }
         const key = container.stack.toLowerCase();
         const entry = countsByStack.get(key) || { total: 0, running: 0, stopped: 0 };
         entry.total += 1;
@@ -715,7 +723,9 @@ export async function getPortainerEndpointsList(parameters?: {
     username?: string;
     allowSelfSigned?: boolean;
     forceRefresh?: boolean;
-}): Promise<CacheLoadResult<{ demo: boolean; configured?: boolean; endpoints: PortainerEndpointInfo[] }>> {
+}): Promise<
+    CacheLoadResult<{ demo: boolean; configured?: boolean; endpoints: PortainerEndpointInfo[] }>
+> {
     const config = await resolvePortainerConfig({
         portainerUrl: parameters?.portainerUrl,
         authMode: parameters?.authMode,
@@ -749,12 +759,14 @@ export async function getPortainerEndpointsList(parameters?: {
         cacheKey,
         { ttlMs: PORTAINER_ENDPOINTS_TTL_MS, forceRefresh: parameters?.forceRefresh },
         async () => {
-            const endpoints = await withPortainerAuth(config, ({ baseUrl: resolvedUrl, authHeaders }) =>
-                fetchPortainerEndpoints({
-                    baseUrl: resolvedUrl,
-                    authHeaders,
-                    allowSelfSigned: config.allowSelfSigned,
-                }),
+            const endpoints = await withPortainerAuth(
+                config,
+                ({ baseUrl: resolvedUrl, authHeaders }) =>
+                    fetchPortainerEndpoints({
+                        baseUrl: resolvedUrl,
+                        authHeaders,
+                        allowSelfSigned: config.allowSelfSigned,
+                    }),
             );
             return {
                 demo: false,
@@ -783,7 +795,8 @@ export async function getPortainerContainers(parameters?: {
 
     if (config.mockMode) {
         const endpoint = resolveDemoEndpoint(parameters?.endpointId || config.endpointId);
-        const list = demoContainersByEndpoint.get(endpoint.id) || demoContainersByEndpoint.get('1') || [];
+        const list =
+            demoContainersByEndpoint.get(endpoint.id) || demoContainersByEndpoint.get('1') || [];
         return {
             hit: false,
             data: {
@@ -850,7 +863,13 @@ export async function executePortainerContainerAction(parameters: {
     authMode?: PortainerAuthMode;
     username?: string;
     allowSelfSigned?: boolean;
-}): Promise<{ id: string; action: PortainerContainerAction; running: boolean; state: string; demo: boolean }> {
+}): Promise<{
+    id: string;
+    action: PortainerContainerAction;
+    running: boolean;
+    state: string;
+    demo: boolean;
+}> {
     const cleanContainerId = sanitizeDockerContainerId(parameters.containerId);
     const config = await resolvePortainerConfig({
         portainerUrl: parameters.portainerUrl,
@@ -862,7 +881,8 @@ export async function executePortainerContainerAction(parameters: {
 
     if (config.mockMode) {
         const endpoint = resolveDemoEndpoint(parameters.endpointId || config.endpointId);
-        const list = demoContainersByEndpoint.get(endpoint.id) || demoContainersByEndpoint.get('1') || [];
+        const list =
+            demoContainersByEndpoint.get(endpoint.id) || demoContainersByEndpoint.get('1') || [];
         const target = list.find(
             (item) =>
                 item.id === cleanContainerId ||
@@ -953,7 +973,8 @@ export async function getPortainerContainerLogs(parameters: {
 
     if (config.mockMode) {
         const endpoint = resolveDemoEndpoint(parameters.endpointId || config.endpointId);
-        const list = demoContainersByEndpoint.get(endpoint.id) || demoContainersByEndpoint.get('1') || [];
+        const list =
+            demoContainersByEndpoint.get(endpoint.id) || demoContainersByEndpoint.get('1') || [];
         const target = list.find(
             (item) => item.id === cleanContainerId || item.name === cleanContainerId,
         );
@@ -1032,16 +1053,19 @@ export async function getPortainerStacks(parameters?: {
 
     if (config.mockMode) {
         const endpoint = resolveDemoEndpoint(parameters?.endpointId || config.endpointId);
-        const containers = demoContainersByEndpoint.get(endpoint.id) || demoContainersByEndpoint.get('1') || [];
-        const rawStacks = (demoStacksByEndpoint.get(endpoint.id) || demoStacksByEndpoint.get('1') || []).map(
-            (stack): PortainerStackRecord => ({
-                ...stack,
-                endpointId: endpoint.id,
-                serviceCount: 0,
-                runningCount: 0,
-                stoppedCount: 0,
-            }),
-        );
+        const containers =
+            demoContainersByEndpoint.get(endpoint.id) || demoContainersByEndpoint.get('1') || [];
+        const rawStacks = (
+            demoStacksByEndpoint.get(endpoint.id) ||
+            demoStacksByEndpoint.get('1') ||
+            []
+        ).map((stack): PortainerStackRecord => ({
+            ...stack,
+            endpointId: endpoint.id,
+            serviceCount: 0,
+            runningCount: 0,
+            stoppedCount: 0,
+        }));
         return {
             hit: false,
             data: {
@@ -1117,7 +1141,12 @@ export async function executePortainerStackAction(parameters: {
     authMode?: PortainerAuthMode;
     username?: string;
     allowSelfSigned?: boolean;
-}): Promise<{ id: string; action: PortainerStackAction; status: 'active' | 'inactive'; demo: boolean }> {
+}): Promise<{
+    id: string;
+    action: PortainerStackAction;
+    status: 'active' | 'inactive';
+    demo: boolean;
+}> {
     const cleanStackId = sanitizePortainerStackId(parameters.stackId);
     const config = await resolvePortainerConfig({
         portainerUrl: parameters.portainerUrl,
@@ -1129,8 +1158,11 @@ export async function executePortainerStackAction(parameters: {
 
     if (config.mockMode) {
         const endpoint = resolveDemoEndpoint(parameters.endpointId || config.endpointId);
-        const stackList = demoStacksByEndpoint.get(endpoint.id) || demoStacksByEndpoint.get('1') || [];
-        const target = stackList.find((item) => item.id === cleanStackId || item.name === cleanStackId);
+        const stackList =
+            demoStacksByEndpoint.get(endpoint.id) || demoStacksByEndpoint.get('1') || [];
+        const target = stackList.find(
+            (item) => item.id === cleanStackId || item.name === cleanStackId,
+        );
         if (!target) {
             throw new HttpApiError(404, `Stack „${cleanStackId}“ nicht gefunden.`);
         }
@@ -1206,7 +1238,8 @@ export async function getPortainerHostMetrics(parameters?: {
 
     if (config.mockMode) {
         const endpoint = resolveDemoEndpoint(parameters?.endpointId || config.endpointId);
-        const containers = demoContainersByEndpoint.get(endpoint.id) || demoContainersByEndpoint.get('1') || [];
+        const containers =
+            demoContainersByEndpoint.get(endpoint.id) || demoContainersByEndpoint.get('1') || [];
         const stacks = demoStacksByEndpoint.get(endpoint.id) || demoStacksByEndpoint.get('1') || [];
         const running = containers.filter((container) => container.running).length;
         const stopped = containers.filter((container) => !container.running).length;
@@ -1294,10 +1327,16 @@ export async function getPortainerHostMetrics(parameters?: {
                 ]);
 
                 const runningFromContainers = containers.filter((c) => c.running).length;
-                const stoppedFromContainers = containers.filter((c) => !c.running && c.state !== 'paused').length;
+                const stoppedFromContainers = containers.filter(
+                    (c) => !c.running && c.state !== 'paused',
+                ).length;
                 const pausedFromContainers = containers.filter((c) => c.state === 'paused').length;
-                const healthyFromContainers = containers.filter((c) => c.health === 'healthy').length;
-                const unhealthyFromContainers = containers.filter((c) => c.health === 'unhealthy').length;
+                const healthyFromContainers = containers.filter(
+                    (c) => c.health === 'healthy',
+                ).length;
+                const unhealthyFromContainers = containers.filter(
+                    (c) => c.health === 'unhealthy',
+                ).length;
 
                 return {
                     demo: false,
@@ -1317,26 +1356,38 @@ export async function getPortainerHostMetrics(parameters?: {
                         runningContainers:
                             containers.length > 0
                                 ? runningFromContainers
-                                : Number(dockerInfo?.ContainersRunning ?? endpoint?.runningContainers ?? 0),
+                                : Number(
+                                      dockerInfo?.ContainersRunning ??
+                                          endpoint?.runningContainers ??
+                                          0,
+                                  ),
                         stoppedContainers:
                             containers.length > 0
                                 ? stoppedFromContainers
-                                : Number(dockerInfo?.ContainersStopped ?? endpoint?.stoppedContainers ?? 0),
+                                : Number(
+                                      dockerInfo?.ContainersStopped ??
+                                          endpoint?.stoppedContainers ??
+                                          0,
+                                  ),
                         pausedContainers:
                             containers.length > 0
                                 ? pausedFromContainers
-                                : Number(dockerInfo?.ContainersPaused ?? endpoint?.pausedContainers ?? 0),
+                                : Number(
+                                      dockerInfo?.ContainersPaused ??
+                                          endpoint?.pausedContainers ??
+                                          0,
+                                  ),
                         healthyContainers:
                             containers.length > 0
                                 ? healthyFromContainers
-                                : endpoint?.healthyContainers ?? 0,
+                                : (endpoint?.healthyContainers ?? 0),
                         unhealthyContainers:
                             containers.length > 0
                                 ? unhealthyFromContainers
-                                : endpoint?.unhealthyContainers ?? 0,
+                                : (endpoint?.unhealthyContainers ?? 0),
                         imageCount: Number(dockerInfo?.Images ?? endpoint?.imageCount ?? 0) || 0,
                         volumeCount: endpoint?.volumeCount ?? 0,
-                        stackCount: stacks.length > 0 ? stacks.length : endpoint?.stackCount ?? 0,
+                        stackCount: stacks.length > 0 ? stacks.length : (endpoint?.stackCount ?? 0),
                         updatedAt: Date.now(),
                     },
                 };

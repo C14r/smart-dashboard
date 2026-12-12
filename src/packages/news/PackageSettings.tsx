@@ -24,7 +24,9 @@ export const NewsPackageSettings: React.FC<PackageSettingsProps> = ({
                 <div className="py-4 flex items-center justify-between">
                     <div>
                         <div className="font-medium">{t('packages.news.showImages')}</div>
-                        <div className="text-xs text-slate-500">{t('packages.news.showImagesDesc')}</div>
+                        <div className="text-xs text-slate-500">
+                            {t('packages.news.showImagesDesc')}
+                        </div>
                     </div>
                     <button
                         type="button"
@@ -35,7 +37,9 @@ export const NewsPackageSettings: React.FC<PackageSettingsProps> = ({
                             }))
                         }
                         className={`${
-                            settings.news.showImages ? 'bg-accent-600 text-accent-contrast' : 'bg-slate-100 dark:bg-slate-800'
+                            settings.news.showImages
+                                ? 'bg-accent-600 text-accent-contrast'
+                                : 'bg-slate-100 dark:bg-slate-800'
                         } px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer`}
                     >
                         {settings.news.showImages ? t('common.on') : t('common.off')}
@@ -44,14 +48,19 @@ export const NewsPackageSettings: React.FC<PackageSettingsProps> = ({
                 <div className="py-4 flex items-center justify-between">
                     <div>
                         <div className="font-medium">{t('packages.news.feedRefresh')}</div>
-                        <div className="text-xs text-slate-500">{t('packages.news.feedRefreshDesc')}</div>
+                        <div className="text-xs text-slate-500">
+                            {t('packages.news.feedRefreshDesc')}
+                        </div>
                     </div>
                     <button
                         type="button"
                         onClick={() =>
                             onUpdateSettings((previous) => ({
                                 ...previous,
-                                news: { ...previous.news, pollMin: previous.news.pollMin === 10 ? 30 : 10 },
+                                news: {
+                                    ...previous.news,
+                                    pollMin: previous.news.pollMin === 10 ? 30 : 10,
+                                },
                             }))
                         }
                         className="px-3.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs tabular-nums font-medium cursor-pointer"
@@ -62,7 +71,9 @@ export const NewsPackageSettings: React.FC<PackageSettingsProps> = ({
                 <div className="py-4 flex items-center justify-between">
                     <div>
                         <div className="font-medium">{t('packages.news.wikiLangLabel')}</div>
-                        <div className="text-xs text-slate-500">{t('packages.news.wikiLangDesc')}</div>
+                        <div className="text-xs text-slate-500">
+                            {t('packages.news.wikiLangDesc')}
+                        </div>
                     </div>
                     <div className="flex gap-1.5 text-xs">
                         <button

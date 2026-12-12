@@ -18,11 +18,7 @@ import {
 } from '../services/fritzboxService.ts';
 import { isStorageSystemError } from '../stateStore.ts';
 
-function handleFritzboxError(
-    res: express.Response,
-    error: unknown,
-    fallbackMessage: string,
-): void {
+function handleFritzboxError(res: express.Response, error: unknown, fallbackMessage: string): void {
     if (error instanceof HttpApiError) {
         res.status(resolveProxyErrorStatus(error.statusCode)).json({ error: error.message });
         return;
@@ -210,8 +206,7 @@ export function createFritzboxRouter(): Router {
     router.get('/guest-wifi', async (req, res) => {
         const host = typeof req.query.host === 'string' ? req.query.host : undefined;
         const username = typeof req.query.username === 'string' ? req.query.username : undefined;
-        const guestSsid =
-            typeof req.query.guestSsid === 'string' ? req.query.guestSsid : undefined;
+        const guestSsid = typeof req.query.guestSsid === 'string' ? req.query.guestSsid : undefined;
         const forceRefresh = parseForceRefresh(req.query.refresh);
 
         try {
@@ -265,11 +260,7 @@ export function createFritzboxRouter(): Router {
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
             res.json(data);
         } catch (error) {
-            handleFritzboxError(
-                res,
-                error,
-                'FRITZ!Box Live-Traffic konnte nicht geladen werden.',
-            );
+            handleFritzboxError(res, error, 'FRITZ!Box Live-Traffic konnte nicht geladen werden.');
         }
     });
 

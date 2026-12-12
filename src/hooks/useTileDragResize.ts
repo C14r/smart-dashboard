@@ -54,7 +54,9 @@ export function useTileDragResize({
 
     const finishDrag = useCallback(() => {
         const session = dragSessionRef.current;
-        if (!session) {return;}
+        if (!session) {
+            return;
+        }
         if (session.started) {
             if (session.ghostEl && session.ghostEl.parentNode) {
                 session.ghostEl.parentNode.removeChild(session.ghostEl);
@@ -70,7 +72,9 @@ export function useTileDragResize({
     }, []);
 
     const finishResize = useCallback(() => {
-        if (!resizeSessionRef.current) {return;}
+        if (!resizeSessionRef.current) {
+            return;
+        }
         resizeSessionRef.current = null;
         setResizingId(null);
         setResizingScreen(null);
@@ -88,13 +92,17 @@ export function useTileDragResize({
     useEffect(() => {
         const handlePointerMove = (e: PointerEvent) => {
             const session = dragSessionRef.current;
-            if (!session || !arrangeModeRef.current) {return;}
+            if (!session || !arrangeModeRef.current) {
+                return;
+            }
 
             const dx = e.clientX - session.startX;
             const dy = e.clientY - session.startY;
 
             if (!session.started) {
-                if (Math.hypot(dx, dy) < 4) {return;}
+                if (Math.hypot(dx, dy) < 4) {
+                    return;
+                }
 
                 session.started = true;
                 setDraggingId(session.tileId);
@@ -123,7 +131,9 @@ export function useTileDragResize({
                 document.body.classList.add('select-none', 'cursor-grabbing');
             }
 
-            if (e.cancelable) {e.preventDefault();}
+            if (e.cancelable) {
+                e.preventDefault();
+            }
 
             if (session.ghostEl) {
                 session.ghostEl.style.transform = `translate3d(${e.clientX - session.offsetX}px, ${e.clientY - session.offsetY}px, 0) scale(1.03)`;
@@ -165,8 +175,12 @@ export function useTileDragResize({
 
         const handleResizeMove = (e: PointerEvent) => {
             const session = resizeSessionRef.current;
-            if (!session || !arrangeModeRef.current) {return;}
-            if (e.cancelable) {e.preventDefault();}
+            if (!session || !arrangeModeRef.current) {
+                return;
+            }
+            if (e.cancelable) {
+                e.preventDefault();
+            }
 
             const dx = e.clientX - session.startX;
             const dy = e.clientY - session.startY;
@@ -179,7 +193,8 @@ export function useTileDragResize({
 
             for (const candidate of allowed) {
                 const [c, r] = parseTileSize(candidate);
-                const distribution = (c - targetCols) * (c - targetCols) + (r - targetRows) * (r - targetRows);
+                const distribution =
+                    (c - targetCols) * (c - targetCols) + (r - targetRows) * (r - targetRows);
                 if (distribution < bestDistribution) {
                     bestDistribution = distribution;
                     bestSize = candidate;
@@ -236,7 +251,13 @@ export function useTileDragResize({
             window.removeEventListener('blur', onWindowEnd);
             window.removeEventListener('click', onWindowClickCapture, true);
         };
-    }, [finishInteractions, getAllowedSizesForTile, getDefaultSizeForTile, setTileOrders, setTileSize]);
+    }, [
+        finishInteractions,
+        getAllowedSizesForTile,
+        getDefaultSizeForTile,
+        setTileOrders,
+        setTileSize,
+    ]);
 
     const tileDragClass = useCallback(
         (sk: ScreenKey, tileId: string): string => {
@@ -259,7 +280,9 @@ export function useTileDragResize({
             if (!arrangeMode || modalOpen || screen !== sk) {
                 return;
             }
-            if (event.pointerType === 'mouse' && event.button !== 0) {return;}
+            if (event.pointerType === 'mouse' && event.button !== 0) {
+                return;
+            }
 
             const tileElement = event.currentTarget;
             const targetElement = event.target as HTMLElement | null;
@@ -289,15 +312,25 @@ export function useTileDragResize({
 
     const onResizePointerDown = useCallback(
         (event: React.PointerEvent<HTMLElement>, sk: ScreenKey, tileId: string) => {
-            if (!arrangeMode || modalOpen || screen !== sk) {return;}
-            if (event.pointerType === 'mouse' && event.button !== 0) {return;}
+            if (!arrangeMode || modalOpen || screen !== sk) {
+                return;
+            }
+            if (event.pointerType === 'mouse' && event.button !== 0) {
+                return;
+            }
 
             event.stopPropagation();
-            if (event.cancelable) {event.preventDefault();}
+            if (event.cancelable) {
+                event.preventDefault();
+            }
 
             const handleElement = event.currentTarget;
-            const tileElement = handleElement.closest(`[data-tile-id="${tileId}"]`) as HTMLElement | null;
-            if (!tileElement) {return;}
+            const tileElement = handleElement.closest(
+                `[data-tile-id="${tileId}"]`,
+            ) as HTMLElement | null;
+            if (!tileElement) {
+                return;
+            }
 
             const rect = tileElement.getBoundingClientRect();
             const currentSize = getTileSize(sk, tileId);

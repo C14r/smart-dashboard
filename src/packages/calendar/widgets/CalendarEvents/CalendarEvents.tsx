@@ -232,7 +232,9 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
             ) : isUnconfigured ? (
                 <WidgetUnconfiguredState
                     iconClass="ph ph-calendar"
-                    message={t('packages.common.unconfigured', { name: t('packages.calendar.name') })}
+                    message={t('packages.common.unconfigured', {
+                        name: t('packages.calendar.name'),
+                    })}
                     onOpenSettings={() => onOpenSettings('pkg-calendar')}
                     arrangeMode={arrangeMode}
                     compact={isCompactTile}
@@ -314,7 +316,10 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
                                         {(calendarLabel || locationLabel) && (
                                             <div className="text-[11px] text-slate-400 dark:text-slate-500 truncate mt-0.5 flex items-center gap-1.5">
                                                 {calendarLabel && (
-                                                    <span className="truncate" title={calendarLabel}>
+                                                    <span
+                                                        className="truncate"
+                                                        title={calendarLabel}
+                                                    >
                                                         {calendarLabel}
                                                     </span>
                                                 )}
@@ -324,7 +329,10 @@ export const CalendarEvents: React.FC<WidgetProps> = ({
                                                 {locationLabel && (
                                                     <span className="flex items-center gap-1 truncate min-w-0">
                                                         <i className="ph ph-map-pin text-[10px] shrink-0"></i>
-                                                        <span className="truncate" title={locationLabel}>
+                                                        <span
+                                                            className="truncate"
+                                                            title={locationLabel}
+                                                        >
                                                             {locationLabel}
                                                         </span>
                                                     </span>

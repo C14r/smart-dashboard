@@ -13,9 +13,9 @@ order: 14
 
 Add and organize all household calendars once under **Settings → Calendar → My Calendars**:
 
-1. **Multiple ICS / iCal Links (iCloud, Google, Nextcloud, clubs)**: Click **Add calendar**, choose *ICS / iCal Link*, assign a name and color, paste your private feed URL, and verify it with **Test**.
+1. **Multiple ICS / iCal Links (iCloud, Google, Nextcloud, clubs)**: Click **Add calendar**, choose _ICS / iCal Link_, assign a name and color, paste your private feed URL, and verify it with **Test**.
 2. **Main CalDAV Server (optional)**: Enter your CalDAV server URL, username, and password, click **Test connection & discover calendars**, and add discovered calendars in one click.
-3. **Extra CalDAV Accounts**: Add separate CalDAV servers or logins anytime via *Custom CalDAV Account*.
+3. **Extra CalDAV Accounts**: Add separate CalDAV servers or logins anytime via _Custom CalDAV Account_.
 
 ## Per-Tile Views & Filtering
 

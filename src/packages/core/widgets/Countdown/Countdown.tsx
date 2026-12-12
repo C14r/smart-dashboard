@@ -17,10 +17,7 @@ import {
 import { normalizeIconClass } from '@/services/constants';
 import type { WidgetProps } from '@/types/dashboard';
 
-function readCountdownState(
-    storageKey: string,
-    fallbackMinutes: number,
-): PersistedCountdownState {
+function readCountdownState(storageKey: string, fallbackMinutes: number): PersistedCountdownState {
     try {
         const rawJson = window.localStorage.getItem(storageKey);
         return parseCountdownState(rawJson, fallbackMinutes, Date.now());
@@ -29,10 +26,7 @@ function readCountdownState(
     }
 }
 
-function writeCountdownState(
-    storageKey: string,
-    countdownState: PersistedCountdownState,
-): void {
+function writeCountdownState(storageKey: string, countdownState: PersistedCountdownState): void {
     try {
         window.localStorage.setItem(storageKey, JSON.stringify(countdownState));
     } catch {
@@ -260,9 +254,7 @@ const CountdownWideThreeByOne: React.FC<CountdownLayoutProps> = ({
                     }`}
                 >
                     <i
-                        className={`ph-fill text-xs sm:text-sm ${
-                            running ? 'ph-pause' : 'ph-play'
-                        }`}
+                        className={`ph-fill text-xs sm:text-sm ${running ? 'ph-pause' : 'ph-play'}`}
                     ></i>
                     <span>{running ? labels.pauseLabel : labels.startLabel}</span>
                 </button>
@@ -613,12 +605,7 @@ export const Countdown: React.FC<WidgetProps> = ({
         return () => {
             window.clearInterval(intervalIdentifier);
         };
-    }, [
-        countdownState.running,
-        countdownState.endEpoch,
-        countdownState.durationMin,
-        storageKey,
-    ]);
+    }, [countdownState.running, countdownState.endEpoch, countdownState.durationMin, storageKey]);
 
     const progressPercent = useMemo(
         () => computeCountdownProgressPercent(countdownState),
@@ -634,12 +621,7 @@ export const Countdown: React.FC<WidgetProps> = ({
                       settings.clock.format24h,
                   )
                 : null,
-        [
-            countdownState.running,
-            countdownState.endEpoch,
-            intlLocale,
-            settings.clock.format24h,
-        ],
+        [countdownState.running, countdownState.endEpoch, intlLocale, settings.clock.format24h],
     );
 
     if (!widget.visible) {

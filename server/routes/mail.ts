@@ -13,11 +13,7 @@ import {
 import { isStorageSystemError } from '../stateStore.ts';
 import type { MailAccountSecurity, MailFilterMode } from '../../src/types/dashboard.ts';
 
-function handleMailError(
-    res: express.Response,
-    error: unknown,
-    fallbackMessage: string,
-): void {
+function handleMailError(res: express.Response, error: unknown, fallbackMessage: string): void {
     if (error instanceof HttpApiError) {
         res.status(resolveProxyErrorStatus(error.statusCode)).json({ error: error.message });
         return;

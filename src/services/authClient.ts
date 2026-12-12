@@ -112,10 +112,7 @@ export async function loginWithPassword(password: string): Promise<LoginResult> 
     }
 
     if (response.status === 429) {
-        const headerRetryAfter = Number.parseInt(
-            response.headers.get('retry-after') || '',
-            10,
-        );
+        const headerRetryAfter = Number.parseInt(response.headers.get('retry-after') || '', 10);
         const retryAfterSeconds =
             typeof body.retryAfterSeconds === 'number' && body.retryAfterSeconds > 0
                 ? body.retryAfterSeconds

@@ -48,9 +48,7 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
 
     const isPresetSelected = useMemo(
         () =>
-            options.some(
-                (option) => option.value === activeOption.value || option.value === value,
-            ),
+            options.some((option) => option.value === activeOption.value || option.value === value),
         [activeOption.value, options, value],
     );
     const parsedCustom = useMemo(() => parseTailwindTextClass(value), [value]);
@@ -103,7 +101,9 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
                                     : 'opacity-85 hover:opacity-100 hover:scale-105'
                             } w-7 h-7 rounded-full flex items-center justify-center text-white transition-all cursor-pointer shadow-xs`}
                         >
-                            {isSelected && <i className="ph-bold ph-check text-xs drop-shadow-xs"></i>}
+                            {isSelected && (
+                                <i className="ph-bold ph-check text-xs drop-shadow-xs"></i>
+                            )}
                         </button>
                     );
                 })}
@@ -133,9 +133,7 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
                     } w-7 h-7 rounded-full flex items-center justify-center transition-all cursor-pointer shadow-xs`}
                 >
                     <i
-                        className={`ph-bold ${
-                            !isPresetSelected ? 'ph-check' : 'ph-plus'
-                        } text-xs`}
+                        className={`ph-bold ${!isPresetSelected ? 'ph-check' : 'ph-plus'} text-xs`}
                     ></i>
                 </button>
             </div>

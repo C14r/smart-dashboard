@@ -28,7 +28,9 @@ export interface NetworkOverviewPayload {
 function buildProbeTarget(name: string, rawUrl: string): UptimeTarget | null {
     const cleanName = name.trim().slice(0, 60);
     const cleanInput = rawUrl.trim().slice(0, 256);
-    if (!cleanName || !cleanInput) {return null;}
+    if (!cleanName || !cleanInput) {
+        return null;
+    }
 
     let candidate = cleanInput;
     if (!/^https?:\/\//i.test(candidate)) {

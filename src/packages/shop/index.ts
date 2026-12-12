@@ -16,7 +16,8 @@ export const shopPackageManifest: DashboardPackageManifest = {
     slug: 'shop',
     name: 'Shopify',
     icon: 'ph ph-storefront',
-    description: 'Umsatz, Bestellungen, Lagerbestand, Bestseller und Kundenkennzahlen im Shopify Store.',
+    description:
+        'Umsatz, Bestellungen, Lagerbestand, Bestseller und Kundenkennzahlen im Shopify Store.',
     origin: 'builtin',
     defaultSettings: {
         mailShop: {

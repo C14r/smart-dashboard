@@ -79,7 +79,10 @@ function parseBooleanEnv(rawValue: string | undefined): boolean {
     if (!rawValue) {
         return false;
     }
-    const normalized = rawValue.trim().replace(/^["']|["']$/g, '').toLowerCase();
+    const normalized = rawValue
+        .trim()
+        .replace(/^["']|["']$/g, '')
+        .toLowerCase();
     return normalized === 'true' || normalized === '1' || normalized === 'yes';
 }
 
@@ -195,7 +198,8 @@ function selectTargetAccount(
     accounts: ResolvedMailAccount[],
     requestedAccountId?: string,
 ): ResolvedMailAccount | null {
-    const cleanRequestedId = typeof requestedAccountId === 'string' ? requestedAccountId.trim() : '';
+    const cleanRequestedId =
+        typeof requestedAccountId === 'string' ? requestedAccountId.trim() : '';
     if (cleanRequestedId) {
         const match = accounts.find((account) => account.id === cleanRequestedId);
         if (!match) {
@@ -205,10 +209,7 @@ function selectTargetAccount(
             );
         }
         if (!match.enabled) {
-            throw new HttpApiError(
-                400,
-                `Das IMAP-Konto „${match.name}“ ist deaktiviert.`,
-            );
+            throw new HttpApiError(400, `Das IMAP-Konto „${match.name}“ ist deaktiviert.`);
         }
         if (!match.isConfigured) {
             throw new HttpApiError(
@@ -284,9 +285,10 @@ export async function testMailAccountConnection(input: {
             ? input.allowSelfSigned
             : Boolean(existingAccount?.allowSelfSigned);
 
-    let password = typeof input.password === 'string' && input.password.length > 0
-        ? input.password
-        : existingAccount?.password || '';
+    let password =
+        typeof input.password === 'string' && input.password.length > 0
+            ? input.password
+            : existingAccount?.password || '';
 
     if (!password && input.accountId) {
         const storedSecret = await readSecret(`mail.account.${input.accountId.trim()}.password`);

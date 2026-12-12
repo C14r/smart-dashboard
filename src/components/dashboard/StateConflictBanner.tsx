@@ -32,9 +32,7 @@ export const StateConflictBanner: React.FC<StateConflictBannerProps> = ({
                     aria-hidden="true"
                 ></i>
                 <div>
-                    <p className="font-semibold leading-snug">
-                        {t('shell.stateConflictTitle')}
-                    </p>
+                    <p className="font-semibold leading-snug">{t('shell.stateConflictTitle')}</p>
                     <p className="mt-0.5 text-xs text-neutral-700 dark:text-neutral-300">
                         {t('shell.stateConflictDescription')}
                     </p>

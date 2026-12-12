@@ -213,7 +213,10 @@ const TodoTaskList: React.FC<TodoTaskListProps> = ({
                                     <button
                                         type="button"
                                         onPointerDown={(event) =>
-                                            stopPointerPropagationWhenInteractive(event, arrangeMode)
+                                            stopPointerPropagationWhenInteractive(
+                                                event,
+                                                arrangeMode,
+                                            )
                                         }
                                         onClick={(event) => {
                                             event.stopPropagation();
@@ -313,27 +316,19 @@ export const Todo: React.FC<WidgetProps> = ({
 }) => {
     const { lang, t } = useI18n();
     const [todoDraftText, setTodoDraftText] = useState<string>('');
-    const {
-        filterMode,
-        setFilterMode,
-        cycleFilter,
-        resetFilter,
-        isFiltered,
-    } = useWidgetCycleFilter<TodoFilterMode>({
-        options: TODO_FILTER_OPTIONS,
-        defaultFilter: 'all',
-        unfilteredValue: 'all',
-        arrangeMode,
-    });
+    const { filterMode, setFilterMode, cycleFilter, resetFilter, isFiltered } =
+        useWidgetCycleFilter<TodoFilterMode>({
+            options: TODO_FILTER_OPTIONS,
+            defaultFilter: 'all',
+            unfilteredValue: 'all',
+            arrangeMode,
+        });
     const [editingTaskIdentifier, setEditingTaskIdentifier] = useState<string | null>(null);
     const [editingDraftText, setEditingDraftText] = useState<string>('');
     const sequenceReference = useRef<number>(4);
 
     const stats = useMemo(() => computeTodoStats(todos), [todos]);
-    const filteredTodos = useMemo(
-        () => filterTodoItems(todos, filterMode),
-        [todos, filterMode],
-    );
+    const filteredTodos = useMemo(() => filterTodoItems(todos, filterMode), [todos, filterMode]);
 
     if (!widget.visible) {
         return null;
@@ -355,7 +350,10 @@ export const Todo: React.FC<WidgetProps> = ({
             return;
         }
         const identifier = `t-${Date.now()}-${sequenceReference.current++}`;
-        onUpdateTodos((previous) => [{ id: identifier, text: trimmedText, done: false }, ...previous]);
+        onUpdateTodos((previous) => [
+            { id: identifier, text: trimmedText, done: false },
+            ...previous,
+        ]);
         setTodoDraftText('');
         if (filterMode === 'done') {
             setFilterMode('open');
@@ -478,7 +476,9 @@ export const Todo: React.FC<WidgetProps> = ({
                     <div className="min-w-0">
                         <div className="flex items-center justify-between gap-1.5 min-w-0">
                             <div className="flex items-center gap-1.5 min-w-0">
-                                <i className={`${todoIconClass} text-sm ${todoIconColor} shrink-0`}></i>
+                                <i
+                                    className={`${todoIconClass} text-sm ${todoIconColor} shrink-0`}
+                                ></i>
                                 <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate whitespace-pre">
                                     {resolved.title}
                                 </span>
@@ -501,7 +501,9 @@ export const Todo: React.FC<WidgetProps> = ({
                                     }`}
                                 >
                                     {stats.openCount > 0
-                                        ? t('packages.core.todoOpenCount', { count: stats.openCount })
+                                        ? t('packages.core.todoOpenCount', {
+                                              count: stats.openCount,
+                                          })
                                         : t('packages.core.todoAllDone')}
                                 </span>
                             )}

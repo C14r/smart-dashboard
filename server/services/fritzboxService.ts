@@ -167,7 +167,11 @@ export interface FritzTrafficPayload {
 
 const trafficHistoryByHost = new Map<string, FritzTrafficSample[]>();
 
-function recordTrafficSample(hostKey: string, downMbps: number, upMbps: number): FritzTrafficSample[] {
+function recordTrafficSample(
+    hostKey: string,
+    downMbps: number,
+    upMbps: number,
+): FritzTrafficSample[] {
     const existing = trafficHistoryByHost.get(hostKey) || [];
     const nextSamples = [
         ...existing,
@@ -931,7 +935,9 @@ export async function getFritzSmartHome(parameters: {
                 demo: false,
                 configured: true,
                 host: target.hostLabel,
-                devices: [...devices].sort((left, right) => left.name.localeCompare(right.name, 'de')),
+                devices: [...devices].sort((left, right) =>
+                    left.name.localeCompare(right.name, 'de'),
+                ),
             };
         },
     );
@@ -1077,11 +1083,7 @@ export async function getFritzGuestWifi(parameters: {
         cacheKey,
         { ttlMs: FRITZ_GUEST_WIFI_TTL_MS, forceRefresh: parameters.forceRefresh },
         async () => {
-            const guestInfo = await fetchFritzGuestWlanInfo(
-                target,
-                credentials,
-                config.guestSsid,
-            );
+            const guestInfo = await fetchFritzGuestWlanInfo(target, credentials, config.guestSsid);
             return {
                 demo: false,
                 configured: true,
@@ -1171,10 +1173,16 @@ export async function getFritzTraffic(parameters: {
     if (config.demo) {
         const lastSample = demoState.trafficHistory[demoState.trafficHistory.length - 1];
         const nextDown = Number(
-            Math.max(8, Math.min(220, (lastSample?.downMbps ?? 40) + (Math.random() - 0.45) * 18)).toFixed(1),
+            Math.max(
+                8,
+                Math.min(220, (lastSample?.downMbps ?? 40) + (Math.random() - 0.45) * 18),
+            ).toFixed(1),
         );
         const nextUp = Number(
-            Math.max(1.2, Math.min(38, (lastSample?.upMbps ?? 6) + (Math.random() - 0.48) * 5)).toFixed(1),
+            Math.max(
+                1.2,
+                Math.min(38, (lastSample?.upMbps ?? 6) + (Math.random() - 0.48) * 5),
+            ).toFixed(1),
         );
         demoState.trafficHistory = [
             ...demoState.trafficHistory,

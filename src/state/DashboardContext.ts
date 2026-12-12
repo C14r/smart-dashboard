@@ -104,5 +104,4 @@ export interface DashboardActionsContextValue {
 }
 
 export const DashboardStateContext = createContext<DashboardState | null>(null);
-export const DashboardActionsContext =
-    createContext<DashboardActionsContextValue | null>(null);
+export const DashboardActionsContext = createContext<DashboardActionsContextValue | null>(null);

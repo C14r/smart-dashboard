@@ -62,7 +62,11 @@ const MAX_IMAP_SOURCE_BYTES = 8 * 1024 * 1024;
 const MAX_IMAP_HTML_PARSE_BYTES = 512 * 1024;
 
 function normalizeImapHost(rawHost: string): string {
-    return rawHost.trim().replace(/^\[|\]$/g, '').replace(/\.+$/, '').toLowerCase();
+    return rawHost
+        .trim()
+        .replace(/^\[|\]$/g, '')
+        .replace(/\.+$/, '')
+        .toLowerCase();
 }
 
 export async function assertSafeImapHost(rawHost: string): Promise<string> {
@@ -155,7 +159,7 @@ function mapImapError(error: unknown, fallbackMessage: string): HttpApiError {
     if (
         combinedMessage.includes('authenticationfailed') ||
         combinedMessage.includes('invalid credentials') ||
-        combinedMessage.includes('auth') && combinedMessage.includes('fail') ||
+        (combinedMessage.includes('auth') && combinedMessage.includes('fail')) ||
         code === 'EAUTH'
     ) {
         return new HttpApiError(
@@ -280,9 +284,10 @@ function sortAndDeduplicateFolders(rawList: ListResponse[]): string[] {
     });
 }
 
-function formatEnvelopeSender(
-    addresses: MessageAddressObject[] | undefined,
-): { sender: string; senderEmail?: string } {
+function formatEnvelopeSender(addresses: MessageAddressObject[] | undefined): {
+    sender: string;
+    senderEmail?: string;
+} {
     if (!addresses || addresses.length === 0) {
         return { sender: 'Unbekannter Absender' };
     }
@@ -343,10 +348,7 @@ function bodyStructureHasAttachment(node: MessageStructureObject | undefined): b
 
     const contentType = typeof node.type === 'string' ? node.type.toLowerCase() : '';
     const disposition = typeof node.disposition === 'string' ? node.disposition.toLowerCase() : '';
-    const filename =
-        node.dispositionParameters?.filename ||
-        node.parameters?.name ||
-        '';
+    const filename = node.dispositionParameters?.filename || node.parameters?.name || '';
 
     if (disposition === 'attachment') {
         return true;
@@ -372,9 +374,7 @@ function bodyStructureHasAttachment(node: MessageStructureObject | undefined): b
     return false;
 }
 
-function flattenAddressList(
-    input: AddressObject | AddressObject[] | undefined,
-): string[] {
+function flattenAddressList(input: AddressObject | AddressObject[] | undefined): string[] {
     if (!input) {
         return [];
     }
@@ -424,8 +424,7 @@ export async function testImapConnection(credentials: ImapCredentials): Promise<
                     unseen: true,
                 });
                 if (inboxStatus) {
-                    unreadCount =
-                        typeof inboxStatus.unseen === 'number' ? inboxStatus.unseen : 0;
+                    unreadCount = typeof inboxStatus.unseen === 'number' ? inboxStatus.unseen : 0;
                     totalCount =
                         typeof inboxStatus.messages === 'number' ? inboxStatus.messages : 0;
                 }

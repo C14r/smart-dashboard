@@ -1,11 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { LoginScreen } from '@/components/LoginScreen';
 import { useI18n } from '@/i18n';
-import {
-    fetchAuthStatus,
-    logoutSession,
-    subscribeUnauthorized,
-} from '@/services/authClient';
+import { fetchAuthStatus, logoutSession, subscribeUnauthorized } from '@/services/authClient';
 
 export interface AuthGateChildProps {
     authRequired: boolean;

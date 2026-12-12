@@ -93,7 +93,15 @@ export function useSearchSuggestions(
                 commandContext,
                 providers: asyncProviders,
             }).length > 0,
-        [activeScopedBang, asyncProviders, commandContext, disabledPackages, lang, rawQuery, searchSettings],
+        [
+            activeScopedBang,
+            asyncProviders,
+            commandContext,
+            disabledPackages,
+            lang,
+            rawQuery,
+            searchSettings,
+        ],
     );
     const hueCacheKey = `${commandContext.hueSettings?.bridgeIp ?? ''}|${commandContext.hueSettings?.apiUser ?? ''}`;
     const dockerCacheKey = `${commandContext.dockerSettings?.portainerUrl ?? ''}|${commandContext.dockerSettings?.portainerEndpointId ?? ''}|${commandContext.dockerSettings?.portainerAuthMode ?? ''}|${commandContext.dockerSettings?.portainerUsername ?? ''}|${commandContext.dockerSettings?.portainerAllowSelfSigned ?? false}|${commandContext.dockerSettings?.portainerConfirmActions ?? true}`;

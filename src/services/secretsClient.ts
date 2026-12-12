@@ -98,7 +98,9 @@ export async function saveSecretValue(secretKey: string, secretValue: string): P
     handleUnauthorizedResponse(response);
 
     if (!response.ok) {
-        throw new Error(await extractSecretError(response, 'Secret konnte nicht gespeichert werden'));
+        throw new Error(
+            await extractSecretError(response, 'Secret konnte nicht gespeichert werden'),
+        );
     }
 
     notifySecretsChanged();

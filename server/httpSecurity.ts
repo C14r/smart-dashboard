@@ -52,8 +52,7 @@ export function productionSecurityHeadersMiddleware(): express.RequestHandler {
 
 function isTrustedProxyRequest(req: express.Request): boolean {
     const trustProxyFunction = req.app.get('trust proxy fn') as
-        | ((address: string, index: number) => boolean)
-        | undefined;
+        ((address: string, index: number) => boolean) | undefined;
     if (typeof trustProxyFunction !== 'function') {
         return false;
     }

@@ -49,10 +49,7 @@ const WEBHOOK_PRESETS: Array<{
     },
 ];
 
-export const WebhookSettings: React.FC<WidgetSettingsProps> = ({
-    widget,
-    onUpdateWidget,
-}) => {
+export const WebhookSettings: React.FC<WidgetSettingsProps> = ({ widget, onUpdateWidget }) => {
     const { t } = useI18n();
     const config = resolveWebhookConfig(widget.config);
     const [showSecrets, setShowSecrets] = useState(false);
@@ -70,7 +67,9 @@ export const WebhookSettings: React.FC<WidgetSettingsProps> = ({
     };
 
     const jsonError = (() => {
-        if (config.method === 'GET' || !config.payloadText.trim()) {return null;}
+        if (config.method === 'GET' || !config.payloadText.trim()) {
+            return null;
+        }
         try {
             JSON.parse(config.payloadText);
             return null;
@@ -80,7 +79,9 @@ export const WebhookSettings: React.FC<WidgetSettingsProps> = ({
     })();
 
     const handleTestTrigger = async () => {
-        if (!config.url.trim()) {return;}
+        if (!config.url.trim()) {
+            return;
+        }
         setTesting(true);
         setTestError(null);
         try {
@@ -211,9 +212,7 @@ export const WebhookSettings: React.FC<WidgetSettingsProps> = ({
                         onClick={() => setShowSecrets((v) => !v)}
                         className="text-[11px] text-accent-600 dark:text-accent-400 hover:underline cursor-pointer"
                     >
-                        {showSecrets
-                            ? t('common.hide')
-                            : t('packages.core.showHeadersBtn')}
+                        {showSecrets ? t('common.hide') : t('packages.core.showHeadersBtn')}
                     </button>
                 </div>
                 {showSecrets ? (

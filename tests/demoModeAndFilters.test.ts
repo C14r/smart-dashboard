@@ -1,10 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const {
-    mockReadSecret,
-    mockReadPersistedState,
-    mockProbeHttpTarget,
-} = vi.hoisted(() => ({
+const { mockReadSecret, mockReadPersistedState, mockProbeHttpTarget } = vi.hoisted(() => ({
     mockReadSecret: vi.fn(),
     mockReadPersistedState: vi.fn(),
     mockProbeHttpTarget: vi.fn(),
@@ -21,9 +17,8 @@ vi.mock('../server/secretStore.ts', async () => {
 });
 
 vi.mock('../server/stateStore.ts', async () => {
-    const actual = await vi.importActual<typeof import('../server/stateStore.ts')>(
-        '../server/stateStore.ts',
-    );
+    const actual =
+        await vi.importActual<typeof import('../server/stateStore.ts')>('../server/stateStore.ts');
     return {
         ...actual,
         readPersistedState: mockReadPersistedState,

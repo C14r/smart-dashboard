@@ -113,9 +113,10 @@ export function getNextFritzCallFilter(current: FritzCallFilterMode): FritzCallF
     return order[(currentIndex + 1) % order.length];
 }
 
-export function filterFritzCallEntries<
-    T extends { direction: FritzCallDirection },
->(calls: T[], filterMode: FritzCallFilterMode): T[] {
+export function filterFritzCallEntries<T extends { direction: FritzCallDirection }>(
+    calls: T[],
+    filterMode: FritzCallFilterMode,
+): T[] {
     switch (filterMode) {
         case 'missed':
             return calls.filter(

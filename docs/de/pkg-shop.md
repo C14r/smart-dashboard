@@ -20,7 +20,7 @@ Das **Shopify**-Paket bindet deinen Store direkt über die Shopify Admin REST AP
 ## Verfügbare Kacheln
 
 - **Shopify Store (`shop:shopify`)**: Tages- und 7-Tage-Umsatz, Ø Bestellwert, 7-Tage-Balkendiagramm und Zahlungsstatus-Übersicht.
-- **Bestellungen (`shop:orders`)**: Liste offener, unversendeter oder aktueller Bestellungen mit Umschalter. Ein Klick auf eine Bestellung öffnet das **Detail-Modal** mit Artikelpositionen, Versand-/Zahlungsstatus, Bestellnotiz und Direktlink in den Shopify-Admin. *(Scope: `read_orders`)*
-- **Lagerbestand (`shop:inventory`)**: Zeigt ausverkaufte und kritisch niedrige Varianten unterhalb des konfigurierbaren Schwellenwerts. *(Scope: `read_products`)*
-- **Bestseller (`shop:bestsellers`)**: Top-Produkte nach Umsatz und verkauften Einheiten über 7 Tage oder Heute. *(Scope: `read_orders`)*
-- **Kunden & Kennzahlen (`shop:customers`)**: Gesamtkunden, Neukunden (7 Tage), Wiederkäufer-Anteil, Erfüllungsrate und Ø Bestellwert. *(Scopes: `read_orders`, optional `read_customers`)*
+- **Shopify Bestellungen (`shop:orders`)**: Liste offener, unversendeter oder aktueller Bestellungen mit Umschalter. Ein Klick auf eine Bestellung öffnet das **Detail-Modal** mit Artikelpositionen, Versand-/Zahlungsstatus, Bestellnotiz und Direktlink in den Shopify-Admin. _(Scope: `read_orders`)_
+- **Shopify Lagerbestand (`shop:inventory`)**: Zeigt ausverkaufte und kritisch niedrige Varianten unterhalb des konfigurierbaren Schwellenwerts. _(Scope: `read_products`)_
+- **Shopify Bestseller (`shop:bestsellers`)**: Top-Produkte nach Umsatz und verkauften Einheiten über 7 Tage oder Heute. _(Scope: `read_orders`)_
+- **Shopify Kunden (`shop:customers`)**: Gesamtkunden, Neukunden (7 Tage), Wiederkäufer-Anteil, Erfüllungsrate und Ø Bestellwert. _(Scopes: `read_orders`, optional `read_customers`)_

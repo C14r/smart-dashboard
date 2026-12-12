@@ -148,9 +148,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                         ) : (
                             <i className="ph ph-sign-in text-base"></i>
                         )}
-                        <span>
-                            {submitting ? t('auth.signingIn') : t('auth.loginButton')}
-                        </span>
+                        <span>{submitting ? t('auth.signingIn') : t('auth.loginButton')}</span>
                     </button>
                 </form>
             </div>

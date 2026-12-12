@@ -15,8 +15,8 @@ Smart Dashboard bündelt deine wichtigsten Dienste, Lesezeichen, Smart-Home-Steu
 ## Dashboards wechseln & verwalten
 
 1. **Dashboard wechseln**: Klicke oben links auf den aktuellen Dashboard-Titel, um zwischen deinen eingerichteten Seiten umzuschalten.
-2. **Neue Dashboards anlegen**: Über **Einstellungen → Dashboards → Neu** erstellst du beliebig viele eigene Seiten (z. B. *Smart Home*, *Docker*, *Haushalt*).
-3. **Eigenschaften pro Dashboard**: In den jeweiligen Dashboard-Einstellungen passt du Namen, Icon, Spalten-/Kachelgrößen, Abstände sowie ein optionales eigenes Hintergrundbild an.
+2. **Neue Dashboards anlegen**: Über **Einstellungen → Dashboards → Neu** erstellst du beliebig viele eigene Seiten (z. B. _Smart Home_, _Docker_, _Haushalt_).
+3. **Eigenschaften pro Dashboard**: In den jeweiligen Dashboard-Einstellungen passt du Namen, Icon, Spalten-/Kachelgrößen, Abstände, den **Glas-Modus** (Standard übernehmen, Ein oder Aus) sowie ein optionales eigenes Hintergrundbild an.
 
 ## Anpassen-Modus & Kacheln gestalten
 
@@ -32,9 +32,9 @@ Klicke oben rechts in der Kopfzeile auf **Anpassen** (oder tippe `/arrange` in d
 
 Unter **Einstellungen → Design** und **Einstellungen → System** legst du das globale Erscheinungsbild fest:
 
-- **Farbmodus**: *System* (folgt automatisch deinem Betriebssystem), *Hell* oder *Dunkel*.
+- **Farbmodus**: _System_ (folgt automatisch deinem Betriebssystem), _Hell_ oder _Dunkel_.
 - **Akzentfarbe**: Steuert hervorgehobene Bedienelemente, Fokusrahmen und Basis-Kacheln einheitlich auf allen Dashboards.
-- **Glas-Effekt**: Verleiht Kacheln eine weiche, halbtransparente Oberfläche über deinem Hintergrundbild.
-- **Start-Vorlage (Produktion vs. Demo)**: Unter **Einstellungen → System** kannst du jederzeit zwischen einer schlanken Start-Oberfläche und der vollständigen Demo-Vorlage wechseln.
+- **Glas-Effekt (Standard & pro Dashboard)**: Verleiht Kacheln eine weiche, halbtransparente Oberfläche über deinem Hintergrundbild. Im Tab **Design** legst du den Standard fest (inkl. _Auf alle anwenden_); in den einzelnen Dashboard-Einstellungen oder über die Kachel **Glas-Modus** lässt sich der Effekt pro Dashboard überschreiben.
+- **Start-Vorlagen (Produktion, Demo & Showcase)**: Unter **Einstellungen → System** kannst du jederzeit zwischen einer schlanken Start-Oberfläche (_Minimal_), der vollständigen _Demo_-Vorlage und dem _Widget-Showcase_ wechseln.
 
 > **Tipp:** Welche Pakete im Katalog angeboten werden, steuerst du unter **Einstellungen → Pakete**. Deaktivierte Pakete blenden ihre Kacheln und Suchbefehle aus, behalten aber alle gespeicherten Einstellungen.

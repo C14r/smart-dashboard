@@ -107,8 +107,7 @@ const STATE_MIGRATION_11_TO_12: StateMigration = {
             : {};
         const hasHomelabScreen =
             rawScreenOrder.includes('homelab') || 'homelab' in rawScreensConfig;
-        const hasDockerScreen =
-            rawScreenOrder.includes('docker') || 'docker' in rawScreensConfig;
+        const hasDockerScreen = rawScreenOrder.includes('docker') || 'docker' in rawScreensConfig;
         const shouldRemapHomelabScreen = hasHomelabScreen && !hasDockerScreen;
 
         if (shouldRemapHomelabScreen) {
@@ -251,7 +250,10 @@ const STATE_MIGRATION_11_TO_12: StateMigration = {
             };
             if (legacyNetwork) {
                 for (const portainerKey of PORTAINER_SETTING_KEYS) {
-                    if (portainerKey in legacyNetwork && legacyNetwork[portainerKey] !== undefined) {
+                    if (
+                        portainerKey in legacyNetwork &&
+                        legacyNetwork[portainerKey] !== undefined
+                    ) {
                         migratedDocker[portainerKey] = legacyNetwork[portainerKey];
                     }
                 }
@@ -528,7 +530,8 @@ const STATE_MIGRATION_13_TO_14: StateMigration = {
                 typeof sportsScreen.description === 'string' &&
                 sportsScreen.description in LEGACY_SPORTS_SCREEN_DESCRIPTIONS
             ) {
-                sportsScreen.description = LEGACY_SPORTS_SCREEN_DESCRIPTIONS[sportsScreen.description];
+                sportsScreen.description =
+                    LEGACY_SPORTS_SCREEN_DESCRIPTIONS[sportsScreen.description];
             }
             nextState.screensConfig = {
                 ...rawState.screensConfig,
@@ -549,7 +552,9 @@ const STATE_MIGRATION_14_TO_15: StateMigration = {
         if (isPlainRecord(rawState.settings)) {
             const nextSettings: Record<string, unknown> = { ...rawState.settings };
             const existingMail = isPlainRecord(nextSettings.mail) ? nextSettings.mail : {};
-            const legacyMailShop = isPlainRecord(nextSettings.mailShop) ? nextSettings.mailShop : null;
+            const legacyMailShop = isPlainRecord(nextSettings.mailShop)
+                ? nextSettings.mailShop
+                : null;
 
             const legacyPollSec =
                 legacyMailShop &&
@@ -624,9 +629,7 @@ const STATE_MIGRATION_15_TO_16: StateMigration = {
                     ? legacyMailShop.shopifyDomain.trim()
                     : '';
             const existingDomain =
-                typeof existingShop.storeDomain === 'string'
-                    ? existingShop.storeDomain.trim()
-                    : '';
+                typeof existingShop.storeDomain === 'string' ? existingShop.storeDomain.trim() : '';
 
             const legacyPollMin =
                 legacyMailShop &&
@@ -635,8 +638,7 @@ const STATE_MIGRATION_15_TO_16: StateMigration = {
                     ? Math.max(1, Math.min(60, Math.round(legacyMailShop.shopifyPollMin)))
                     : 5;
             const existingPollMin =
-                typeof existingShop.pollMin === 'number' &&
-                Number.isFinite(existingShop.pollMin)
+                typeof existingShop.pollMin === 'number' && Number.isFinite(existingShop.pollMin)
                     ? Math.max(1, Math.min(60, Math.round(existingShop.pollMin)))
                     : legacyPollMin;
 
@@ -681,9 +683,7 @@ export const STATE_MIGRATIONS: readonly StateMigration[] = [
     STATE_MIGRATION_15_TO_16,
 ];
 
-function buildMigrationStepMap(
-    migrations: readonly StateMigration[],
-): Map<number, StateMigration> {
+function buildMigrationStepMap(migrations: readonly StateMigration[]): Map<number, StateMigration> {
     const stepMap = new Map<number, StateMigration>();
 
     for (const migration of migrations) {
@@ -718,9 +718,7 @@ export function validateMigrationRegistry(options?: MigrateStateOptions): void {
         throw new Error(`Invalid currentVersion: ${String(currentVersion)}.`);
     }
     if (!Number.isInteger(oldestMigratableVersion) || oldestMigratableVersion < 1) {
-        throw new Error(
-            `Invalid oldestMigratableVersion: ${String(oldestMigratableVersion)}.`,
-        );
+        throw new Error(`Invalid oldestMigratableVersion: ${String(oldestMigratableVersion)}.`);
     }
     if (oldestMigratableVersion > currentVersion) {
         throw new Error(
@@ -751,10 +749,7 @@ export function validateMigrationRegistry(options?: MigrateStateOptions): void {
     }
 }
 
-export function migrateState(
-    rawState: unknown,
-    options?: MigrateStateOptions,
-): MigrationResult {
+export function migrateState(rawState: unknown, options?: MigrateStateOptions): MigrationResult {
     const currentVersion = options?.currentVersion ?? CURRENT_STATE_VERSION;
     const oldestMigratableVersion =
         options?.oldestMigratableVersion ?? OLDEST_MIGRATABLE_STATE_VERSION;
@@ -811,11 +806,7 @@ export function migrateState(
     const stepMap = buildMigrationStepMap(migrations);
     let workingState = structuredClone(rawState);
 
-    for (
-        let versionCursor = rawVersion;
-        versionCursor < currentVersion;
-        versionCursor += 1
-    ) {
+    for (let versionCursor = rawVersion; versionCursor < currentVersion; versionCursor += 1) {
         const step = stepMap.get(versionCursor);
         if (!step) {
             throw new Error(

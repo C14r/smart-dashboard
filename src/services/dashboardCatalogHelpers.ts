@@ -35,8 +35,7 @@ export function resolveVisibleScreenOrder(
     disabledPackages: ReadonlySet<string>,
 ): ScreenKey[] {
     return screenOrder.filter(
-        (screenKey) =>
-            !(packageBuiltinSlugs.has(screenKey) && disabledPackages.has(screenKey)),
+        (screenKey) => !(packageBuiltinSlugs.has(screenKey) && disabledPackages.has(screenKey)),
     );
 }
 
@@ -45,11 +44,7 @@ export function resolveActiveScreenConfig(
     screenKey: ScreenKey,
     visibleScreenOrder: ReadonlyArray<ScreenKey>,
 ): ScreenConfig {
-    return (
-        screensConfig[screenKey] ||
-        screensConfig[visibleScreenOrder[0]] ||
-        screensConfig.main
-    );
+    return screensConfig[screenKey] || screensConfig[visibleScreenOrder[0]] || screensConfig.main;
 }
 
 export function countCatalogItemsForPackage(
@@ -61,9 +56,7 @@ export function countCatalogItemsForPackage(
     }
     if (packageSlug.startsWith('core:')) {
         const category = packageSlug.slice('core:'.length);
-        return catalog.filter(
-            (item) => item.pkg === 'core' && item.category === category,
-        ).length;
+        return catalog.filter((item) => item.pkg === 'core' && item.category === category).length;
     }
     return catalog.filter((item) => item.pkg === packageSlug).length;
 }
@@ -80,8 +73,7 @@ export function filterWidgetCatalog(
             packageFilter === 'all'
                 ? true
                 : packageFilter.startsWith('core:')
-                  ? item.pkg === 'core' &&
-                    item.category === packageFilter.slice('core:'.length)
+                  ? item.pkg === 'core' && item.category === packageFilter.slice('core:'.length)
                   : item.pkg === packageFilter;
         if (!packageMatches) {
             return false;
@@ -233,14 +225,8 @@ export function buildDuplicatedWidget(parameters: {
     resolvedTitle: string;
     copySuffix: string;
 }): WidgetInstanceConfig {
-    const {
-        sourceWidget,
-        screenKey,
-        widgetInstances,
-        currentSize,
-        resolvedTitle,
-        copySuffix,
-    } = parameters;
+    const { sourceWidget, screenKey, widgetInstances, currentSize, resolvedTitle, copySuffix } =
+        parameters;
 
     const sequence = getNextCustomWidgetSeq(widgetInstances, screenKey);
     const newId = `${screenKey}-w-${sequence}`;
@@ -253,14 +239,10 @@ export function buildDuplicatedWidget(parameters: {
         id: newId,
         screen: screenKey,
         title:
-            isSpacer || isAutoDashboardLink
-                ? sourceWidget.title
-                : `${resolvedTitle}${copySuffix}`,
+            isSpacer || isAutoDashboardLink ? sourceWidget.title : `${resolvedTitle}${copySuffix}`,
         visible: true,
         size: currentSize,
         availableSizes: [...sourceWidget.availableSizes],
-        ...(sourceWidget.config
-            ? { config: JSON.parse(JSON.stringify(sourceWidget.config)) }
-            : {}),
+        ...(sourceWidget.config ? { config: JSON.parse(JSON.stringify(sourceWidget.config)) } : {}),
     };
 }

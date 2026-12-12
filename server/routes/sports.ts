@@ -12,12 +12,9 @@ export function createSportsRouter(): Router {
     const router = Router();
 
     router.get('/club', async (req, res) => {
-        const team =
-            typeof req.query.team === 'string' ? req.query.team : 'Borussia Dortmund';
+        const team = typeof req.query.team === 'string' ? req.query.team : 'Borussia Dortmund';
         const rawLeague =
-            typeof req.query.league === 'string'
-                ? req.query.league.trim().toLowerCase()
-                : 'auto';
+            typeof req.query.league === 'string' ? req.query.league.trim().toLowerCase() : 'auto';
         const league: SportsLeagueMode = VALID_SPORTS_LEAGUES.has(rawLeague as SportsLeagueMode)
             ? (rawLeague as SportsLeagueMode)
             : 'auto';
@@ -59,7 +56,9 @@ export function createSportsRouter(): Router {
                 return;
             }
             const message =
-                error instanceof Error ? error.message : 'Vereinsliste konnte nicht geladen werden.';
+                error instanceof Error
+                    ? error.message
+                    : 'Vereinsliste konnte nicht geladen werden.';
             res.status(502).json({ error: message });
         }
     });

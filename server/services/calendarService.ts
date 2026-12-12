@@ -200,9 +200,7 @@ function normalizeConfiguredSources(rawSources: unknown): CalendarSourceRecord[]
                 ? item.kind
                 : 'caldav-shared';
         const name =
-            typeof item.name === 'string' && item.name.trim()
-                ? item.name.trim().slice(0, 80)
-                : id;
+            typeof item.name === 'string' && item.name.trim() ? item.name.trim().slice(0, 80) : id;
         const color = normalizeTailwindColorFamily(item.color, 'orange');
         const enabled = typeof item.enabled === 'boolean' ? item.enabled : true;
 
@@ -245,9 +243,7 @@ async function resolveCalendarConfig(overrides?: {
 }): Promise<CalendarResolvedConfig> {
     const state = await readPersistedState().catch(() => null);
     const rawCal =
-        state?.settings && isPlainRecord(state.settings.calendar)
-            ? state.settings.calendar
-            : {};
+        state?.settings && isPlainRecord(state.settings.calendar) ? state.settings.calendar : {};
 
     const environmentServer = (process.env.CALENDAR_CALDAV_SERVER || '').trim();
     const environmentUsername = (process.env.CALENDAR_CALDAV_USERNAME || '').trim();
@@ -420,7 +416,12 @@ function inferDemoCalendarKey(query: CalendarSourceQuery): DemoCalendarKey {
     }
     const path = (query.calendarPath || '').toLowerCase();
     const title = (query.title || '').toLowerCase();
-    if (path.includes('sam') || path.includes('joas') || path.includes('schule') || title.includes('sam')) {
+    if (
+        path.includes('sam') ||
+        path.includes('joas') ||
+        path.includes('schule') ||
+        title.includes('sam')
+    ) {
         return 'sam';
     }
     if (path.includes('alex') || path.includes('christian') || title.includes('alex')) {
@@ -447,20 +448,56 @@ const DEMO_TEMPLATES_BY_PERSON: Record<
         calendarName: 'Alex',
         calendarColor: 'orange',
         events: [
-            { dayOffset: -1, time: '09:00', endTime: '10:00', title: 'Architektur-Review', location: 'Studio / Call' },
+            {
+                dayOffset: -1,
+                time: '09:00',
+                endTime: '10:00',
+                title: 'Architektur-Review',
+                location: 'Studio / Call',
+            },
             { dayOffset: -1, time: '14:00', endTime: '15:00', title: 'Server-Backup prüfen' },
             { dayOffset: -1, time: '18:00', endTime: '19:00', title: 'Laufrunde Kanal' },
-            { dayOffset: 0, time: '08:30', endTime: '09:15', title: 'Team-Meeting & Sync', location: 'Konferenzraum 2' },
+            {
+                dayOffset: 0,
+                time: '08:30',
+                endTime: '09:15',
+                title: 'Team-Meeting & Sync',
+                location: 'Konferenzraum 2',
+            },
             { dayOffset: 0, time: '11:00', endTime: '12:00', title: 'Kundenpräsentation' },
-            { dayOffset: 0, time: '13:00', endTime: '13:45', title: 'Mittagessen mit Team', location: 'Bistro Mitte' },
+            {
+                dayOffset: 0,
+                time: '13:00',
+                endTime: '13:45',
+                title: 'Mittagessen mit Team',
+                location: 'Bistro Mitte',
+            },
             { dayOffset: 0, time: '15:30', endTime: '16:30', title: 'Code Review & Release' },
             { dayOffset: 1, allDay: true, title: 'Homeoffice-Tag' },
             { dayOffset: 1, time: '09:30', endTime: '10:30', title: 'Docker Stack Update' },
-            { dayOffset: 1, time: '14:00', endTime: '14:45', title: 'Zahnarzttermin', location: 'Praxis Dr. Weber' },
-            { dayOffset: 2, time: '17:30', endTime: '18:45', title: 'Wocheneinkauf', location: 'Marktplatz' },
+            {
+                dayOffset: 1,
+                time: '14:00',
+                endTime: '14:45',
+                title: 'Zahnarzttermin',
+                location: 'Praxis Dr. Weber',
+            },
+            {
+                dayOffset: 2,
+                time: '17:30',
+                endTime: '18:45',
+                title: 'Wocheneinkauf',
+                location: 'Marktplatz',
+            },
             { dayOffset: 4, time: '10:00', endTime: '11:30', title: 'Sprint-Planung Q1' },
             { dayOffset: 6, allDay: true, title: 'Wochenendausflug ins Grüne' },
-            { dayOffset: 9, time: '19:00', endTime: '21:00', title: 'Stammtisch Homelab', location: 'Brauhaus' },
+            {
+                dayOffset: 9,
+                time: '19:00',
+                endTime: '21:00',
+                title: 'Stammtisch Homelab',
+                location: 'Brauhaus',
+            },
             { dayOffset: 14, allDay: true, title: 'Kurzurlaub Nordsee' },
         ],
     },
@@ -472,10 +509,28 @@ const DEMO_TEMPLATES_BY_PERSON: Record<
             { dayOffset: -1, time: '15:30', endTime: '17:30', title: 'Freunde besuchen' },
             { dayOffset: 0, time: '07:45', endTime: '13:15', title: 'Schule / Unterricht' },
             { dayOffset: 0, time: '14:00', endTime: '15:30', title: 'Nachmittagsbetreuung' },
-            { dayOffset: 0, time: '16:30', endTime: '18:00', title: 'Fußballtraining (JSG)', location: 'Sportplatz Nord' },
-            { dayOffset: 0, time: '18:30', endTime: '19:15', title: 'Gitarrenunterricht', location: 'Musikschule' },
+            {
+                dayOffset: 0,
+                time: '16:30',
+                endTime: '18:00',
+                title: 'Fußballtraining (JSG)',
+                location: 'Sportplatz Nord',
+            },
+            {
+                dayOffset: 0,
+                time: '18:30',
+                endTime: '19:15',
+                title: 'Gitarrenunterricht',
+                location: 'Musikschule',
+            },
             { dayOffset: 1, allDay: true, title: 'Projekttag Schule' },
-            { dayOffset: 1, time: '16:00', endTime: '17:00', title: 'Schwimmtraining', location: 'Hallenbad' },
+            {
+                dayOffset: 1,
+                time: '16:00',
+                endTime: '17:00',
+                title: 'Schwimmtraining',
+                location: 'Hallenbad',
+            },
             { dayOffset: 3, time: '15:00', endTime: '17:00', title: 'Geburtstag von Leo' },
             { dayOffset: 6, allDay: true, title: 'Turnierwochenende' },
             { dayOffset: 11, time: '14:30', endTime: '16:00', title: 'Kieferorthopäde' },
@@ -488,14 +543,32 @@ const DEMO_TEMPLATES_BY_PERSON: Record<
             { dayOffset: -1, time: '10:00', endTime: '11:00', title: 'Kinderarzt U-Termin' },
             { dayOffset: -1, time: '16:00', endTime: '17:30', title: 'Elterncafé' },
             { dayOffset: 0, allDay: true, title: 'Müll: Biomüll rausstellen' },
-            { dayOffset: 0, time: '09:15', endTime: '12:00', title: 'Kindergarten Ausflug', location: 'Botanischer Garten' },
+            {
+                dayOffset: 0,
+                time: '09:15',
+                endTime: '12:00',
+                title: 'Kindergarten Ausflug',
+                location: 'Botanischer Garten',
+            },
             { dayOffset: 0, time: '12:30', endTime: '13:30', title: 'Gemeinsames Mittagessen' },
-            { dayOffset: 0, time: '15:00', endTime: '16:00', title: 'Kinder-Schwimmkurs', location: 'Stadtbad' },
+            {
+                dayOffset: 0,
+                time: '15:00',
+                endTime: '16:00',
+                title: 'Kinder-Schwimmkurs',
+                location: 'Stadtbad',
+            },
             { dayOffset: 0, time: '17:30', endTime: '18:30', title: 'Wochenmarkt' },
             { dayOffset: 1, time: '09:00', endTime: '11:00', title: 'Kreativ-Vormittag' },
             { dayOffset: 1, time: '15:30', endTime: '18:00', title: 'Oma & Opa zu Besuch' },
             { dayOffset: 2, allDay: true, title: 'Hochzeitstag' },
-            { dayOffset: 5, time: '11:00', endTime: '13:00', title: 'Familienbrunch', location: 'Café am See' },
+            {
+                dayOffset: 5,
+                time: '11:00',
+                endTime: '13:00',
+                title: 'Familienbrunch',
+                location: 'Café am See',
+            },
             { dayOffset: 8, allDay: true, title: 'Schulfrei / Brückentag' },
             { dayOffset: 14, allDay: true, title: 'Familienurlaub' },
         ],
@@ -525,7 +598,11 @@ function buildDemoEventsInRange(
         }
 
         if (item.allDay) {
-            const nextDay = new Date(dayDate.getFullYear(), dayDate.getMonth(), dayDate.getDate() + 1);
+            const nextDay = new Date(
+                dayDate.getFullYear(),
+                dayDate.getMonth(),
+                dayDate.getDate() + 1,
+            );
             results.push({
                 id: `demo-${key}-${index}-${dateIso}`,
                 time: 'Ganztägig',
@@ -677,28 +754,24 @@ async function loadSingleConfiguredSourceRange(
     if (source.kind === 'ics') {
         const resolvedIcsUrl = await resolveSecretOrInlineIcsUrl(source);
         const cacheKey = `calendar:ics:${hashCacheSegment(resolvedIcsUrl)}:${rangeStartDateIso}:${rangeEndDateIso}`;
-        const cached = await serverCache.getOrLoad(
-            cacheKey,
-            { ttlMs, forceRefresh },
-            async () => {
-                const fetched = await fetchIcsFeedEventsInRange({
-                    icsUrl: resolvedIcsUrl,
-                    calendarName: source.name,
-                    calendarColor: source.color,
-                    rangeStartDateIso,
-                    rangeEndDateIso,
-                });
-                return {
-                    events: fetched.events.map((event) =>
-                        toOutputEvent(event, {
-                            sourceId: source.id,
-                            calendarName: source.name,
-                            calendarColor: source.color,
-                        }),
-                    ),
-                };
-            },
-        );
+        const cached = await serverCache.getOrLoad(cacheKey, { ttlMs, forceRefresh }, async () => {
+            const fetched = await fetchIcsFeedEventsInRange({
+                icsUrl: resolvedIcsUrl,
+                calendarName: source.name,
+                calendarColor: source.color,
+                rangeStartDateIso,
+                rangeEndDateIso,
+            });
+            return {
+                events: fetched.events.map((event) =>
+                    toOutputEvent(event, {
+                        sourceId: source.id,
+                        calendarName: source.name,
+                        calendarColor: source.color,
+                    }),
+                ),
+            };
+        });
         return {
             events: cached.data.events,
             hit: cached.hit,
@@ -718,33 +791,29 @@ async function loadSingleConfiguredSourceRange(
         const customUsername = (source.username || '').trim();
         const customPath = (source.calendarPath || '').trim();
         const cacheKey = `calendar:caldav:${hashCacheSegment(`${source.id}|${customServer}|${customUsername}|${customPath}`)}:${rangeStartDateIso}:${rangeEndDateIso}`;
-        const cached = await serverCache.getOrLoad(
-            cacheKey,
-            { ttlMs, forceRefresh },
-            async () => {
-                const fetched = await fetchCaldavEventsInRange({
-                    config: {
-                        caldavServer: customServer,
-                        username: customUsername,
-                        password: customPassword,
-                    },
-                    calendarPath: customPath,
-                    calendarName: source.name,
-                    calendarColor: source.color,
-                    rangeStartDateIso,
-                    rangeEndDateIso,
-                });
-                return {
-                    events: fetched.events.map((event) =>
-                        toOutputEvent(event, {
-                            sourceId: source.id,
-                            calendarName: source.name,
-                            calendarColor: source.color,
-                        }),
-                    ),
-                };
-            },
-        );
+        const cached = await serverCache.getOrLoad(cacheKey, { ttlMs, forceRefresh }, async () => {
+            const fetched = await fetchCaldavEventsInRange({
+                config: {
+                    caldavServer: customServer,
+                    username: customUsername,
+                    password: customPassword,
+                },
+                calendarPath: customPath,
+                calendarName: source.name,
+                calendarColor: source.color,
+                rangeStartDateIso,
+                rangeEndDateIso,
+            });
+            return {
+                events: fetched.events.map((event) =>
+                    toOutputEvent(event, {
+                        sourceId: source.id,
+                        calendarName: source.name,
+                        calendarColor: source.color,
+                    }),
+                ),
+            };
+        });
         return {
             events: cached.data.events,
             hit: cached.hit,
@@ -761,33 +830,29 @@ async function loadSingleConfiguredSourceRange(
 
     const calendarPath = (source.calendarPath || config.defaultCalendarPath || '').trim();
     const cacheKey = `calendar:caldav:${hashCacheSegment(`${config.caldavServer}|${config.username}|${calendarPath}`)}:${rangeStartDateIso}:${rangeEndDateIso}`;
-    const cached = await serverCache.getOrLoad(
-        cacheKey,
-        { ttlMs, forceRefresh },
-        async () => {
-            const fetched = await fetchCaldavEventsInRange({
-                config: {
-                    caldavServer: config.caldavServer,
-                    username: config.username,
-                    password: config.password,
-                },
-                calendarPath,
-                calendarName: source.name,
-                calendarColor: source.color,
-                rangeStartDateIso,
-                rangeEndDateIso,
-            });
-            return {
-                events: fetched.events.map((event) =>
-                    toOutputEvent(event, {
-                        sourceId: source.id,
-                        calendarName: source.name,
-                        calendarColor: source.color,
-                    }),
-                ),
-            };
-        },
-    );
+    const cached = await serverCache.getOrLoad(cacheKey, { ttlMs, forceRefresh }, async () => {
+        const fetched = await fetchCaldavEventsInRange({
+            config: {
+                caldavServer: config.caldavServer,
+                username: config.username,
+                password: config.password,
+            },
+            calendarPath,
+            calendarName: source.name,
+            calendarColor: source.color,
+            rangeStartDateIso,
+            rangeEndDateIso,
+        });
+        return {
+            events: fetched.events.map((event) =>
+                toOutputEvent(event, {
+                    sourceId: source.id,
+                    calendarName: source.name,
+                    calendarColor: source.color,
+                }),
+            ),
+        };
+    });
     return {
         events: cached.data.events,
         hit: cached.hit,
@@ -814,11 +879,7 @@ function buildCombinedDemoEvents(
 
     const combinedKeys: DemoCalendarKey[] = ['alex', 'sam', 'family'];
     const allEvents = combinedKeys.flatMap((personKey) =>
-        buildDemoEventsInRange(
-            { calendarPath: personKey },
-            rangeStartDateIso,
-            rangeEndDateIso,
-        ),
+        buildDemoEventsInRange({ calendarPath: personKey }, rangeStartDateIso, rangeEndDateIso),
     );
     return sortCalendarEvents(allEvents);
 }
@@ -1022,8 +1083,7 @@ export async function testCalendarSourceConnection(input: {
         : undefined;
 
     const kind: CalendarSourceKind = input.kind || savedSource?.kind || 'ics';
-    const displayName =
-        (input.name || savedSource?.name || '').trim() || 'Kalender';
+    const displayName = (input.name || savedSource?.name || '').trim() || 'Kalender';
     const startDateIso = formatLocalDateIso(new Date());
     const endDateIso = addDaysToDateIso(startDateIso, 30);
 
@@ -1093,7 +1153,12 @@ export async function testCalendarSourceConnection(input: {
             username: config.username,
             password: config.password,
         },
-        calendarPath: (input.calendarPath || savedSource?.calendarPath || config.defaultCalendarPath || '').trim(),
+        calendarPath: (
+            input.calendarPath ||
+            savedSource?.calendarPath ||
+            config.defaultCalendarPath ||
+            ''
+        ).trim(),
         calendarName: displayName,
         rangeStartDateIso: startDateIso,
         rangeEndDateIso: endDateIso,

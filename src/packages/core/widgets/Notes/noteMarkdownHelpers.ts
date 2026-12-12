@@ -19,9 +19,12 @@ export function stripMarkdownPreview(raw: string): string {
         .replace(/```[\s\S]*?```/g, (block) => block.replace(/```[^\n]*\n?|```/g, ' '))
         .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
         .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-        .replace(/^(\s*)(?:[-*+]|\d+[.)])\s+\[([ xX])\]\s*/gm, (_, indent: string, state: string) => {
-            return `${indent}${state.toLowerCase() === 'x' ? '☑' : '☐'} `;
-        })
+        .replace(
+            /^(\s*)(?:[-*+]|\d+[.)])\s+\[([ xX])\]\s*/gm,
+            (_, indent: string, state: string) => {
+                return `${indent}${state.toLowerCase() === 'x' ? '☑' : '☐'} `;
+            },
+        )
         .replace(/^\s{0,3}(?:#{1,6}|>)\s+/gm, '')
         .replace(/^\s*(?:[-*+]|\d+[.)])\s+/gm, '')
         .replace(/(\*\*|__|~~|`|\*|_)/g, '')
@@ -152,8 +155,7 @@ function wrapSelectionWithTokens(
     const safeEnd = Math.max(safeStart, Math.min(selectionEnd, content.length));
     const selectedText = content.slice(safeStart, safeEnd);
     const wrappedText = `${openingToken}${selectedText}${closingToken}`;
-    const nextRawContent =
-        content.slice(0, safeStart) + wrappedText + content.slice(safeEnd);
+    const nextRawContent = content.slice(0, safeStart) + wrappedText + content.slice(safeEnd);
     const nextContent = nextRawContent.slice(0, MAX_NOTE_CONTENT_LENGTH);
 
     if (selectedText.length === 0) {
@@ -220,4 +222,3 @@ export function applyMarkdownFormatAction(
         nextSelectionEnd: urlEnd,
     };
 }
-

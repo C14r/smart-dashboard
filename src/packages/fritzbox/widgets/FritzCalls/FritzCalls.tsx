@@ -48,17 +48,13 @@ export const FritzCalls: React.FC<WidgetProps> = ({
         (widget.config?.defaultCallFilter as FritzCallFilterMode | undefined) || 'all';
     const maxCalls = Number(widget.config?.maxCalls) || 25;
 
-    const {
-        filterMode,
-        cycleFilter,
-        resetFilter,
-        isFiltered,
-    } = useWidgetCycleFilter<FritzCallFilterMode>({
-        options: FRITZ_CALL_FILTER_OPTIONS,
-        defaultFilter,
-        unfilteredValue: 'all',
-        arrangeMode,
-    });
+    const { filterMode, cycleFilter, resetFilter, isFiltered } =
+        useWidgetCycleFilter<FritzCallFilterMode>({
+            options: FRITZ_CALL_FILTER_OPTIONS,
+            defaultFilter,
+            unfilteredValue: 'all',
+            arrangeMode,
+        });
 
     const {
         data,
@@ -178,7 +174,9 @@ export const FritzCalls: React.FC<WidgetProps> = ({
             ) : isUnconfigured ? (
                 <WidgetUnconfiguredState
                     iconClass="ph ph-phone-list"
-                    message={t('packages.common.unconfigured', { name: t('packages.fritzbox.name') })}
+                    message={t('packages.common.unconfigured', {
+                        name: t('packages.fritzbox.name'),
+                    })}
                     onOpenSettings={() => onOpenSettings('pkg-fritzbox')}
                     arrangeMode={arrangeMode}
                     compact={isCompactTile}

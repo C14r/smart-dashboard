@@ -1,77 +1,221 @@
 # Smart Dashboard
 
-![Built with Google AI Studio](https://img.shields.io/badge/Built%20with-Google%20AI%20Studio-4285F4?style=flat&logo=google&logoColor=white)
+![Smart Dashboard Hero Banner](docs/images/hero-banner.jpg)
 
-A modular, self-hosted startpage and homelab dashboard built with React, TypeScript, Tailwind CSS, Express, and Vite PWA. Designed for self-hosted production deployments via Docker or Node.js with server-side persistence, encrypted/file-permissioned secret management, live widget integrations, portable JSON backups, and installable PWA support.
+A modular, self-hosted startpage, smart-home control center, and homelab dashboard built with React, TypeScript, Tailwind CSS, Express, and Vite PWA. Designed for Raspberry Pi, Docker, and local servers with server-side persistence, write-only secret storage, live integrations, portable JSON backups, and installable PWA support.
 
-> **Documentation split:** This `README.md` covers **installation, Docker & reverse proxy setup, environment variables, security, API endpoints, and developer architecture**. Everyday dashboard usage, search shortcuts, UI settings, and concise per-package setup checklists live directly inside the app under **Settings → Documentation** (bilingual: German & English).
-
----
-
-## Features & Integrations
-
-- **Multi-Dashboard Grid & Customization**: Organize multiple dashboards with Arrange mode drag-and-drop, flexible tile spans (`1x1` up to `3x4`), configurable tile sizes/gaps, Light/Dark/System themes, accent colors, Frosted Glass mode, and per-dashboard background wallpapers.
-- **Server-Side Persistence & Secret Store**: Dashboards, widget configs, shortcuts, to-dos, search history, settings, and uploaded wallpapers are stored in `DATA_DIR` (`dashboard-state.json`, `search-history.json`, `uploads/`). Credentials (`hue.apiUser`, `fritz.password`, `portainer.apiKey`, `portainer.password`, `calendar.password`, per-source calendar secrets, and `{{secret:NAME}}` placeholders) live separately in `DATA_DIR/secrets.json` (`0o600`) and are never returned to the browser.
-- **Optional Password Protection**: Protect `/api/*` with `DASHBOARD_ACCESS_PASSWORD` (signed `HttpOnly` cookie, 30-day session, brute-force protection) or explicitly opt out with `DASHBOARD_AUTH=off` behind reverse-proxy SSO or on an isolated LAN.
-- **Production & Demo Profiles (`APP_PROFILE`)**:
-  - `prod` (default in Docker / production): Launches with a clean starter dashboard and filters the catalog to production-ready live integrations.
-  - `demo`: Loads the showcase dashboards (`Smart Home`, `Netzwerk`, `Bibel`, `Lesezeichen`) and exposes UI preview packs as well.
-  - Presets can also be switched anytime inside the app via **Settings → System**.
-- **Smart Header Search & Command Bar**: Press `/` or `Ctrl/Cmd+K` to search across dashboards, widgets & bookmarks, `!` quick jumps, `?` scoped searches (with aliases & inline chips), `/` modular package commands (`/hue:*`, `/docker:*`, system actions), live calculator/unit/hex/timestamp converters, clipboard detection, direct URLs, and server-side Frecency history.
-- **Live-Integrated Packages**:
-  - **Core (`core`)**: Clock, Stopwatch, Countdown, To-Do List, Markdown Quick Notes, Bookmarks (with optional background HTTP reachability status), Dashboard Links, Custom API tile (`{{path}}` templates & thresholds), Webhook trigger buttons, Host Info, Theme Toggle, Settings shortcut, Layout Spacers.
-  - **Philips Hue (`hue`)**: Bridge discovery, one-button pairing or manual API token, live room/light/scene control with dimming, and `/hue:*` search bar commands.
-  - **FRITZ!Box (`fritzbox`)**: Router overview, LAN/Mesh devices with Wake-on-LAN, call log, AHA Smart Home switches & thermostats, Guest Wi-Fi toggle + QR code, and live WAN traffic via TR-064 & AHA.
-  - **Homelab & Network (`homelab`)**: Service uptime/latency checks, public/LAN IP & GeoIP monitor, and live **Portainer** integration (environment overview, container toggle/start/stop/restart/logs, stacks start/stop, host telemetry, and `/docker:*` commands). *(Proxmox node card is currently a UI preview shown in `demo` profile.)*
-  - **Calendar & Family (`calendar`)**: Centralized household calendar aggregator combining a main CalDAV server (with auto-discovery) plus any number of private ICS/iCal links and additional CalDAV accounts, per-tile source filters, Daily/Agenda/Month/Countdown views, and Waste Collection CSV/ICS schedule.
-  - **Weather (`weather`)**: Live forecasts via Open-Meteo with GeoIP location detection or manual city override.
-  - **News & Knowledge (`news`)**: RSS/Atom feeds, Wikipedia summaries, Picture of the Day, On This Day, Most Read, Current News, Daily Bible Verse (`/api/bible/daily`), Quotes, and Jokes.
-  - **Finance (`finance`)**: Stock/ETF quotes and live multi-currency FX converter.
-  - **Sports & Clubs (`sports`)**: Live and recent scores, league standings, form strips, and upcoming fixtures via OpenLigaDB and TheSportsDB.
-  - **Online Shop (`shop`)**: Shopify Admin REST API order & revenue metrics when server credentials are configured (or Demo preview when unset / `SHOPIFY_ALLOW_DEMO=true`).
-  - *(Prototype UI preview pack in `demo` profile: **IMAP Mail** (`mail`).)*
-- **Backup & Restore**: Portable JSON export/import including embedded wallpapers.
-- **Installable PWA**: Full Web App Manifest, service worker precaching (excluding `/api/*`), in-app install prompt (Desktop + iOS Safari instructions), and automatic offline banner.
+> **Bilingual in-app guides:** Everyday usage tips and concise package checklists are also built directly into the app under **Settings → Documentation** (English & German).
 
 ---
 
-## Quick Start with Docker (Recommended)
+## Table of Contents
 
-### 1. Start the container
+- [What You Can Do With Smart Dashboard](#what-you-can-do-with-smart-dashboard)
+- [Packages & Widgets](#packages--widgets)
+- [Workspace Screenshots](#workspace-screenshots)
+- [Quick Start & Self-Hosting](#quick-start--self-hosting)
+- [Developer & Extension Guide](#developer--extension-guide)
+
+---
+
+## What You Can Do With Smart Dashboard
+
+- **Multi-Dashboard Bento Grids**: Create as many dashboards as you need (e.g., _Home_, _Homelab_, _Shop_, _Family_), switch from the header or tile shortcuts, and customize grid columns, tile sizes (`1x1` up to `5x2` / `3x4`), spacing, and custom uploaded wallpapers per dashboard.
+- **Squircle Design & Per-Dashboard Glass Mode**: Choose Light, Dark, or System themes, pick global accent colors, and enable frosted-blur **Glass Mode** globally as a default or override it individually per dashboard.
+- **Drag-and-Drop Arrange Mode**: Enter **Arrange** mode (or press `/arrange`) to reorder tiles, drag bottom-right resize handles, duplicate tiles, hide unused widgets without losing config, and insert sections or spacers.
+- **Keyboard-First Command & Search Bar**: Focus anywhere with `/` or `Ctrl/Cmd+K`:
+  - `!` **Quick Jumps** to bookmarks and dashboards (with optional aliases).
+  - `?` **Scoped Searches** (`?w`, `?gh`, `?yt`, `?maps`, and custom providers with inline tag chips).
+  - `/` **Slash Commands** (`/hue:*`, `/docker:*`, `/arrange`, `/theme`, `/refresh`, `/settings`).
+  - **Built-in Live Tools**: Inline calculator, unit & temperature converter, hex/RGB color preview, Unix timestamp converter, clipboard URL/query detection, and server-backed frecency history.
+- **Protected Credentials & Optional Login**: Passwords, API tokens, and private calendar URLs are stored write-only on the server (`DATA_DIR/secrets.json`, `0o600`), referenced safely as `{{secret:NAME}}`, and never returned to the browser. Optionally protect the entire dashboard with `DASHBOARD_ACCESS_PASSWORD` (signed `HttpOnly` cookie with brute-force throttling).
+- **Workspace Presets & Demo Mode**: Start clean with **Minimal (Production)**, explore everything with **Demo Setup**, or preview tile sizes with **Widget Showcase**—and toggle sample data anytime via Demo Mode in System settings.
+- **Portable Backup & Installable PWA**: Export or restore full JSON bundles (including uploaded wallpapers) and install Smart Dashboard as a standalone desktop or mobile app with offline status awareness.
+
+---
+
+## Workspace Screenshots
+
+> Add your own live captures to [`docs/images/`](docs/images/README.md) and uncomment the image tags below whenever you capture real screens from your deployment.
+
+<!--
+![Main Dashboard View](docs/images/screenshot-dashboard.png)
+*Main workspace with bookmarks, weather, calendar, and live homelab tiles*
+
+![Frosted Glass Mode & Custom Wallpaper](docs/images/screenshot-glass-mode.png)
+*Per-dashboard frosted Glass Mode over a custom uploaded background*
+
+![Arrange Mode, Search Bar & Settings](docs/images/screenshot-arrange-search.png)
+*Header command bar (`/` / `!` / `?`), tile resizing, and package settings*
+-->
+
+See [`docs/images/README.md`](docs/images/README.md) for recommended screenshot filenames, viewports, and capture checklist.
+
+---
+
+## Packages & Widgets
+
+Every integration is organized as a modular package that can be enabled or hidden individually under **Settings → Packages** without losing saved configuration.
+
+### 1. Core (`core`)
+
+Everyday utilities, dashboard navigation, homelab checks, custom APIs, and layout tools that work right out of the box:
+
+- **Clock & Timers**: `Clock & Date` (`clock` with timezones, 12h/24h & seconds), `Stopwatch` (`stopwatch` with lap tracking), `Countdown` (`countdown` with switchable presets)
+- **Tasks & Notes**: `Tasks` (`todo` with inline editing, header filter & progress bar), `Notes` (`notes` with GitHub-flavored Markdown & interactive checklists)
+- **Navigation & Links**: `Bookmark` (`bookmark` with optional HTTP reachability indicator), `Dashboard Shortcut` (`dashboard`), `Dashboard Switcher` (`screen-switcher`), `Search` (`search-trigger`), `Back` (`back`)
+- **APIs & Webhooks**: `API Query` (`custom-api` with `{{path}}` JSON templates, thresholds & `{{secret:NAME}}` headers), `Webhook Switch` (`webhook` for one-click HTTP triggers)
+- **Network & Services**: `Service Status` (`uptime` latency & online checks), `IP & Location` (`ip` with LAN/WAN details & optional WAN IP masking)
+- **System & Layout**: `System Status` (`host-info` host CPU, RAM, disk & uptime), `Settings` (`settings`), `Color Scheme` (`theme`), `Arrange` (`arrange`), `Maximize` (`fullscreen`), `Packages` (`packages`), `Documentation` (`docs`), `Language` (`language`), `Glass Mode` (`glass`), `Add Tile` (`add-tile`), `Refresh` (`refresh`), `Slideshow` (`slideshow`), `Empty Spacer` (`empty`), `Recessed Spacer` (`recessed`), `Section` (`section`), `Divider Line` (`divider`)
+
+### 2. Philips Hue (`hue`)
+
+Discover your local Hue Bridge, link via push-button pairing or manual token, and control rooms, lights, and scenes from tiles or `/hue:*` search commands:
+
+- `Hue Room Switch` (`hue:room`) — Toggle and dim entire rooms
+- `Hue Single Light` (`hue:light`) — Control individual bulbs or smart plugs
+- `Hue Light Scene` (`hue:scene`) — Cycle curated lighting scenes on click
+
+### 3. FRITZ!Box (`fritzbox`)
+
+Live router telemetry, Mesh LAN inspection, telephony history, and smart-home control via TR-064 & AHA-HTTP:
+
+- `FRITZ!Box Status` (`fritzbox:status`) — DSL sync state, up/downstream speeds, WAN IP & quick guest Wi-Fi switch
+- `FRITZ!Box Devices` (`fritzbox:devices`) — Filterable LAN, Wi-Fi, and Mesh clients with Wake-on-LAN
+- `FRITZ!Box Call List` (`fritzbox:calls`) — Incoming, outgoing, and missed call log
+- `FRITZ!Smart Home` (`fritzbox:smarthome`) — FRITZ!DECT smart plugs (live power/energy) and radiator thermostats
+- `FRITZ!Box Guest Wi-Fi` (`fritzbox:guestwifi`) — Toggle guest Wi-Fi and display an offline scannable QR code
+- `FRITZ!Box Live Traffic` (`fritzbox:traffic`) — Real-time throughput chart and byte counters
+
+### 4. Docker (`docker`)
+
+Connect one or more Portainer endpoints (API access token or username/password, with optional self-signed TLS support) and manage containers from tiles or `/docker:*` commands:
+
+- `Docker Containers` (`docker:containers`) — Filterable container list with start/stop/restart actions and live container logs modal
+- `Docker Stacks` (`docker:stacks`) — Start and stop Docker Compose and Swarm stacks with service counts
+- `Docker Host Metrics` (`docker:host`) — Host CPU, RAM, container summary, image counts, and volumes
+
+### 5. Calendar & Family (`calendar`)
+
+Aggregate a primary CalDAV server (with automatic calendar discovery) alongside any number of additional CalDAV accounts or private ICS/iCal feeds, with per-tile calendar filtering:
+
+- `Calendar` (`calendar:events`) — Daily agenda with day-by-day navigation
+- `Multi-Day Agenda` (`calendar:agenda`) — Chronological stream of upcoming events across multiple days
+- `Month Overview` (`calendar:month`) — Interactive monthly grid with event dots and selected-day list
+- `Clock & Month Overview` (`calendar:clock-month`) — Wide (`4x2` / `5x2`) combined clock, day progress, and calendar view
+- `Event Countdown` (`calendar:countdown`) — Live countdown to your next upcoming milestone or appointment
+
+### 6. Household (`household`)
+
+Track local pickup dates without relying on external cloud services:
+
+- `Waste Collection` (`household:waste`) — Import CSV or pasted schedules (`DD.MM.YYYY` or ISO dates), customize bin colors, check bins off as _Out_, and highlight day-before reminders
+
+### 7. Weather (`weather`)
+
+Live conditions and multi-day forecasts powered by Open-Meteo with GeoIP location detection or per-tile city overrides:
+
+- `Weather & Forecast` (`weather:forecast`) — Current temperature, weather condition summary, and 3-day outlook
+
+### 8. News & Knowledge (`news`)
+
+Read feeds, daily inspiration, and live Wikipedia highlights in German or English without needing accounts:
+
+- `RSS News Feed` (`news:rss`) — Custom RSS/Atom feeds per tile with configurable limits and thumbnails
+- `Wikipedia Article` (`news:wiki`) — Featured article of the day or a custom Wikipedia topic
+- `Wikipedia Picture of the Day` (`news:wiki-potd`) — Daily Wikimedia Commons featured photo with caption
+- `Wikipedia On This Day` (`news:wiki-onthisday`) — Historical events with quick stepping
+- `Wikipedia Most Read Articles` (`news:wiki-mostread`) — Trending Wikipedia articles with view counts
+- `Wikipedia In the News` (`news:wiki-news`) — Curated current world news summaries
+- `Verse of the Day` (`daily-verse`) — Daily Bible verse with translation switcher and next-verse navigation
+- `Joke of the Day` (`news:joke`) — Daily DE/EN joke with category filter and Safe Mode
+- `Quote of the Day` (`news:quote`) — Daily DE/EN quote with author attribution
+
+### 9. Finance (`finance`)
+
+Follow watchlists and currency exchange rates right on your dashboard:
+
+- `Market Quotes` (`finance:stocks`) — Live prices and daily changes for indices, ETFs, and stocks
+- `Currency Exchange` (`finance:fx`) — Quick multi-currency converter (e.g., `EUR`, `USD`, `CHF`, `GBP`)
+
+### 10. Sports & Clubs (`sports`)
+
+Track your favorite club via OpenLigaDB and TheSportsDB:
+
+- `Favorite Club & Schedule` (`sports:club`) — Recent match results, league standings, form strip, and upcoming fixtures
+
+### 11. Emails (`mail`)
+
+Connect multiple named IMAP accounts (`imapflow` + `mailparser`) with built-in provider presets, automatic folder discovery, and safe email reading:
+
+- `Email Folder` (`mail:imap`) — Assign any configured account and mailbox folder per tile, cycle All/Unread filters, read emails in a sanitized preview modal (scripts stripped, remote images blocked on demand), and sync `\Seen` read state
+
+### 12. Shopify (`shop`)
+
+Monitor store performance, fulfillment queues, and catalog alerts directly via the Shopify Admin REST API (`2025-01`) with built-in scope checks:
+
+- `Shopify Store` (`shop:shopify`) — Today & 7-day revenue, average order value, 7-day bar trend, and payment breakdown
+- `Shopify Orders` (`shop:orders`) — Filterable open, unfulfilled, and recent orders with an **Order Detail Modal** (line items, notes, status & Admin link; requires `read_orders`)
+- `Shopify Inventory` (`shop:inventory`) — Out-of-stock and low-stock variant alerts (requires `read_products`)
+- `Shopify Bestsellers` (`shop:bestsellers`) — Top-selling products ranked by revenue and units sold (requires `read_orders`)
+- `Shopify Customers` (`shop:customers`) — Total customers, 7-day new buyers, repeat rate, and fulfillment KPIs (requires `read_orders`, optional `read_customers`)
+
+---
+
+## Quick Start & Self-Hosting
+
+### Option 1: Docker Compose (Recommended)
 
 ```bash
 docker compose up -d --build
 ```
 
-The dashboard will be available at `http://localhost:3000`.
-
-### 2. Persistent storage & defaults
+Smart Dashboard will be available at `http://localhost:3000`.
 
 By default, `docker-compose.yml`:
-- Mounts `./data:/app/data` so your dashboard state, secrets, session secret, and uploaded wallpapers persist across rebuilds and updates.
-- Runs with `APP_PROFILE=prod` and `NODE_ENV=production`.
-- Runs a container health check against `GET /api/health`.
-- Ensures `/app/data` and `/app/data/uploads` are owned by `node` (`1000:1000`) via `docker-entrypoint.sh` before dropping privileges, avoiding `EACCES` permission errors on Linux/Raspberry Pi bind mounts. If mounting a pre-existing directory with custom permissions, verify `chown -R 1000:1000 ./data`.
 
-To customize host port, timezone, LAN access, or initial profile, create a `.env` file alongside `docker-compose.yml`:
+- Mounts `./data:/app/data` to persist `dashboard-state.json`, `search-history.json`, `secrets.json`, `session-secret`, and `uploads/`.
+- Starts with `APP_PROFILE=prod` and `NODE_ENV=production`.
+- Runs a container health check against `GET /api/health`.
+- Aligns `/app/data` ownership to `node` (`1000:1000`) via `docker-entrypoint.sh` before dropping privileges (avoids `EACCES` on Linux/Raspberry Pi bind mounts).
+
+Optional `.env` beside `docker-compose.yml`:
 
 ```env
 HOST_PORT=8080
 APP_PROFILE=prod
 TZ=Europe/Berlin
 ALLOW_PRIVATE_API_TARGETS=true
+DASHBOARD_ACCESS_PASSWORD=change-me
 ```
+
+### Security, LAN Targets & Reverse Proxy Notes
+
+- **Private LAN Targets (`ALLOW_PRIVATE_API_TARGETS`)**: Server-side fetches for Bookmarks, Custom APIs, Webhooks, Portainer, FRITZ!Box, and feeds block loopback/private IP ranges by default to prevent SSRF on public servers. Set `ALLOW_PRIVATE_API_TARGETS=true` on a trusted LAN or homelab host (cloud metadata & link-local IPs like `169.254.169.254` always stay blocked). For `.local` mDNS resolution inside Docker on Linux, uncomment `network_mode: host` in `docker-compose.yml`.
+- **Authentication**: Set `DASHBOARD_ACCESS_PASSWORD` to require login across `/api/*` (30-day signed `HttpOnly` cookie with brute-force rate limiting). Set `DASHBOARD_AUTH=off` to disable login cleanly behind reverse-proxy SSO (Authentik/Authelia) or on an isolated LAN, or `DASHBOARD_AUTH=password` to fail startup if no password is configured.
+- **Reverse Proxy (Caddy / Nginx / Traefik)**: Serve over **HTTPS** outside `localhost` so PWA installation and clipboard checks work smoothly. Express trusts `loopback, linklocal, uniquelocal` by default (`TRUST_PROXY`).
+- **Backups**: Export/import portable JSON bundles under **Settings → System → Backup & Restore** (embedded wallpapers included; server-side secrets excluded for security) or back up `./data` directly.
+
+### Environment Variables Overview
+
+All defaults and comments live in [`.env.example`](.env.example).
+
+| Group                         | Key Variables                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Core & Storage**            | `PORT` (`3000`), `HOST_PORT` (`3000`), `NODE_ENV`, `APP_PROFILE` (`prod` / `demo` / `showcase`), `DATA_DIR` (`./data`), `TZ`                                                                                                                                                                                                                                                                                                |
+| **Auth & Security**           | `DASHBOARD_ACCESS_PASSWORD`, `DASHBOARD_AUTH` (`password` / `off`), `DASHBOARD_SESSION_SECRET`, `TRUST_PROXY`, `ALLOW_PRIVATE_API_TARGETS`                                                                                                                                                                                                                                                                                  |
+| **Rate Limits**               | `CUSTOM_API_RATE_LIMIT_MAX` (`60`), `WEBHOOK_RATE_LIMIT_MAX` (`30`), `API_RATE_LIMIT_WINDOW_MS` (`60000`)                                                                                                                                                                                                                                                                                                                   |
+| **Optional `.env` Overrides** | `HUE_BRIDGE_IP`, `HUE_API_USER`, `HUE_DEVICE_TYPE` · `FRITZ_HOST`, `FRITZ_USERNAME`, `FRITZ_PASSWORD` · `CALENDAR_CALDAV_SERVER`, `CALENDAR_CALDAV_USERNAME`, `CALENDAR_CALDAV_PASSWORD` · `MAIL_IMAP_HOST`, `MAIL_IMAP_PORT`, `MAIL_IMAP_SECURITY`, `MAIL_IMAP_USERNAME`, `MAIL_IMAP_PASSWORD`, `MAIL_IMAP_ALLOW_SELF_SIGNED` · `SHOPIFY_STORE_DOMAIN`, `SHOPIFY_ADMIN_TOKEN`, `SHOPIFY_API_VERSION`, `SHOPIFY_ALLOW_DEMO` |
+| **Frontend Flags**            | `VITE_USE_BACKEND`, `VITE_API_BASE_URL`, `VITE_MOCK_MODE` (`false`), `VITE_GITHUB_REPO_URL`                                                                                                                                                                                                                                                                                                                                 |
 
 ---
 
-## Local Development
+## Developer & Extension Guide
 
-### Prerequisites
+### 1. Local Setup
 
-- **Node.js `22.18.0+`** (uses native Node TypeScript stripping for `server.ts` in production; see `.nvmrc`)
+- **Node.js `22.18.0+`** (native TypeScript stripping runs `server.ts` in production; see `.nvmrc`)
 - **npm** (`package-lock.json`)
-
-### Setup & Run
 
 ```bash
 npm ci
@@ -79,164 +223,55 @@ cp .env.example .env
 npm run dev
 ```
 
-Open `http://localhost:3000`. When `NODE_ENV=development`, `APP_PROFILE` defaults to `demo` unless overridden in `.env`.
+Open `http://localhost:3000`. In development (`NODE_ENV=development`), `APP_PROFILE` defaults to `demo` unless overridden in `.env`.
 
-### Available Scripts
+### 2. Scripts & Quality Gates
 
-| Script | Description |
-| --- | --- |
-| `npm run dev` | Starts the Express backend with Vite middleware on port `3000` (`tsx server.ts`) |
-| `npm run build` | Builds the production React bundle and PWA assets into `dist/` |
-| `npm run preview` | Previews the built `dist/` bundle via Vite |
-| `npm start` | Runs the production server (`node server.ts`) serving `dist/` and `/api/*` |
-| `npm run typecheck` | Runs client (`tsconfig.json`) and server (`tsconfig.server.json`) TypeScript checks |
-| `npm run lint` | Runs ESLint across the entire repository |
-| `npm test` | Runs the Vitest unit & integration test suite (`vitest run`) |
-| `npm run test:watch` | Runs Vitest in interactive watch mode |
-| `npm run format:check` | Checks formatting with Prettier |
-| `npm run check:lockfile` | Verifies `package.json`, `package-lock.json`, and cross-architecture native bindings stay in sync |
-| `npm run clean` | Removes build and dev-SW artifacts (`dist/` and `dev-dist/`) |
+| Script                   | Purpose                                                                            |
+| ------------------------ | ---------------------------------------------------------------------------------- |
+| `npm run dev`            | Express backend + Vite middleware on port `3000` (`tsx server.ts`)                 |
+| `npm run build`          | Build production frontend bundle and PWA assets into `dist/`                       |
+| `npm run preview`        | Preview built `dist/` bundle via Vite                                              |
+| `npm start`              | Start production server (`node server.ts`) serving `dist/` and `/api/*`            |
+| `npm run typecheck`      | Run client (`tsconfig.json`) and server (`tsconfig.server.json`) TypeScript checks |
+| `npm run lint`           | Run ESLint across the repository (`npm run lint:fix` for auto-fixes)               |
+| `npm run format:check`   | Check formatting with Prettier (`npm run format` to apply)                         |
+| `npm run check:lockfile` | Verify `package.json`, `package-lock.json`, and cross-arch bindings stay synced    |
+| `npm test`               | Run Vitest unit & integration suites (`npm run test:watch` for watch mode)         |
+| `npm run clean`          | Remove `dist/` and `dev-dist/` build artifacts                                     |
 
-> **Dependency & lockfile policy:** Use `npm` (`npm install` / `npm ci`) rather than editing `package.json` manually or mixing lockfiles, and run `npm run check:lockfile` before committing dependency changes so Docker builds stay reproducible on `linux/amd64`, `linux/arm64`, `linux/arm/v7`, macOS, and Windows.
+> **Dependency & lockfile rule:** Always install packages with `npm` and verify with `npm run check:lockfile` so multi-arch Docker builds (`linux/amd64`, `linux/arm64`, `linux/arm/v7`) remain reproducible.
 
----
+### 3. Extending Packages, Widgets, Search & Plugins
 
-## Environment Variables Reference
+Built-in packages live under `src/packages/<slug>/` and export a `DashboardPackageManifest` registered in `src/services/packageRegistry.ts`:
 
-### Server, Storage & Auth
+- **Widgets & Shared Primitives**: Render tiles using the shared card shell (`WidgetCardShell`, `WidgetHeader`, `WidgetFilterButton`, `WidgetUnconfiguredState`, `WidgetEmptyState`) and shared data hooks (`useIntegrationQuery`, `useWidgetCycleFilter`, `useOptimisticWidgetAction`) so styling, Glass Mode, filters, and Demo Mode behave consistently across every package.
+- **Settings UI**: Package and per-tile settings reuse the shared settings components (`src/components/settings/*` and `usePackageConfigStatus`) for connection test banners, secret status badges, and field wrappers.
+- **Slash Commands (`/`)**: Attach `PackageCommandDefinition[]` (`id`, `trigger`, `aliases`, `title`, `description`, `packageSlug`, `category`, `icon`, `execute(ctx, args)`) to `commands` on the manifest.
+- **Widget Search Index (`searchProvider`)**: Implement `getEntries(widget, ctx)` to index custom widget fields or items in the header search bar.
+- **Live Search Suggestions (`suggestionProviders`)**: Add `PackageSuggestionProvider[]` with `execution: 'sync'` (Phase 1 instant tools) or `execution: 'async'` (Phase 2 debounced providers with `AbortSignal` & timeout isolation).
+- **External Plugins**: Drop external extensions into `plugins/` or `dashboard.plugins.ts`; matching server routers mount automatically via `server/pluginLoader.ts`.
+- **Bilingual i18n & In-App Docs**: Add UI keys to both `src/locales/en.json` and `src/locales/de.json` (enforced by `tests/localeConsistency.test.ts`), and add matching Markdown guides under `docs/en/` and `docs/de/`.
 
-| Variable | Default | Description |
-| --- | --- | --- |
-| `PORT` | `3000` | Internal port the Express server listens on |
-| `HOST_PORT` | `3000` | Host port mapping in `docker-compose.yml` |
-| `NODE_ENV` | `development` / `production` | Serves Vite dev middleware in `development` or compiled `dist/` in `production` |
-| `APP_PROFILE` | `demo` (dev) / `prod` (prod) | Initial workspace preset when `dashboard-state.json` does not exist yet (`demo` or `prod`) |
-| `DATA_DIR` | `./data` (`/app/data` in Docker) | Storage directory for `dashboard-state.json`, `search-history.json`, `secrets.json`, `session-secret`, and `uploads/` |
-| `TZ` | `Europe/Berlin` | Container timezone for logs and server timestamps |
-| `DASHBOARD_ACCESS_PASSWORD` | *(unset)* | Enables login protection for `/api/*` when set (overrides `DASHBOARD_AUTH`) |
-| `DASHBOARD_AUTH` | *(unset)* | Set `"password"` to fail fast if no password is set; set `"off"` to disable auth cleanly without production warning |
-| `DASHBOARD_SESSION_SECRET` | *(auto-generated)* | HMAC key for `dashboard_session` cookies; auto-generated into `DATA_DIR/session-secret` (`0o600`) when auth is enabled |
-| `TRUST_PROXY` | `loopback, linklocal, uniquelocal` | Express `trust proxy` configuration for reverse proxies |
-| `ALLOW_PRIVATE_API_TARGETS` | `false` | Set `"true"` on trusted LAN / homelab hosts so Bookmark status checks, Custom API tiles, Webhooks, Portainer, and private feeds can reach local hosts (`192.168.x.x`, `localhost`, `.local`, `.home.arpa`) |
-| `CUSTOM_API_RATE_LIMIT_MAX` | `60` | Max requests per IP per window for `POST /api/core/custom-api` |
-| `WEBHOOK_RATE_LIMIT_MAX` | `30` | Max requests per IP per window for `POST /api/core/webhook/trigger` |
-| `API_RATE_LIMIT_WINDOW_MS` | `60000` | Window size in ms for Custom API and Webhook rate limiters |
+### 4. Persisted State Schema Migrations
 
-### Integration Environment Overrides (Optional)
-
-Credentials can be configured directly in the UI (stored server-side in `DATA_DIR/secrets.json`), or pre-populated via `.env`:
-
-| Variable | Default | Description |
-| --- | --- | --- |
-| `HUE_BRIDGE_IP` | *(unset)* | Optional Philips Hue Bridge LAN IP/host override |
-| `HUE_API_USER` | *(unset)* | Optional existing Philips Hue API user/token override (skips Bridge button pairing) |
-| `HUE_DEVICE_TYPE` | `smart_dashboard#local` | Pairing device identifier sent to the Hue Bridge (`DEVICE_TYPE` also accepted, max 40 chars) |
-| `FRITZ_HOST` | *(unset)* | Optional FRITZ!Box hostname or LAN IP (e.g. `fritz.box` or `192.168.178.1`) |
-| `FRITZ_USERNAME` | *(unset)* | Optional FRITZ!Box user account name |
-| `FRITZ_PASSWORD` | *(unset)* | Optional FRITZ!Box password override (alternative to saving `fritz.password` in UI Settings) |
-| `CALENDAR_CALDAV_SERVER` | *(unset)* | Optional primary CalDAV server URL override |
-| `CALENDAR_CALDAV_USERNAME` | *(unset)* | Optional primary CalDAV username override |
-| `CALENDAR_CALDAV_PASSWORD` | *(unset)* | Optional primary CalDAV password override (alternative to saving `calendar.password` in UI) |
-| `SHOPIFY_STORE_DOMAIN` | *(unset)* | Shopify store domain (e.g. `my-store.myshopify.com`) |
-| `SHOPIFY_ADMIN_TOKEN` | *(unset)* | Shopify Admin REST API access token (requires `read_orders` scope) |
-| `SHOPIFY_API_VERSION` | `2025-01` | Shopify Admin REST API version |
-| `SHOPIFY_ALLOW_DEMO` | `false` | Set `"true"` if the server should serve demo metrics when Shopify credentials are missing |
-
-### Frontend Build & Runtime Flags
-
-| Variable | Default | Description |
-| --- | --- | --- |
-| `VITE_USE_BACKEND` | *(unset)* | Build-time flag: unset uses live backend endpoints; `"false"` forces client mock data; `"true"` forces backend for all requests |
-| `VITE_API_BASE_URL` | *(empty)* | Optional API base URL if frontend and backend are served from different origins |
-| `VITE_MOCK_MODE` | `"false"` | Default demo/mock mode flag for credential-requiring widgets |
-| `VITE_GITHUB_REPO_URL` | *(repo URL)* | Optional repository link shown in the app footer |
-
----
-
-## Security, Local LAN Targets & Reverse Proxy
-
-### Authentication & Secret Store
-
-1. **Password enabled (`DASHBOARD_ACCESS_PASSWORD` set)**: All `/api/*` endpoints (except `GET /api/health`, `GET /api/auth/status`, and `POST /api/auth/login`) require a signed `HttpOnly` `dashboard_session` cookie (30-day lifetime, brute-force throttling after 5 failed attempts per IP).
-2. **Intentionally disabled (`DASHBOARD_AUTH=off`)**: Runs without a login screen or startup warning (recommended behind Authentik/Authelia/Caddy forward-auth or on an isolated LAN).
-3. **Strict startup (`DASHBOARD_AUTH=password`)**: Aborts startup if `DASHBOARD_ACCESS_PASSWORD` is missing.
-4. **Write-only secrets**: Secrets stored via the UI or `/api/secrets` are written to `DATA_DIR/secrets.json` (`0o600`), never included in `/api/state` or JSON backups, and resolved strictly on the server via `{{secret:NAME}}` placeholders.
-
-### Local Network Targets (`ALLOW_PRIVATE_API_TARGETS`)
-
-Because Bookmark status checks, Custom API tiles, Webhooks, and feed/service fetches execute from the Express backend, requests to private/loopback IP ranges (`127.0.0.1`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) and internal suffixes (`.local`, `.home.arpa`, `.internal`, `localhost`) are **blocked by default** to protect public deployments against SSRF.
-
-When self-hosting inside your own trusted LAN (e.g. Raspberry Pi or homelab VM):
-
-```env
-ALLOW_PRIVATE_API_TARGETS=true
-```
-
-- Link-local & cloud metadata IPs (such as `169.254.169.254`) remain **always blocked** even with `ALLOW_PRIVATE_API_TARGETS=true`, and DNS resolutions are validated at TCP connect time to mitigate DNS-rebinding.
-- If referencing mDNS hostnames such as `nas.local` from Docker on Linux, uncomment `network_mode: host` in `docker-compose.yml` or configure a LAN DNS resolver.
-
-### Reverse Proxy Recommendations (Caddy / Nginx / Traefik)
-
-- Terminate **HTTPS/TLS** at the proxy so PWA installation works on desktop and mobile browsers and session cookies automatically set the `Secure` attribute.
-- Forward `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Real-IP`, `Origin`, and `Host`. Express defaults to `TRUST_PROXY=loopback, linklocal, uniquelocal`; adjust if your proxy runs on another hop or subnet.
-- Uncomment `network_mode: host` in `docker-compose.yml` on Linux if the IP widget should inspect the host machine's LAN interfaces directly.
-
----
-
-## Backup & Restore
-
-Dashboard state lives entirely in `DATA_DIR`:
-
-- **In-App Export/Restore**: Open **Settings → System → Backup & Restore** to download a portable `smart-dashboard-backup-YYYY-MM-DD.json` bundle (including uploaded wallpapers) or preview & restore an existing backup file. Note that server-side secrets are intentionally excluded from backups for security—after restoring onto a new host, the UI lists any secret keys that need to be re-entered.
-- **Filesystem Backup**: Back up `./data` (`DATA_DIR`) directly (note that `secrets.json` and `session-secret` use `0o600` permissions).
-
----
-
-## API Overview
-
-| Area | Endpoint(s) | Purpose |
-| --- | --- | --- |
-| **Health & Auth** | `GET /api/health`, `GET /api/auth/status`, `POST /api/auth/login`, `POST /api/auth/logout` | Health check, session inspection, and cookie login/logout |
-| **Secrets** | `GET / PUT / DELETE /api/secrets`, `PUT / DELETE /api/secrets/:key` | Inspect secret presence (`{ key, isSet }[]`), save or delete server-side secrets |
-| **State & Backups** | `GET / PUT / DELETE /api/state`, `GET / POST /api/state/backup` | Load, save, or reset persisted dashboard state; export/restore full JSON bundles |
-| **Search & Media** | `GET / POST / DELETE /api/state/search-history` (+ `/:id`), `POST /api/state/wallpaper`, `GET /api/state/uploads/:filename` | Frecency search history (`search-history.json`) and custom wallpaper upload/serving (max 6 MB) |
-| **Core** | `POST /api/core/custom-api`, `POST /api/core/webhook/trigger`, `POST /api/core/bookmark-status`, `GET /api/core/host-info` | Proxied JSON API tiles, webhook triggers, bookmark reachability, host telemetry |
-| **Weather** | `GET /api/weather/forecast` | Live Open-Meteo weather forecasts & GeoIP resolution |
-| **News & Bible** | `GET /api/news/rss`, `GET /api/news/wiki`, `/wiki/potd`, `/wiki/onthisday`, `/wiki/mostread`, `/wiki/news`, `/joke`, `/quote`, `GET /api/bible/daily` | RSS/Atom feeds, Wikipedia endpoints, quotes/jokes, and daily Bible verse |
-| **Homelab & Portainer** | `GET /api/homelab/uptime`, `GET /api/homelab/ip`, `GET /api/homelab/portainer/*`, `POST /api/homelab/portainer/test` | Uptime checks, IP/GeoIP, Portainer status/endpoints/containers/logs/stacks/host actions |
-| **Philips Hue** | `GET /api/hue/status`, `/discover`, `/catalog`, `/rooms/:targetId`, `/lights/:targetId`, `/scenes`, `POST /pair`, `/toggle`, `/scenes/activate`, `/all-off` | Bridge discovery, pairing, and live room/light/scene control |
-| **FRITZ!Box** | `GET /api/fritzbox/config-status`, `/status`, `/devices`, `/calls`, `/smarthome`, `/guest-wifi`, `/traffic`, `POST /test`, `/devices/wake`, `/smarthome/switch`, `/smarthome/temperature`, `/guest-wifi` | TR-064 & AHA status, Mesh devices, WoL, calls, thermostats/switches, Guest Wi-Fi |
-| **Calendar & Waste** | `GET /api/calendar/status`, `/calendars`, `/events`, `/agenda`, `/month`, `/countdown`, `/waste`, `POST /test`, `/source/test`, `/waste/toggle` | Multi-source CalDAV/ICS calendar aggregation, connection/source tests, waste schedule |
-| **Finance & Sports** | `GET /api/finance/stocks`, `GET /api/finance/fx`, `GET /api/sports/club`, `GET /api/sports/teams` | Stock quotes, FX exchange rates, OpenLigaDB & TheSportsDB club matches/tables |
-| **Shopify & Plugins** | `GET /api/shop/shopify`, `GET /api/plugins`, `/api/plugins/:prefix/*` | Shopify store metrics and auto-mounted external plugin API routers |
-
----
-
-## Developer Guide
-
-### 1. Extending Packages, Commands & Search
-
-Each built-in package lives under `src/packages/<slug>/` and exports a `DashboardPackageManifest`:
-
-- **Slash Commands (`/`)**: Define `PackageCommandDefinition[]` (`id`, `trigger`, `aliases`, `title`, `description`, `packageSlug`, `category`, `icon`, `execute(ctx, args)`) and attach as `commands` on the manifest.
-- **Widget Search Index (`searchProvider`)**: Implement `PackageSearchProvider` (`getEntries(widget, ctx): PackageSearchEntry[]`) to expose custom widget fields, links, or items in header search.
-- **Live Search Providers (`suggestionProviders`)**: Add `PackageSuggestionProvider[]` on the manifest:
-  - `execution: 'sync'`: Runs immediately in Phase 1 (e.g. calculator/unit converters).
-  - `execution: 'async'`: Runs in Phase 2 with debouncing (`debounceMilliseconds`), `AbortSignal` forwarding, per-provider timeout (`timeoutMilliseconds`), and error isolation (`Promise.allSettled`).
-- **External Plugins**: External workspace or npm plugins can be registered via `plugins/` or `dashboard.plugins.ts`, with optional server routers mounted automatically at `/api/plugins/<apiPrefix>` (`server/pluginLoader.ts`).
-
-### 2. Persisted State Schema Migrations
-
-Persisted `dashboard-state.json` files (schema version `11`+) are migrated exclusively on the server (`server/state/stateMigrations.ts`) before normalization/validation. Every migration creates a timestamped backup (`dashboard-state.json.bak-v<from>-<timestamp>`) first.
+Server-side state (`CURRENT_STATE_VERSION = 16`, oldest migratable `11`) is migrated automatically in `server/state/stateMigrations.ts` before validation, writing a timestamped `.bak-v<from>-<timestamp>` backup first.
 
 Whenever you change `PersistedDashboardState`:
 
-1. **Bump `CURRENT_STATE_VERSION`** by `+1` in both `server/state/stateMigrations.ts` and `src/services/constants.ts` (keep `OLDEST_MIGRATABLE_STATE_VERSION` intact).
-2. **Register a gapless step (`fromVersion: N → toVersion: N + 1`)** in `STATE_MIGRATIONS` inside `server/state/stateMigrations.ts`. Keep transforms deterministic and pure—**never import from `src/`**, since `src/` is not copied into the Docker runner image.
-3. **Add a fixture test** in `tests/stateMigrations.test.ts` validating migration from version `N` through `validateAndNormalizeState`, then run:
+1. **Bump `CURRENT_STATE_VERSION`** by `+1` in both `server/state/stateMigrations.ts` and `src/services/constants.ts`.
+2. **Add a gapless migration step** (`fromVersion: N → toVersion: N + 1`) in `STATE_MIGRATIONS` inside `server/state/stateMigrations.ts` (keep transforms pure and **never import from `src/`**, as `src/` is omitted from the production Docker runner stage).
+3. **Add a fixture test** in `tests/stateMigrations.test.ts` and run the full check suite:
 
 ```bash
-npm run typecheck && npm run lint && npm test
+npm run typecheck && npm run lint && npm run format:check && npm test
 ```
 
-> **Note:** Changing default widgets inside starter presets (`prod` vs `demo`) does **not** require a schema migration—presets only affect freshly initialized states or explicit preset resets.
+> **Note:** Editing starter dashboard presets (`prod`, `demo`, `showcase`) does **not** require a schema version bump—presets only apply when initializing fresh state or explicitly resetting via Settings.
+
+---
+
+## License
+
+Released under the [GNU General Public License v3.0](LICENSE).

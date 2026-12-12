@@ -13,12 +13,16 @@ import type {
 
 function formatMatchDate(iso: string, intlLocale: string, includeTime = true): string {
     const parsed = new Date(iso);
-    if (Number.isNaN(parsed.getTime())) {return '';}
+    if (Number.isNaN(parsed.getTime())) {
+        return '';
+    }
     const datePart = parsed.toLocaleDateString(intlLocale, {
         day: '2-digit',
         month: '2-digit',
     });
-    if (!includeTime) {return datePart;}
+    if (!includeTime) {
+        return datePart;
+    }
     const timePart = parsed.toLocaleTimeString(intlLocale, {
         hour: '2-digit',
         minute: '2-digit',
@@ -151,8 +155,13 @@ export const SportsClub: React.FC<WidgetProps> = ({
     const { lang, intlLocale, t } = useI18n();
     const [focusMode, setFocusMode] = useState<'recent' | 'schedule'>('recent');
 
-    const clubQuery = (widget.detailValue || settings.sports.defaultClub || 'Borussia Dortmund').trim();
-    const leagueMode: SportsLeagueMode = widget.sportLeague || settings.sports.defaultLeague || 'auto';
+    const clubQuery = (
+        widget.detailValue ||
+        settings.sports.defaultClub ||
+        'Borussia Dortmund'
+    ).trim();
+    const leagueMode: SportsLeagueMode =
+        widget.sportLeague || settings.sports.defaultLeague || 'auto';
     const isBarLayout = tileSize === '2x1' || tileSize === '3x1';
     const isTallLayout = tileSize === '2x3' || tileSize === '3x3';
 
@@ -161,11 +170,12 @@ export const SportsClub: React.FC<WidgetProps> = ({
         cacheKey: `sports-club:${leagueMode}:${clubQuery.toLowerCase()}`,
         enabled: widget.visible,
         pollIntervalMs: settings.sports.pollMin * 60 * 1000,
-        fetcher: (signal) =>
-            fetchSportsClub({ team: clubQuery, league: leagueMode }, signal),
+        fetcher: (signal) => fetchSportsClub({ team: clubQuery, league: leagueMode }, signal),
     });
 
-    if (!widget.visible) {return null;}
+    if (!widget.visible) {
+        return null;
+    }
 
     const featuredMatch =
         focusMode === 'schedule'
@@ -173,13 +183,9 @@ export const SportsClub: React.FC<WidgetProps> = ({
             : data?.liveMatch || data?.recentMatches[0] || data?.nextMatches[0] || null;
 
     const secondaryLabel =
-        focusMode === 'schedule'
-            ? t('packages.sports.lastMatch')
-            : t('packages.sports.nextMatch');
+        focusMode === 'schedule' ? t('packages.sports.lastMatch') : t('packages.sports.nextMatch');
     const secondaryMatch =
-        focusMode === 'schedule'
-            ? data?.recentMatches[0] || null
-            : data?.nextMatches[0] || null;
+        focusMode === 'schedule' ? data?.recentMatches[0] || null : data?.nextMatches[0] || null;
 
     return (
         <div
@@ -244,7 +250,8 @@ export const SportsClub: React.FC<WidgetProps> = ({
 
                     {featuredMatch && (
                         <div className="text-right shrink-0">
-                            {featuredMatch.homeScore !== null && featuredMatch.awayScore !== null ? (
+                            {featuredMatch.homeScore !== null &&
+                            featuredMatch.awayScore !== null ? (
                                 <>
                                     <div className="font-display text-lg font-bold tabular-nums leading-none">
                                         {featuredMatch.homeScore}:{featuredMatch.awayScore}
@@ -253,7 +260,8 @@ export const SportsClub: React.FC<WidgetProps> = ({
                                         className={`text-[11px] font-semibold mt-1 ${
                                             featuredMatch.isLive
                                                 ? 'text-red-600 dark:text-red-400'
-                                                : getOutcomeInfo(featuredMatch.outcome, lang).colorClass
+                                                : getOutcomeInfo(featuredMatch.outcome, lang)
+                                                      .colorClass
                                         }`}
                                     >
                                         {featuredMatch.isLive
@@ -267,7 +275,13 @@ export const SportsClub: React.FC<WidgetProps> = ({
                                         {formatMatchDate(featuredMatch.dateIso, intlLocale, false)}
                                     </div>
                                     <div className="text-[11px] text-slate-400 tabular-nums">
-                                        {formatMatchDate(featuredMatch.dateIso, intlLocale, true).split(' · ')[1]}
+                                        {
+                                            formatMatchDate(
+                                                featuredMatch.dateIso,
+                                                intlLocale,
+                                                true,
+                                            ).split(' · ')[1]
+                                        }
                                     </div>
                                 </>
                             )}
@@ -328,8 +342,10 @@ export const SportsClub: React.FC<WidgetProps> = ({
                                         {featuredMatch.isLive
                                             ? t('packages.sports.livePrefix')
                                             : featuredMatch.isFinished
-                                              ? featuredMatch.round || t('packages.sports.lastMatch')
-                                              : featuredMatch.round || t('packages.sports.nextMatch')}
+                                              ? featuredMatch.round ||
+                                                t('packages.sports.lastMatch')
+                                              : featuredMatch.round ||
+                                                t('packages.sports.nextMatch')}
                                     </span>
                                     <span className="tabular-nums shrink-0">
                                         {formatMatchDate(

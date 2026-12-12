@@ -55,9 +55,7 @@ export function parseCountdownState(
             typeof parsed.endEpoch === 'number' &&
             Number.isFinite(parsed.endEpoch)
         ) {
-            const remainingSeconds = Math.ceil(
-                (parsed.endEpoch - currentEpochMilliseconds) / 1000,
-            );
+            const remainingSeconds = Math.ceil((parsed.endEpoch - currentEpochMilliseconds) / 1000);
             if (remainingSeconds > 0) {
                 return {
                     durationMin: durationMinutes,
@@ -103,9 +101,7 @@ export function formatCountdownDuration(remainingSeconds: number): string {
     return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
-export function computeCountdownProgressPercent(
-    countdownState: PersistedCountdownState,
-): number {
+export function computeCountdownProgressPercent(countdownState: PersistedCountdownState): number {
     if (countdownState.finished || countdownState.remainingSec <= 0) {
         return 100;
     }

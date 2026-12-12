@@ -63,7 +63,9 @@ export const HueRoomSettings: React.FC<WidgetSettingsProps> = ({
                         value={hasMatchInCatalog ? currentId : '__custom__'}
                         onChange={(e) => {
                             const nextId = e.target.value;
-                            if (nextId === '__custom__') {return;}
+                            if (nextId === '__custom__') {
+                                return;
+                            }
                             const chosen = rooms.find((r) => r.id === nextId);
                             onUpdateWidget({
                                 detailValue: nextId,

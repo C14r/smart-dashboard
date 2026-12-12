@@ -77,13 +77,8 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
     onResetDirectJumps,
 }) => {
     const { t, lang } = useI18n();
-    const {
-        settings,
-        searchSettingsTab,
-        searchBangs,
-        directJumps,
-        screensConfig,
-    } = useDashboardState();
+    const { settings, searchSettingsTab, searchBangs, directJumps, screensConfig } =
+        useDashboardState();
     const { visibleScreenOrder: screenOrder } = useDashboardDerived();
     const {
         setSettings: onUpdateSettings,
@@ -119,7 +114,9 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
             navigator.permissions
                 .query({ name: 'clipboard-read' as PermissionName })
                 .then((status) => {
-                    if (cancelled) {return;}
+                    if (cancelled) {
+                        return;
+                    }
                     if (status.state === 'denied') {
                         setClipboardNote({
                             tone: 'warn',
@@ -301,7 +298,10 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                     onChange={(e) =>
                                         onUpdateSettings((previous) => ({
                                             ...previous,
-                                            search: { ...previous.search, customUrl: e.target.value },
+                                            search: {
+                                                ...previous.search,
+                                                customUrl: e.target.value,
+                                            },
                                         }))
                                     }
                                     placeholder="https://search.home.arpa/?q={query}"
@@ -419,7 +419,8 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                                 ...previous,
                                                 search: {
                                                     ...previous.search,
-                                                    clipboardSuggestions: !previous.search.clipboardSuggestions,
+                                                    clipboardSuggestions:
+                                                        !previous.search.clipboardSuggestions,
                                                 },
                                             }))
                                         }
@@ -429,7 +430,9 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                                 : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                                         } px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 transition-colors`}
                                     >
-                                        {settings.search.clipboardSuggestions ? t('common.on') : t('common.off')}
+                                        {settings.search.clipboardSuggestions
+                                            ? t('common.on')
+                                            : t('common.off')}
                                     </button>
                                 </div>
                             </div>
@@ -453,7 +456,9 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                         {t('searchSettings.historyTitle')}
                                     </div>
                                     <div className="text-xs text-slate-500">
-                                        {t('searchSettings.historyDesc', { count: searchHistoryCount })}
+                                        {t('searchSettings.historyDesc', {
+                                            count: searchHistoryCount,
+                                        })}
                                     </div>
                                 </div>
                                 <button
@@ -489,7 +494,10 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                         ...settings.search,
                                         enableBangs: !settings.search.enableBangs,
                                     };
-                                    onUpdateSettings((previous) => ({ ...previous, search: nextSearch }));
+                                    onUpdateSettings((previous) => ({
+                                        ...previous,
+                                        search: nextSearch,
+                                    }));
                                     onPersistShortcuts(searchBangs, directJumps, nextSearch);
                                 }}
                                 className={`${
@@ -528,7 +536,9 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                         value={bang.name}
                                         onChange={(e) => {
                                             const next = searchBangs.map((b, index_) =>
-                                                index_ === index ? { ...b, name: e.target.value } : b,
+                                                index_ === index
+                                                    ? { ...b, name: e.target.value }
+                                                    : b,
                                             );
                                             setSearchBangs(next);
                                             onPersistShortcuts(next, directJumps);
@@ -542,7 +552,9 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                         value={bang.urlTemplate}
                                         onChange={(e) => {
                                             const next = searchBangs.map((b, index_) =>
-                                                index_ === index ? { ...b, urlTemplate: e.target.value } : b,
+                                                index_ === index
+                                                    ? { ...b, urlTemplate: e.target.value }
+                                                    : b,
                                             );
                                             setSearchBangs(next);
                                             onPersistShortcuts(next, directJumps);
@@ -574,7 +586,10 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                                 index_ === index
                                                     ? {
                                                           ...b,
-                                                          aliases: parsed.length > 0 ? parsed : undefined,
+                                                          aliases:
+                                                              parsed.length > 0
+                                                                  ? parsed
+                                                                  : undefined,
                                                       }
                                                     : b,
                                             );
@@ -693,7 +708,9 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                             />
                         </div>
                         {shortcutFormError && (
-                            <p className="text-xs text-red-600 dark:text-red-400">{shortcutFormError}</p>
+                            <p className="text-xs text-red-600 dark:text-red-400">
+                                {shortcutFormError}
+                            </p>
                         )}
                     </form>
                 </div>
@@ -718,7 +735,10 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                         ...settings.search,
                                         enableDirectJumps: !settings.search.enableDirectJumps,
                                     };
-                                    onUpdateSettings((previous) => ({ ...previous, search: nextSearch }));
+                                    onUpdateSettings((previous) => ({
+                                        ...previous,
+                                        search: nextSearch,
+                                    }));
                                     onPersistShortcuts(searchBangs, directJumps, nextSearch);
                                 }}
                                 className={`${
@@ -749,7 +769,10 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                         includeLocalInDirectJumps:
                                             !settings.search.includeLocalInDirectJumps,
                                     };
-                                    onUpdateSettings((previous) => ({ ...previous, search: nextSearch }));
+                                    onUpdateSettings((previous) => ({
+                                        ...previous,
+                                        search: nextSearch,
+                                    }));
                                     onPersistShortcuts(searchBangs, directJumps, nextSearch);
                                 }}
                                 className={`${
@@ -774,10 +797,13 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                         defaultValue={jump.prefix}
                                         onBlur={(e) => {
                                             const normalized =
-                                                normalizeDirectJumpPrefix(e.target.value) || jump.prefix;
+                                                normalizeDirectJumpPrefix(e.target.value) ||
+                                                jump.prefix;
                                             e.target.value = normalized;
                                             const next = directJumps.map((index) =>
-                                                index.id === jump.id ? { ...index, prefix: normalized } : index,
+                                                index.id === jump.id
+                                                    ? { ...index, prefix: normalized }
+                                                    : index,
                                             );
                                             setDirectJumps(next);
                                             onPersistShortcuts(searchBangs, next);
@@ -790,7 +816,9 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                         value={jump.title}
                                         onChange={(e) => {
                                             const next = directJumps.map((index) =>
-                                                index.id === jump.id ? { ...index, title: e.target.value } : index,
+                                                index.id === jump.id
+                                                    ? { ...index, title: e.target.value }
+                                                    : index,
                                             );
                                             setDirectJumps(next);
                                             onPersistShortcuts(searchBangs, next);
@@ -803,14 +831,21 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                         value={jump.targetType}
                                         onChange={(e) => {
                                             const nextType: 'dashboard' | 'url' =
-                                                e.target.value === 'dashboard' ? 'dashboard' : 'url';
+                                                e.target.value === 'dashboard'
+                                                    ? 'dashboard'
+                                                    : 'url';
                                             const nextTarget =
-                                                nextType === 'dashboard' && !screensConfig[jump.target]
+                                                nextType === 'dashboard' &&
+                                                !screensConfig[jump.target]
                                                     ? screenOrder[0] || 'main'
                                                     : jump.target;
                                             const next = directJumps.map((index) =>
                                                 index.id === jump.id
-                                                    ? { ...index, targetType: nextType, target: nextTarget }
+                                                    ? {
+                                                          ...index,
+                                                          targetType: nextType,
+                                                          target: nextTarget,
+                                                      }
                                                     : index,
                                             );
                                             setDirectJumps(next);
@@ -819,7 +854,9 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                         aria-label={t('searchSettings.jumpTypeAria')}
                                         className="w-full sm:w-28 h-9 px-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:border-accent-500"
                                     >
-                                        <option value="url">{t('searchSettings.jumpTypeUrl')}</option>
+                                        <option value="url">
+                                            {t('searchSettings.jumpTypeUrl')}
+                                        </option>
                                         <option value="dashboard">
                                             {t('searchSettings.jumpTypeDashboard')}
                                         </option>
@@ -830,7 +867,9 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                             value={jump.target}
                                             onChange={(e) => {
                                                 const next = directJumps.map((index) =>
-                                                    index.id === jump.id ? { ...index, target: e.target.value } : index,
+                                                    index.id === jump.id
+                                                        ? { ...index, target: e.target.value }
+                                                        : index,
                                                 );
                                                 setDirectJumps(next);
                                                 onPersistShortcuts(searchBangs, next);
@@ -844,7 +883,9 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                             value={jump.target}
                                             onChange={(e) => {
                                                 const next = directJumps.map((index) =>
-                                                    index.id === jump.id ? { ...index, target: e.target.value } : index,
+                                                    index.id === jump.id
+                                                        ? { ...index, target: e.target.value }
+                                                        : index,
                                                 );
                                                 setDirectJumps(next);
                                                 onPersistShortcuts(searchBangs, next);
@@ -855,7 +896,10 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                             {screenOrder.map((sk) => (
                                                 <option key={sk} value={sk}>
                                                     {screensConfig[sk]
-                                                        ? resolveScreenTitle(screensConfig[sk], lang)
+                                                        ? resolveScreenTitle(
+                                                              screensConfig[sk],
+                                                              lang,
+                                                          )
                                                         : sk}
                                                 </option>
                                             ))}
@@ -881,7 +925,8 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                             index.id === jump.id
                                                 ? {
                                                       ...index,
-                                                      aliases: parsed.length > 0 ? parsed : undefined,
+                                                      aliases:
+                                                          parsed.length > 0 ? parsed : undefined,
                                                   }
                                                 : index,
                                         );
@@ -947,7 +992,9 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                                         ...f,
                                         targetType: nextType,
                                         target:
-                                            nextType === 'dashboard' ? screenOrder[0] || 'main' : '',
+                                            nextType === 'dashboard'
+                                                ? screenOrder[0] || 'main'
+                                                : '',
                                     }));
                                 }}
                                 aria-label={t('searchSettings.jumpTypeAria')}
@@ -1006,7 +1053,9 @@ export const SearchSettingsTab: React.FC<SearchSettingsTabProps> = ({
                             className="w-full h-9 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-accent-500"
                         />
                         {shortcutFormError && (
-                            <p className="text-xs text-red-600 dark:text-red-400">{shortcutFormError}</p>
+                            <p className="text-xs text-red-600 dark:text-red-400">
+                                {shortcutFormError}
+                            </p>
                         )}
                     </form>
                 </div>

@@ -31,9 +31,7 @@ export function calendarSearchProvider(context: PackageSearchContext): PackageSe
         const titleFilter =
             typeof widget.config?.titleFilter === 'string' ? widget.config.titleFilter.trim() : '';
         const subtitle =
-            widget.config?.sourceMode === 'ics' && icsHost
-                ? icsHost
-                : titleFilter || calendarPath;
+            widget.config?.sourceMode === 'ics' && icsHost ? icsHost : titleFilter || calendarPath;
 
         entries.push({
             id: `widget:${widget.id}`,

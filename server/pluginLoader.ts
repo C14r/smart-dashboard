@@ -5,11 +5,7 @@ import { Router } from 'express';
 import { parseForceRefresh, serverCache } from './cache.ts';
 import { discoverDashboardPlugins } from './pluginDiscovery.ts';
 import { fetchJson, HttpApiError, isTimeoutError } from './providers/http.ts';
-import {
-    assertSafePublicUrl,
-    isPrivateOrReservedIp,
-    sanitizeHttpUrl,
-} from './security.ts';
+import { assertSafePublicUrl, isPrivateOrReservedIp, sanitizeHttpUrl } from './security.ts';
 import { getDataDir, getServerProfile, type AppProfile } from './stateStore.ts';
 
 export interface ServerPluginContext {
@@ -55,11 +51,15 @@ export async function mountExternalServerPlugins(
     const dataDir = getDataDir();
 
     for (const plugin of plugins) {
-        if (!plugin.serverEntryPath) {continue;}
+        if (!plugin.serverEntryPath) {
+            continue;
+        }
 
         try {
             const module_ = (await import(pathToFileURL(plugin.serverEntryPath).href)) as {
-                default?: DashboardServerPlugin | ((context: ServerPluginContext) => Router | Promise<Router>);
+                default?:
+                    | DashboardServerPlugin
+                    | ((context: ServerPluginContext) => Router | Promise<Router>);
                 serverPlugin?: DashboardServerPlugin;
                 createRouter?: (context: ServerPluginContext) => Router | Promise<Router>;
             };
@@ -87,7 +87,10 @@ export async function mountExternalServerPlugins(
             let router: Router | null = null;
             if (typeof module_.createRouter === 'function') {
                 router = await module_.createRouter(context);
-            } else if (module_.serverPlugin && typeof module_.serverPlugin.createRouter === 'function') {
+            } else if (
+                module_.serverPlugin &&
+                typeof module_.serverPlugin.createRouter === 'function'
+            ) {
                 router = await module_.serverPlugin.createRouter(context);
             } else if (typeof module_.default === 'function') {
                 router = await module_.default(context);

@@ -20,7 +20,7 @@ The **Shopify** package connects directly to your store via the Shopify Admin RE
 ## Included Tiles
 
 - **Shopify Store (`shop:shopify`)**: Today and 7-day revenue, average order value, 7-day trend bars, and payment breakdown.
-- **Orders (`shop:orders`)**: Filterable list of open, unfulfilled, or recent orders. Clicking any order opens the **Order Detail Modal** with line items, payment/fulfillment state, order notes, and a direct Shopify Admin link. *(Scope: `read_orders`)*
-- **Inventory (`shop:inventory`)**: Tracks out-of-stock and low-stock variants below your configurable threshold. *(Scope: `read_products`)*
-- **Bestsellers (`shop:bestsellers`)**: Top-selling products ranked by revenue and units sold over 7 days or today. *(Scope: `read_orders`)*
-- **Customers & KPIs (`shop:customers`)**: Total customers, new customers (7d), repeat buyer share, fulfillment rate, and average order value. *(Scopes: `read_orders`, optional `read_customers`)*
+- **Shopify Orders (`shop:orders`)**: Filterable list of open, unfulfilled, or recent orders. Clicking any order opens the **Order Detail Modal** with line items, payment/fulfillment state, order notes, and a direct Shopify Admin link. _(Scope: `read_orders`)_
+- **Shopify Inventory (`shop:inventory`)**: Tracks out-of-stock and low-stock variants below your configurable threshold. _(Scope: `read_products`)_
+- **Shopify Bestsellers (`shop:bestsellers`)**: Top-selling products ranked by revenue and units sold over 7 days or today. _(Scope: `read_orders`)_
+- **Shopify Customers (`shop:customers`)**: Total customers, new customers (7d), repeat buyer share, fulfillment rate, and average order value. _(Scopes: `read_orders`, optional `read_customers`)_

@@ -52,7 +52,9 @@ END:VCALENDAR]]></cal:calendar-data>
         expect(parsed[0].displayName).toBe('Familie & Gemeinsam');
         expect(parsed[0].calendarColor).toBe('#8b5cf6ff');
         expect(parsed[0].ctag).toBe('ctag-42');
-        expect(parsed[0].currentUserPrincipalHref).toBe('/remote.php/dav/principals/users/familie/');
+        expect(parsed[0].currentUserPrincipalHref).toBe(
+            '/remote.php/dav/principals/users/familie/',
+        );
         expect(parsed[0].calendarHomeSetHref).toBe('/remote.php/dav/calendars/familie/');
         expect(parsed[0].calendarData).toContain('SUMMARY:Test');
     });
@@ -97,11 +99,7 @@ describe('ICS parser and bounded RRULE expansion', () => {
         expect(parsed.events[0].location).toBe('Norderney; Hafen');
         expect(parsed.events[1].summary).toBe('Architektur Review mit Team');
 
-        const projected = projectParsedEventsForRange(
-            parsed.events,
-            '2026-12-05',
-            '2026-12-15',
-        );
+        const projected = projectParsedEventsForRange(parsed.events, '2026-12-05', '2026-12-15');
         const tripDays = projected.filter((event) => event.title === 'Kurzurlaub, Nordsee');
         expect(tripDays.map((event) => event.dateIso)).toEqual(['2026-12-10', '2026-12-11']);
         expect(tripDays.every((event) => event.allDay)).toBe(true);
@@ -130,11 +128,7 @@ describe('ICS parser and bounded RRULE expansion', () => {
         ].join('\n');
 
         const parsed = parseIcsCalendar(rawIcs);
-        const projected = projectParsedEventsForRange(
-            parsed.events,
-            '2026-12-01',
-            '2026-12-31',
-        );
+        const projected = projectParsedEventsForRange(parsed.events, '2026-12-01', '2026-12-31');
 
         expect(projected.map((event) => `${event.dateIso} ${event.time} ${event.title}`)).toEqual([
             '2026-12-01 10:00 Weekly Sync',
@@ -157,11 +151,7 @@ describe('ICS parser and bounded RRULE expansion', () => {
         ].join('\n');
 
         const parsed = parseIcsCalendar(rawIcs);
-        const projected = projectParsedEventsForRange(
-            parsed.events,
-            '2026-12-01',
-            '2026-12-31',
-        );
+        const projected = projectParsedEventsForRange(parsed.events, '2026-12-01', '2026-12-31');
         expect(projected).toHaveLength(1);
         expect(projected[0].dateIso).toBe('2026-12-18');
         expect(projected[0].allDay).toBe(true);

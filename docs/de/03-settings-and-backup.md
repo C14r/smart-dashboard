@@ -14,17 +14,17 @@ Unter **Einstellungen** steuerst du das globale Erscheinungsbild, Sprache und Su
 
 ## Orientierung in den Einstellungen
 
-- **Design**: Farbmodus (Hell/Dunkel/System), globale Akzentfarbe und Glas-Effekt.
-- **System**: Sprache (Deutsch/Englisch), Lesezeichen-Tabverhalten, Demo-Modus für Testdaten, App-Installation (PWA), Datensicherung & Wiederherstellung sowie Start-Vorlagen (*Produktion* vs. *Demo*).
+- **Design**: Farbmodus (Hell/Dunkel/System), globale Akzentfarbe sowie Standard für den Glas-Effekt (pro Dashboard überschreibbar).
+- **System**: Sprache (Deutsch/Englisch), Lesezeichen-Tabverhalten, Demo-Modus für Testdaten, App-Installation (PWA), Datensicherung & Wiederherstellung sowie Start-Vorlagen (_Minimal_, _Demo_, _Showcase_).
 - **Pakete**: Pakete einzeln aktivieren oder ausblenden, um Katalog und Suchbefehle schlank zu halten.
 - **Suchfeld**: Standardsuchmaschine, Zwischenablage-Erkennung sowie `!`-Schnellsprünge und `?`-Zielsuchen.
-- **Dashboards & Paket-Tabs**: Individuelle Seiten-Layouts und direkte Konfiguration der jeweiligen Integrationen.
+- **Dashboards & Paket-Tabs**: Individuelle Seiten-Layouts (inkl. Glas-Modus pro Dashboard) und direkte Konfiguration der jeweiligen Integrationen.
 
 ## Zugangsdaten, Secrets & Demo-Modus
 
 - **Geschützte Speicherung**: Passwörter, API-Tokens und private Kalender-URLs (z. B. für FRITZ!Box, Philips Hue, Portainer, Kalender oder eigene APIs) werden getrennt von der normalen Dashboard-Konfiguration geschützt auf dem Server abgelegt und niemals im Klartext an den Browser zurückgegeben.
 - **Secret-Platzhalter**: In Kacheln und Paket-Konfigurationen erscheinen gespeicherte Geheimnisse lediglich als Platzhalter wie `{{secret:NAME}}`.
-- **Demo-Modus prüfen**: Wenn einzelne Kacheln noch Beispieldaten zeigen, prüfe unter **Einstellungen → System**, ob der globale *Demo-Modus* ausgeschaltet ist, und hinterlege im jeweiligen Paket die passenden Zugangsdaten samt Verbindungstest.
+- **Live- vs. Demo-Modus**: Ist der globale _Demo-Modus_ unter **Einstellungen → System** ausgeschaltet, zeigen nicht eingerichtete Integrationen einen direkten Einrichtungs-Hinweis statt Beispieldaten. Aktiviere den Demo-Modus nur zum Ausprobieren mit Testdaten.
 
 ## Datensicherung & Wiederherstellung
 
@@ -39,7 +39,7 @@ Unter **Einstellungen** steuerst du das globale Erscheinungsbild, Sprache und Su
 Smart Dashboard lässt sich wie eine native App ohne Browser-Adressleiste installieren:
 
 1. **Desktop (Chrome / Edge) & Android**: Klicke in der Kopfzeile oder unter **Einstellungen → System → App-Installation (PWA)** auf **App installieren**. Im installierten App-Fenster blendet sich der Hinweis automatisch aus.
-2. **iPhone & iPad (Safari)**: Öffne den Bereich **App-Installation (PWA)** für die Schritt-für-Schritt-Anleitung (*Teilen-Symbol → Zum Home-Bildschirm*).
+2. **iPhone & iPad (Safari)**: Öffne den Bereich **App-Installation (PWA)** für die Schritt-für-Schritt-Anleitung (_Teilen-Symbol → Zum Home-Bildschirm_).
 3. **Offline-Hinweis**: Bricht die Netzwerkverbindung ab, informiert ein dezentes Banner über den Offline-Zustand und verhindert versehentliche Fehleingaben.
 
 > **Wichtig:** Außerhalb von `localhost` setzen Browser für die App-Installation und den Zwischenablage-Zugriff eine verschlüsselte **HTTPS**-Verbindung voraus.

@@ -74,17 +74,13 @@ export const DockerContainers: React.FC<WidgetProps> = ({
             ? widgetConfig.confirmActions
             : (settings.docker.portainerConfirmActions ?? true);
 
-    const {
-        filterMode,
-        cycleFilter,
-        resetFilter,
-        isFiltered,
-    } = useWidgetCycleFilter<ContainerFilter>({
-        options: CONTAINER_FILTER_OPTIONS,
-        defaultFilter: 'all',
-        unfilteredValue: 'all',
-        arrangeMode,
-    });
+    const { filterMode, cycleFilter, resetFilter, isFiltered } =
+        useWidgetCycleFilter<ContainerFilter>({
+            options: CONTAINER_FILTER_OPTIONS,
+            defaultFilter: 'all',
+            unfilteredValue: 'all',
+            arrangeMode,
+        });
 
     const [searchQuery, setSearchQuery] = useState('');
     const [pendingConfirm, setPendingConfirm] = useState<PendingConfirmation | null>(null);
@@ -169,10 +165,7 @@ export const DockerContainers: React.FC<WidgetProps> = ({
     const activeFilterLabel =
         filterMode === 'all' ? t('common.all') : t(`packages.docker.filter_${filterMode}`);
 
-    const executeAction = async (
-        container: ContainerItem,
-        action: PortainerContainerAction,
-    ) => {
+    const executeAction = async (container: ContainerItem, action: PortainerContainerAction) => {
         setPendingConfirm(null);
         setActionError(null);
         const nextRunning = action !== 'stop';
@@ -476,9 +469,7 @@ export const DockerContainers: React.FC<WidgetProps> = ({
                                 iconClass="ph ph-cube"
                                 message={t('packages.docker.noContainersMatch')}
                                 actionLabel={
-                                    isFiltered || searchQuery
-                                        ? t('common.resetFilter')
-                                        : undefined
+                                    isFiltered || searchQuery ? t('common.resetFilter') : undefined
                                 }
                                 onAction={
                                     isFiltered || searchQuery
@@ -495,7 +486,8 @@ export const DockerContainers: React.FC<WidgetProps> = ({
                             <div className="divide-y divide-neutral-100 dark:divide-neutral-800/80 flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
                                 {filteredContainers.map((container) => {
                                     const isBusy = pendingActionKey === container.id;
-                                    const isConfirming = pendingConfirm?.containerId === container.id;
+                                    const isConfirming =
+                                        pendingConfirm?.containerId === container.id;
                                     const isUnhealthy = container.health === 'unhealthy';
                                     const isRestarting = container.state === 'restarting';
 
@@ -558,7 +550,9 @@ export const DockerContainers: React.FC<WidgetProps> = ({
                                                             className="px-2 py-1 rounded-md bg-red-600 hover:bg-red-700 text-white text-[11px] font-medium cursor-pointer transition-colors"
                                                         >
                                                             {pendingConfirm.action === 'stop'
-                                                                ? t('packages.docker.confirmStopBtn')
+                                                                ? t(
+                                                                      'packages.docker.confirmStopBtn',
+                                                                  )
                                                                 : t(
                                                                       'packages.docker.confirmRestartBtn',
                                                                   )}

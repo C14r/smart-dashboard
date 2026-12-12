@@ -342,8 +342,7 @@ function convertWeight(
               : fromUnit === 'g'
                 ? 'oz'
                 : 'g';
-    const destination =
-        targetUnit && WEIGHT_TO_KILOGRAMS[targetUnit] ? targetUnit : defaultTarget;
+    const destination = targetUnit && WEIGHT_TO_KILOGRAMS[targetUnit] ? targetUnit : defaultTarget;
     const destinationValue = kilograms / WEIGHT_TO_KILOGRAMS[destination].factor;
     const alternateUnit = destination === 'kg' ? 'g' : destination === 'lbs' ? 'oz' : 'kg';
     const alternateValue = kilograms / WEIGHT_TO_KILOGRAMS[alternateUnit].factor;
@@ -374,11 +373,7 @@ function convertTemperature(
     toUnit?: 'C' | 'F' | 'K',
 ): { destination: 'C' | 'F' | 'K'; destinationValue: number; secondary: string } {
     const celsius =
-        fromUnit === 'C'
-            ? value
-            : fromUnit === 'F'
-              ? ((value - 32) * 5) / 9
-              : value - 273.15;
+        fromUnit === 'C' ? value : fromUnit === 'F' ? ((value - 32) * 5) / 9 : value - 273.15;
     const fahrenheit = (celsius * 9) / 5 + 32;
     const kelvin = celsius + 273.15;
     const destination: 'C' | 'F' | 'K' =

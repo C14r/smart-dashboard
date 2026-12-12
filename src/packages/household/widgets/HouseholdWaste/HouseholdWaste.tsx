@@ -61,22 +61,24 @@ export const HouseholdWaste: React.FC<WidgetProps> = ({
 
     type DisplayWasteItem = WasteItem & { rawType?: string };
 
-    const localizedRemoteSchedule: DisplayWasteItem[] = (data ?? []).slice(0, maxItems).map((item) => {
-        const typeMap: Record<string, string> = {
-            Restmüll: t('packages.household.wasteSampleBins.residual'),
-            Biomüll: t('packages.household.wasteSampleBins.organic'),
-            'Gelber Sack': t('packages.household.wasteSampleBins.packaging'),
-            Altpapier: t('packages.household.wasteSampleBins.paper'),
-        };
-        const targetDate = new Date();
-        targetDate.setDate(targetDate.getDate() + item.daysLeft);
-        return {
-            ...item,
-            rawType: item.type,
-            type: typeMap[item.type] || item.type,
-            dateLabel: formatWasteDateLabel(targetDate, item.daysLeft, lang),
-        };
-    });
+    const localizedRemoteSchedule: DisplayWasteItem[] = (data ?? [])
+        .slice(0, maxItems)
+        .map((item) => {
+            const typeMap: Record<string, string> = {
+                Restmüll: t('packages.household.wasteSampleBins.residual'),
+                Biomüll: t('packages.household.wasteSampleBins.organic'),
+                'Gelber Sack': t('packages.household.wasteSampleBins.packaging'),
+                Altpapier: t('packages.household.wasteSampleBins.paper'),
+            };
+            const targetDate = new Date();
+            targetDate.setDate(targetDate.getDate() + item.daysLeft);
+            return {
+                ...item,
+                rawType: item.type,
+                type: typeMap[item.type] || item.type,
+                dateLabel: formatWasteDateLabel(targetDate, item.daysLeft, lang),
+            };
+        });
 
     const wasteSchedule: DisplayWasteItem[] = hasCustomEntries
         ? customSchedule

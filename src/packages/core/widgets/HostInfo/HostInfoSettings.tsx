@@ -3,10 +3,7 @@ import { useI18n } from '@/i18n';
 import { resolveHostInfoConfig } from '@/packages/core/api';
 import type { WidgetSettingsProps } from '@/types/dashboard';
 
-export const HostInfoSettings: React.FC<WidgetSettingsProps> = ({
-    widget,
-    onUpdateWidget,
-}) => {
+export const HostInfoSettings: React.FC<WidgetSettingsProps> = ({ widget, onUpdateWidget }) => {
     const { t } = useI18n();
     const config = resolveHostInfoConfig(widget.config);
 

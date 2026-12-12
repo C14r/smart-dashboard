@@ -126,13 +126,19 @@ const TEAM_ALIASES: Record<string, string[]> = {
 
 function teamMatchesQuery(query: string, ...candidates: Array<string | undefined>): boolean {
     const qNorm = normalizeTeamText(query);
-    if (!qNorm) {return false;}
+    if (!qNorm) {
+        return false;
+    }
     const expandedQueries = [qNorm, ...(TEAM_ALIASES[qNorm] || [])];
 
     for (const candidate of candidates) {
-        if (!candidate) {continue;}
+        if (!candidate) {
+            continue;
+        }
         const cNorm = normalizeTeamText(candidate);
-        if (!cNorm) {continue;}
+        if (!cNorm) {
+            continue;
+        }
         for (const q of expandedQueries) {
             if (cNorm === q || cNorm.includes(q) || (cNorm.length >= 4 && q.includes(cNorm))) {
                 return true;
@@ -144,7 +150,9 @@ function teamMatchesQuery(query: string, ...candidates: Array<string | undefined
 
 function extractOpenLigaScore(match: OpenLigaMatch): { home: number | null; away: number | null } {
     const results = Array.isArray(match.matchResults) ? match.matchResults : [];
-    if (results.length === 0) {return { home: null, away: null };}
+    if (results.length === 0) {
+        return { home: null, away: null };
+    }
     const finalResult =
         results.find((r) => r.resultTypeID === 2) ||
         results.reduce((best, current) =>
@@ -166,8 +174,12 @@ function computeOutcome(
     isClubHome: boolean,
     isFinished: boolean,
 ): MatchOutcome | null {
-    if (!isFinished || homeScore === null || awayScore === null) {return null;}
-    if (homeScore === awayScore) {return 'D';}
+    if (!isFinished || homeScore === null || awayScore === null) {
+        return null;
+    }
+    if (homeScore === awayScore) {
+        return 'D';
+    }
     const clubWon = isClubHome ? homeScore > awayScore : awayScore > homeScore;
     return clubWon ? 'W' : 'L';
 }
@@ -193,7 +205,9 @@ async function getCachedOpenLigaLeagueMatches(
         },
         async () => {
             const current = await fetchOpenLigaMatches(league, season);
-            if (current.length > 0) {return current;}
+            if (current.length > 0) {
+                return current;
+            }
             return fetchOpenLigaMatches(league, season - 1);
         },
     );
@@ -246,16 +260,8 @@ async function loadOpenLigaClub(
 
     for (const bucket of leagueBuckets) {
         for (const m of bucket.matches) {
-            const homeMatches = teamMatchesQuery(
-                teamQuery,
-                m.team1?.teamName,
-                m.team1?.shortName,
-            );
-            const awayMatches = teamMatchesQuery(
-                teamQuery,
-                m.team2?.teamName,
-                m.team2?.shortName,
-            );
+            const homeMatches = teamMatchesQuery(teamQuery, m.team1?.teamName, m.team1?.shortName);
+            const awayMatches = teamMatchesQuery(teamQuery, m.team2?.teamName, m.team2?.shortName);
             if (homeMatches || awayMatches) {
                 matchedEntries.push({
                     league: bucket.league,
@@ -279,8 +285,7 @@ async function loadOpenLigaClub(
     const canonicalTeamName = primaryTeamObject?.teamName || teamQuery;
     const canonicalShort = primaryTeamObject?.shortName || canonicalTeamName;
     const canonicalBadge = sanitizeHttpUrl(primaryTeamObject?.teamIconUrl);
-    const primaryLeagueName =
-        primaryBucket.match.leagueName || primaryBucket.league.toUpperCase();
+    const primaryLeagueName = primaryBucket.match.leagueName || primaryBucket.league.toUpperCase();
 
     const clubEntries = matchedEntries.filter((e) => {
         const clubSide = e.isClubHome ? e.match.team1 : e.match.team2;
@@ -328,7 +333,9 @@ async function loadOpenLigaClub(
         .sort((a, b) => Date.parse(b.dateIso) - Date.parse(a.dateIso))
         .slice(0, 5);
     const nextMatches = summaries
-        .filter((m) => !m.isFinished && !m.isLive && Date.parse(m.dateIso) >= nowMs - 30 * 60 * 1000)
+        .filter(
+            (m) => !m.isFinished && !m.isLive && Date.parse(m.dateIso) >= nowMs - 30 * 60 * 1000,
+        )
         .sort((a, b) => Date.parse(a.dateIso) - Date.parse(b.dateIso))
         .slice(0, 3);
 
@@ -338,7 +345,8 @@ async function loadOpenLigaClub(
             const rows = await getCachedOpenLigaTable(primaryBucket.league, season, forceRefresh);
             const index = rows.findIndex((r) =>
                 primaryTeamObject?.teamId
-                    ? r.teamInfoId === primaryTeamObject.teamId || r.teamId === primaryTeamObject.teamId
+                    ? r.teamInfoId === primaryTeamObject.teamId ||
+                      r.teamId === primaryTeamObject.teamId
                     : teamMatchesQuery(canonicalTeamName, r.teamName, r.shortName),
             );
             if (index !== -1) {
@@ -507,10 +515,18 @@ export async function getClubSummary(parameters: {
         async () => {
             let payload: SportsClubPayload | null = null;
             if (parameters.league !== 'intl') {
-                payload = await loadOpenLigaClub(cleanTeam, parameters.league, parameters.forceRefresh);
+                payload = await loadOpenLigaClub(
+                    cleanTeam,
+                    parameters.league,
+                    parameters.forceRefresh,
+                );
             }
             if (!payload && (parameters.league === 'auto' || parameters.league === 'intl')) {
-                payload = await loadTheSportsDatabaseClub(cleanTeam, parameters.league, parameters.forceRefresh);
+                payload = await loadTheSportsDatabaseClub(
+                    cleanTeam,
+                    parameters.league,
+                    parameters.forceRefresh,
+                );
             }
             if (!payload) {
                 throw new HttpApiError(
@@ -552,7 +568,9 @@ export async function getLeagueTeams(parameters: {
                     try {
                         const list: OpenLigaTeam[] = await fetchOpenLigaAvailableTeams(lg, season);
                         for (const t of list) {
-                            if (!t.teamName) {continue;}
+                            if (!t.teamName) {
+                                continue;
+                            }
                             if (!teamsMap.has(t.teamName)) {
                                 teamsMap.set(t.teamName, {
                                     name: t.teamName,

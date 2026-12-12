@@ -222,7 +222,9 @@ export const CLOCK_TIMEZONE_OPTIONS: TimezoneOption[] = [
 
 export function normalizeIconClass(rawIcon?: string): string {
     const clean = (rawIcon || '').trim();
-    if (!clean) {return 'ph-duotone ph-squares-four';}
+    if (!clean) {
+        return 'ph-duotone ph-squares-four';
+    }
     if (/^(ph|ph-duotone|ph-bold|ph-fill|ph-light|ph-thin)\s+/.test(clean)) {
         return clean;
     }
@@ -300,12 +302,20 @@ export function sizeToSpanClass(size: string): string {
 }
 
 export function normalizeBangPrefix(raw: string): string {
-    const cleaned = raw.trim().replace(/\s+/g, '').replace(/^[?!]+/, '').toLowerCase();
+    const cleaned = raw
+        .trim()
+        .replace(/\s+/g, '')
+        .replace(/^[?!]+/, '')
+        .toLowerCase();
     return cleaned ? `?${cleaned}` : '';
 }
 
 export function normalizeDirectJumpPrefix(raw: string): string {
-    const cleaned = raw.trim().replace(/\s+/g, '').replace(/^[?!]+/, '').toLowerCase();
+    const cleaned = raw
+        .trim()
+        .replace(/\s+/g, '')
+        .replace(/^[?!]+/, '')
+        .toLowerCase();
     return cleaned ? `!${cleaned}` : '';
 }
 

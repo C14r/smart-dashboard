@@ -15,8 +15,7 @@ export const ClockSettings: React.FC<WidgetSettingsProps> = ({
     const timezoneOptions = useMemo(() => {
         const localized = CLOCK_TIMEZONE_OPTIONS.map((opt) => ({
             value: opt.value,
-            label:
-                (messages.timezones as Record<string, string>)[opt.value] ?? opt.label,
+            label: (messages.timezones as Record<string, string>)[opt.value] ?? opt.label,
         }));
         if (localized.some((opt) => opt.value === currentZone)) {
             return localized;
@@ -31,8 +30,12 @@ export const ClockSettings: React.FC<WidgetSettingsProps> = ({
         <div className="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 px-4">
             <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4">
                 <div>
-                    <div className="text-xs sm:text-sm font-medium">{t('packages.core.timezone')}</div>
-                    <div className="text-xs text-slate-500">{t('packages.core.timezoneTileDesc')}</div>
+                    <div className="text-xs sm:text-sm font-medium">
+                        {t('packages.core.timezone')}
+                    </div>
+                    <div className="text-xs text-slate-500">
+                        {t('packages.core.timezoneTileDesc')}
+                    </div>
                 </div>
                 <select
                     value={currentZone}
@@ -54,8 +57,12 @@ export const ClockSettings: React.FC<WidgetSettingsProps> = ({
             </div>
             <div className="py-3 flex items-center justify-between gap-4">
                 <div>
-                    <div className="text-xs sm:text-sm font-medium">{t('packages.core.showSeconds')}</div>
-                    <div className="text-xs text-slate-500">{t('packages.core.showSecondsTileDesc')}</div>
+                    <div className="text-xs sm:text-sm font-medium">
+                        {t('packages.core.showSeconds')}
+                    </div>
+                    <div className="text-xs text-slate-500">
+                        {t('packages.core.showSecondsTileDesc')}
+                    </div>
                 </div>
                 <button
                     type="button"
@@ -66,7 +73,9 @@ export const ClockSettings: React.FC<WidgetSettingsProps> = ({
                         }))
                     }
                     className={`px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer shrink-0 ${
-                        settings.clock.showSeconds ? 'bg-accent-600 text-accent-contrast' : 'bg-slate-100 dark:bg-slate-800'
+                        settings.clock.showSeconds
+                            ? 'bg-accent-600 text-accent-contrast'
+                            : 'bg-slate-100 dark:bg-slate-800'
                     }`}
                 >
                     {settings.clock.showSeconds ? t('common.on') : t('common.off')}
@@ -74,8 +83,12 @@ export const ClockSettings: React.FC<WidgetSettingsProps> = ({
             </div>
             <div className="py-3 flex items-center justify-between gap-4">
                 <div>
-                    <div className="text-xs sm:text-sm font-medium">{t('packages.core.timeFormat')}</div>
-                    <div className="text-xs text-slate-500">{t('packages.core.timeFormatDesc')}</div>
+                    <div className="text-xs sm:text-sm font-medium">
+                        {t('packages.core.timeFormat')}
+                    </div>
+                    <div className="text-xs text-slate-500">
+                        {t('packages.core.timeFormatDesc')}
+                    </div>
                 </div>
                 <button
                     type="button"

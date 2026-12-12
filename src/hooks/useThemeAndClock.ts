@@ -58,9 +58,7 @@ export function useDocumentThemeSync(
     );
 
     const darkMode =
-        settings.themeMode === 'system'
-            ? systemPrefersDark
-            : settings.themeMode === 'dark';
+        settings.themeMode === 'system' ? systemPrefersDark : settings.themeMode === 'dark';
 
     useEffect(() => {
         if (!syncDom) {
@@ -217,7 +215,10 @@ export function useHeaderDate(locale: string): string {
                 1,
                 0,
             );
-            const delayMs = Math.max(1000, Math.min(3_600_000, nextMidnight.getTime() - now.getTime()));
+            const delayMs = Math.max(
+                1000,
+                Math.min(3_600_000, nextMidnight.getTime() - now.getTime()),
+            );
             timerId = window.setTimeout(() => {
                 updateDate();
                 scheduleMidnightOrMinuteCheck();

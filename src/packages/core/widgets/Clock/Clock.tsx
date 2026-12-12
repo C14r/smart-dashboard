@@ -118,9 +118,7 @@ const ClockDayProgressBar: React.FC<ClockDayProgressBarProps> = ({ label, percen
     <div className="w-full min-w-0">
         <div className="flex items-center justify-between gap-2 text-[11px] mb-1.5">
             <span className="text-slate-400 truncate">{label}</span>
-            <span className="text-slate-200 font-semibold tabular-nums shrink-0">
-                {percent}%
-            </span>
+            <span className="text-slate-200 font-semibold tabular-nums shrink-0">{percent}%</span>
         </div>
         <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
             <div
@@ -153,12 +151,7 @@ const ClockCompactOneByOne: React.FC<ClockSizeContentProps> = ({
     snapshot,
 }) => (
     <div className="flex flex-col justify-between h-full w-full min-w-0">
-        <ClockHeader
-            title={title}
-            iconClass={iconClass}
-            iconColorClass={iconColorClass}
-            compact
-        />
+        <ClockHeader title={title} iconClass={iconClass} iconColorClass={iconColorClass} compact />
         <div className="min-w-0">
             <div
                 className={`font-clock text-[28px] font-bold tabular-nums tracking-tight leading-none text-white whitespace-nowrap`}
@@ -227,10 +220,7 @@ const ClockWideThreeByOne: React.FC<ClockSizeContentProps> = ({
                 </span>
                 <i className={`${iconClass} text-lg shrink-0 ${iconColorClass}`}></i>
             </div>
-            <ClockDayProgressBar
-                label={dayProgressLabel}
-                percent={snapshot.dayProgressPercent}
-            />
+            <ClockDayProgressBar label={dayProgressLabel} percent={snapshot.dayProgressPercent} />
         </div>
     </div>
 );
@@ -247,12 +237,7 @@ const ClockSquareTwoByTwo: React.FC<ClockSizeContentProps> = ({
     calendarWeekPrefix,
 }) => (
     <div className="flex flex-col h-full w-full min-w-0 min-h-0">
-        <ClockHeader
-            title={title}
-            iconClass={iconClass}
-            iconColorClass={iconColorClass}
-            compact
-        />
+        <ClockHeader title={title} iconClass={iconClass} iconColorClass={iconColorClass} compact />
         <div className="flex items-baseline justify-between gap-2 min-w-0 mt-1 shrink-0">
             <span className="font-clock text-[20px] font-bold tabular-nums tracking-tight leading-none text-white shrink-0">
                 {showSeconds ? snapshot.time : snapshot.timeShort}
@@ -303,10 +288,7 @@ const ClockWideCalendarThreeByTwo: React.FC<ClockSizeContentProps> = ({
                     {snapshot.timezoneBadge ? ` · ${snapshot.timezoneBadge}` : ''}
                 </div>
             </div>
-            <ClockDayProgressBar
-                label={dayProgressLabel}
-                percent={snapshot.dayProgressPercent}
-            />
+            <ClockDayProgressBar label={dayProgressLabel} percent={snapshot.dayProgressPercent} />
         </div>
 
         <div className="border-l border-slate-800 pl-3 sm:pl-4 flex flex-col min-w-0 min-h-0">
@@ -392,8 +374,7 @@ export const Clock: React.FC<WidgetProps> = ({
     const timezoneTooltip =
         widget.detailValue && widget.detailValue !== 'local' ? widget.detailValue : undefined;
 
-    const paddingClass =
-        tileSize === '1x1' ? 'p-2.5' : tileSize === '2x2' ? 'p-3' : 'p-4';
+    const paddingClass = tileSize === '1x1' ? 'p-2.5' : tileSize === '2x2' ? 'p-3' : 'p-4';
 
     const contentProps: ClockSizeContentProps = {
         title: resolved.title,

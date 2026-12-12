@@ -1,12 +1,7 @@
 import { Router } from 'express';
 import { serverCache } from '../cache.ts';
 import { HttpApiError } from '../providers/http.ts';
-import {
-    deleteSecret,
-    listSecretStatuses,
-    setSecret,
-    validateSecretKey,
-} from '../secretStore.ts';
+import { deleteSecret, listSecretStatuses, setSecret, validateSecretKey } from '../secretStore.ts';
 import { isStorageSystemError } from '../stateStore.ts';
 import { resetPortainerJwtCache } from '../services/portainerService.ts';
 

@@ -312,13 +312,7 @@ export async function fetchShopifyOrdersSince(parameters: {
         page += 1;
         const { data, linkHeader } = await shopifyAdminRequest<{
             orders?: ShopifyOrderRecord[];
-        }>(
-            nextUrl,
-            parameters.storeDomain,
-            parameters.accessToken,
-            8000,
-            'read_orders',
-        );
+        }>(nextUrl, parameters.storeDomain, parameters.accessToken, 8000, 'read_orders');
 
         if (Array.isArray(data?.orders)) {
             orders.push(...data.orders);
@@ -398,13 +392,7 @@ export async function fetchShopifyActiveProducts(parameters: {
         page += 1;
         const { data, linkHeader } = await shopifyAdminRequest<{
             products?: ShopifyProductRecord[];
-        }>(
-            nextUrl,
-            parameters.storeDomain,
-            parameters.accessToken,
-            8000,
-            'read_products',
-        );
+        }>(nextUrl, parameters.storeDomain, parameters.accessToken, 8000, 'read_products');
 
         if (Array.isArray(data?.products)) {
             products.push(...data.products);
@@ -450,13 +438,7 @@ export async function fetchShopifyCustomersSince(parameters: {
         page += 1;
         const { data, linkHeader } = await shopifyAdminRequest<{
             customers?: ShopifyCustomerRecord[];
-        }>(
-            nextUrl,
-            parameters.storeDomain,
-            parameters.accessToken,
-            8000,
-            'read_customers',
-        );
+        }>(nextUrl, parameters.storeDomain, parameters.accessToken, 8000, 'read_customers');
 
         if (Array.isArray(data?.customers)) {
             customers.push(...data.customers);

@@ -258,7 +258,10 @@ export const FritzTraffic: React.FC<WidgetProps> = ({
                     <div className="flex items-center gap-1.5">
                         <i className="ph-duotone ph-chart-line-up text-base text-blue-500 shrink-0"></i>
                         <h2 className="text-xs font-semibold truncate">{resolved.title}</h2>
-                        <WidgetStatusDot isFetching={isFetchingBackground} error={backgroundError} />
+                        <WidgetStatusDot
+                            isFetching={isFetchingBackground}
+                            error={backgroundError}
+                        />
                         <span className="text-[11px] text-slate-400">·</span>
                         <span className="text-[11px] text-slate-400 truncate">
                             {data.wanAccessType}
@@ -320,7 +323,9 @@ export const FritzTraffic: React.FC<WidgetProps> = ({
             <div className="space-y-2">
                 <div>
                     <div className="flex items-baseline justify-between text-xs mb-1">
-                        <span className="text-slate-500">{t('packages.fritzbox.downloadLabel')}</span>
+                        <span className="text-slate-500">
+                            {t('packages.fritzbox.downloadLabel')}
+                        </span>
                         <span className="tabular-nums font-semibold">
                             {`${data.downCurrentMbps} / ${data.downMaxMbps} ${t('packages.fritzbox.syncSuffix')}`}
                         </span>

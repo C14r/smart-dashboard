@@ -71,7 +71,9 @@ export const ThemeTileSettings: React.FC<WidgetSettingsProps> = ({
                         }
                     }}
                     className={`px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
-                        activeGlassMode ? 'bg-accent-600 text-accent-contrast' : 'bg-slate-100 dark:bg-slate-800'
+                        activeGlassMode
+                            ? 'bg-accent-600 text-accent-contrast'
+                            : 'bg-slate-100 dark:bg-slate-800'
                     }`}
                 >
                     {activeGlassMode ? t('common.on') : t('common.off')}

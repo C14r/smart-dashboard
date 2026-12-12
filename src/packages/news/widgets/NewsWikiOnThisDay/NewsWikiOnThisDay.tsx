@@ -40,26 +40,34 @@ export const NewsWikiOnThisDay: React.FC<WidgetProps> = ({
         setActiveIndex(0);
     }, [effectiveLang, data?.dateLabel]);
 
-    if (!widget.visible) {return null;}
+    if (!widget.visible) {
+        return null;
+    }
 
     const items = data?.items || [];
     const safeIndex = items.length > 0 ? activeIndex % items.length : 0;
     const currentItem = items[safeIndex];
     const secondaryItems = isTallLayout
         ? [1, 2]
-              .map((offset) => (items.length > offset ? items[(safeIndex + offset) % items.length] : null))
+              .map((offset) =>
+                  items.length > offset ? items[(safeIndex + offset) % items.length] : null,
+              )
               .filter((item): item is NonNullable<typeof item> => Boolean(item))
         : [];
 
     const handleStep = (delta: number, e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
-        if (arrangeMode || items.length <= 1) {return;}
+        if (arrangeMode || items.length <= 1) {
+            return;
+        }
         setActiveIndex((previous) => (previous + delta + items.length) % items.length);
     };
 
     const handleCardClick = () => {
-        if (arrangeMode || items.length <= 1) {return;}
+        if (arrangeMode || items.length <= 1) {
+            return;
+        }
         setActiveIndex((previous) => (previous + 1) % items.length);
     };
 
@@ -111,7 +119,9 @@ export const NewsWikiOnThisDay: React.FC<WidgetProps> = ({
                         <i className="ph-duotone ph-clock-counter-clockwise text-base text-amber-600 dark:text-amber-400 shrink-0"></i>
                         <span className="truncate">{resolved.title}</span>
                     </div>
-                    <div className="text-xs text-slate-400">{t('packages.news.wikiEmptyEvents')}</div>
+                    <div className="text-xs text-slate-400">
+                        {t('packages.news.wikiEmptyEvents')}
+                    </div>
                 </div>
             ) : (
                 data &&

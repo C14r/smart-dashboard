@@ -1,7 +1,4 @@
-import {
-    COMPACT_SIZES,
-    DEMO_WALLPAPER_URL,
-} from '@/services/constants';
+import { COMPACT_SIZES, DEMO_WALLPAPER_URL } from '@/services/constants';
 import type {
     DashboardPackageManifest,
     ScreenConfig,
@@ -59,7 +56,9 @@ export function buildShowcaseScreenKey(packageSlug: string, widgetType: string):
 
 function stripIconWeight(iconClass: string): string {
     const parts = iconClass.trim().split(/\s+/);
-    const iconName = parts.find((part) => part.startsWith('ph-') && !/^ph-(duotone|bold|fill|light|thin)$/.test(part));
+    const iconName = parts.find(
+        (part) => part.startsWith('ph-') && !/^ph-(duotone|bold|fill|light|thin)$/.test(part),
+    );
     return iconName || 'ph-squares-four';
 }
 
@@ -163,10 +162,34 @@ function applyShowcaseDemoVariant(
 
         case 'bookmark': {
             const bookmarks = [
-                { title: 'GitHub', sub: 'github.com', url: 'https://github.com', icon: 'ph-duotone ph-github-logo', check: true },
-                { title: 'Portainer', sub: 'Docker UI', url: 'https://portainer.io', icon: 'ph-duotone ph-cube', check: true },
-                { title: 'Tagesschau', sub: 'Nachrichten', url: 'https://www.tagesschau.de', icon: 'ph-duotone ph-newspaper', check: false },
-                { title: 'OpenStreetMap', sub: 'Karten', url: 'https://www.openstreetmap.org', icon: 'ph-duotone ph-map-pin', check: true },
+                {
+                    title: 'GitHub',
+                    sub: 'github.com',
+                    url: 'https://github.com',
+                    icon: 'ph-duotone ph-github-logo',
+                    check: true,
+                },
+                {
+                    title: 'Portainer',
+                    sub: 'Docker UI',
+                    url: 'https://portainer.io',
+                    icon: 'ph-duotone ph-cube',
+                    check: true,
+                },
+                {
+                    title: 'Tagesschau',
+                    sub: 'Nachrichten',
+                    url: 'https://www.tagesschau.de',
+                    icon: 'ph-duotone ph-newspaper',
+                    check: false,
+                },
+                {
+                    title: 'OpenStreetMap',
+                    sub: 'Karten',
+                    url: 'https://www.openstreetmap.org',
+                    icon: 'ph-duotone ph-map-pin',
+                    check: true,
+                },
             ];
             const bm = bookmarks[sizeIndex % bookmarks.length];
             next.title = `${bm.title} (${size})`;
@@ -181,9 +204,24 @@ function applyShowcaseDemoVariant(
         case 'dashboard': {
             const targets = [
                 { title: 'Übersicht', target: 'main', icon: 'ph-duotone ph-house', solid: false },
-                { title: 'Wetter', target: buildShowcaseScreenKey('weather', 'weather:forecast'), icon: 'ph-duotone ph-cloud-sun', solid: true },
-                { title: 'RSS-News', target: buildShowcaseScreenKey('news', 'news:rss'), icon: 'ph-duotone ph-rss', solid: false },
-                { title: 'FRITZ!Box', target: buildShowcaseScreenKey('fritzbox', 'fritzbox:status'), icon: 'ph-duotone ph-broadcast', solid: true },
+                {
+                    title: 'Wetter',
+                    target: buildShowcaseScreenKey('weather', 'weather:forecast'),
+                    icon: 'ph-duotone ph-cloud-sun',
+                    solid: true,
+                },
+                {
+                    title: 'RSS-News',
+                    target: buildShowcaseScreenKey('news', 'news:rss'),
+                    icon: 'ph-duotone ph-rss',
+                    solid: false,
+                },
+                {
+                    title: 'FRITZ!Box',
+                    target: buildShowcaseScreenKey('fritzbox', 'fritzbox:status'),
+                    icon: 'ph-duotone ph-broadcast',
+                    solid: true,
+                },
             ];
             const entry = targets[sizeIndex % targets.length];
             next.title = `${entry.title} (${size})`;
@@ -199,7 +237,11 @@ function applyShowcaseDemoVariant(
         case 'search-trigger': {
             const triggers = [
                 { title: `Suche (${size})`, prefix: '', icon: 'ph-duotone ph-magnifying-glass' },
-                { title: `GitHub ?gh (${size})`, prefix: '?gh ', icon: 'ph-duotone ph-github-logo' },
+                {
+                    title: `GitHub ?gh (${size})`,
+                    prefix: '?gh ',
+                    icon: 'ph-duotone ph-github-logo',
+                },
                 { title: `Wiki ?w (${size})`, prefix: '?w ', icon: 'ph-duotone ph-book-open' },
                 { title: `Befehl / (${size})`, prefix: '/', icon: 'ph-duotone ph-terminal-window' },
             ];
@@ -276,12 +318,42 @@ function applyShowcaseDemoVariant(
 
         case 'webhook': {
             const hooks = [
-                { title: `Nachtmodus (${size})`, label: 'Aktivieren', icon: 'ph-duotone ph-moon-stars', confirm: false },
-                { title: `Backup-Run (${size})`, label: 'Starten', icon: 'ph-duotone ph-hard-drives', confirm: true },
-                { title: `Deploy Staging (${size})`, label: 'Auslösen', icon: 'ph-duotone ph-rocket-launch', confirm: true },
-                { title: `Lüfter Boost (${size})`, label: 'Schalten', icon: 'ph-duotone ph-fan', confirm: false },
-                { title: `Klingel-Test (${size})`, label: 'Testen', icon: 'ph-duotone ph-bell-ringing', confirm: false },
-                { title: `Garten-Ventil (${size})`, label: 'Öffnen', icon: 'ph-duotone ph-drop', confirm: true },
+                {
+                    title: `Nachtmodus (${size})`,
+                    label: 'Aktivieren',
+                    icon: 'ph-duotone ph-moon-stars',
+                    confirm: false,
+                },
+                {
+                    title: `Backup-Run (${size})`,
+                    label: 'Starten',
+                    icon: 'ph-duotone ph-hard-drives',
+                    confirm: true,
+                },
+                {
+                    title: `Deploy Staging (${size})`,
+                    label: 'Auslösen',
+                    icon: 'ph-duotone ph-rocket-launch',
+                    confirm: true,
+                },
+                {
+                    title: `Lüfter Boost (${size})`,
+                    label: 'Schalten',
+                    icon: 'ph-duotone ph-fan',
+                    confirm: false,
+                },
+                {
+                    title: `Klingel-Test (${size})`,
+                    label: 'Testen',
+                    icon: 'ph-duotone ph-bell-ringing',
+                    confirm: false,
+                },
+                {
+                    title: `Garten-Ventil (${size})`,
+                    label: 'Öffnen',
+                    icon: 'ph-duotone ph-drop',
+                    confirm: true,
+                },
             ];
             const hook = hooks[sizeIndex % hooks.length];
             next.title = hook.title;
@@ -353,7 +425,14 @@ function applyShowcaseDemoVariant(
         }
 
         case 'fritzbox:status': {
-            const labels = ['DSL Verbunden', 'Heimnetz Master', 'VDSL2 250 Mbit', 'Mesh Basis', 'WAN Uplink', 'FRITZ!OS 8.00'];
+            const labels = [
+                'DSL Verbunden',
+                'Heimnetz Master',
+                'VDSL2 250 Mbit',
+                'Mesh Basis',
+                'WAN Uplink',
+                'FRITZ!OS 8.00',
+            ];
             next.title = `FRITZ!Box 7590 (${size})`;
             next.detailValue = labels[sizeIndex % labels.length];
             return next;
@@ -407,9 +486,17 @@ function applyShowcaseDemoVariant(
             const feeds = [
                 { title: 'WELT Topnews', url: 'https://www.welt.de/feeds/topnews.rss', limit: 3 },
                 { title: 'heise online', url: 'https://www.heise.de/rss/heise-atom.xml', limit: 4 },
-                { title: 'tagesschau.de', url: 'https://www.tagesschau.de/infoservices/alle-meldungen-100~rss2.xml', limit: 4 },
+                {
+                    title: 'tagesschau.de',
+                    url: 'https://www.tagesschau.de/infoservices/alle-meldungen-100~rss2.xml',
+                    limit: 4,
+                },
                 { title: 'Golem.de IT', url: 'https://rss.golem.de/rss.php?feed=RSS2.0', limit: 5 },
-                { title: 'Deutschlandfunk', url: 'https://www.deutschlandfunk.de/nachrichten-100.rss', limit: 4 },
+                {
+                    title: 'Deutschlandfunk',
+                    url: 'https://www.deutschlandfunk.de/nachrichten-100.rss',
+                    limit: 4,
+                },
                 { title: 'ZDF heute', url: 'https://www.zdf.de/rss/zdf/nachrichten', limit: 6 },
             ];
             const feed = feeds[sizeIndex % feeds.length];
@@ -588,33 +675,105 @@ function applyShowcaseDemoVariant(
                 {
                     source: 'AHA Hannover',
                     entries: [
-                        { id: `sc-w-${size}-1`, date: formatOffsetIsoDate(1), type: 'Biotonne', color: 'emerald' as const, placedOut: false },
-                        { id: `sc-w-${size}-2`, date: formatOffsetIsoDate(4), type: 'Gelber Sack', color: 'amber' as const, placedOut: false },
-                        { id: `sc-w-${size}-3`, date: formatOffsetIsoDate(7), type: 'Altpapier', color: 'blue' as const, placedOut: false },
+                        {
+                            id: `sc-w-${size}-1`,
+                            date: formatOffsetIsoDate(1),
+                            type: 'Biotonne',
+                            color: 'emerald' as const,
+                            placedOut: false,
+                        },
+                        {
+                            id: `sc-w-${size}-2`,
+                            date: formatOffsetIsoDate(4),
+                            type: 'Gelber Sack',
+                            color: 'amber' as const,
+                            placedOut: false,
+                        },
+                        {
+                            id: `sc-w-${size}-3`,
+                            date: formatOffsetIsoDate(7),
+                            type: 'Altpapier',
+                            color: 'blue' as const,
+                            placedOut: false,
+                        },
                     ],
                 },
                 {
                     source: 'SRH Hamburg',
                     entries: [
-                        { id: `sc-w-${size}-1`, date: formatOffsetIsoDate(2), type: 'Restmüll', color: 'slate' as const, placedOut: true },
-                        { id: `sc-w-${size}-2`, date: formatOffsetIsoDate(5), type: 'Papiertonne', color: 'blue' as const, placedOut: false },
-                        { id: `sc-w-${size}-3`, date: formatOffsetIsoDate(9), type: 'Wertstoffe', color: 'amber' as const, placedOut: false },
+                        {
+                            id: `sc-w-${size}-1`,
+                            date: formatOffsetIsoDate(2),
+                            type: 'Restmüll',
+                            color: 'slate' as const,
+                            placedOut: true,
+                        },
+                        {
+                            id: `sc-w-${size}-2`,
+                            date: formatOffsetIsoDate(5),
+                            type: 'Papiertonne',
+                            color: 'blue' as const,
+                            placedOut: false,
+                        },
+                        {
+                            id: `sc-w-${size}-3`,
+                            date: formatOffsetIsoDate(9),
+                            type: 'Wertstoffe',
+                            color: 'amber' as const,
+                            placedOut: false,
+                        },
                     ],
                 },
                 {
                     source: 'AWB Köln',
                     entries: [
-                        { id: `sc-w-${size}-1`, date: formatOffsetIsoDate(0), type: 'Gelbe Tonne', color: 'amber' as const, placedOut: false },
-                        { id: `sc-w-${size}-2`, date: formatOffsetIsoDate(3), type: 'Biotonne', color: 'emerald' as const, placedOut: false },
-                        { id: `sc-w-${size}-3`, date: formatOffsetIsoDate(8), type: 'Schadstoffmobil', color: 'red' as const, placedOut: false },
+                        {
+                            id: `sc-w-${size}-1`,
+                            date: formatOffsetIsoDate(0),
+                            type: 'Gelbe Tonne',
+                            color: 'amber' as const,
+                            placedOut: false,
+                        },
+                        {
+                            id: `sc-w-${size}-2`,
+                            date: formatOffsetIsoDate(3),
+                            type: 'Biotonne',
+                            color: 'emerald' as const,
+                            placedOut: false,
+                        },
+                        {
+                            id: `sc-w-${size}-3`,
+                            date: formatOffsetIsoDate(8),
+                            type: 'Schadstoffmobil',
+                            color: 'red' as const,
+                            placedOut: false,
+                        },
                     ],
                 },
                 {
                     source: 'BSR Berlin',
                     entries: [
-                        { id: `sc-w-${size}-1`, date: formatOffsetIsoDate(1), type: 'Altpapier', color: 'blue' as const, placedOut: false },
-                        { id: `sc-w-${size}-2`, date: formatOffsetIsoDate(6), type: 'Restabfall', color: 'slate' as const, placedOut: false },
-                        { id: `sc-w-${size}-3`, date: formatOffsetIsoDate(10), type: 'Bioabfall', color: 'emerald' as const, placedOut: false },
+                        {
+                            id: `sc-w-${size}-1`,
+                            date: formatOffsetIsoDate(1),
+                            type: 'Altpapier',
+                            color: 'blue' as const,
+                            placedOut: false,
+                        },
+                        {
+                            id: `sc-w-${size}-2`,
+                            date: formatOffsetIsoDate(6),
+                            type: 'Restabfall',
+                            color: 'slate' as const,
+                            placedOut: false,
+                        },
+                        {
+                            id: `sc-w-${size}-3`,
+                            date: formatOffsetIsoDate(10),
+                            type: 'Bioabfall',
+                            color: 'emerald' as const,
+                            placedOut: false,
+                        },
                     ],
                 },
             ];
@@ -840,7 +999,12 @@ export function buildShowcasePresetBundle(
                         ? { wasteEntries: item.wasteEntries.map((entry) => ({ ...entry })) }
                         : {}),
                     ...(item.config
-                        ? { config: JSON.parse(JSON.stringify(item.config)) as Record<string, unknown> }
+                        ? {
+                              config: JSON.parse(JSON.stringify(item.config)) as Record<
+                                  string,
+                                  unknown
+                              >,
+                          }
                         : {}),
                 };
 

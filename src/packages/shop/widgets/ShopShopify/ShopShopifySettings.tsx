@@ -2,10 +2,7 @@ import React from 'react';
 import { useI18n } from '@/i18n';
 import type { WidgetSettingsProps } from '@/types/dashboard';
 
-export const ShopShopifySettings: React.FC<WidgetSettingsProps> = ({
-    widget,
-    onUpdateWidget,
-}) => {
+export const ShopShopifySettings: React.FC<WidgetSettingsProps> = ({ widget, onUpdateWidget }) => {
     const { t } = useI18n();
     const defaultPeriod = widget.config?.defaultPeriod === 'week' ? 'week' : 'today';
 

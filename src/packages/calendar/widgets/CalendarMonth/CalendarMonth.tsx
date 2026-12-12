@@ -42,11 +42,7 @@ function buildMonthGridCells(year: number, month: number): MonthGridCell[] {
         const dayOffset = index - leadingDays + 1;
         const cellDate = new Date(year, month - 1, dayOffset);
         cells.push({
-            dateIso: toIsoDate(
-                cellDate.getFullYear(),
-                cellDate.getMonth() + 1,
-                cellDate.getDate(),
-            ),
+            dateIso: toIsoDate(cellDate.getFullYear(), cellDate.getMonth() + 1, cellDate.getDate()),
             dayNumber: cellDate.getDate(),
             inCurrentMonth: cellDate.getFullYear() === year && cellDate.getMonth() + 1 === month,
         });
@@ -310,7 +306,9 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
             ) : isUnconfigured ? (
                 <WidgetUnconfiguredState
                     iconClass="ph ph-calendar-check"
-                    message={t('packages.common.unconfigured', { name: t('packages.calendar.name') })}
+                    message={t('packages.common.unconfigured', {
+                        name: t('packages.calendar.name'),
+                    })}
                     onOpenSettings={() => onOpenSettings('pkg-calendar')}
                     arrangeMode={arrangeMode}
                     compact={isCompactTile}

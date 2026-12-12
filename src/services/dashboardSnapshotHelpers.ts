@@ -27,9 +27,7 @@ export interface PersistedSnapshotInputs {
     directJumps: DirectJump[];
 }
 
-export function buildPersistedSnapshot(
-    inputs: PersistedSnapshotInputs,
-): PersistedDashboardState {
+export function buildPersistedSnapshot(inputs: PersistedSnapshotInputs): PersistedDashboardState {
     return {
         version: CURRENT_STATE_VERSION,
         activeProfile: inputs.activeProfile,
@@ -69,8 +67,7 @@ export function buildNewCustomScreenBundle(parameters: {
     tileSizes: Record<string, TileSize>;
     selectedWidgetId: string;
 } {
-    const { existingScreenKeys, formatTitle, description, backTitle, settingsTitle } =
-        parameters;
+    const { existingScreenKeys, formatTitle, description, backTitle, settingsTitle } = parameters;
     const sequence = getNextCustomScreenSeq(existingScreenKeys);
     const screenKey = `custom-${sequence}`;
     const backId = `${screenKey}-back`;

@@ -12,8 +12,7 @@ export const FritzSmartHomeSettings: React.FC<WidgetSettingsProps> = ({
     const { t } = useI18n();
     const secretsVersion = useSecretsVersion();
     const [devices, setDevices] = useState<FritzSmartHomeDevice[]>([]);
-    const currentAin =
-        typeof widget.config?.deviceAin === 'string' ? widget.config.deviceAin : '';
+    const currentAin = typeof widget.config?.deviceAin === 'string' ? widget.config.deviceAin : '';
 
     useEffect(() => {
         const controller = new AbortController();

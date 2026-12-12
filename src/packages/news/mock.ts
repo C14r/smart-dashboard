@@ -158,7 +158,8 @@ export const MOCK_WIKI_ONTHISDAY = {
                 year: 1947,
                 text: 'The United Nations General Assembly adopts Resolution 181 recommending a partition plan.',
                 articleTitle: 'United Nations Partition Plan',
-                articleUrl: 'https://en.wikipedia.org/wiki/United_Nations_Partition_Plan_for_Palestine',
+                articleUrl:
+                    'https://en.wikipedia.org/wiki/United_Nations_Partition_Plan_for_Palestine',
             },
         ],
     },
@@ -434,4 +435,3 @@ export const MOCK_DAILY_QUOTES: Record<'de' | 'en', MockDailyQuote[]> = {
         },
     ],
 };
-

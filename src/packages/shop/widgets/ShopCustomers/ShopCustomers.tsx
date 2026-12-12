@@ -100,9 +100,7 @@ export const ShopCustomers: React.FC<WidgetProps> = ({
             showDemoBadge={showDemoBadge}
             demoBadgeTitle={t('packages.shop.demoBadgeTooltip')}
             className={
-                isCard || isUnconfigured
-                    ? 'gap-2 min-h-0'
-                    : 'flex-row items-center gap-2 min-h-0'
+                isCard || isUnconfigured ? 'gap-2 min-h-0' : 'flex-row items-center gap-2 min-h-0'
             }
         >
             {isLoading && !data ? (

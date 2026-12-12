@@ -7,7 +7,9 @@ import { fetchWikiMostRead } from '@/packages/news/api';
 import type { WidgetProps } from '@/types/dashboard';
 
 function formatCompactViews(views: number, intlLocale: string): string {
-    if (!Number.isFinite(views) || views <= 0) {return '';}
+    if (!Number.isFinite(views) || views <= 0) {
+        return '';
+    }
     return new Intl.NumberFormat(intlLocale, {
         notation: 'compact',
         maximumFractionDigits: 1,
@@ -31,7 +33,8 @@ export const NewsWikiMostRead: React.FC<WidgetProps> = ({
     const { lang, intlLocale, t } = useI18n();
     const resolved = resolveWidgetText(widget, lang);
     const effectiveLang = widget.wikiLang || settings.news.wikiLang;
-    const isTallLayout = tileSize === '2x3' || tileSize === '3x3' || tileSize === '2x4' || tileSize === '3x4';
+    const isTallLayout =
+        tileSize === '2x3' || tileSize === '3x3' || tileSize === '2x4' || tileSize === '3x4';
     const isWideLayout = tileSize === '3x2' || tileSize === '3x3' || tileSize === '3x4';
     const configuredLimit = widget.articleLimit || (isTallLayout ? 6 : 4);
 
@@ -44,7 +47,9 @@ export const NewsWikiMostRead: React.FC<WidgetProps> = ({
             fetchWikiMostRead({ lang: effectiveLang, limit: configuredLimit }, signal),
     });
 
-    if (!widget.visible) {return null;}
+    if (!widget.visible) {
+        return null;
+    }
 
     const items = data?.items || [];
 
@@ -106,7 +111,9 @@ export const NewsWikiMostRead: React.FC<WidgetProps> = ({
                                         rel="noopener noreferrer"
                                         onPointerDown={(e) => e.stopPropagation()}
                                         onClick={(e) => {
-                                            if (arrangeMode) {e.preventDefault();}
+                                            if (arrangeMode) {
+                                                e.preventDefault();
+                                            }
                                         }}
                                         className="py-1.5 flex items-center justify-between gap-2 text-xs hover:text-accent-600 dark:hover:text-accent-400 transition-colors group"
                                     >

@@ -23,7 +23,8 @@ export const NewsWikiNews: React.FC<WidgetProps> = ({
     const { lang, t } = useI18n();
     const resolved = resolveWidgetText(widget, lang);
     const effectiveLang = widget.wikiLang || settings.news.wikiLang;
-    const isTallLayout = tileSize === '2x3' || tileSize === '3x3' || tileSize === '2x4' || tileSize === '3x4';
+    const isTallLayout =
+        tileSize === '2x3' || tileSize === '3x3' || tileSize === '2x4' || tileSize === '3x4';
     const configuredLimit = widget.articleLimit || (isTallLayout ? 5 : 3);
 
     const { data, isLoading, isFetching, error, refetch } = useWidgetQuery({
@@ -35,7 +36,9 @@ export const NewsWikiNews: React.FC<WidgetProps> = ({
             fetchWikiInNews({ lang: effectiveLang, limit: configuredLimit }, signal),
     });
 
-    if (!widget.visible) {return null;}
+    if (!widget.visible) {
+        return null;
+    }
 
     const items = data?.items || [];
 
@@ -95,7 +98,9 @@ export const NewsWikiNews: React.FC<WidgetProps> = ({
                                         rel="noopener noreferrer"
                                         onPointerDown={(e) => e.stopPropagation()}
                                         onClick={(e) => {
-                                            if (arrangeMode) {e.preventDefault();}
+                                            if (arrangeMode) {
+                                                e.preventDefault();
+                                            }
                                         }}
                                         className="py-1.5 flex items-start justify-between gap-2 text-xs hover:text-accent-600 dark:hover:text-accent-400 transition-colors group"
                                     >

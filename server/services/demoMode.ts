@@ -4,7 +4,10 @@ function parseBooleanEnvironmentToken(rawValue: string | undefined): boolean {
     if (!rawValue) {
         return false;
     }
-    const normalized = rawValue.trim().replace(/^["']|["']$/g, '').toLowerCase();
+    const normalized = rawValue
+        .trim()
+        .replace(/^["']|["']$/g, '')
+        .toLowerCase();
     return normalized === 'true' || normalized === '1' || normalized === 'yes';
 }
 

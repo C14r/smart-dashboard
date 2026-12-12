@@ -73,7 +73,10 @@ export const FinancePackageSettings: React.FC<PackageSettingsProps> = ({
                         onClick={() =>
                             onUpdateSettings((previous) => ({
                                 ...previous,
-                                finance: { ...previous.finance, pollMin: previous.finance.pollMin === 5 ? 15 : 5 },
+                                finance: {
+                                    ...previous.finance,
+                                    pollMin: previous.finance.pollMin === 5 ? 15 : 5,
+                                },
                             }))
                         }
                         className="px-3.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs tabular-nums font-medium cursor-pointer"

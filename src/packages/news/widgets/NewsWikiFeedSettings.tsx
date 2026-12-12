@@ -18,9 +18,7 @@ export const NewsWikiFeedSettings: React.FC<WidgetSettingsProps> = ({
         <div className="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 px-4">
             <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                    <div className="text-xs sm:text-sm font-medium">
-                        {t('common.tileLanguage')}
-                    </div>
+                    <div className="text-xs sm:text-sm font-medium">{t('common.tileLanguage')}</div>
                     <div className="text-xs text-slate-500">
                         {t('packages.news.wikiTileLangGlobal', {
                             lang: settings.news.wikiLang.toUpperCase(),
@@ -57,9 +55,7 @@ export const NewsWikiFeedSettings: React.FC<WidgetSettingsProps> = ({
                         <div className="text-xs sm:text-sm font-medium">
                             {t('packages.news.wikiEntriesCountTitle')}
                         </div>
-                        <div className="text-xs text-slate-500">
-                            {t('common.maxEntriesTile')}
-                        </div>
+                        <div className="text-xs text-slate-500">{t('common.maxEntriesTile')}</div>
                     </div>
                     <div className="flex gap-1.5 text-xs shrink-0">
                         {limitOptions.map((count) => (

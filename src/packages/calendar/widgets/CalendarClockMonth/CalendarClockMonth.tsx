@@ -17,10 +17,7 @@ import {
     resolveCalendarWidgetFetchParams,
     type CalendarMonthPayload,
 } from '@/packages/calendar/api';
-import {
-    buildClockSnapshot,
-    getLocalizedWeekdayShorts,
-} from '@/services/clockHelpers';
+import { buildClockSnapshot, getLocalizedWeekdayShorts } from '@/services/clockHelpers';
 import { normalizeIconClass, parseTileSize } from '@/services/constants';
 import { useSecretsVersion } from '@/services/secretsClient';
 import type { CalendarEntry, WidgetProps } from '@/types/dashboard';
@@ -46,11 +43,7 @@ function buildMonthGridWeeks(year: number, month: number): MonthGridCell[][] {
         const dayOffset = index - leadingDays + 1;
         const cellDate = new Date(year, month - 1, dayOffset);
         cells.push({
-            dateIso: toIsoDate(
-                cellDate.getFullYear(),
-                cellDate.getMonth() + 1,
-                cellDate.getDate(),
-            ),
+            dateIso: toIsoDate(cellDate.getFullYear(), cellDate.getMonth() + 1, cellDate.getDate()),
             dayNumber: cellDate.getDate(),
             inCurrentMonth: cellDate.getFullYear() === year && cellDate.getMonth() + 1 === month,
         });

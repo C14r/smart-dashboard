@@ -135,9 +135,9 @@ describe('src/services/dashboardCatalogHelpers', () => {
             },
         ];
 
-        expect(
-            filterSettingsWidgetsForScreen(widgets, '', SETTINGS_WIDGET_RESOLVER),
-        ).toHaveLength(2);
+        expect(filterSettingsWidgetsForScreen(widgets, '', SETTINGS_WIDGET_RESOLVER)).toHaveLength(
+            2,
+        );
         expect(
             filterSettingsWidgetsForScreen(widgets, 'vorhersage', SETTINGS_WIDGET_RESOLVER),
         ).toHaveLength(1);
@@ -226,13 +226,9 @@ describe('src/services/dashboardCatalogHelpers', () => {
         const withComponent = new Set(['clock', 'bookmark', 'dashboard']);
         const withCustomDetailUi = new Set(['clock', 'bookmark', 'dashboard']);
 
-        expect(
-            hasWidgetOwnSettings(
-                { type: 'clock' },
-                withComponent,
-                withCustomDetailUi,
-            ),
-        ).toBe(true);
+        expect(hasWidgetOwnSettings({ type: 'clock' }, withComponent, withCustomDetailUi)).toBe(
+            true,
+        );
         expect(
             hasWidgetOwnSettings(
                 { type: 'search-trigger', detailLabel: 'Such-Präfix' },
@@ -240,20 +236,12 @@ describe('src/services/dashboardCatalogHelpers', () => {
                 withCustomDetailUi,
             ),
         ).toBe(true);
-        expect(
-            hasWidgetOwnSettings(
-                { type: 'empty' },
-                withComponent,
-                withCustomDetailUi,
-            ),
-        ).toBe(false);
-        expect(
-            hasWidgetOwnSettings(
-                { type: 'divider' },
-                withComponent,
-                withCustomDetailUi,
-            ),
-        ).toBe(false);
+        expect(hasWidgetOwnSettings({ type: 'empty' }, withComponent, withCustomDetailUi)).toBe(
+            false,
+        );
+        expect(hasWidgetOwnSettings({ type: 'divider' }, withComponent, withCustomDetailUi)).toBe(
+            false,
+        );
         expect(
             hasWidgetOwnSettings(
                 { type: 'refresh', detailLabel: '   ' },

@@ -475,8 +475,7 @@ export function sanitizeSettingsObject(raw: unknown): Record<string, unknown> {
             continue;
         }
         if (key === 'language') {
-            clean[key] =
-                typeof value === 'string' && VALID_LANGUAGES.has(value) ? value : 'de';
+            clean[key] = typeof value === 'string' && VALID_LANGUAGES.has(value) ? value : 'de';
             continue;
         }
         if (key === 'accentColor') {

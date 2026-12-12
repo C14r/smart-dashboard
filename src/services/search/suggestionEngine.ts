@@ -21,9 +21,7 @@ export {
 } from '@/services/search/urlHelpers';
 export { parseScopedChipInput } from '@/services/search/scopedChipParser';
 
-export function buildSearchSuggestions(
-    parameters: BuildSuggestionsParameters,
-): SearchSuggestion[] {
+export function buildSearchSuggestions(parameters: BuildSuggestionsParameters): SearchSuggestion[] {
     const modeHandlers = [
         runScopedChipMode,
         runZeroStateMode,

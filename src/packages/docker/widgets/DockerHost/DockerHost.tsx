@@ -8,10 +8,7 @@ import {
 } from '@/components/widgets';
 import { useIntegrationQuery } from '@/hooks/useIntegrationQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
-import {
-    fetchPortainerHostMetrics,
-    type PortainerHostPayload,
-} from '@/packages/docker/api';
+import { fetchPortainerHostMetrics, type PortainerHostPayload } from '@/packages/docker/api';
 import type { WidgetProps } from '@/types/dashboard';
 
 function formatMemoryGiB(bytes: number): string {
@@ -116,9 +113,7 @@ export const DockerHost: React.FC<WidgetProps> = ({
                                     : 'text-red-600 dark:text-red-400'
                             }`}
                         >
-                            {host.status === 'online'
-                                ? t('common.online')
-                                : t('common.offline')}
+                            {host.status === 'online' ? t('common.online') : t('common.offline')}
                         </span>
                     ) : undefined
                 }
@@ -210,7 +205,10 @@ export const DockerHost: React.FC<WidgetProps> = ({
                     {(isWide || isTall) && (
                         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 border-t border-neutral-100 dark:border-neutral-800 pt-2 tabular-nums">
                             <span className="truncate">
-                                {[host.os, host.volumeCount > 0 ? `${host.volumeCount} Volumes` : '']
+                                {[
+                                    host.os,
+                                    host.volumeCount > 0 ? `${host.volumeCount} Volumes` : '',
+                                ]
                                     .filter(Boolean)
                                     .join(' · ')}
                             </span>

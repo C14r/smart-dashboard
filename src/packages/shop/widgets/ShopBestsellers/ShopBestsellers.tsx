@@ -33,19 +33,24 @@ export const ShopBestsellers: React.FC<WidgetProps> = ({
 }) => {
     const { lang, t } = useI18n();
     const { title: widgetTitle } = resolveWidgetText(widget, lang);
-    const initialPeriod: ShopifyPeriod = widget.config?.defaultPeriod === 'today' ? 'today' : 'week';
+    const initialPeriod: ShopifyPeriod =
+        widget.config?.defaultPeriod === 'today' ? 'today' : 'week';
     const configuredLimit =
         typeof widget.config?.maxItems === 'number' && Number.isFinite(widget.config.maxItems)
             ? Math.max(3, Math.min(15, Math.round(widget.config.maxItems)))
             : 6;
 
-    const { filterMode: period, cycleFilter, resetFilter, isFiltered } =
-        useWidgetCycleFilter<ShopifyPeriod>({
-            options: SHOPIFY_BESTSELLER_PERIOD_OPTIONS,
-            defaultFilter: initialPeriod,
-            unfilteredValue: 'week',
-            arrangeMode,
-        });
+    const {
+        filterMode: period,
+        cycleFilter,
+        resetFilter,
+        isFiltered,
+    } = useWidgetCycleFilter<ShopifyPeriod>({
+        options: SHOPIFY_BESTSELLER_PERIOD_OPTIONS,
+        defaultFilter: initialPeriod,
+        unfilteredValue: 'week',
+        arrangeMode,
+    });
 
     const forceRefreshReference = useRef(false);
 
@@ -100,8 +105,7 @@ export const ShopBestsellers: React.FC<WidgetProps> = ({
         void refetch();
     };
 
-    const activePeriodLabel =
-        period === 'week' ? t('packages.shop.weekLabel') : t('common.today');
+    const activePeriodLabel = period === 'week' ? t('packages.shop.weekLabel') : t('common.today');
     const items = data?.items || [];
     const isCompactTile = tileSize === '1x1' || tileSize.endsWith('x1');
 

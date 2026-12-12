@@ -97,12 +97,16 @@ function mapWmoCode(code: number): {
 
 function formatGermanWeekday(isoDate: string): string {
     const date = new Date(`${isoDate}T12:00:00Z`);
-    if (Number.isNaN(date.getTime())) {return isoDate;}
+    if (Number.isNaN(date.getTime())) {
+        return isoDate;
+    }
     return date.toLocaleDateString('de-DE', { weekday: 'long' });
 }
 
 function extractClockHm(isoDateTime?: string): string {
-    if (!isoDateTime) {return '--:--';}
+    if (!isoDateTime) {
+        return '--:--';
+    }
     const match = /T(\d{2}:\d{2})/.exec(isoDateTime);
     return match ? match[1] : '--:--';
 }

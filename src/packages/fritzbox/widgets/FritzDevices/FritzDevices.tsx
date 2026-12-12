@@ -46,17 +46,13 @@ export const FritzDevices: React.FC<WidgetProps> = ({
     const defaultFilter =
         (widget.config?.defaultDeviceFilter as FritzDeviceFilterMode | undefined) || 'online';
 
-    const {
-        filterMode,
-        cycleFilter,
-        resetFilter,
-        isFiltered,
-    } = useWidgetCycleFilter<FritzDeviceFilterMode>({
-        options: FRITZ_DEVICE_FILTER_OPTIONS,
-        defaultFilter,
-        unfilteredValue: 'all',
-        arrangeMode,
-    });
+    const { filterMode, cycleFilter, resetFilter, isFiltered } =
+        useWidgetCycleFilter<FritzDeviceFilterMode>({
+            options: FRITZ_DEVICE_FILTER_OPTIONS,
+            defaultFilter,
+            unfilteredValue: 'all',
+            arrangeMode,
+        });
 
     const [wakingMac, setWakingMac] = useState<string | null>(null);
     const [wokenMac, setWokenMac] = useState<string | null>(null);
@@ -183,7 +179,9 @@ export const FritzDevices: React.FC<WidgetProps> = ({
             ) : isUnconfigured ? (
                 <WidgetUnconfiguredState
                     iconClass="ph ph-devices"
-                    message={t('packages.common.unconfigured', { name: t('packages.fritzbox.name') })}
+                    message={t('packages.common.unconfigured', {
+                        name: t('packages.fritzbox.name'),
+                    })}
                     onOpenSettings={() => onOpenSettings('pkg-fritzbox')}
                     arrangeMode={arrangeMode}
                     compact={isCompactTile}

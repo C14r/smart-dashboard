@@ -1,12 +1,14 @@
 # Roadmap & TODO
 
 ## Core & Display
+
 - [ ] Core-Widgets: Bild, Gallery, Datei, Dateien
 - [ ] Blättern-Modus (Carousel / Auto-Rotate zwischen Screens)
 - [ ] Kiosk-Modus-Dokumentation (Raspberry Pi / Vollbild / Autostart)
 - [ ] Multi-Device-Handoff zwischen aktiven Instanzen
 
 ## Live-Anbindungen (aktuell Mock / Hybrid)
+
 - [x] FRITZ!Box (`fritzbox:status`, `devices`, `calls`, `smarthome`, `guestwifi`, `traffic`) – TR-064 & AHA-HTTP Smart-Home-Anbindung
 - [x] Portainer – Container-Status & Start/Stop
 - [x] Kalender-Termine (`calendar:events`, `agenda`, `month`, `countdown`) – CalDAV Auto-Discovery & ICS-Feeds
@@ -14,6 +16,7 @@
 - [ ] Optional: Persistenz für Müllabholung („Rausgestellt“) & Hue-Live-Ausbau
 
 ## Weitere Integrations-Ideen
+
 - [x] News-Paket: Witz des Tages & Zitat des Tages (`news:joke`, `news:quote`)
 - [x] Command-Bar-Aktionen: Docker-Container steuern/neustarten (via Portainer oder Socket-Proxy) & weitere Integrations-Commands
 - [ ] Dev-Paket: GitHub, GitLab, Packagist, npm (Repos, Releases, CI-Status, Paket-Stats)

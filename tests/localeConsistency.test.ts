@@ -134,7 +134,9 @@ describe('locale consistency and cleanup', () => {
             const dupes: string[] = [];
             for (const [k, val] of Object.entries(record)) {
                 if (seen.has(val)) {
-                    dupes.push(`${ns}.${k} duplicates ${ns}.${seen.get(val)} (${JSON.stringify(val)})`);
+                    dupes.push(
+                        `${ns}.${k} duplicates ${ns}.${seen.get(val)} (${JSON.stringify(val)})`,
+                    );
                 } else {
                     seen.set(val, k);
                 }
@@ -167,7 +169,11 @@ describe('locale consistency and cleanup', () => {
             if (/^packages\.[^.]+\.name$/.test(key)) {
                 return false;
             }
-            if (PRESERVED_DYNAMIC_PREFIXES.some((prefix) => key === prefix || key.startsWith(prefix))) {
+            if (
+                PRESERVED_DYNAMIC_PREFIXES.some(
+                    (prefix) => key === prefix || key.startsWith(prefix),
+                )
+            ) {
                 return false;
             }
             return !allSourceText.includes(key);
@@ -177,7 +183,8 @@ describe('locale consistency and cleanup', () => {
 
         const missingStaticKeys: string[] = [];
         const srcFiles = collectSourceFiles([path.join(repoRoot, 'src')]);
-        const staticCallPattern = /\b(?:t|translate)\(\s*(?:[a-zA-Z_$][\w$]*\s*,\s*)?'([a-zA-Z0-9_.-]+\.[a-zA-Z0-9_.-]+)'/g;
+        const staticCallPattern =
+            /\b(?:t|translate)\(\s*(?:[a-zA-Z_$][\w$]*\s*,\s*)?'([a-zA-Z0-9_.-]+\.[a-zA-Z0-9_.-]+)'/g;
         for (const file of srcFiles) {
             const content = fs.readFileSync(file, 'utf8');
             let match: RegExpExecArray | null;

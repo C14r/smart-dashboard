@@ -183,11 +183,7 @@ export function createShopRouter(): Router {
             res.setHeader('X-Cache', hit ? 'HIT' : 'MISS');
             res.json(data);
         } catch (error) {
-            handleShopifyRouteError(
-                res,
-                error,
-                'Shopify-Bestseller konnten nicht geladen werden.',
-            );
+            handleShopifyRouteError(res, error, 'Shopify-Bestseller konnten nicht geladen werden.');
         }
     });
 

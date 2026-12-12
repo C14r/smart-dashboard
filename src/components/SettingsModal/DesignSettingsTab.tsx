@@ -17,16 +17,12 @@ export const DesignSettingsTab: React.FC = () => {
 
     const overriddenDashboardCount = useMemo(
         () =>
-            Object.values(screensConfig).filter(
-                (screen) => typeof screen.glassMode === 'boolean',
-            ).length,
+            Object.values(screensConfig).filter((screen) => typeof screen.glassMode === 'boolean')
+                .length,
         [screensConfig],
     );
 
-    const quickAccentFamilies = useMemo(
-        () => ACCENT_PRESETS.map((preset) => preset.key),
-        [],
-    );
+    const quickAccentFamilies = useMemo(() => ACCENT_PRESETS.map((preset) => preset.key), []);
     const coreAccentKeys = useMemo(
         () => new Set<string>(quickAccentFamilies),
         [quickAccentFamilies],
@@ -45,7 +41,9 @@ export const DesignSettingsTab: React.FC = () => {
                 <div className="py-4 flex items-center justify-between gap-4">
                     <div>
                         <div className="font-medium">{t('design.themeModeTitle')}</div>
-                        <div className="text-xs text-slate-500">{t('design.themeModeSubtitle')}</div>
+                        <div className="text-xs text-slate-500">
+                            {t('design.themeModeSubtitle')}
+                        </div>
                     </div>
                     <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs">
                         <button
@@ -106,7 +104,9 @@ export const DesignSettingsTab: React.FC = () => {
                 <div className="py-4 flex items-center justify-between gap-4">
                     <div>
                         <div className="font-medium">{t('design.glassModeTitle')}</div>
-                        <div className="text-xs text-slate-500">{t('design.glassModeSubtitle')}</div>
+                        <div className="text-xs text-slate-500">
+                            {t('design.glassModeSubtitle')}
+                        </div>
                         {overriddenDashboardCount > 0 && (
                             <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                                 {t('design.glassModeOverridesHint', {

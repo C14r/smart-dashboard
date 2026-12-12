@@ -15,7 +15,9 @@ import { checkConfiguredServices, getNetworkOverview } from '../services/homelab
 import { isStorageSystemError } from '../stateStore.ts';
 
 function asFiniteNumber(value: unknown): number | undefined {
-    if (typeof value === 'number' && Number.isFinite(value)) {return value;}
+    if (typeof value === 'number' && Number.isFinite(value)) {
+        return value;
+    }
     if (typeof value === 'string' && value.trim() !== '') {
         const parsed = Number(value.trim().replace(',', '.'));
         return Number.isFinite(parsed) ? parsed : undefined;
@@ -55,9 +57,7 @@ export function createCoreRouter(): Router {
         const bodyText = typeof body.bodyText === 'string' ? body.bodyText.slice(0, 8000) : '';
         const template = typeof body.template === 'string' ? body.template.slice(0, 240) : '';
         const secondaryTemplate =
-            typeof body.secondaryTemplate === 'string'
-                ? body.secondaryTemplate.slice(0, 240)
-                : '';
+            typeof body.secondaryTemplate === 'string' ? body.secondaryTemplate.slice(0, 240) : '';
         const pollSec = asFiniteNumber(body.pollSec) ?? 60;
         const thresholdMode: ThresholdMode =
             body.thresholdMode === 'above' || body.thresholdMode === 'below'
@@ -66,8 +66,7 @@ export function createCoreRouter(): Router {
         const warnThreshold = asFiniteNumber(body.warnThreshold);
         const critThreshold = asFiniteNumber(body.critThreshold);
         const includePaths = Boolean(body.includePaths);
-        const forceRefresh =
-            Boolean(body.forceRefresh) || parseForceRefresh(req.query.refresh);
+        const forceRefresh = Boolean(body.forceRefresh) || parseForceRefresh(req.query.refresh);
 
         try {
             const { data, hit } = await fetchCustomApiData({
@@ -88,7 +87,9 @@ export function createCoreRouter(): Router {
             res.json(data);
         } catch (error) {
             if (error instanceof HttpApiError) {
-                res.status(resolveProxyErrorStatus(error.statusCode)).json({ error: error.message });
+                res.status(resolveProxyErrorStatus(error.statusCode)).json({
+                    error: error.message,
+                });
                 return;
             }
             res.status(502).json({ error: 'Custom-API-Anfrage fehlgeschlagen' });
@@ -130,7 +131,9 @@ export function createCoreRouter(): Router {
             res.json(result);
         } catch (error) {
             if (error instanceof HttpApiError) {
-                res.status(resolveProxyErrorStatus(error.statusCode)).json({ error: error.message });
+                res.status(resolveProxyErrorStatus(error.statusCode)).json({
+                    error: error.message,
+                });
                 return;
             }
             res.status(502).json({ error: 'Webhook-Auslösung fehlgeschlagen' });
@@ -150,8 +153,7 @@ export function createCoreRouter(): Router {
 
         const timeoutMs = asFiniteNumber(body.timeoutMs);
         const checkIntervalSec = asFiniteNumber(body.checkIntervalSec);
-        const forceRefresh =
-            Boolean(body.forceRefresh) || parseForceRefresh(req.query.refresh);
+        const forceRefresh = Boolean(body.forceRefresh) || parseForceRefresh(req.query.refresh);
 
         try {
             const { data, hit } = await checkBookmarkStatus({
@@ -164,7 +166,9 @@ export function createCoreRouter(): Router {
             res.json(data);
         } catch (error) {
             if (error instanceof HttpApiError) {
-                res.status(resolveProxyErrorStatus(error.statusCode)).json({ error: error.message });
+                res.status(resolveProxyErrorStatus(error.statusCode)).json({
+                    error: error.message,
+                });
                 return;
             }
             res.status(502).json({ error: 'Statusprüfung fehlgeschlagen' });
@@ -187,7 +191,9 @@ export function createCoreRouter(): Router {
             res.json(data);
         } catch (error) {
             if (error instanceof HttpApiError) {
-                res.status(resolveProxyErrorStatus(error.statusCode)).json({ error: error.message });
+                res.status(resolveProxyErrorStatus(error.statusCode)).json({
+                    error: error.message,
+                });
                 return;
             }
             res.status(500).json({ error: 'Host-Systemdaten konnten nicht gelesen werden' });
@@ -231,12 +237,16 @@ export function createCoreRouter(): Router {
             res.json(data);
         } catch (error) {
             if (error instanceof HttpApiError) {
-                res.status(resolveProxyErrorStatus(error.statusCode)).json({ error: error.message });
+                res.status(resolveProxyErrorStatus(error.statusCode)).json({
+                    error: error.message,
+                });
                 return;
             }
             const statusCode = isStorageSystemError(error) ? 500 : 502;
             const message =
-                error instanceof Error && error.message ? error.message : 'Uptime-Prüfung fehlgeschlagen';
+                error instanceof Error && error.message
+                    ? error.message
+                    : 'Uptime-Prüfung fehlgeschlagen';
             res.status(statusCode).json({ error: message });
         }
     });
@@ -257,7 +267,9 @@ export function createCoreRouter(): Router {
             res.json(data);
         } catch (error) {
             if (error instanceof HttpApiError) {
-                res.status(resolveProxyErrorStatus(error.statusCode)).json({ error: error.message });
+                res.status(resolveProxyErrorStatus(error.statusCode)).json({
+                    error: error.message,
+                });
                 return;
             }
             const statusCode = isStorageSystemError(error) ? 500 : 502;

@@ -119,8 +119,7 @@ export function resolveCustomApiConfig(raw?: Record<string, unknown>): CustomApi
         bodyText: typeof raw.bodyText === 'string' ? raw.bodyText : '',
         template:
             typeof raw.template === 'string' ? raw.template : DEFAULT_CUSTOM_API_CONFIG.template,
-        secondaryTemplate:
-            typeof raw.secondaryTemplate === 'string' ? raw.secondaryTemplate : '',
+        secondaryTemplate: typeof raw.secondaryTemplate === 'string' ? raw.secondaryTemplate : '',
         pollSec,
         thresholdMode:
             raw.thresholdMode === 'above' || raw.thresholdMode === 'below'

@@ -21,10 +21,7 @@ export interface FxRatePayload {
     symbol: string;
 }
 
-const KNOWN_TICKERS: Record<
-    string,
-    { yahooSymbol: string; displayName: string; unit?: string }
-> = {
+const KNOWN_TICKERS: Record<string, { yahooSymbol: string; displayName: string; unit?: string }> = {
     DAX: { yahooSymbol: '^GDAXI', displayName: 'Deutscher Aktienindex', unit: 'Pkt' },
     IWDA: { yahooSymbol: 'IWDA.AS', displayName: 'MSCI World ETF', unit: '€' },
     AAPL: { yahooSymbol: 'AAPL', displayName: 'Apple Inc.', unit: '$' },
@@ -39,8 +36,12 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
 };
 
 function mapUnit(currency?: string, instrumentType?: string): string {
-    if (instrumentType === 'INDEX') {return 'Pkt';}
-    if (currency && CURRENCY_SYMBOLS[currency]) {return CURRENCY_SYMBOLS[currency];}
+    if (instrumentType === 'INDEX') {
+        return 'Pkt';
+    }
+    if (currency && CURRENCY_SYMBOLS[currency]) {
+        return CURRENCY_SYMBOLS[currency];
+    }
     return currency || '';
 }
 

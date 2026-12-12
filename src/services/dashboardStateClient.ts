@@ -56,11 +56,7 @@ export class StateConflictError extends Error {
     readonly currentRevision: number;
     readonly serverState: PersistedDashboardState;
 
-    constructor(
-        message: string,
-        currentRevision: number,
-        serverState: PersistedDashboardState,
-    ) {
+    constructor(message: string, currentRevision: number, serverState: PersistedDashboardState) {
         super(message);
         this.name = 'StateConflictError';
         this.currentRevision = currentRevision;
@@ -198,17 +194,13 @@ export function mergeSettingsWithDefaults(
                 : DEFAULT_SETTINGS.themeMode,
         accentColor,
         glassMode:
-            typeof partial.glassMode === 'boolean'
-                ? partial.glassMode
-                : DEFAULT_SETTINGS.glassMode,
+            typeof partial.glassMode === 'boolean' ? partial.glassMode : DEFAULT_SETTINGS.glassMode,
         openLinksNewTab:
             typeof partial.openLinksNewTab === 'boolean'
                 ? partial.openLinksNewTab
                 : DEFAULT_SETTINGS.openLinksNewTab,
         mockMode:
-            typeof partial.mockMode === 'boolean'
-                ? partial.mockMode
-                : DEFAULT_SETTINGS.mockMode,
+            typeof partial.mockMode === 'boolean' ? partial.mockMode : DEFAULT_SETTINGS.mockMode,
         disabledPackages,
         search: { ...DEFAULT_SETTINGS.search, ...(partial.search || {}) },
         clock: { ...DEFAULT_SETTINGS.clock, ...(partial.clock || {}) },
@@ -398,9 +390,7 @@ export function buildPresetDashboardState(profile: AppProfile): PersistedDashboa
     };
 }
 
-export function buildDefaultDashboardState(
-    profile: AppProfile = 'demo',
-): PersistedDashboardState {
+export function buildDefaultDashboardState(profile: AppProfile = 'demo'): PersistedDashboardState {
     return buildPresetDashboardState(profile);
 }
 
@@ -449,8 +439,7 @@ export function normalizeHydratedStateWithMeta(
               )
             : [...fallback.screenOrder];
 
-    const effectiveScreenOrder =
-        screenOrder.length > 0 ? screenOrder : Object.keys(screensConfig);
+    const effectiveScreenOrder = screenOrder.length > 0 ? screenOrder : Object.keys(screensConfig);
 
     const tileOrders: Record<ScreenKey, string[]> =
         remote.tileOrders && typeof remote.tileOrders === 'object'
@@ -461,17 +450,17 @@ export function normalizeHydratedStateWithMeta(
               )
             : { ...fallback.tileOrders };
 
-    const tileSizes: Record<ScreenKey, Record<string, TileSize>> =
-        remote.tileSizes && typeof remote.tileSizes === 'object'
-            ? Object.fromEntries(
-                  Object.entries(remote.tileSizes)
-                      .filter(([key]) => !isRemovedLegacyScreen(key))
-                      .map(([key, sizeMap]) => [
-                          key,
-                          sizeMap && typeof sizeMap === 'object' ? { ...sizeMap } : {},
-                      ]),
-              )
-            : { ...fallback.tileSizes };
+    const tileSizes: Record<ScreenKey, Record<string, TileSize>> = remote.tileSizes &&
+    typeof remote.tileSizes === 'object'
+        ? Object.fromEntries(
+              Object.entries(remote.tileSizes)
+                  .filter(([key]) => !isRemovedLegacyScreen(key))
+                  .map(([key, sizeMap]) => [
+                      key,
+                      sizeMap && typeof sizeMap === 'object' ? { ...sizeMap } : {},
+                  ]),
+          )
+        : { ...fallback.tileSizes };
 
     const widgetInstances: WidgetInstanceConfig[] =
         Array.isArray(remote.widgetInstances) && remote.widgetInstances.length > 0
@@ -668,10 +657,7 @@ export async function saveDashboardState(
                     conflictBody.state.activeProfile === 'showcase'
                         ? conflictBody.state.activeProfile
                         : 'demo';
-                normalizedServerState = normalizeHydratedState(
-                    conflictBody.state,
-                    fallbackProfile,
-                );
+                normalizedServerState = normalizeHydratedState(conflictBody.state, fallbackProfile);
                 if (typeof normalizedServerState.revision === 'number') {
                     currentRevision = normalizedServerState.revision;
                 }
@@ -681,11 +667,7 @@ export async function saveDashboardState(
         }
 
         if (normalizedServerState) {
-            throw new StateConflictError(
-                conflictMessage,
-                currentRevision,
-                normalizedServerState,
-            );
+            throw new StateConflictError(conflictMessage, currentRevision, normalizedServerState);
         }
         throw new Error(conflictMessage);
     }
@@ -710,13 +692,8 @@ export async function saveDashboardState(
         };
         return {
             updatedAt:
-                typeof responseBody.updatedAt === 'number'
-                    ? responseBody.updatedAt
-                    : undefined,
-            revision:
-                typeof responseBody.revision === 'number'
-                    ? responseBody.revision
-                    : undefined,
+                typeof responseBody.updatedAt === 'number' ? responseBody.updatedAt : undefined,
+            revision: typeof responseBody.revision === 'number' ? responseBody.revision : undefined,
         };
     } catch {
         return {};
@@ -872,10 +849,7 @@ function collectFallbackRequiredSecrets(candidateState: Record<string, unknown>)
     return Array.from(keys).sort((left, right) => left.localeCompare(right, 'en'));
 }
 
-export function parseBackupFileText(
-    text: string,
-    lang: AppLanguage = 'de',
-): BackupPreviewSummary {
+export function parseBackupFileText(text: string, lang: AppLanguage = 'de'): BackupPreviewSummary {
     let parsed: unknown;
     try {
         parsed = JSON.parse(text);
@@ -896,11 +870,7 @@ export function parseBackupFileText(
         if (record.backupVersion !== 1) {
             throw new Error(translate(lang, 'errors.backupUnsupportedVersion'));
         }
-        if (
-            record.state &&
-            typeof record.state === 'object' &&
-            !Array.isArray(record.state)
-        ) {
+        if (record.state && typeof record.state === 'object' && !Array.isArray(record.state)) {
             candidateState = record.state as Record<string, unknown>;
         }
         if (typeof record.exportedAt === 'string') {
@@ -940,7 +910,9 @@ export function parseBackupFileText(
             : undefined;
 
     const declaredSecrets = Array.isArray(record.requiredSecrets)
-        ? record.requiredSecrets.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+        ? record.requiredSecrets.filter(
+              (item): item is string => typeof item === 'string' && item.trim().length > 0,
+          )
         : [];
     const requiredSecrets =
         declaredSecrets.length > 0
@@ -1055,5 +1027,3 @@ export async function importDashboardBackup(
         restoredWallpapers: Number(data.restoredWallpapers) || 0,
     };
 }
-
-

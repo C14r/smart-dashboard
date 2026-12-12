@@ -12,10 +12,7 @@ import {
     fetchHueSceneState,
     type HueSceneStatePayload,
 } from '@/packages/hue/api';
-import {
-    DEFAULT_HUE_WIDGET_ICONS,
-    resolveHueStaticIconClasses,
-} from '@/packages/hue/hueIcons';
+import { DEFAULT_HUE_WIDGET_ICONS, resolveHueStaticIconClasses } from '@/packages/hue/hueIcons';
 import { MOCK_HUE_SCENES } from '@/packages/hue/mock';
 import type { WidgetProps } from '@/types/dashboard';
 
@@ -41,31 +38,24 @@ export const HueScene: React.FC<WidgetProps> = ({
     const translateScene = (sceneName: string): string =>
         (messages.packages.hue.scenes as Record<string, string>)[sceneName] ?? sceneName;
 
-    const {
-        data,
-        isLoading,
-        error,
-        refetch,
-        setData,
-        isUnconfigured,
-        showDemoBadge,
-    } = useIntegrationQuery<HueSceneStatePayload>({
-        queryKey: `hue-scene:${settings.hue.bridgeIp}:${settings.hue.apiUser}:${groupId || 'all'}:${defaultScene}`,
-        cacheKey: `hue-scene:${widget.id}:${groupId || 'all'}`,
-        enabled: widget.visible,
-        mockMode: settings.mockMode,
-        pollIntervalMs: settings.hue.pollSec * 1000,
-        fetcher: (signal) =>
-            fetchHueSceneState(
-                {
-                    bridgeIp: settings.hue.bridgeIp,
-                    apiUser: settings.hue.apiUser,
-                    defaultScene,
-                    groupId,
-                },
-                signal,
-            ),
-    });
+    const { data, isLoading, error, refetch, setData, isUnconfigured, showDemoBadge } =
+        useIntegrationQuery<HueSceneStatePayload>({
+            queryKey: `hue-scene:${settings.hue.bridgeIp}:${settings.hue.apiUser}:${groupId || 'all'}:${defaultScene}`,
+            cacheKey: `hue-scene:${widget.id}:${groupId || 'all'}`,
+            enabled: widget.visible,
+            mockMode: settings.mockMode,
+            pollIntervalMs: settings.hue.pollSec * 1000,
+            fetcher: (signal) =>
+                fetchHueSceneState(
+                    {
+                        bridgeIp: settings.hue.bridgeIp,
+                        apiUser: settings.hue.apiUser,
+                        defaultScene,
+                        groupId,
+                    },
+                    signal,
+                ),
+        });
 
     if (!widget.visible) {
         return null;
@@ -118,7 +108,8 @@ export const HueScene: React.FC<WidgetProps> = ({
         selectScene(nextScene);
     };
 
-    const isInteractive = !isUnconfigured && Boolean(data) && !(isLoading && !data) && !(error && !data);
+    const isInteractive =
+        !isUnconfigured && Boolean(data) && !(isLoading && !data) && !(error && !data);
 
     return (
         <WidgetCardShell

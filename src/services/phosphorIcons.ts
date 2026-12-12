@@ -1533,22 +1533,65 @@ export const ALL_PHOSPHOR_ICON_SLUGS: readonly string[] = [
 ] as const;
 
 const UPPERCASE_WORDS = new Set([
-    '3d', 'ai', 'api', 'cpu', 'css', 'csv', 'dns', 'gif', 'gps',
-    'gpu', 'hdd', 'html', 'http', 'id', 'ip', 'jpg', 'js', 'json',
-    'lan', 'lcd', 'led', 'mp3', 'mp4', 'nas', 'nfc', 'os', 'pc',
-    'pdf', 'php', 'png', 'qr', 'ram', 'rss', 'sd', 'sim', 'sql',
-    'ssd', 'svg', 'tv', 'ui', 'url', 'usb', 'vpn', 'wifi', 'xml', 'zip',
+    '3d',
+    'ai',
+    'api',
+    'cpu',
+    'css',
+    'csv',
+    'dns',
+    'gif',
+    'gps',
+    'gpu',
+    'hdd',
+    'html',
+    'http',
+    'id',
+    'ip',
+    'jpg',
+    'js',
+    'json',
+    'lan',
+    'lcd',
+    'led',
+    'mp3',
+    'mp4',
+    'nas',
+    'nfc',
+    'os',
+    'pc',
+    'pdf',
+    'php',
+    'png',
+    'qr',
+    'ram',
+    'rss',
+    'sd',
+    'sim',
+    'sql',
+    'ssd',
+    'svg',
+    'tv',
+    'ui',
+    'url',
+    'usb',
+    'vpn',
+    'wifi',
+    'xml',
+    'zip',
 ]);
 
 export function extractPhosphorSlug(rawIcon?: string): string {
     const tokens = (rawIcon || '').trim().split(/\s+/).filter(Boolean);
     const iconToken = tokens.find((token) => {
-        return token.startsWith('ph-') &&
+        return (
+            token.startsWith('ph-') &&
             token !== 'ph-duotone' &&
             token !== 'ph-bold' &&
             token !== 'ph-fill' &&
             token !== 'ph-light' &&
-            token !== 'ph-thin';
+            token !== 'ph-thin'
+        );
     });
     if (iconToken) {
         return iconToken.slice(3);

@@ -162,9 +162,7 @@ export async function executeAsyncSuggestionProviders(
     };
 
     const settled = await Promise.allSettled(
-        eligibleProviders.map((provider) =>
-            runProviderWithTimeout(provider, contextBase, signal),
-        ),
+        eligibleProviders.map((provider) => runProviderWithTimeout(provider, contextBase, signal)),
     );
 
     if (signal.aborted) {
@@ -200,7 +198,10 @@ export function createAsyncSuggestionRunner(): AsyncSuggestionRunner {
     let activeController: AbortController | null = null;
     let currentRunId = 0;
 
-    const cancelPendingExecution = (notifyLoadingStop: boolean, onLoadingChange?: (isLoading: boolean) => void) => {
+    const cancelPendingExecution = (
+        notifyLoadingStop: boolean,
+        onLoadingChange?: (isLoading: boolean) => void,
+    ) => {
         currentRunId += 1;
         if (debounceTimer !== null) {
             clearTimeout(debounceTimer);
@@ -244,18 +245,16 @@ export function createAsyncSuggestionRunner(): AsyncSuggestionRunner {
                 const controller = new AbortController();
                 activeController = controller;
 
-                void executeAsyncSuggestionProviders(options, controller.signal).then(
-                    (items) => {
-                        if (runId !== currentRunId || controller.signal.aborted) {
-                            return;
-                        }
-                        if (activeController === controller) {
-                            activeController = null;
-                        }
-                        callbacks.onResults(items);
-                        callbacks.onLoadingChange?.(false);
-                    },
-                );
+                void executeAsyncSuggestionProviders(options, controller.signal).then((items) => {
+                    if (runId !== currentRunId || controller.signal.aborted) {
+                        return;
+                    }
+                    if (activeController === controller) {
+                        activeController = null;
+                    }
+                    callbacks.onResults(items);
+                    callbacks.onLoadingChange?.(false);
+                });
             }, debounceDelay);
         },
 

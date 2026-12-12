@@ -124,8 +124,7 @@ export const WidgetError: React.FC<WidgetErrorProps> = ({
     arrangeMode = false,
 }) => {
     const { t } = useI18n();
-    const textMuted =
-        surface === 'dark' ? 'text-slate-400' : 'text-slate-500 dark:text-slate-400';
+    const textMuted = surface === 'dark' ? 'text-slate-400' : 'text-slate-500 dark:text-slate-400';
 
     if (compact) {
         return (
@@ -138,7 +137,9 @@ export const WidgetError: React.FC<WidgetErrorProps> = ({
                     <button
                         type="button"
                         onPointerDown={(e) => {
-                            if (!arrangeMode) {e.stopPropagation();}
+                            if (!arrangeMode) {
+                                e.stopPropagation();
+                            }
                         }}
                         onClick={(e) => {
                             if (!arrangeMode) {
@@ -165,7 +166,9 @@ export const WidgetError: React.FC<WidgetErrorProps> = ({
                 <button
                     type="button"
                     onPointerDown={(e) => {
-                        if (!arrangeMode) {e.stopPropagation();}
+                        if (!arrangeMode) {
+                            e.stopPropagation();
+                        }
                     }}
                     onClick={(e) => {
                         if (!arrangeMode) {
@@ -224,7 +227,9 @@ export const WidgetDemoBadge: React.FC<WidgetDemoBadgeProps> = ({
 }) => {
     const { t } = useI18n();
 
-    if (!visible || arrangeMode) {return null;}
+    if (!visible || arrangeMode) {
+        return null;
+    }
 
     const surfaceClasses =
         surface === 'amber-active'
@@ -242,4 +247,3 @@ export const WidgetDemoBadge: React.FC<WidgetDemoBadgeProps> = ({
         </span>
     );
 };
-

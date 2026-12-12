@@ -209,9 +209,7 @@ export async function initializeAuthRuntime(): Promise<AuthRuntimeConfig> {
     }
 
     if (rawAuthMode === 'password' && !hasPassword) {
-        throw new Error(
-            'DASHBOARD_AUTH=password requires DASHBOARD_ACCESS_PASSWORD to be set.',
-        );
+        throw new Error('DASHBOARD_AUTH=password requires DASHBOARD_ACCESS_PASSWORD to be set.');
     }
 
     if (hasPassword) {
@@ -262,10 +260,7 @@ export async function initializeAuthRuntime(): Promise<AuthRuntimeConfig> {
     };
 }
 
-export function isRequestAuthenticated(
-    req: express.Request,
-    runtime: AuthRuntimeConfig,
-): boolean {
+export function isRequestAuthenticated(req: express.Request, runtime: AuthRuntimeConfig): boolean {
     if (!runtime.required) {
         return true;
     }
@@ -348,11 +343,7 @@ export function createAuthRouter(runtime: AuthRuntimeConfig): Router {
     return router;
 }
 
-const PUBLIC_API_ROUTES = new Set([
-    'GET /health',
-    'GET /auth/status',
-    'POST /auth/login',
-]);
+const PUBLIC_API_ROUTES = new Set(['GET /health', 'GET /auth/status', 'POST /auth/login']);
 
 export function createAuthMiddleware(runtime: AuthRuntimeConfig): express.RequestHandler {
     return (req, res, next) => {
@@ -361,9 +352,8 @@ export function createAuthMiddleware(runtime: AuthRuntimeConfig): express.Reques
             return;
         }
 
-        const normalizedPath = req.path.length > 1 && req.path.endsWith('/')
-            ? req.path.slice(0, -1)
-            : req.path;
+        const normalizedPath =
+            req.path.length > 1 && req.path.endsWith('/') ? req.path.slice(0, -1) : req.path;
         const routeSignature = `${req.method.toUpperCase()} ${normalizedPath}`;
         if (PUBLIC_API_ROUTES.has(routeSignature)) {
             next();

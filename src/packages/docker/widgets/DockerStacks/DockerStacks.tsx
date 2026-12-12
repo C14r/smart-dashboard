@@ -57,12 +57,7 @@ export const DockerStacks: React.FC<WidgetProps> = ({
             ? widgetConfig.confirmActions
             : (settings.docker.portainerConfirmActions ?? true);
 
-    const {
-        filterMode,
-        cycleFilter,
-        resetFilter,
-        isFiltered,
-    } = useWidgetCycleFilter<StackFilter>({
+    const { filterMode, cycleFilter, resetFilter, isFiltered } = useWidgetCycleFilter<StackFilter>({
         options: STACK_FILTER_OPTIONS,
         defaultFilter: 'all',
         unfilteredValue: 'all',
@@ -120,10 +115,7 @@ export const DockerStacks: React.FC<WidgetProps> = ({
               ? t('common.active')
               : t('packages.docker.stackFilter_inactive');
 
-    const executeStackAction = async (
-        stack: PortainerStackItem,
-        action: PortainerStackAction,
-    ) => {
+    const executeStackAction = async (stack: PortainerStackItem, action: PortainerStackAction) => {
         setConfirmStopStackId(null);
         setActionError(null);
         const nextStatus: 'active' | 'inactive' = action === 'start' ? 'active' : 'inactive';

@@ -42,9 +42,7 @@ function createDefaultSearchSettings(
     };
 }
 
-function createCommandContext(
-    overrides: Partial<CommandActionContext> = {},
-): CommandActionContext {
+function createCommandContext(overrides: Partial<CommandActionContext> = {}): CommandActionContext {
     return {
         lang: 'de',
         activeScreen: 'main',
@@ -289,16 +287,18 @@ describe('src/services/search/suggestionEngine (characterization)', () => {
             const settings = createDefaultSearchSettings({ engine: 'duckduckgo' });
             expect(buildWebSearchUrl('vitest', settings)).toBe('https://duckduckgo.com/?q=vitest');
             expect(buildWebSearchUrl('example.com', settings)).toBe('https://example.com/');
-            expect(
-                buildWebSearchUrl('example.com', { ...settings, autoOpenUrls: false }),
-            ).toBe('https://duckduckgo.com/?q=example.com');
+            expect(buildWebSearchUrl('example.com', { ...settings, autoOpenUrls: false })).toBe(
+                'https://duckduckgo.com/?q=example.com',
+            );
         });
 
         it('builds scoped search URLs with term or baseUrl fallback', () => {
             expect(buildScopedSearchTargetUrl(SAMPLE_BANGS[0], 'lo fi')).toBe(
                 'https://www.youtube.com/results?search_query=lo%20fi',
             );
-            expect(buildScopedSearchTargetUrl(SAMPLE_BANGS[0], '')).toBe('https://www.youtube.com/');
+            expect(buildScopedSearchTargetUrl(SAMPLE_BANGS[0], '')).toBe(
+                'https://www.youtube.com/',
+            );
             expect(buildScopedSearchTargetUrl(SAMPLE_BANGS[1], '')).toBe('https://github.com');
         });
 
@@ -518,9 +518,9 @@ describe('src/services/search/suggestionEngine (characterization)', () => {
 
         it('ranks dashboards, widgets, history, fuzzy shortcuts, and always appends web fallback', () => {
             const results = buildSearchSuggestions(createParameters({ rawQuery: 'Nextcloud' }));
-            expect(results.some((item) => item.key === 'bm:w-bm-1' && item.kind === 'bookmark')).toBe(
-                true,
-            );
+            expect(
+                results.some((item) => item.key === 'bm:w-bm-1' && item.kind === 'bookmark'),
+            ).toBe(true);
             expect(results.some((item) => item.key === 'hist-q-hist-1')).toBe(true);
             expect(results[results.length - 1].key).toBe('web-fallback');
         });

@@ -68,9 +68,7 @@ const IconPickerOptionButton: React.FC<IconPickerOptionButtonProps> = ({
             <span className="flex items-center gap-2 min-w-0">
                 <i
                     className={`${iconClass} ${
-                        isSelected
-                            ? iconColorClass
-                            : 'text-slate-500 dark:text-slate-400'
+                        isSelected ? iconColorClass : 'text-slate-500 dark:text-slate-400'
                     } text-base shrink-0`}
                 ></i>
                 <span className="truncate">{label}</span>
@@ -103,31 +101,22 @@ export const IconPicker: React.FC<IconPickerProps> = ({
         setVisibleCatalogLimit(CATALOG_BATCH_SIZE);
     }, []);
 
-    const {
-        open,
-        setOpen,
-        closePopover,
-        coordinates,
-        triggerRef,
-        popoverRef,
-        searchInputRef,
-    } = useAnchoredPopover({
-        estimatedHeight: 320,
-        minWidth: 280,
-        matchTriggerWidth: true,
-        align: 'left',
-        gap: 6,
-        onClose: resetSearchState,
-    });
+    const { open, setOpen, closePopover, coordinates, triggerRef, popoverRef, searchInputRef } =
+        useAnchoredPopover({
+            estimatedHeight: 320,
+            minWidth: 280,
+            matchTriggerWidth: true,
+            align: 'left',
+            gap: 6,
+            onClose: resetSearchState,
+        });
 
     const resolvedFormat: 'widget' | 'screen' =
         valueFormat || (options[0]?.value.includes(' ') ? 'widget' : 'screen');
 
     const effectiveValue = value.trim().length > 0 ? value : fallbackValue || '';
     const isEmptySelected = allowEmpty && value.trim().length === 0;
-    const resolvedEmptyIcon = normalizeIconClass(
-        emptyIconClass || 'ph-duotone ph-squares-four',
-    );
+    const resolvedEmptyIcon = normalizeIconClass(emptyIconClass || 'ph-duotone ph-squares-four');
     const normalizedValue = isEmptySelected
         ? resolvedEmptyIcon
         : normalizeIconClass(effectiveValue);
@@ -200,10 +189,7 @@ export const IconPicker: React.FC<IconPickerProps> = ({
         () => catalogMatches.slice(0, visibleCatalogLimit),
         [catalogMatches, visibleCatalogLimit],
     );
-    const remainingCatalogCount = Math.max(
-        0,
-        catalogMatches.length - visibleCatalogMatches.length,
-    );
+    const remainingCatalogCount = Math.max(0, catalogMatches.length - visibleCatalogMatches.length);
 
     const showAutoEmptyOption =
         allowEmpty && (!isSearching || matchesTokens(searchTokens, resolvedEmptyLabel));
@@ -239,9 +225,7 @@ export const IconPicker: React.FC<IconPickerProps> = ({
     return (
         <div className="relative w-full">
             {label && (
-                <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                    {label}
-                </label>
+                <label className="block text-xs font-medium text-slate-500 mb-1.5">{label}</label>
             )}
             <button
                 ref={triggerRef}
@@ -277,9 +261,7 @@ export const IconPicker: React.FC<IconPickerProps> = ({
                             top: coordinates.top,
                             left: coordinates.left,
                             width: coordinates.width,
-                            transform: coordinates.openUpward
-                                ? 'translateY(-100%)'
-                                : undefined,
+                            transform: coordinates.openUpward ? 'translateY(-100%)' : undefined,
                         }}
                         className="z-[75] bg-white dark:bg-slate-900 border border-neutral-200 dark:border-neutral-700 rounded-md shadow-2xl overflow-hidden flex flex-col"
                     >

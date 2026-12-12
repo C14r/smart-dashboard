@@ -44,9 +44,7 @@ function createDefaultSearchSettings(): DashboardSettings['search'] {
     };
 }
 
-function createCommandContext(
-    overrides: Partial<CommandActionContext> = {},
-): CommandActionContext {
+function createCommandContext(overrides: Partial<CommandActionContext> = {}): CommandActionContext {
     return {
         lang: 'de',
         activeScreen: 'main',
@@ -132,8 +130,22 @@ const SAMPLE_CATALOG: HueCatalogPayload = {
         { id: 'room-2', name: 'Schlafzimmer', type: 'Room', on: false, bri: 55, lightsCount: 2 },
     ],
     lights: [
-        { id: 'light-4', name: 'Tischlampe', type: 'Color light', on: false, bri: 70, reachable: true },
-        { id: 'light-5', name: 'Stehlampe Sofa', type: 'Color light', on: true, bri: 85, reachable: true },
+        {
+            id: 'light-4',
+            name: 'Tischlampe',
+            type: 'Color light',
+            on: false,
+            bri: 70,
+            reachable: true,
+        },
+        {
+            id: 'light-5',
+            name: 'Stehlampe Sofa',
+            type: 'Color light',
+            on: true,
+            bri: 85,
+            reachable: true,
+        },
     ],
     scenes: [
         { id: 'scene-0', name: 'Abend', group: 'room-1', groupName: 'Wohnzimmer' },
@@ -239,8 +251,12 @@ describe('Hue search bar commands', () => {
                 catalog: SAMPLE_CATALOG,
             });
 
-            expect(mergedScenes.some((item) => item.sceneValue === 'Abend' && item.name === 'Evening')).toBe(true);
-            expect(mergedScenes.some((item) => item.sceneValue === 'Aus' && item.name === 'Off')).toBe(true);
+            expect(
+                mergedScenes.some((item) => item.sceneValue === 'Abend' && item.name === 'Evening'),
+            ).toBe(true);
+            expect(
+                mergedScenes.some((item) => item.sceneValue === 'Aus' && item.name === 'Off'),
+            ).toBe(true);
         });
     });
 

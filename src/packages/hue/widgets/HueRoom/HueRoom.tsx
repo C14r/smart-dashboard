@@ -49,31 +49,24 @@ export const HueRoom: React.FC<WidgetProps> = ({
         };
     }, []);
 
-    const {
-        data,
-        isLoading,
-        error,
-        refetch,
-        setData,
-        isUnconfigured,
-        showDemoBadge,
-    } = useIntegrationQuery<HueSwitchStatePayload>({
-        queryKey: `hue-room:${settings.hue.bridgeIp}:${settings.hue.apiUser}:${targetId}`,
-        cacheKey: `hue-room:${widget.id}:${targetId}`,
-        enabled: widget.visible,
-        mockMode: settings.mockMode,
-        pollIntervalMs: settings.hue.pollSec * 1000,
-        fetcher: (signal) =>
-            fetchHueSwitchState(
-                {
-                    bridgeIp: settings.hue.bridgeIp,
-                    apiUser: settings.hue.apiUser,
-                    kind: 'room',
-                    targetId,
-                },
-                signal,
-            ),
-    });
+    const { data, isLoading, error, refetch, setData, isUnconfigured, showDemoBadge } =
+        useIntegrationQuery<HueSwitchStatePayload>({
+            queryKey: `hue-room:${settings.hue.bridgeIp}:${settings.hue.apiUser}:${targetId}`,
+            cacheKey: `hue-room:${widget.id}:${targetId}`,
+            enabled: widget.visible,
+            mockMode: settings.mockMode,
+            pollIntervalMs: settings.hue.pollSec * 1000,
+            fetcher: (signal) =>
+                fetchHueSwitchState(
+                    {
+                        bridgeIp: settings.hue.bridgeIp,
+                        apiUser: settings.hue.apiUser,
+                        kind: 'room',
+                        targetId,
+                    },
+                    signal,
+                ),
+        });
 
     if (!widget.visible) {
         return null;
@@ -136,7 +129,8 @@ export const HueRoom: React.FC<WidgetProps> = ({
         }, 160);
     };
 
-    const isInteractive = !isUnconfigured && Boolean(data) && !(isLoading && !data) && !(error && !data);
+    const isInteractive =
+        !isUnconfigured && Boolean(data) && !(isLoading && !data) && !(error && !data);
 
     return (
         <WidgetCardShell

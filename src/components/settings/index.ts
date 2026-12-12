@@ -1,4 +1,8 @@
-export { IntervalSelector, type IntervalOption, type IntervalSelectorProps } from '@/components/settings/IntervalSelector';
+export {
+    IntervalSelector,
+    type IntervalOption,
+    type IntervalSelectorProps,
+} from '@/components/settings/IntervalSelector';
 export {
     PackageSettingsHeader,
     type PackageSettingsBadge,
@@ -15,4 +19,7 @@ export {
     type SecretCredentialFieldProps,
     type SecretStatusBadgeProps,
 } from '@/components/settings/SecretCredentialField';
-export { SettingsFieldGroup, type SettingsFieldGroupProps } from '@/components/settings/SettingsFieldGroup';
+export {
+    SettingsFieldGroup,
+    type SettingsFieldGroupProps,
+} from '@/components/settings/SettingsFieldGroup';

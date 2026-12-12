@@ -207,7 +207,10 @@ export async function normalizePortainerBaseUrl(rawUrl: string): Promise<string>
     }
 
     if (parsed.username || parsed.password) {
-        throw new HttpApiError(400, 'Zugangsdaten dürfen nicht direkt in der Portainer-URL stehen.');
+        throw new HttpApiError(
+            400,
+            'Zugangsdaten dürfen nicht direkt in der Portainer-URL stehen.',
+        );
     }
 
     let cleanPath = parsed.pathname.replace(/\/+$/, '');
@@ -297,7 +300,10 @@ export function formatPortainerFetchError(
                 'CERT_HAS_EXPIRED',
                 'ERR_TLS_SELF_SIGNED_CERT',
             ].includes(code),
-        ) || /self[- ]signed|unable to verify.*certificate|certificate has expired|altnames|hostname\/ip does not match/i.test(combinedText);
+        ) ||
+        /self[- ]signed|unable to verify.*certificate|certificate has expired|altnames|hostname\/ip does not match/i.test(
+            combinedText,
+        );
 
     if (isTlsCertError) {
         const detail = codes[0] || messages[0] || 'TLS';
@@ -445,7 +451,11 @@ function parsePortainerErrorMessage(buffer: Buffer, status: number): string {
     const text = buffer.toString('utf8').trim();
     if (text) {
         try {
-            const parsed = JSON.parse(text) as { message?: unknown; details?: unknown; err?: unknown };
+            const parsed = JSON.parse(text) as {
+                message?: unknown;
+                details?: unknown;
+                err?: unknown;
+            };
             if (typeof parsed.message === 'string' && parsed.message.trim()) {
                 return parsed.message.trim();
             }
@@ -570,7 +580,10 @@ export async function fetchPortainerEndpoints(parameters: {
     return rawList
         .filter((ep) => ep && (typeof ep.Id === 'number' || typeof ep.Id === 'string'))
         .map((ep) => {
-            const snap = Array.isArray(ep.Snapshots) && ep.Snapshots.length > 0 ? ep.Snapshots[0] : undefined;
+            const snap =
+                Array.isArray(ep.Snapshots) && ep.Snapshots.length > 0
+                    ? ep.Snapshots[0]
+                    : undefined;
             const rawInfo = snap?.DockerSnapshotRaw?.Info;
             return {
                 id: String(ep.Id),
@@ -598,28 +611,45 @@ export async function fetchPortainerEndpoints(parameters: {
         });
 }
 
-function normalizeContainerState(
-    rawState?: string,
-): PortainerContainerRecord['state'] {
+function normalizeContainerState(rawState?: string): PortainerContainerRecord['state'] {
     const lower = (rawState || '').trim().toLowerCase();
-    if (lower === 'running') {return 'running';}
-    if (lower === 'paused') {return 'paused';}
-    if (lower === 'restarting') {return 'restarting';}
-    if (lower === 'created') {return 'created';}
-    if (lower === 'dead') {return 'dead';}
+    if (lower === 'running') {
+        return 'running';
+    }
+    if (lower === 'paused') {
+        return 'paused';
+    }
+    if (lower === 'restarting') {
+        return 'restarting';
+    }
+    if (lower === 'created') {
+        return 'created';
+    }
+    if (lower === 'dead') {
+        return 'dead';
+    }
     return 'exited';
 }
 
 function extractHealthStatus(rawStatus?: string): PortainerContainerRecord['health'] {
     const lower = (rawStatus || '').toLowerCase();
-    if (lower.includes('(unhealthy)')) {return 'unhealthy';}
-    if (lower.includes('(healthy)')) {return 'healthy';}
-    if (lower.includes('(health: starting)')) {return 'starting';}
+    if (lower.includes('(unhealthy)')) {
+        return 'unhealthy';
+    }
+    if (lower.includes('(healthy)')) {
+        return 'healthy';
+    }
+    if (lower.includes('(health: starting)')) {
+        return 'starting';
+    }
     return 'none';
 }
 
 function extractConciseUptime(rawStatus?: string): string {
-    const clean = (rawStatus || '').replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
+    const clean = (rawStatus || '')
+        .replace(/\s*\([^)]*\)\s*/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
     return clean || '—';
 }
 
@@ -631,7 +661,9 @@ function formatContainerPorts(ports?: RawDockerPort[]): string[] {
     const formatted: string[] = [];
 
     for (const port of ports) {
-        if (!port || typeof port.PrivatePort !== 'number') {continue;}
+        if (!port || typeof port.PrivatePort !== 'number') {
+            continue;
+        }
         const proto = (port.Type || 'tcp').toLowerCase();
         const label =
             typeof port.PublicPort === 'number' && port.PublicPort > 0
@@ -837,7 +869,9 @@ export async function fetchPortainerStacks(parameters: {
     return rawStacks
         .filter((stack) => stack && (typeof stack.Id === 'number' || typeof stack.Id === 'string'))
         .filter((stack) => {
-            if (!stack.EndpointId) {return true;}
+            if (!stack.EndpointId) {
+                return true;
+            }
             return String(stack.EndpointId) === safeEndpoint;
         })
         .map((stack) => {

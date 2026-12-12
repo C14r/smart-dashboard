@@ -1,10 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
 import deJson from '@/locales/de.json';
 import enJson from '@/locales/en.json';
-import {
-    resolveWidgetAppearance,
-    type WidgetAppearance,
-} from '@/services/dashboardLinkHelpers';
+import { resolveWidgetAppearance, type WidgetAppearance } from '@/services/dashboardLinkHelpers';
 import type {
     AppLanguage,
     DashboardPackageManifest,
@@ -103,11 +100,10 @@ function getNestedValue(object: unknown, key: string): unknown {
     return current;
 }
 
-export function interpolate(
-    template: string,
-    variables?: Record<string, string | number>,
-): string {
-    if (!variables) {return template;}
+export function interpolate(template: string, variables?: Record<string, string | number>): string {
+    if (!variables) {
+        return template;
+    }
     return template.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, token: string) => {
         if (token in variables) {
             return String(variables[token]);
@@ -381,10 +377,7 @@ export function resolveScreenDescription(
 }
 
 export function resolveWidgetText(
-    widget: Pick<
-        WidgetInstanceConfig,
-        'id' | 'type' | 'title' | 'subtitle' | 'detailLabel'
-    >,
+    widget: Pick<WidgetInstanceConfig, 'id' | 'type' | 'title' | 'subtitle' | 'detailLabel'>,
     lang: AppLanguage,
 ): {
     title: string;
@@ -458,7 +451,9 @@ export function resolveWidgetText(
         object: unknown,
         property: 'subtitle' | 'detailLabel',
     ): string | undefined => {
-        if (!object || typeof object !== 'object') {return undefined;}
+        if (!object || typeof object !== 'object') {
+            return undefined;
+        }
         const value = (object as Record<string, unknown>)[property];
         return typeof value === 'string' ? value : undefined;
     };
@@ -492,8 +487,10 @@ export function resolveWidgetText(
 
     let resolvedSubtitle = widget.subtitle;
     if (widget.subtitle !== undefined) {
-        const deSub = readOptionalString(deDef, 'subtitle') ?? readOptionalString(deCat, 'subtitle');
-        const enSub = readOptionalString(enDef, 'subtitle') ?? readOptionalString(enCat, 'subtitle');
+        const deSub =
+            readOptionalString(deDef, 'subtitle') ?? readOptionalString(deCat, 'subtitle');
+        const enSub =
+            readOptionalString(enDef, 'subtitle') ?? readOptionalString(enCat, 'subtitle');
         const messageSub =
             readOptionalString(msgDef, 'subtitle') ?? readOptionalString(messageCat, 'subtitle');
         if (messageSub && matchesAnyLocaleValue(widget.subtitle, [deSub, enSub])) {
@@ -517,7 +514,8 @@ export function resolveWidgetText(
         const enDetail =
             readOptionalString(enDef, 'detailLabel') ?? readOptionalString(enCat, 'detailLabel');
         const messageDetail =
-            readOptionalString(msgDef, 'detailLabel') ?? readOptionalString(messageCat, 'detailLabel');
+            readOptionalString(msgDef, 'detailLabel') ??
+            readOptionalString(messageCat, 'detailLabel');
         if (messageDetail && matchesAnyLocaleValue(widget.detailLabel, [deDetail, enDetail])) {
             resolvedDetailLabel = messageDetail;
         } else if (
@@ -562,8 +560,7 @@ export function resolveCatalogItemText(
 } {
     const messages = getMessages(lang);
     const catKey = item.key as CatalogItemKey;
-    const localized =
-        catKey in messages.catalog.items ? messages.catalog.items[catKey] : undefined;
+    const localized = catKey in messages.catalog.items ? messages.catalog.items[catKey] : undefined;
 
     const category =
         item.category && item.category in messages.subcategories
@@ -597,9 +594,7 @@ export function resolveCatalogItemText(
         title: localized.title,
         description: localized.description,
         subtitle:
-            typeof localizedRecord.subtitle === 'string'
-                ? localizedRecord.subtitle
-                : item.subtitle,
+            typeof localizedRecord.subtitle === 'string' ? localizedRecord.subtitle : item.subtitle,
         detailLabel:
             typeof localizedRecord.detailLabel === 'string'
                 ? localizedRecord.detailLabel

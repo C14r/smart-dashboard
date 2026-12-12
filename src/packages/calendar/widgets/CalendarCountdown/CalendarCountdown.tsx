@@ -162,8 +162,7 @@ export const CalendarCountdown: React.FC<WidgetProps> = ({
     const nextEvent = data?.nextEvent ?? null;
     const warnings = data?.warnings ?? [];
     const startMs = nextEvent?.startIso ? new Date(nextEvent.startIso).getTime() : 0;
-    const isSubHour =
-        Boolean(nextEvent) && startMs > nowMs && startMs - nowMs <= 60 * 60 * 1000;
+    const isSubHour = Boolean(nextEvent) && startMs > nowMs && startMs - nowMs <= 60 * 60 * 1000;
 
     useEffect(() => {
         if (!widget.visible || !nextEvent) {
@@ -271,7 +270,9 @@ export const CalendarCountdown: React.FC<WidgetProps> = ({
             ) : isUnconfigured ? (
                 <WidgetUnconfiguredState
                     iconClass="ph ph-calendar"
-                    message={t('packages.common.unconfigured', { name: t('packages.calendar.name') })}
+                    message={t('packages.common.unconfigured', {
+                        name: t('packages.calendar.name'),
+                    })}
                     onOpenSettings={() => onOpenSettings('pkg-calendar')}
                     arrangeMode={arrangeMode}
                     compact={isCompactTile}

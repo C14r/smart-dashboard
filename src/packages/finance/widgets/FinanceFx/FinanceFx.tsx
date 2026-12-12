@@ -62,9 +62,10 @@ export const FinanceFx: React.FC<WidgetProps> = ({
             }
         }
 
-        const defaults = [settings.finance.defaultFxPair, ...MOCK_FX_PAIRS.map((p) => p.pair)].filter(
-            (pair, index, array) => Boolean(pair) && array.indexOf(pair) === index,
-        );
+        const defaults = [
+            settings.finance.defaultFxPair,
+            ...MOCK_FX_PAIRS.map((p) => p.pair),
+        ].filter((pair, index, array) => Boolean(pair) && array.indexOf(pair) === index);
         return { pairs: defaults, singleExplicit: false };
     }, [widget.detailValue, settings.finance.defaultFxPair]);
 
@@ -81,12 +82,18 @@ export const FinanceFx: React.FC<WidgetProps> = ({
         configuredPairs.pairs[pairIndex % configuredPairs.pairs.length] || 'EUR / USD';
 
     const activePairLabel = useMemo(() => {
-        if (!configuredPairs.singleExplicit || !flipped) {return rawActivePair;}
+        if (!configuredPairs.singleExplicit || !flipped) {
+            return rawActivePair;
+        }
         const [from, to] = rawActivePair.split('/').map((s) => s.trim());
         return from && to ? `${to} / ${from}` : rawActivePair;
     }, [configuredPairs.singleExplicit, flipped, rawActivePair]);
 
-    const baseCode = (activePairLabel.split('/')[0] || settings.finance.baseCurrency || 'EUR').trim();
+    const baseCode = (
+        activePairLabel.split('/')[0] ||
+        settings.finance.baseCurrency ||
+        'EUR'
+    ).trim();
     const baseSymbol = getCurrencySymbol(baseCode);
     const fxAmount = FX_AMOUNTS[amountIndex % FX_AMOUNTS.length];
 
@@ -95,12 +102,13 @@ export const FinanceFx: React.FC<WidgetProps> = ({
         cacheKey: `finance-fx:${activePairLabel}`,
         enabled: widget.visible,
         pollIntervalMs: settings.finance.pollMin * 60 * 1000,
-        fetcher: (signal) =>
-            fetchFxRate({ pair: activePairLabel, baseCurrency: baseCode }, signal),
+        fetcher: (signal) => fetchFxRate({ pair: activePairLabel, baseCurrency: baseCode }, signal),
     });
 
     const formattedFxResult = useMemo(() => {
-        if (!data) {return '';}
+        if (!data) {
+            return '';
+        }
         const value = (fxAmount * data.rate).toLocaleString(intlLocale, {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
@@ -108,7 +116,9 @@ export const FinanceFx: React.FC<WidgetProps> = ({
         return `${value} ${data.symbol}`;
     }, [fxAmount, data, intlLocale]);
 
-    if (!widget.visible) {return null;}
+    if (!widget.visible) {
+        return null;
+    }
 
     return (
         <div
@@ -139,14 +149,20 @@ export const FinanceFx: React.FC<WidgetProps> = ({
                         <button
                             type="button"
                             onPointerDown={(e) => {
-                                if (!arrangeMode) {e.stopPropagation();}
+                                if (!arrangeMode) {
+                                    e.stopPropagation();
+                                }
                             }}
                             onClick={() => {
-                                if (arrangeMode) {return;}
+                                if (arrangeMode) {
+                                    return;
+                                }
                                 if (configuredPairs.singleExplicit) {
                                     setFlipped((previous) => !previous);
                                 } else {
-                                    setPairIndex((previous) => (previous + 1) % configuredPairs.pairs.length);
+                                    setPairIndex(
+                                        (previous) => (previous + 1) % configuredPairs.pairs.length,
+                                    );
                                 }
                             }}
                             title={
@@ -170,11 +186,15 @@ export const FinanceFx: React.FC<WidgetProps> = ({
                         <button
                             type="button"
                             onPointerDown={(e) => {
-                                if (!arrangeMode) {e.stopPropagation();}
+                                if (!arrangeMode) {
+                                    e.stopPropagation();
+                                }
                             }}
                             onClick={() => {
                                 if (!arrangeMode) {
-                                    setAmountIndex((previous) => (previous + 1) % FX_AMOUNTS.length);
+                                    setAmountIndex(
+                                        (previous) => (previous + 1) % FX_AMOUNTS.length,
+                                    );
                                 }
                             }}
                             title={t('packages.finance.fxCycleAmountTitle')}

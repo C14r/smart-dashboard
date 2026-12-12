@@ -57,9 +57,7 @@ export function buildMailAccountsSignature(
     return `s=${secretsVersion}|poll=${mailSettings?.pollSec ?? 60}|${accountsKey}`;
 }
 
-export function fetchMailConfigStatus(
-    signal?: AbortSignal,
-): Promise<MailConfigStatusPayload> {
+export function fetchMailConfigStatus(signal?: AbortSignal): Promise<MailConfigStatusPayload> {
     return requestWidgetEndpoint<MailConfigStatusPayload>({
         endpoint: '/api/mail/status',
         signal,

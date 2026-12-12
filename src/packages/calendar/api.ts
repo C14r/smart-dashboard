@@ -288,7 +288,12 @@ export function resolveCalendarPersonKey(
     }
     const path = (detailValue || '').toLowerCase();
     const label = (title || '').toLowerCase();
-    if (path.includes('sam') || path.includes('joas') || path.includes('schule') || label.includes('sam')) {
+    if (
+        path.includes('sam') ||
+        path.includes('joas') ||
+        path.includes('schule') ||
+        label.includes('sam')
+    ) {
         return 'sam';
     }
     if (path.includes('alex') || path.includes('christian') || label.includes('alex')) {

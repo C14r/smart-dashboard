@@ -10,7 +10,14 @@ import type {
     WidgetInstanceConfig,
 } from '@/types/dashboard';
 
-const SKIPPED_GENERIC_TYPES = new Set(['empty', 'recessed', 'section', 'divider', 'back', 'add-tile']);
+const SKIPPED_GENERIC_TYPES = new Set([
+    'empty',
+    'recessed',
+    'section',
+    'divider',
+    'back',
+    'add-tile',
+]);
 
 export function collectSearchableWidgetEntries(parameters: {
     lang: AppLanguage;
@@ -43,16 +50,24 @@ export function collectSearchableWidgetEntries(parameters: {
     const coveredWidgetIds = new Set<string>();
 
     for (const manifest of REGISTERED_PACKAGE_LIST) {
-        if (disabled.has(manifest.slug) || !manifest.searchProvider) {continue;}
-        const packageWidgets = activeWidgets.filter((w) => getWidgetPackage(w.type) === manifest.slug);
-        if (packageWidgets.length === 0) {continue;}
+        if (disabled.has(manifest.slug) || !manifest.searchProvider) {
+            continue;
+        }
+        const packageWidgets = activeWidgets.filter(
+            (w) => getWidgetPackage(w.type) === manifest.slug,
+        );
+        if (packageWidgets.length === 0) {
+            continue;
+        }
 
         const provided = manifest.searchProvider({
             ...context,
             widgets: packageWidgets,
         });
         for (const entry of provided) {
-            if (!entry || seenIds.has(entry.id)) {continue;}
+            if (!entry || seenIds.has(entry.id)) {
+                continue;
+            }
             seenIds.add(entry.id);
             coveredWidgetIds.add(entry.widgetId);
             collected.push(entry);
@@ -61,9 +76,13 @@ export function collectSearchableWidgetEntries(parameters: {
 
     // Generic fallback for packages without a dedicated searchProvider (hue, fritzbox, mail, shop, external)
     for (const w of activeWidgets) {
-        if (coveredWidgetIds.has(w.id) || SKIPPED_GENERIC_TYPES.has(w.type)) {continue;}
+        if (coveredWidgetIds.has(w.id) || SKIPPED_GENERIC_TYPES.has(w.type)) {
+            continue;
+        }
         const entryId = `widget:${w.id}`;
-        if (seenIds.has(entryId)) {continue;}
+        if (seenIds.has(entryId)) {
+            continue;
+        }
 
         const screenConfig = screensConfig[w.screen];
         const screenTitle = screenConfig ? resolveScreenTitle(screenConfig, lang) : w.screen;
@@ -78,7 +97,8 @@ export function collectSearchableWidgetEntries(parameters: {
             kind: fallbackKind,
             title: resolved.title,
             subtitle: resolved.subtitle || w.detailValue || '',
-            searchText: `${resolved.title} ${w.title} ${resolved.subtitle || ''} ${w.subtitle || ''} ${w.detailValue || ''} ${screenTitle} ${w.type}`.toLowerCase(),
+            searchText:
+                `${resolved.title} ${w.title} ${resolved.subtitle || ''} ${w.subtitle || ''} ${w.detailValue || ''} ${screenTitle} ${w.type}`.toLowerCase(),
             screenKey: w.screen,
             screenTitle,
             originLabel: screenTitle,

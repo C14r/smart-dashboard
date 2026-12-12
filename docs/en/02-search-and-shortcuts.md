@@ -14,28 +14,32 @@ The header search bar combines workspace navigation, custom shortcuts, live util
 
 ## Keyboard Shortcuts
 
-| Shortcut | Action |
-| --- | --- |
-| `/` (outside inputs) or `Ctrl+K` / `Cmd+K` | Focus the empty search bar and show top suggestions |
-| `ArrowUp` / `ArrowDown` | Move through grouped results in the dropdown |
-| `Tab` | Autocomplete the selected command, prefix chip, or clipboard text |
-| `Enter` | Execute the active result (open link, switch dashboard, run action, or copy math result) |
-| `Ctrl+Enter` / `Cmd+Enter` | Open the selected URL suggestion in a new tab |
-| `Backspace` (at start of input) | Remove an active `?Scoped Search` chip |
-| `Escape` | Close dropdowns, modals, or exit Arrange mode |
+| Shortcut                                   | Action                                                                                   |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `/` (outside inputs) or `Ctrl+K` / `Cmd+K` | Focus the empty search bar and show top suggestions                                      |
+| `ArrowUp` / `ArrowDown`                    | Move through grouped results in the dropdown                                             |
+| `Tab`                                      | Autocomplete the selected command, prefix chip, or clipboard text                        |
+| `Enter`                                    | Execute the active result (open link, switch dashboard, run action, or copy math result) |
+| `Ctrl+Enter` / `Cmd+Enter`                 | Open the selected URL suggestion in a new tab                                            |
+| `Backspace` (at start of input)            | Remove an active `?Scoped Search` chip                                                   |
+| `Escape`                                   | Close dropdowns, modals, or exit Arrange mode                                            |
 
 > **Note on `/`:** Pressing `/` outside inputs opens the search bar empty so you can immediately type any query. Press `/` once inside the search bar to enter Command mode.
 
 ## Prefixes (`!`, `?`, `/`)
 
 ### `!` Quick Jumps
+
 Jump straight to saved destinations or dashboards without typing a query:
+
 - Examples: `!nas`, `!fritz`, `!net` (including optional aliases).
 - When automatic local matching is enabled, your dashboards and bookmark tiles are also available via `!`.
 - Configure custom jumps under **Settings → Search Bar → Quick Jumps**.
 
 ### `?` Scoped Searches
+
 Start with `?` followed by a source prefix and your search query:
+
 - `?yt lo-fi` or `?youtube lo-fi` — Search YouTube
 - `?gh react` or `?github react` — Search GitHub
 - `?w observatory` or `?wiki observatory` — Search Wikipedia
@@ -44,7 +48,9 @@ Start with `?` followed by a source prefix and your search query:
 - Manage sources under **Settings → Search Bar → Scoped Searches**.
 
 ### `/` Commands
+
 Run built-in workspace actions or control connected packages directly:
+
 - **Workspace & Settings**: `/settings`, `/shortcuts`, `/history`, `/clear`, `/theme`, `/arrange`, `/fullscreen`, `/refresh`, `/packages`, `/docs`
 - **Philips Hue**: `/hue:light`, `/hue:room`, `/hue:scene`, `/hue:all-off` (supports `on`, `off`, and `toggle` plus `Tab` completion from your live Bridge targets)
 - **Portainer / Docker**: `/docker:start`, `/docker:stop`, `/docker:restart` (available once Portainer is connected)
@@ -59,5 +65,5 @@ Typing normally without a prefix searches multiple sources at once:
 
 ## Clipboard Detection & Search History
 
-- **Clipboard Detection**: When *Check clipboard on focus* is enabled under **Settings → Search Bar → General**, focusing the empty bar surfaces copied URLs or short search phrases (`Enter` searches right away; `Tab` inserts the text for editing).
+- **Clipboard Detection**: When _Check clipboard on focus_ is enabled under **Settings → Search Bar → General**, focusing the empty bar surfaces copied URLs or short search phrases (`Enter` searches right away; `Tab` inserts the text for editing).
 - **Frecency History**: Frequently and recently used entries appear automatically in the zero-state list. Remove individual entries with `×` or manage everything via `/history` and `/clear`.

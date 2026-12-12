@@ -36,7 +36,9 @@ export const BookmarkSettings: React.FC<WidgetSettingsProps> = ({
     };
 
     const handleTestNow = async () => {
-        if (!isHttpTarget) {return;}
+        if (!isHttpTarget) {
+            return;
+        }
         setChecking(true);
         setCheckError(null);
         try {
@@ -200,7 +202,9 @@ export const BookmarkSettings: React.FC<WidgetSettingsProps> = ({
                                     )}
                                 </span>
                                 <span className="text-[11px] text-slate-400 shrink-0">
-                                    {checkResult.statusCode ? `HTTP ${checkResult.statusCode} · ` : ''}
+                                    {checkResult.statusCode
+                                        ? `HTTP ${checkResult.statusCode} · `
+                                        : ''}
                                     {checkResult.latencyMs} ms
                                 </span>
                             </div>

@@ -158,7 +158,9 @@ export const CustomApi: React.FC<WidgetProps> = ({
                 isRowBar && !isCompact ? (
                     <div className="flex items-center justify-between gap-3 w-full min-w-0 my-auto">
                         <div className="flex items-center gap-2.5 min-w-0">
-                            <i className={`${widget.icon} ${widget.iconColor} text-xl shrink-0`}></i>
+                            <i
+                                className={`${widget.icon} ${widget.iconColor} text-xl shrink-0`}
+                            ></i>
                             <div className="min-w-0">
                                 <h2 className="text-sm font-semibold truncate">{resolved.title}</h2>
                                 <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
@@ -249,7 +251,9 @@ export const CustomApi: React.FC<WidgetProps> = ({
                                     )}
                                     <button
                                         type="button"
-                                        aria-label={t('packages.common.refreshAria', { name: 'API' })}
+                                        aria-label={t('packages.common.refreshAria', {
+                                            name: 'API',
+                                        })}
                                         onClick={(event) => {
                                             event.stopPropagation();
                                             if (!arrangeMode) {

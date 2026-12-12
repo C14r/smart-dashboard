@@ -1,6 +1,9 @@
 import { translate } from '@/i18n';
 import { bangMatchesToken, parseScopedChipInput } from '@/services/search/scopedChipParser';
-import type { BuildSuggestionsParameters, ParsedScopedChip } from '@/services/search/suggestionTypes';
+import type {
+    BuildSuggestionsParameters,
+    ParsedScopedChip,
+} from '@/services/search/suggestionTypes';
 import { buildScopedSearchTargetUrl } from '@/services/search/urlHelpers';
 import type { AppLanguage, SearchBang, SearchSuggestion } from '@/types/dashboard';
 

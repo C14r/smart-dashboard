@@ -58,10 +58,7 @@ export function extractXmlTagBlocks(xml: string, tagName: string): string[] {
 
 export function extractXmlAttribute(xmlElement: string, attributeName: string): string | null {
     const escapedAttribute = escapeRegExp(attributeName);
-    const pattern = new RegExp(
-        `\\b${escapedAttribute}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`,
-        'i',
-    );
+    const pattern = new RegExp(`\\b${escapedAttribute}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i');
     const match = pattern.exec(xmlElement);
     if (!match) {
         return null;

@@ -7,8 +7,12 @@ import type { WidgetProps } from '@/types/dashboard';
 
 export function normalizeBookmarkHref(rawUrl?: string): string {
     const clean = (rawUrl || '').trim();
-    if (!clean || clean === '#') {return '#';}
-    if (/^(https?:\/\/|mailto:|tel:)/i.test(clean)) {return clean;}
+    if (!clean || clean === '#') {
+        return '#';
+    }
+    if (/^(https?:\/\/|mailto:|tel:)/i.test(clean)) {
+        return clean;
+    }
     const hostPart = clean.split(/[/?#]/)[0].toLowerCase();
     const isLocal =
         hostPart === 'localhost' ||
@@ -52,16 +56,17 @@ export const Bookmark: React.FC<WidgetProps> = ({
         enabled: statusEnabled,
         pollIntervalMs: config.checkIntervalSec * 1000,
         fetcher: (signal) =>
-            fetchBookmarkStatus(
-                { url: href, checkIntervalSec: config.checkIntervalSec },
-                signal,
-            ),
+            fetchBookmarkStatus({ url: href, checkIntervalSec: config.checkIntervalSec }, signal),
     });
 
-    if (!widget.visible) {return null;}
+    if (!widget.visible) {
+        return null;
+    }
 
     const statusInfo = (() => {
-        if (!statusEnabled) {return null;}
+        if (!statusEnabled) {
+            return null;
+        }
         if (statusLoading && !statusData) {
             return {
                 dotClass: 'bg-slate-300 dark:bg-slate-600 animate-pulse',
@@ -71,7 +76,9 @@ export const Bookmark: React.FC<WidgetProps> = ({
                 tooltip: t('common.testing'),
             };
         }
-        if (!statusData) {return null;}
+        if (!statusData) {
+            return null;
+        }
 
         if (statusData.status === 'ok') {
             return {

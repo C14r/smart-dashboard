@@ -38,7 +38,9 @@ function createDefaultSearchSettings(): DashboardSettings['search'] {
     };
 }
 
-function createSuggestion(overrides: Partial<SearchSuggestion> & { key: string }): SearchSuggestion {
+function createSuggestion(
+    overrides: Partial<SearchSuggestion> & { key: string },
+): SearchSuggestion {
     return {
         kind: 'package',
         group: 'package',
