@@ -22,7 +22,10 @@ export const coreSuggestionProviders: PackageSuggestionProvider[] = [
                 iconColor: tool.iconColor,
                 colorSwatchHex: tool.colorSwatchHex,
                 copyValue: tool.copyValue,
-                copyFeedbackLabel: translate(context.lang, 'search.copiedFeedback'),
+                copyFeedbackLabel: tool.copyValue
+                    ? translate(context.lang, 'search.copiedFeedback')
+                    : undefined,
+                url: tool.url,
             }));
         },
     },

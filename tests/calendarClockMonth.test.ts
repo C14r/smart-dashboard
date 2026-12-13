@@ -166,7 +166,18 @@ describe('CalendarClockMonth widget and 4x2/5x2 size support', () => {
         expect(html5x2).toContain('Tagesverlauf');
     });
 
-    it('wraps calendar day dots after 3 dots into at most 2 rows of 3', () => {
+    it('wraps calendar day dots after 3 dots into at most 2 rows of 3 while keeping fixed slot height', () => {
+        const emptyDotsHtml = renderToStaticMarkup(
+            React.createElement(CalendarMonthDayDots, {
+                summary: undefined,
+                isSelected: false,
+                fallbackDotClassName: 'bg-accent-500',
+            }),
+        );
+        expect(emptyDotsHtml).toContain('data-dot-rows="0"');
+        expect(emptyDotsHtml).toContain('h-[9px]');
+        expect(emptyDotsHtml.match(/rounded-full/g)).toBeNull();
+
         const threeDotsHtml = renderToStaticMarkup(
             React.createElement(CalendarMonthDayDots, {
                 summary: {

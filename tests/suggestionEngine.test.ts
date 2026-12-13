@@ -514,6 +514,21 @@ describe('src/services/search/suggestionEngine (characterization)', () => {
                 colorSwatchHex: '#ff6b00',
                 copyValue: 'rgb(255, 107, 0)',
             });
+
+            const unitResults = buildSearchSuggestions(createParameters({ rawQuery: '32px' }));
+            expect(unitResults[0]).toMatchObject({
+                key: 'conv-css',
+                kind: 'converter',
+                copyValue: '2rem',
+            });
+
+            const timestampResults = buildSearchSuggestions(
+                createParameters({ rawQuery: '1700000000' }),
+            );
+            expect(timestampResults[0]).toMatchObject({
+                key: 'conv-unix-epoch',
+                kind: 'converter',
+            });
         });
 
         it('ranks dashboards, widgets, history, fuzzy shortcuts, and always appends web fallback', () => {

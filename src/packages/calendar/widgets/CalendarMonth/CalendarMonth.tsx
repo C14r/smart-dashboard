@@ -361,7 +361,7 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
                                             }
                                         }}
                                         className={`relative rounded-md flex flex-col items-center justify-center transition-colors leading-none ${
-                                            compactGrid ? 'h-6 text-[11px]' : 'h-7 text-xs'
+                                            compactGrid ? 'h-[26px] text-[11px]' : 'h-7 text-xs'
                                         } tabular-nums ${
                                             !cell.inCurrentMonth
                                                 ? 'text-slate-300 dark:text-slate-700 cursor-default'

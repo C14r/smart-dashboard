@@ -30,10 +30,6 @@ export const CalendarMonthDayDots: React.FC<CalendarMonthDayDotsProps> = ({
     const fallbackDotCount =
         dotColors.length === 0 && summary ? Math.min(MONTH_DAY_DOTS_PER_ROW, summary.count) : 0;
 
-    if (dotColors.length === 0 && fallbackDotCount === 0) {
-        return null;
-    }
-
     const selectedRingClass =
         surface === 'dark'
             ? 'ring-1 ring-slate-900/30'
@@ -51,25 +47,31 @@ export const CalendarMonthDayDots: React.FC<CalendarMonthDayDotsProps> = ({
                       }`}
                   />
               ))
-            : Array.from({ length: fallbackDotCount }).map((_, dotIndex) => (
-                  <span
-                      key={dotIndex}
-                      className={`w-1 h-1 rounded-full ${
-                          isSelected ? selectedFallbackDotClass : fallbackDotClassName
-                      }`}
-                  />
-              ));
+            : fallbackDotCount > 0
+              ? Array.from({ length: fallbackDotCount }).map((_, dotIndex) => (
+                    <span
+                        key={dotIndex}
+                        className={`w-1 h-1 rounded-full ${
+                            isSelected ? selectedFallbackDotClass : fallbackDotClassName
+                        }`}
+                    />
+                ))
+              : [];
 
-    const dotRows = splitCalendarDotsIntoRows(dotItems, MONTH_DAY_DOTS_PER_ROW);
+    const dotRows =
+        dotItems.length > 0 ? splitCalendarDotsIntoRows(dotItems, MONTH_DAY_DOTS_PER_ROW) : [];
 
     return (
         <span
-            className="mt-0.5 flex flex-col items-center gap-0.5"
+            className="mt-0.5 h-[9px] shrink-0 flex flex-col items-center justify-start gap-px"
             data-dot-rows={dotRows.length}
             aria-hidden="true"
         >
             {dotRows.map((row, rowIndex) => (
-                <span key={rowIndex} className="flex items-center justify-center gap-0.5">
+                <span
+                    key={rowIndex}
+                    className="flex items-center justify-center gap-0.5 leading-none"
+                >
                     {row}
                 </span>
             ))}

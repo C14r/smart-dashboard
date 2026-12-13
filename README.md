@@ -11,8 +11,9 @@ A modular, self-hosted startpage, smart-home control center, and homelab dashboa
 ## Table of Contents
 
 - [What You Can Do With Smart Dashboard](#what-you-can-do-with-smart-dashboard)
-- [Packages & Widgets](#packages--widgets)
 - [Workspace Screenshots](#workspace-screenshots)
+- [Packages & Widgets](#packages--widgets)
+- [Command & Search Bar & Live Tools](#command--search-bar--live-tools)
 - [Quick Start & Self-Hosting](#quick-start--self-hosting)
 - [Developer & Extension Guide](#developer--extension-guide)
 
@@ -24,10 +25,10 @@ A modular, self-hosted startpage, smart-home control center, and homelab dashboa
 - **Squircle Design & Per-Dashboard Glass Mode**: Choose Light, Dark, or System themes, pick global accent colors, and enable frosted-blur **Glass Mode** globally as a default or override it individually per dashboard.
 - **Drag-and-Drop Arrange Mode**: Enter **Arrange** mode (or press `/arrange`) to reorder tiles, drag bottom-right resize handles, duplicate tiles, hide unused widgets without losing config, and insert sections or spacers.
 - **Keyboard-First Command & Search Bar**: Focus anywhere with `/` or `Ctrl/Cmd+K`:
-  - `!` **Quick Jumps** to bookmarks and dashboards (with optional aliases).
-  - `?` **Scoped Searches** (`?w`, `?gh`, `?yt`, `?maps`, and custom providers with inline tag chips).
-  - `/` **Slash Commands** (`/hue:*`, `/docker:*`, `/arrange`, `/theme`, `/refresh`, `/settings`).
-  - **Built-in Live Tools**: Inline calculator, unit & temperature converter, hex/RGB color preview, Unix timestamp converter, clipboard URL/query detection, and server-backed frecency history.
+  - `!` **Quick Jumps** to bookmarks, URLs, and dashboards (with optional aliases).
+  - `?` **Scoped Searches** (`?g`, `?ddg`, `?yt`, `?gh`, `?w`, `?maps`, `?ecosia`, `?sp`, and custom providers with inline tag chips).
+  - `/` **Slash Commands** (`/hue:*`, `/docker:*`, `/arrange`, `/theme`, `/refresh`, `/settings`, and more with `Tab` autocomplete).
+  - **Built-in Live Tools**: Inline calculator & percentage phrases, unit/speed/volume/area/data/CSS/temperature converters, calendar week & date arithmetic, hex/RGB color preview, Unix timestamps, and automatic parcel carrier tracking links (DHL, DPD, Hermes, GLS, UPS, FedEx, Deutsche Post)—plus clipboard detection and server-backed frecency history.
 - **Protected Credentials & Optional Login**: Passwords, API tokens, and private calendar URLs are stored write-only on the server (`DATA_DIR/secrets.json`, `0o600`), referenced safely as `{{secret:NAME}}`, and never returned to the browser. Optionally protect the entire dashboard with `DASHBOARD_ACCESS_PASSWORD` (signed `HttpOnly` cookie with brute-force throttling).
 - **Workspace Presets & Demo Mode**: Start clean with **Minimal (Production)**, explore everything with **Demo Setup**, or preview tile sizes with **Widget Showcase**—and toggle sample data anytime via Demo Mode in System settings.
 - **Portable Backup & Installable PWA**: Export or restore full JSON bundles (including uploaded wallpapers) and install Smart Dashboard as a standalone desktop or mobile app with offline status awareness.
@@ -55,7 +56,7 @@ See [`docs/images/README.md`](docs/images/README.md) for recommended screenshot 
 
 ## Packages & Widgets
 
-Every integration is organized as a modular package that can be enabled or hidden individually under **Settings → Packages** without losing saved configuration.
+Smart Dashboard ships with **12 built-in packages and 67 tiles**. Every integration is organized as a modular package that can be enabled or hidden individually under **Settings → Packages** without losing saved configuration, and every tile can be added from the catalog with selectable sizes (`1x1` up to `5x2` / `3x4`).
 
 ### 1. Core (`core`)
 
@@ -159,6 +160,104 @@ Monitor store performance, fulfillment queues, and catalog alerts directly via t
 - `Shopify Inventory` (`shop:inventory`) — Out-of-stock and low-stock variant alerts (requires `read_products`)
 - `Shopify Bestsellers` (`shop:bestsellers`) — Top-selling products ranked by revenue and units sold (requires `read_orders`)
 - `Shopify Customers` (`shop:customers`) — Total customers, 7-day new buyers, repeat rate, and fulfillment KPIs (requires `read_orders`, optional `read_customers`)
+
+---
+
+## Command & Search Bar & Live Tools
+
+The header search bar is a keyboard-first launcher that combines workspace search, shortcuts, package controls, instant utilities, and web search in one input.
+
+### Keyboard Shortcuts
+
+| Shortcut                             | Action                                                                                         |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `/` (outside inputs) or `Ctrl/Cmd+K` | Focus the search bar empty and open zero-state suggestions (clipboard + frecency history)      |
+| `ArrowUp` / `ArrowDown`              | Navigate through grouped suggestions                                                           |
+| `Tab`                                | Autocomplete the selected command, prefix chip (`!`, `?`, `/hue:`, `/docker:`), or clipboard   |
+| `Enter`                              | Execute the active item (open URL, switch dashboard, run command, jump to tile, or copy value) |
+| `Ctrl/Cmd+Enter`                     | Open the selected link suggestion in a new browser tab                                         |
+| `Backspace` (at empty chip start)    | Remove an active `?Scoped Search` chip                                                         |
+| `Escape`                             | Close the dropdown, exit modals, or leave Arrange mode                                         |
+
+> **Tip on `/`:** Pressing `/` anywhere outside an input focuses the search bar empty so you can type normally right away; pressing `/` once inside the bar switches into Command mode.
+
+### `!` Quick Jumps (_Schnellsprünge_)
+
+Jump straight to frequent URLs, homelab services, or dashboards:
+
+- **Built-in starter jumps**: `!nas` (aliases: `!synology`), `!fritz` (`!fritzbox`, `!router`), and `!docker` (`!containers`, `!portainer`).
+- **Automatic local matching**: When enabled under **Settings → Search Bar**, your own dashboards and bookmark tiles are also matched via `!` automatically.
+- **Custom jumps**: Add, edit, or alias your own targets under **Settings → Search Bar → Quick Jumps**.
+
+### `?` Scoped Searches (_Zielsuche_)
+
+Prefix your query with `?` and a provider tag to turn it into an inline search chip:
+
+| Prefix    | Aliases             | Target Provider            |
+| --------- | ------------------- | -------------------------- |
+| `?g`      | `google`            | Google Web Search          |
+| `?ddg`    | `duckduckgo`        | DuckDuckGo                 |
+| `?yt`     | `youtube`           | YouTube                    |
+| `?gh`     | `github`            | GitHub Repositories & Code |
+| `?w`      | `wiki`, `wikipedia` | Wikipedia (DE)             |
+| `?maps`   | `osm`               | OpenStreetMap              |
+| `?ecosia` | —                   | Ecosia                     |
+| `?sp`     | `startpage`         | Startpage                  |
+
+- Typing a prefix followed by a space converts it into a removable chip (e.g., `?gh react`).
+- Pressing `Enter` with an empty query inside an active chip opens the provider's homepage directly.
+- Custom scoped providers can be configured under **Settings → Search Bar → Scoped Searches**.
+
+### `/` Commands (_Befehle_)
+
+Execute dashboard actions or control connected packages straight from the bar (with `Tab` autocompletion and localized aliases):
+
+- **Core & Workspace Commands**:
+  - `/settings` (`einstellungen`, `config`, `prefs`) — Open Settings modal
+  - `/shortcuts` (`kuerzel`, `kürzel`, `bangs`, `jumps`, `zielsuchen`, `schnellsprünge`) — Open Quick Jumps & Scoped Searches settings
+  - `/history` (`verlauf`, `recent`) — Open Search History modal
+  - `/clear` (`clear-history`, `leeren`, `verlauf-leeren`) — Clear search history
+  - `/theme` (`dark`, `light`, `hell`, `dunkel`) — Toggle or set Light/Dark mode
+  - `/arrange` (`edit`, `anpassen`, `layout`) — Toggle Arrange mode
+  - `/fullscreen` (`vollbild`, `maximieren`) — Toggle browser fullscreen
+  - `/refresh` (`reload`, `sync`, `neu-laden`) — Refresh widget data
+  - `/packages` (`pakete`, `plugins`) — Open Package Manager
+  - `/docs` (`hilfe`, `help`, `doku`) — Open in-app documentation
+- **Philips Hue (`/hue:*`)**:
+  - `/hue:light <name> [on|off|toggle]` — Switch individual lights (with live Bridge `Tab` suggestions)
+  - `/hue:room <name> [on|off|toggle]` — Switch entire rooms/zones
+  - `/hue:scene <name>` — Activate a lighting scene
+  - `/hue:all-off` — Turn off all Hue lights
+- **Docker / Portainer (`/docker:*`)**:
+  - `/docker: <name>` — Live container suggestions with inline status
+  - `/docker:start <container>`, `/docker:stop <container>`, `/docker:restart <container>` — Control containers directly once Portainer is connected
+
+### Built-in Live Tools
+
+Typing directly without a prefix evaluates local **Live Tools** instantly—press `Enter` or click to copy calculated values, or open detected tracking links:
+
+| Tool Category                | Supported Inputs & Units                                                                                                                                                                                                                                 | Examples                                                                                                     |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| **Calculator & Percentages** | `+`, `-`, `*`, `/`, parentheses, unary signs, trailing `%` (`100 + 19%`), natural percentage phrases (`von`/`of`, `auf`/`on`, `in %`)                                                                                                                    | `(129 * 1.19) + 5`, `45 + 15%`, `19% von 120`, `19% auf 100`, `25 von 80 in %`                               |
+| **CSS Units**                | `px` ↔ `rem` (16 px base)                                                                                                                                                                                                                                | `24px`, `1.5rem in px`                                                                                       |
+| **Length**                   | `km`, `m`, `cm`, `mm`, `mi`, `ft`, `in`                                                                                                                                                                                                                  | `10 km in mi`, `180 cm in ft`                                                                                |
+| **Weight**                   | `kg`, `g`, `lbs` / `lb`, `oz`                                                                                                                                                                                                                            | `75 kg in lbs`, `500 g in oz`                                                                                |
+| **Temperature**              | `°C` (`celsius`), `°F` (`fahrenheit`), `K` (`kelvin`)                                                                                                                                                                                                    | `22 °C in °F`, `300 K`                                                                                       |
+| **Speed**                    | `km/h` (`kmh`), `mph`, `m/s`, `kn` / `kt`                                                                                                                                                                                                                | `120 km/h in mph`, `25 m/s in km/h`                                                                          |
+| **Volume**                   | `l` (`liter`), `ml`, `cl`, `dl`, `gal`                                                                                                                                                                                                                   | `1500 ml in l`, `2 gal in l`                                                                                 |
+| **Area**                     | `m²` / `m2` / `qm`, `cm²`, `km²`, `ha`, `sqft` / `ft²`, `acre`                                                                                                                                                                                           | `80 qm in sqft`, `2.5 ha in m²`                                                                              |
+| **Data Size**                | Decimal (`KB`, `MB`, `GB`, `TB`) and binary IEC (`KiB`, `MiB`, `GiB`, `TiB`)                                                                                                                                                                             | `500 GB in GiB`, `2 TB in GB`                                                                                |
+| **Date & Calendar Week**     | Current/specific ISO week (`kw`, `woche`, `cw`, `week`, `kw 24 2026`), date math (`heute`/`today`/`morgen`/`gestern`/`DD.MM.`/`YYYY-MM-DD` `+/-` days/weeks/months/years), day counters (`tage bis`, `days until`, `tage seit`, `days since`)            | `kw`, `kw 12 2026`, `heute + 14 tage`, `24.12.2026 - 3 wochen`, `tage bis 24.12.`                            |
+| **Colors (Hex → RGB)**       | 3-digit & 6-digit hex codes with live color swatch preview                                                                                                                                                                                               | `#f60`, `#ff6b00`                                                                                            |
+| **Unix Timestamps**          | Current epoch seconds (`now`) and 10-digit seconds or 13-digit milliseconds                                                                                                                                                                              | `now`, `1700000000`                                                                                          |
+| **Package Tracking Links**   | Automatic pattern detection (DHL `12`/`16`/`20` digits, `0034…`, `JJD…`, `3S…`, `CY…DE`; UPS `1Z…`; Hermes `H…` or `14` digits; DPD `14` digits) and explicit carrier prefixes (`dhl`, `post` / `deutsche post`, `dpd`, `hermes`, `gls`, `ups`, `fedex`) | `00340434123456789012`, `JJD00039000712345678`, `1Z999AA10123456784`, `dhl 1234567890`, `dpd 01501234567890` |
+
+### Prefix-Free Workspace Search, Clipboard & History
+
+- **Workspace & Package Indexing**: Searching without a prefix finds dashboards, bookmarks (title, URL, tags), Markdown notes, open to-dos, upcoming calendar events, waste schedules, configured mail accounts, Docker containers/stacks, and Shopify items, with one-click tile jumping.
+- **Direct URL Detection**: Recognizes domains, ports, and local/LAN IP addresses (`example.com`, `192.168.178.1`, `http://...`) and opens them directly when enabled.
+- **Clipboard Suggestions**: Focusing the empty search bar surfaces copied URLs (`Open copied URL`) or short search terms (`Enter` searches immediately; `Tab` copies into the input for editing).
+- **Frecency Search History & Fallback**: Tracks frequently and recently used selections on the server (`DATA_DIR/search-history.json`, removable individually or via `/history` and `/clear`) and falls back to your configured web search engine (Google, DuckDuckGo, Startpage, Ecosia, Bing, or custom URL).
 
 ---
 
