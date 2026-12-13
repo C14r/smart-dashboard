@@ -19,6 +19,7 @@ import {
 } from '@/packages/calendar/api';
 import { parseTileSize } from '@/services/constants';
 import { useSecretsVersion } from '@/services/secretsClient';
+import { CalendarMonthDayDots } from '@/packages/calendar/widgets/CalendarMonthDayDots';
 import type { WidgetProps } from '@/types/dashboard';
 
 interface MonthGridCell {
@@ -343,14 +344,6 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
                                     : undefined;
                                 const isToday = cell.dateIso === todayIso;
                                 const isSelected = cell.dateIso === selectedDateIso;
-                                const dotColors =
-                                    summary && summary.colors.length > 0
-                                        ? summary.colors.slice(0, 4)
-                                        : [];
-                                const fallbackDotCount =
-                                    dotColors.length === 0 && summary
-                                        ? Math.min(3, summary.count)
-                                        : 0;
 
                                 return (
                                     <button
@@ -367,7 +360,7 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
                                                 setSelectedDateIso(cell.dateIso);
                                             }
                                         }}
-                                        className={`relative rounded-md flex flex-col items-center justify-center transition-colors ${
+                                        className={`relative rounded-md flex flex-col items-center justify-center transition-colors leading-none ${
                                             compactGrid ? 'h-6 text-[11px]' : 'h-7 text-xs'
                                         } tabular-nums ${
                                             !cell.inCurrentMonth
@@ -380,35 +373,12 @@ export const CalendarMonth: React.FC<WidgetProps> = ({
                                         }`}
                                     >
                                         <span>{cell.dayNumber}</span>
-                                        {(dotColors.length > 0 || fallbackDotCount > 0) && (
-                                            <span className="flex items-center gap-0.5 mt-0.5">
-                                                {dotColors.length > 0
-                                                    ? dotColors.map((dotColor, dotIndex) => (
-                                                          <span
-                                                              key={`${dotColor}-${dotIndex}`}
-                                                              className={`w-1 h-1 rounded-full ${resolveCalendarDotClass(
-                                                                  dotColor,
-                                                              )} ${
-                                                                  isSelected
-                                                                      ? 'ring-1 ring-white/40 dark:ring-slate-900/30'
-                                                                      : ''
-                                                              }`}
-                                                          />
-                                                      ))
-                                                    : Array.from({ length: fallbackDotCount }).map(
-                                                          (_, dotIndex) => (
-                                                              <span
-                                                                  key={dotIndex}
-                                                                  className={`w-1 h-1 rounded-full ${
-                                                                      isSelected
-                                                                          ? 'bg-white dark:bg-slate-900'
-                                                                          : accentPresentation.dotClassName
-                                                                  }`}
-                                                              />
-                                                          ),
-                                                      )}
-                                            </span>
-                                        )}
+                                        <CalendarMonthDayDots
+                                            summary={summary}
+                                            isSelected={isSelected}
+                                            fallbackDotClassName={accentPresentation.dotClassName}
+                                            surface="light"
+                                        />
                                     </button>
                                 );
                             })}

@@ -5,6 +5,7 @@ import { validateAndNormalizeState } from '../server/state/stateValidation.ts';
 import { I18nProvider } from '../src/i18n/index.tsx';
 import { calendarPackageManifest } from '../src/packages/calendar/index.ts';
 import { CalendarClockMonth } from '../src/packages/calendar/widgets/CalendarClockMonth/CalendarClockMonth.tsx';
+import { CalendarMonthDayDots } from '../src/packages/calendar/widgets/CalendarMonthDayDots.tsx';
 import {
     CURRENT_STATE_VERSION,
     parseTileSize,
@@ -163,5 +164,53 @@ describe('CalendarClockMonth widget and 4x2/5x2 size support', () => {
         expect(html5x2).toContain('md:col-span-5');
         expect(html5x2).toContain('KW ');
         expect(html5x2).toContain('Tagesverlauf');
+    });
+
+    it('wraps calendar day dots after 3 dots into at most 2 rows of 3', () => {
+        const threeDotsHtml = renderToStaticMarkup(
+            React.createElement(CalendarMonthDayDots, {
+                summary: {
+                    dateIso: '2026-12-12',
+                    count: 3,
+                    hasAllDay: false,
+                    colors: ['orange', 'blue', 'violet'],
+                },
+                isSelected: false,
+                fallbackDotClassName: 'bg-accent-500',
+            }),
+        );
+        expect(threeDotsHtml).toContain('data-dot-rows="1"');
+        expect(threeDotsHtml.match(/rounded-full/g)?.length).toBe(3);
+
+        const fourDotsHtml = renderToStaticMarkup(
+            React.createElement(CalendarMonthDayDots, {
+                summary: {
+                    dateIso: '2026-12-12',
+                    count: 4,
+                    hasAllDay: false,
+                    colors: ['orange', 'blue', 'violet', 'emerald'],
+                },
+                isSelected: false,
+                fallbackDotClassName: 'bg-accent-500',
+            }),
+        );
+        expect(fourDotsHtml).toContain('data-dot-rows="2"');
+        expect(fourDotsHtml.match(/rounded-full/g)?.length).toBe(4);
+
+        const sixDotsCapHtml = renderToStaticMarkup(
+            React.createElement(CalendarMonthDayDots, {
+                summary: {
+                    dateIso: '2026-12-12',
+                    count: 7,
+                    hasAllDay: false,
+                    colors: ['orange', 'blue', 'violet', 'emerald', 'rose', 'amber', 'cyan'],
+                },
+                isSelected: true,
+                fallbackDotClassName: 'bg-accent-500',
+                surface: 'dark',
+            }),
+        );
+        expect(sixDotsCapHtml).toContain('data-dot-rows="2"');
+        expect(sixDotsCapHtml.match(/rounded-full/g)?.length).toBe(6);
     });
 });
