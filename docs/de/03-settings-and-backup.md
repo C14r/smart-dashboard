@@ -22,17 +22,20 @@ Unter **Einstellungen** steuerst du das globale Erscheinungsbild, Sprache und Su
 
 ## Zugangsdaten, Secrets & Demo-Modus
 
-- **Geschützte Speicherung**: Passwörter, API-Tokens und private Kalender-URLs (z. B. für FRITZ!Box, Philips Hue, Portainer, Kalender oder eigene APIs) werden getrennt von der normalen Dashboard-Konfiguration geschützt auf dem Server abgelegt und niemals im Klartext an den Browser zurückgegeben.
-- **Secret-Platzhalter**: In Kacheln und Paket-Konfigurationen erscheinen gespeicherte Geheimnisse lediglich als Platzhalter wie `{{secret:NAME}}`.
+- **Geschützte Speicherung (Write-Only)**: Passwörter, API-Tokens und private Kalender-URLs (z. B. für FRITZ!Box, Philips Hue, Portainer, Kalender, Mail, Shopify oder eigene APIs) werden getrennt von der normalen Dashboard-Konfiguration in `data/secrets.json` (Dateirechte `0600`) abgelegt und niemals im Klartext an den Browser zurückgegeben.
+- **Secret-Platzhalter & Isolation**: In Kacheln und Paket-Konfigurationen erscheinen gespeicherte Geheimnisse lediglich als Platzhalter wie `{{secret:NAME}}`. Zugangsdaten der eingebauten Pakete (`hue.*`, `fritz.*`, `calendar.*`, `mail.*`, `portainer.*`, `shop.*`) sind strikt für ihre jeweilige Integration reserviert und werden in **API-Abfrage**- (`custom-api`) und **Webhook**-Kacheln serverseitig blockiert.
+- **Host-Bindung & Antwort-Filter für Custom API / Webhook**: Eigene Secrets für API- oder Webhook-Kacheln müssen explizit an einen oder mehrere erlaubte Ziel-Hosts (z. B. `api.example.com` oder `*.home.arpa`) gebunden werden. Der Server blockiert Weiterleitungen an andere Hosts und filtert aufgelöste Secret-Werte (inkl. URL- und Base64-Kodierung) automatisch aus zurückgesendeten API-Antworten und Vorschauen heraus.
 - **Live- vs. Demo-Modus**: Ist der globale _Demo-Modus_ unter **Einstellungen → System** ausgeschaltet, zeigen nicht eingerichtete Integrationen einen direkten Einrichtungs-Hinweis statt Beispieldaten. Aktiviere den Demo-Modus nur zum Ausprobieren mit Testdaten.
 
-## Datensicherung & Wiederherstellung
+## Datensicherung, fehlende Secrets & Server-Umzug
 
 Öffne **Einstellungen → System → Datensicherung & Wiederherstellung**:
 
 1. **Export (`Backup herunterladen`)**: Sichert alle aktuellen Änderungen und lädt eine kompakte JSON-Datei herunter — inklusive deiner hochgeladenen Dashboard-Hintergrundbilder.
 2. **Import (`Backup importieren`)**: Wähle eine gespeicherte Backup-Datei aus. Vor dem Überschreiben zeigt dir die App eine Vorschau mit der Anzahl an Dashboards, Kacheln, eingebetteten Bildern und dem Exportdatum.
-3. **Hinweis zu Passwörtern**: Aus Sicherheitsgründen enthalten exportierte Backups **keine** gespeicherten Passwörter oder API-Tokens. Nach einem Umzug zeigt die Zusammenfassung genau an, welche Zugangsdaten in den jeweiligen Paket-Einstellungen neu eingetragen werden sollten.
+3. **Warum Secrets im JSON-Backup fehlen**: Aus Sicherheitsgründen enthalten über die Weboberfläche heruntergeladene JSON-Backups **niemals** gespeicherte Passwörter, API-Tokens oder private URLs — so bleiben Secrets geschützt, falls eine Backup-Datei im Download-Ordner oder in Cloud-Backups liegt. In der Datei steht lediglich `requiredSecrets` als Liste der benötigten Schlüsselnamen.
+   - **Wiederherstellung auf demselben Server**: Solange `data/secrets.json` auf dem Server vorhanden ist, funktionieren nach dem Backup-Import alle Integrationen sofort weiter.
+   - **Umzug auf einen neuen Server (ohne Neueingabe)**: Kopiere zusätzlich zum JSON-Backup vom alten Server die Datei **`data/secrets.json`** (oder das gesamte Docker-Volume **`./data`**) sowie eine verwendete **`.env`**-Datei auf den neuen Server und achte auf restriktive Rechte (`chmod 600 data/secrets.json`). Alternativ listet dir der Import-Dialog unter _Benötigte Secrets nach der Wiederherstellung_ genau auf, welche Schlüssel in den Paket-Einstellungen neu hinterlegt werden müssen.
 
 ## Als eigenständige App installieren (PWA)
 

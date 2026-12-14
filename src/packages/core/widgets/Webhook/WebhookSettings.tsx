@@ -264,6 +264,7 @@ export const WebhookSettings: React.FC<WidgetSettingsProps> = ({ widget, onUpdat
                 headersText={config.headersText}
                 bodyOrPayloadText={config.payloadText}
                 bodyFieldKind="payload"
+                targetUrl={config.url}
                 onInsertHeaderLine={(headerLine) => {
                     const nextHeaders = config.headersText.trim()
                         ? `${config.headersText.trimEnd()}\n${headerLine}`

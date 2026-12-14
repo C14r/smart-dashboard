@@ -1,7 +1,13 @@
 import { Router } from 'express';
 import { serverCache } from '../cache.ts';
 import { HttpApiError } from '../providers/http.ts';
-import { deleteSecret, listSecretStatuses, setSecret, validateSecretKey } from '../secretStore.ts';
+import {
+    deleteSecret,
+    listSecretStatuses,
+    setSecret,
+    setSecretAllowedHosts,
+    validateSecretKey,
+} from '../secretStore.ts';
 import { isStorageSystemError } from '../stateStore.ts';
 import { resetPortainerJwtCache } from '../services/portainerService.ts';
 
@@ -44,11 +50,28 @@ export function createSecretsRouter(): Router {
             const cleanKey = validateSecretKey(req.params.key);
             const body =
                 req.body && typeof req.body === 'object' && !Array.isArray(req.body)
-                    ? (req.body as { value?: unknown })
+                    ? (req.body as { value?: unknown; allowedHosts?: unknown })
                     : {};
-            await setSecret(cleanKey, body.value);
+            const hasValue = typeof body.value === 'string' && body.value.length > 0;
+            const hasAllowedHosts = 'allowedHosts' in body;
+
+            const saved = hasValue
+                ? await setSecret(
+                      cleanKey,
+                      body.value,
+                      hasAllowedHosts ? { allowedHosts: body.allowedHosts } : undefined,
+                  )
+                : hasAllowedHosts
+                  ? await setSecretAllowedHosts(cleanKey, body.allowedHosts)
+                  : await setSecret(cleanKey, body.value);
+
             invalidateDependentCaches(cleanKey);
-            res.json({ ok: true, key: cleanKey, isSet: true });
+            res.json({
+                ok: true,
+                key: cleanKey,
+                isSet: true,
+                ...(saved.allowedHosts.length > 0 ? { allowedHosts: saved.allowedHosts } : {}),
+            });
         } catch (error) {
             if (error instanceof HttpApiError) {
                 res.status(error.statusCode).json({ error: error.message });

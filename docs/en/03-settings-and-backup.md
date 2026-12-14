@@ -22,17 +22,20 @@ The **Settings** dialog brings global appearance, language, search behavior, act
 
 ## Credentials, Secrets & Demo Mode
 
-- **Protected Storage**: Passwords, API tokens, and private calendar URLs (such as FRITZ!Box, Philips Hue, Portainer, Calendar, or Custom API headers) are stored securely on the server separately from normal dashboard JSON and are never sent back to the browser in plain text.
-- **Secret Placeholders**: Inside widget and package configs, saved credentials appear strictly as safe placeholders such as `{{secret:NAME}}`.
+- **Protected Storage (Write-Only)**: Passwords, API tokens, and private calendar URLs (such as FRITZ!Box, Philips Hue, Portainer, Calendar, Mail, Shopify, or Custom API headers) are stored separately from normal dashboard JSON inside `data/secrets.json` (mode `0600`) and are never sent back to the browser in plain text.
+- **Secret Placeholders & Isolation**: Inside widget and package configs, saved credentials appear strictly as safe placeholders such as `{{secret:NAME}}`. Built-in integration credentials (`hue.*`, `fritz.*`, `calendar.*`, `mail.*`, `portainer.*`, `shop.*`) stay strictly scoped to their own server services and are blocked from **API Query** (`custom-api`) and **Webhook** tiles.
+- **Host Binding & Response Scrubbing for Custom API / Webhook**: Custom secrets used in API Query or Webhook tiles must be explicitly bound to one or more allowed target hosts (such as `api.example.com` or `*.home.arpa`). The server blocks cross-host HTTP redirects whenever secrets are attached and scrubs resolved secret values (plus URL-encoded and Base64 forms) from returned payloads and previews.
 - **Live vs. Demo Mode**: When global _Demo Mode_ under **Settings → System** is turned off, unconfigured integrations show a direct setup prompt instead of sample data. Enable Demo Mode whenever you want to preview widgets with sample data.
 
-## Backup & Restore
+## Backup, Missing Secrets & Server Migration
 
 Open **Settings → System → Backup & Restore**:
 
 1. **Export (`Download backup`)**: Flushes pending edits and downloads a portable JSON bundle containing all dashboards, widgets, settings, shortcuts, to-dos, and embedded custom wallpapers.
 2. **Import (`Import backup`)**: Select a previously exported `.json` backup file. Before restoring, the dialog shows a preview summary (dashboard count, tiles, embedded images, and export timestamp) for confirmation.
-3. **Credentials Note**: For security reasons, exported backups **do not** include saved passwords or API tokens. When moving to a new server, the restore summary lists which secret keys need to be re-entered in package settings.
+3. **Why Secrets Are Excluded From JSON Backups**: For security reasons, JSON backups downloaded through the browser **never** contain plaintext passwords, API tokens, or private calendar URLs—preventing accidental credential exposure in local download folders or cloud sync directories. Exported files only keep placeholder names under `requiredSecrets`.
+   - **Restoring on the same server**: As long as `data/secrets.json` remains on the server, all integrations keep working immediately after importing a backup.
+   - **Migrating to a new server (without re-entering secrets)**: Copy **`data/secrets.json`** (or the entire **`./data`** Docker volume) and any **`.env`** file from the old server to the new server alongside importing your JSON backup, and preserve restrictive permissions (`chmod 600 data/secrets.json`). Alternatively, the import confirmation box lists the exact `requiredSecrets` keys to re-enter in package settings.
 
 ## Installing as a Standalone App (PWA)
 

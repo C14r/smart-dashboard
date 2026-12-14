@@ -403,20 +403,42 @@ export const Clock: React.FC<WidgetProps> = ({
         layoutContent = <ClockDefaultTwoByOne {...contentProps} />;
     }
 
+    const isInteractive = !arrangeMode;
+
     return (
-        <button
-            type="button"
+        <div
+            role={isInteractive ? 'button' : undefined}
+            tabIndex={isInteractive ? 0 : undefined}
             data-screen={screen}
             data-tile-id={widget.id}
             data-tile-surface="dark"
             onPointerDown={(event) => onPointerDown(event, screen, widget.id)}
             style={{ order }}
-            onClick={() => {
-                if (!arrangeMode) {
+            onClick={(event) => {
+                if (!isInteractive) {
+                    return;
+                }
+                if (
+                    event.target !== event.currentTarget &&
+                    (event.target as HTMLElement).closest('button, a')
+                ) {
+                    return;
+                }
+                onToggleClockSeconds();
+            }}
+            onKeyDown={(event) => {
+                if (
+                    isInteractive &&
+                    event.target === event.currentTarget &&
+                    (event.key === 'Enter' || event.key === ' ')
+                ) {
+                    event.preventDefault();
                     onToggleClockSeconds();
                 }
             }}
-            className={`relative overflow-hidden ${spanClass} ${dragClass} tile-interactive bg-slate-900 text-white border border-slate-800 rounded-2xl ${paddingClass} flex flex-col justify-between text-left cursor-pointer hover:border-accent-500/60`.trim()}
+            className={`relative overflow-hidden ${spanClass} ${dragClass} ${
+                isInteractive ? 'tile-interactive cursor-pointer hover:border-accent-500/60' : ''
+            } bg-slate-900 text-white border border-slate-800 rounded-2xl ${paddingClass} flex flex-col justify-between text-left`.trim()}
         >
             {layoutContent}
 
@@ -429,6 +451,6 @@ export const Clock: React.FC<WidgetProps> = ({
                 onDelete={onDelete}
                 onResizePointerDown={onResizePointerDown}
             />
-        </button>
+        </div>
     );
 };

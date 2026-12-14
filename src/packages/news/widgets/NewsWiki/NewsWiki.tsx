@@ -46,6 +46,56 @@ export const NewsWiki: React.FC<WidgetProps> = ({
         return null;
     }
 
+    const tileClassName = `${spanClass} ${dragClass} relative ${
+        data ? 'tile-interactive hover:border-slate-400 dark:hover:border-slate-600' : ''
+    } bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 flex flex-col justify-between overflow-hidden group`.trim();
+
+    if (!data) {
+        return (
+            <div
+                data-screen={screen}
+                data-tile-id={widget.id}
+                data-tile-surface="default"
+                onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
+                style={{ order }}
+                className={tileClassName}
+            >
+                {isLoading ? (
+                    <WidgetSkeleton
+                        variant="card"
+                        title={`${resolved.title} (${effectiveLang.toUpperCase()})`}
+                        icon="ph-duotone ph-article"
+                        iconColor="text-slate-700 dark:text-slate-200"
+                    />
+                ) : (
+                    error && (
+                        <>
+                            <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                                <span className="truncate">{resolved.title}</span>
+                                <i className="ph-duotone ph-article text-base"></i>
+                            </div>
+                            <WidgetError
+                                message={error}
+                                onRetry={() => void refetch()}
+                                arrangeMode={arrangeMode}
+                            />
+                        </>
+                    )
+                )}
+
+                <ArrangeTileOverlay
+                    widget={widget}
+                    screen={screen}
+                    tileSize={tileSize}
+                    arrangeMode={arrangeMode}
+                    onEdit={onEdit}
+                    onDelete={onDelete}
+                    onResizePointerDown={onResizePointerDown}
+                />
+            </div>
+        );
+    }
+
     return (
         <a
             data-screen={screen}
@@ -53,73 +103,48 @@ export const NewsWiki: React.FC<WidgetProps> = ({
             data-tile-surface="default"
             onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
             style={{ order }}
-            href={data?.url || fallbackHref}
+            href={data.url || fallbackHref}
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => {
-                if (arrangeMode || !data) {
+                if (arrangeMode) {
                     e.preventDefault();
                 }
             }}
-            className={`${spanClass} ${dragClass} tile-interactive bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600 rounded-2xl p-3.5 flex flex-col justify-between overflow-hidden group`.trim()}
+            className={tileClassName}
         >
-            {isLoading && !data ? (
-                <WidgetSkeleton
-                    variant="card"
-                    title={`${resolved.title} (${effectiveLang.toUpperCase()})`}
-                    icon="ph-duotone ph-article"
-                    iconColor="text-slate-700 dark:text-slate-200"
-                />
-            ) : error && !data ? (
-                <>
-                    <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                        <span className="truncate">{resolved.title}</span>
-                        <i className="ph-duotone ph-article text-base"></i>
-                    </div>
-                    <WidgetError
-                        message={error}
-                        onRetry={() => void refetch()}
-                        arrangeMode={arrangeMode}
+            <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <span className="flex items-center gap-1.5 font-medium truncate">
+                    <i className="ph-duotone ph-article text-base text-slate-700 dark:text-slate-200 shrink-0"></i>
+                    <span className="truncate">
+                        {`${resolved.title} (${effectiveLang.toUpperCase()})`}
+                    </span>
+                    <WidgetStatusDot isFetching={isFetching} error={error} />
+                </span>
+                <i className="ph ph-arrow-up-right text-sm group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0"></i>
+            </div>
+
+            {data.image && !imageFailed && (
+                <div className="relative overflow-hidden rounded-xl h-24 w-full bg-slate-100 dark:bg-slate-800 my-1.5 flex items-center justify-center">
+                    <img
+                        src={data.image}
+                        alt={data.imageAlt || data.title}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        onError={() => setImageFailed(true)}
+                        className="w-full h-full object-cover"
                     />
-                </>
-            ) : (
-                data && (
-                    <>
-                        <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                            <span className="flex items-center gap-1.5 font-medium truncate">
-                                <i className="ph-duotone ph-article text-base text-slate-700 dark:text-slate-200 shrink-0"></i>
-                                <span className="truncate">
-                                    {`${resolved.title} (${effectiveLang.toUpperCase()})`}
-                                </span>
-                                <WidgetStatusDot isFetching={isFetching} error={error} />
-                            </span>
-                            <i className="ph ph-arrow-up-right text-sm group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0"></i>
-                        </div>
-
-                        {data.image && !imageFailed && (
-                            <div className="relative overflow-hidden rounded-xl h-24 w-full bg-slate-100 dark:bg-slate-800 my-1.5 flex items-center justify-center">
-                                <img
-                                    src={data.image}
-                                    alt={data.imageAlt || data.title}
-                                    loading="lazy"
-                                    referrerPolicy="no-referrer"
-                                    onError={() => setImageFailed(true)}
-                                    className="w-full h-full object-cover"
-                                />
-                            </div>
-                        )}
-
-                        <div>
-                            <h3 className="text-sm font-semibold leading-tight text-slate-900 dark:text-slate-100">
-                                {data.title}
-                            </h3>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5 leading-snug">
-                                {data.summary}
-                            </p>
-                        </div>
-                    </>
-                )
+                </div>
             )}
+
+            <div>
+                <h3 className="text-sm font-semibold leading-tight text-slate-900 dark:text-slate-100">
+                    {data.title}
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5 leading-snug">
+                    {data.summary}
+                </p>
+            </div>
 
             <ArrangeTileOverlay
                 widget={widget}

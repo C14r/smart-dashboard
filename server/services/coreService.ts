@@ -5,8 +5,10 @@ import path from 'node:path';
 import { serverCache, type CacheLoadResult } from '../cache.ts';
 import { executeTargetHttpRequest, type AllowedHttpMethod } from '../providers/core.ts';
 import { HttpApiError } from '../providers/http.ts';
-import { resolveSecretsInText } from '../secretStore.ts';
+import { doesHostMatchAllowedHosts, resolveSecretsForOutboundRequest } from '../secretStore.ts';
 import { sanitizeCustomHeaders } from '../security.ts';
+
+const REDACTED_SECRET_MARKER = '[REDACTED_SECRET]';
 
 export type ThresholdMode = 'none' | 'above' | 'below';
 export type ThresholdState = 'normal' | 'warn' | 'crit';
@@ -250,6 +252,87 @@ function evaluateThreshold(
     return 'normal';
 }
 
+function buildSecretNeedles(secretValues: readonly string[]): string[] {
+    const needles = new Set<string>();
+    for (const rawValue of secretValues) {
+        if (!rawValue || rawValue.length < 3) {
+            continue;
+        }
+        needles.add(rawValue);
+        const urlEncoded = encodeURIComponent(rawValue);
+        if (urlEncoded.length >= 3) {
+            needles.add(urlEncoded);
+        }
+        const base64Encoded = Buffer.from(rawValue, 'utf8').toString('base64');
+        if (base64Encoded.length >= 4) {
+            needles.add(base64Encoded);
+        }
+    }
+    return Array.from(needles).sort((left, right) => right.length - left.length);
+}
+
+function scrubSecretsFromText(text: string, needles: readonly string[]): string {
+    if (!text || needles.length === 0) {
+        return text;
+    }
+    let scrubbed = text;
+    for (const needle of needles) {
+        if (scrubbed.includes(needle)) {
+            scrubbed = scrubbed.split(needle).join(REDACTED_SECRET_MARKER);
+        }
+    }
+    return scrubbed;
+}
+
+function scrubSecretsFromJsonValue(value: unknown, needles: readonly string[], depth = 0): unknown {
+    if (needles.length === 0 || depth > 12 || value === null || value === undefined) {
+        return value;
+    }
+    if (typeof value === 'string') {
+        return scrubSecretsFromText(value, needles);
+    }
+    if (typeof value === 'number') {
+        return needles.includes(String(value)) ? REDACTED_SECRET_MARKER : value;
+    }
+    if (Array.isArray(value)) {
+        return value.map((item) => scrubSecretsFromJsonValue(item, needles, depth + 1));
+    }
+    if (typeof value === 'object') {
+        const sanitizedObject: Record<string, unknown> = {};
+        for (const [key, childValue] of Object.entries(value as Record<string, unknown>)) {
+            if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+                continue;
+            }
+            const cleanKey = scrubSecretsFromText(key, needles);
+            sanitizedObject[cleanKey] = scrubSecretsFromJsonValue(childValue, needles, depth + 1);
+        }
+        return sanitizedObject;
+    }
+    return value;
+}
+
+function buildRedirectHostGuard(
+    allowedHostSets: ReadonlyArray<readonly string[]>,
+): ((nextUrl: URL) => void) | undefined {
+    if (allowedHostSets.length === 0) {
+        return undefined;
+    }
+    return (nextUrl: URL) => {
+        const nextHost = nextUrl.hostname
+            .trim()
+            .toLowerCase()
+            .replace(/^\[|\]$/g, '');
+        for (const allowedHosts of allowedHostSets) {
+            if (!doesHostMatchAllowedHosts(nextHost, allowedHosts)) {
+                throw new HttpApiError(
+                    403,
+                    `Weiterleitung an Host „${nextHost}“ blockiert: verwendete Secrets sind für diesen Ziel-Host nicht freigegeben.`,
+                );
+            }
+        }
+    };
+}
+
 export async function fetchCustomApiData(parameters: {
     url: string;
     method?: 'GET' | 'POST';
@@ -265,12 +348,31 @@ export async function fetchCustomApiData(parameters: {
     forceRefresh?: boolean;
 }): Promise<CacheLoadResult<CustomApiResultPayload>> {
     const method: 'GET' | 'POST' = parameters.method === 'POST' ? 'POST' : 'GET';
-    const resolvedHeadersText = await resolveSecretsInText(parameters.headersText || '');
-    const resolvedBodyText =
+    const headerResolution = await resolveSecretsForOutboundRequest(parameters.headersText || '', {
+        targetUrl: parameters.url,
+        blockPackageSecrets: true,
+        requireAllowedHost: true,
+    });
+    const bodyResolution =
         method === 'POST' && parameters.bodyText
-            ? await resolveSecretsInText(parameters.bodyText)
-            : undefined;
-    const cleanHeaders = sanitizeCustomHeaders(resolvedHeadersText);
+            ? await resolveSecretsForOutboundRequest(parameters.bodyText, {
+                  targetUrl: parameters.url,
+                  blockPackageSecrets: true,
+                  requireAllowedHost: true,
+              })
+            : { resolvedText: undefined, resolvedValues: [], allowedHostSets: [] };
+
+    const cleanHeaders = sanitizeCustomHeaders(headerResolution.resolvedText);
+    const resolvedBodyText = bodyResolution.resolvedText;
+    const secretNeedles = buildSecretNeedles([
+        ...headerResolution.resolvedValues,
+        ...bodyResolution.resolvedValues,
+    ]);
+    const redirectGuard = buildRedirectHostGuard([
+        ...headerResolution.allowedHostSets,
+        ...bodyResolution.allowedHostSets,
+    ]);
+
     const template = (parameters.template || '').trim().slice(0, 240);
     const secondaryTemplate = (parameters.secondaryTemplate || '').trim().slice(0, 240);
     const pollSec = Math.max(15, Math.min(3600, Math.round(parameters.pollSec ?? 60)));
@@ -286,6 +388,7 @@ export async function fetchCustomApiData(parameters: {
             headers: cleanHeaders,
             bodyText: method === 'POST' ? resolvedBodyText : undefined,
             timeoutMs: 7000,
+            assertRedirectAllowed: redirectGuard,
         });
 
         if (!response.ok) {
@@ -300,10 +403,17 @@ export async function fetchCustomApiData(parameters: {
             throw new HttpApiError(502, 'Antwort der API ist kein gültiges JSON');
         }
 
-        const primary = resolveTemplateOrPath(template, parsedJson);
+        const sanitizedJson = scrubSecretsFromJsonValue(parsedJson, secretNeedles);
+
+        const primary = resolveTemplateOrPath(template, sanitizedJson);
         const secondary = secondaryTemplate
-            ? resolveTemplateOrPath(secondaryTemplate, parsedJson).rendered
+            ? resolveTemplateOrPath(secondaryTemplate, sanitizedJson).rendered
             : undefined;
+        const scrubbedPrimary = scrubSecretsFromText(primary.rendered, secretNeedles);
+        const scrubbedSecondary = secondary
+            ? scrubSecretsFromText(secondary, secretNeedles)
+            : undefined;
+
         const thresholdState = evaluateThreshold(
             primary.numericValue,
             thresholdMode,
@@ -319,8 +429,8 @@ export async function fetchCustomApiData(parameters: {
         }
 
         return {
-            renderedValue: primary.rendered,
-            ...(secondary ? { secondaryRendered: secondary } : {}),
+            renderedValue: scrubbedPrimary,
+            ...(scrubbedSecondary ? { secondaryRendered: scrubbedSecondary } : {}),
             numericValue: primary.numericValue,
             thresholdState,
             statusCode: resp.status,
@@ -328,7 +438,12 @@ export async function fetchCustomApiData(parameters: {
             fetchedAt: Date.now(),
             host,
             ...(parameters.includePaths
-                ? { availablePaths: collectSampleJsonPaths(parsedJson) }
+                ? {
+                      availablePaths: collectSampleJsonPaths(sanitizedJson).map((entry) => ({
+                          path: scrubSecretsFromText(entry.path, secretNeedles),
+                          preview: scrubSecretsFromText(entry.preview, secretNeedles),
+                      })),
+                  }
                 : {}),
         };
     };
@@ -366,12 +481,30 @@ export async function triggerWebhook(parameters: {
     const allowedMethods = new Set<AllowedHttpMethod>(['POST', 'PUT', 'PATCH', 'GET']);
     const method: AllowedHttpMethod =
         parameters.method && allowedMethods.has(parameters.method) ? parameters.method : 'POST';
-    const resolvedHeadersText = await resolveSecretsInText(parameters.headersText || '');
-    const resolvedPayloadText =
+    const headerResolution = await resolveSecretsForOutboundRequest(parameters.headersText || '', {
+        targetUrl: parameters.url,
+        blockPackageSecrets: true,
+        requireAllowedHost: true,
+    });
+    const payloadResolution =
         method !== 'GET' && parameters.payloadText
-            ? await resolveSecretsInText(parameters.payloadText)
-            : undefined;
-    const cleanHeaders = sanitizeCustomHeaders(resolvedHeadersText);
+            ? await resolveSecretsForOutboundRequest(parameters.payloadText, {
+                  targetUrl: parameters.url,
+                  blockPackageSecrets: true,
+                  requireAllowedHost: true,
+              })
+            : { resolvedText: undefined, resolvedValues: [], allowedHostSets: [] };
+
+    const cleanHeaders = sanitizeCustomHeaders(headerResolution.resolvedText);
+    const resolvedPayloadText = payloadResolution.resolvedText;
+    const secretNeedles = buildSecretNeedles([
+        ...headerResolution.resolvedValues,
+        ...payloadResolution.resolvedValues,
+    ]);
+    const redirectGuard = buildRedirectHostGuard([
+        ...headerResolution.allowedHostSets,
+        ...payloadResolution.allowedHostSets,
+    ]);
 
     const resp = await executeTargetHttpRequest({
         url: parameters.url,
@@ -379,6 +512,7 @@ export async function triggerWebhook(parameters: {
         headers: cleanHeaders,
         bodyText: method !== 'GET' ? resolvedPayloadText : undefined,
         timeoutMs: 7000,
+        assertRedirectAllowed: redirectGuard,
     });
 
     let host: string;
@@ -388,7 +522,10 @@ export async function triggerWebhook(parameters: {
         host = '';
     }
 
-    const compactPreview = resp.bodyText.replace(/\s+/g, ' ').trim().slice(0, 180);
+    const compactPreview = scrubSecretsFromText(
+        resp.bodyText.replace(/\s+/g, ' ').trim().slice(0, 180),
+        secretNeedles,
+    );
 
     return {
         ok: resp.ok,

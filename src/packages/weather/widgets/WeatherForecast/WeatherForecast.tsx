@@ -67,20 +67,47 @@ export const WeatherForecast: React.FC<WidgetProps> = ({
     const translateWeekday = (day: string): string =>
         (messages.packages.weather.weekdays as Record<string, string>)[day] ?? day;
 
+    const isInteractive = !arrangeMode && Boolean(data);
+    const handleToggleView = () => {
+        if (isInteractive) {
+            setWeatherView((previous) => (previous === 'current' ? 'forecast' : 'current'));
+        }
+    };
+
     return (
-        <button
-            type="button"
+        <div
+            role={isInteractive ? 'button' : undefined}
+            tabIndex={isInteractive ? 0 : undefined}
             data-screen={screen}
             data-tile-id={widget.id}
             data-tile-surface="default"
             onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
             style={{ order }}
-            onClick={() => {
-                if (!arrangeMode && data) {
-                    setWeatherView((previous) => (previous === 'current' ? 'forecast' : 'current'));
+            onClick={(e) => {
+                if (!isInteractive) {
+                    return;
+                }
+                if (
+                    e.target !== e.currentTarget &&
+                    (e.target as HTMLElement).closest('button, a')
+                ) {
+                    return;
+                }
+                handleToggleView();
+            }}
+            onKeyDown={(e) => {
+                if (
+                    isInteractive &&
+                    e.target === e.currentTarget &&
+                    (e.key === 'Enter' || e.key === ' ')
+                ) {
+                    e.preventDefault();
+                    handleToggleView();
                 }
             }}
-            className={`${spanClass} ${dragClass} tile-interactive bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-sky-400/70 rounded-2xl p-4 flex flex-col justify-between text-left cursor-pointer`.trim()}
+            className={`${spanClass} ${dragClass} relative ${
+                isInteractive ? 'tile-interactive hover:border-sky-400/70 cursor-pointer' : ''
+            } bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col justify-between text-left`.trim()}
         >
             {isLoading && !data ? (
                 <WidgetSkeleton
@@ -290,6 +317,6 @@ export const WeatherForecast: React.FC<WidgetProps> = ({
                 onDelete={onDelete}
                 onResizePointerDown={onResizePointerDown}
             />
-        </button>
+        </div>
     );
 };

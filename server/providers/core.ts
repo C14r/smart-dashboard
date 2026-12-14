@@ -364,6 +364,7 @@ export async function executeTargetHttpRequest(parameters: {
     headers?: Record<string, string>;
     bodyText?: string;
     timeoutMs?: number;
+    assertRedirectAllowed?: (nextUrl: URL) => void;
 }): Promise<TargetHttpResponse> {
     const timeoutMs = Math.max(1000, Math.min(10000, parameters.timeoutMs ?? 7000));
     const start = performance.now();
@@ -411,7 +412,11 @@ export async function executeTargetHttpRequest(parameters: {
                     );
                 }
                 const nextRawUrl = new URL(location, currentUrl).toString();
-                currentUrl = (await assertSafeTargetUrl(nextRawUrl)).toString();
+                const verifiedNextUrl = await assertSafeTargetUrl(nextRawUrl);
+                if (parameters.assertRedirectAllowed) {
+                    parameters.assertRedirectAllowed(verifiedNextUrl);
+                }
+                currentUrl = verifiedNextUrl.toString();
                 if (resp.status === 301 || resp.status === 302 || resp.status === 303) {
                     currentMethod = 'GET';
                     currentBody = undefined;

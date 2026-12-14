@@ -32,6 +32,7 @@
     "tests/dashboardGridTileSize.test.ts",
     "tests/calendarClockMonth.test.ts",
     "tests/authClient.test.ts",
-    "tests/liveTools.test.ts"
+    "tests/liveTools.test.ts",
+    "tests/widgetDomNesting.test.ts"
   ]
 }

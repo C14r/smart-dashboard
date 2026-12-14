@@ -29,9 +29,9 @@ A modular, self-hosted startpage, smart-home control center, and homelab dashboa
   - `?` **Scoped Searches** (`?g`, `?ddg`, `?yt`, `?gh`, `?w`, `?maps`, `?ecosia`, `?sp`, and custom providers with inline tag chips).
   - `/` **Slash Commands** (`/hue:*`, `/docker:*`, `/arrange`, `/theme`, `/refresh`, `/settings`, and more with `Tab` autocomplete).
   - **Built-in Live Tools**: Inline calculator & percentage phrases, unit/speed/volume/area/data/CSS/temperature converters, calendar week & date arithmetic, hex/RGB color preview, Unix timestamps, and automatic parcel carrier tracking links (DHL, DPD, Hermes, GLS, UPS, FedEx, Deutsche Post)—plus clipboard detection and server-backed frecency history.
-- **Protected Credentials & Optional Login**: Passwords, API tokens, and private calendar URLs are stored write-only on the server (`DATA_DIR/secrets.json`, `0o600`), referenced safely as `{{secret:NAME}}`, and never returned to the browser. Optionally protect the entire dashboard with `DASHBOARD_ACCESS_PASSWORD` (signed `HttpOnly` cookie with brute-force throttling).
+- **Protected Credentials & Optional Login**: Passwords, API tokens, and private calendar URLs are stored write-only on the server (`DATA_DIR/secrets.json`, `0o600`), referenced safely as `{{secret:NAME}}`, and never returned to the browser. Built-in package secrets stay isolated from Custom API/Webhook tiles, custom secrets are bound to explicit target hosts with response scrubbing, and optional login (`DASHBOARD_ACCESS_PASSWORD`) protects `/api/*` with a signed `HttpOnly` cookie and brute-force throttling.
 - **Workspace Presets & Demo Mode**: Start clean with **Minimal (Production)**, explore everything with **Demo Setup**, or preview tile sizes with **Widget Showcase**—and toggle sample data anytime via Demo Mode in System settings.
-- **Portable Backup & Installable PWA**: Export or restore full JSON bundles (including uploaded wallpapers) and install Smart Dashboard as a standalone desktop or mobile app with offline status awareness.
+- **Portable Backup & Installable PWA**: Export or restore full JSON bundles (including uploaded wallpapers, intentionally omitting secrets) and install Smart Dashboard as a standalone desktop or mobile app with offline status awareness.
 
 ---
 
@@ -288,12 +288,19 @@ ALLOW_PRIVATE_API_TARGETS=true
 DASHBOARD_ACCESS_PASSWORD=change-me
 ```
 
-### Security, LAN Targets & Reverse Proxy Notes
+### Security, Secrets, Backups & Server Migration
 
+- **Write-Only Secret Isolation & Host Binding (`data/secrets.json`)**:
+  - Passwords, API tokens, and private calendar URLs are stored exclusively on the server (`DATA_DIR/secrets.json`, `0o600`) and never sent back to the browser.
+  - Built-in package secret namespaces (`hue.*`, `fritz.*`, `calendar.*`, `mail.*`, `portainer.*`, `shop.*`) are blocked from **API Query** (`custom-api`) and **Webhook** tiles so internal integration credentials cannot be redirected to external URLs.
+  - Custom secrets used in Custom API / Webhook headers or payloads must be bound to explicit allowed target hostnames (e.g., `api.example.com` or `*.home.arpa`); cross-host redirects are rejected whenever secrets are attached, and resolved secret values (raw, URL-encoded, and Base64 forms) are scrubbed from API responses and previews before leaving the server.
 - **Private LAN Targets (`ALLOW_PRIVATE_API_TARGETS`)**: Server-side fetches for Bookmarks, Custom APIs, Webhooks, Portainer, FRITZ!Box, and feeds block loopback/private IP ranges by default to prevent SSRF on public servers. Set `ALLOW_PRIVATE_API_TARGETS=true` on a trusted LAN or homelab host (cloud metadata & link-local IPs like `169.254.169.254` always stay blocked). For `.local` mDNS resolution inside Docker on Linux, uncomment `network_mode: host` in `docker-compose.yml`.
 - **Authentication**: Set `DASHBOARD_ACCESS_PASSWORD` to require login across `/api/*` (30-day signed `HttpOnly` cookie with brute-force rate limiting). Set `DASHBOARD_AUTH=off` to disable login cleanly behind reverse-proxy SSO (Authentik/Authelia) or on an isolated LAN, or `DASHBOARD_AUTH=password` to fail startup if no password is configured.
 - **Reverse Proxy (Caddy / Nginx / Traefik)**: Serve over **HTTPS** outside `localhost` so PWA installation and clipboard checks work smoothly. Express trusts `loopback, linklocal, uniquelocal` by default (`TRUST_PROXY`).
-- **Backups**: Export/import portable JSON bundles under **Settings → System → Backup & Restore** (embedded wallpapers included; server-side secrets excluded for security) or back up `./data` directly.
+- **Backups & Why Secrets Are Omitted**:
+  - **Settings → System → Backup & Restore** exports a portable JSON bundle containing dashboards, tiles, settings, shortcuts, to-dos, and embedded wallpapers—**intentionally omitting secret values** so downloaded browser backups never leak plaintext credentials (the bundle only records `requiredSecrets` key names).
+  - **Same-server restore**: Restoring a JSON backup on the existing server keeps all credentials in `DATA_DIR/secrets.json` working automatically.
+  - **Backing up secrets & migrating servers**: To back up secrets or move Smart Dashboard to a new host without re-entering passwords, back up the `./data` volume (especially `data/secrets.json` with `chmod 600`) plus any `.env` file via SSH/SFTP or volume snapshots alongside your JSON backup. On a fresh server without `secrets.json`, import the JSON backup and re-enter the listed `requiredSecrets` keys in Settings.
 
 ### Environment Variables Overview
 

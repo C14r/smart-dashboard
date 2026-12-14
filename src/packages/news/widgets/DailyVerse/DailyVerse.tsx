@@ -35,20 +35,47 @@ export const DailyVerse: React.FC<WidgetProps> = ({
         return null;
     }
 
+    const isInteractive = !arrangeMode && Boolean(data);
+    const handleToggleVerse = () => {
+        if (isInteractive) {
+            setVerseIndex((previous) => previous + 1);
+        }
+    };
+
     return (
-        <button
-            type="button"
+        <div
+            role={isInteractive ? 'button' : undefined}
+            tabIndex={isInteractive ? 0 : undefined}
             data-screen={screen}
             data-tile-id={widget.id}
             data-tile-surface="default"
             onPointerDown={(e) => onPointerDown(e, screen, widget.id)}
             style={{ order }}
-            onClick={() => {
-                if (!arrangeMode) {
-                    setVerseIndex((previous) => previous + 1);
+            onClick={(e) => {
+                if (!isInteractive) {
+                    return;
+                }
+                if (
+                    e.target !== e.currentTarget &&
+                    (e.target as HTMLElement).closest('button, a')
+                ) {
+                    return;
+                }
+                handleToggleVerse();
+            }}
+            onKeyDown={(e) => {
+                if (
+                    isInteractive &&
+                    e.target === e.currentTarget &&
+                    (e.key === 'Enter' || e.key === ' ')
+                ) {
+                    e.preventDefault();
+                    handleToggleVerse();
                 }
             }}
-            className={`${spanClass} ${dragClass} tile-interactive bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-accent-400/70 rounded-2xl px-5 py-3 flex flex-col items-center justify-center text-center cursor-pointer`.trim()}
+            className={`${spanClass} ${dragClass} relative ${
+                isInteractive ? 'tile-interactive hover:border-accent-400/70 cursor-pointer' : ''
+            } bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-5 py-3 flex flex-col items-center justify-center text-center`.trim()}
         >
             {isLoading && !data ? (
                 <WidgetSkeleton
@@ -89,6 +116,6 @@ export const DailyVerse: React.FC<WidgetProps> = ({
                 onDelete={onDelete}
                 onResizePointerDown={onResizePointerDown}
             />
-        </button>
+        </div>
     );
 };

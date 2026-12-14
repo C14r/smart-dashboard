@@ -324,6 +324,7 @@ export const CustomApiSettings: React.FC<WidgetSettingsProps> = ({ widget, onUpd
                 headersText={config.headersText}
                 bodyOrPayloadText={config.bodyText}
                 bodyFieldKind="body"
+                targetUrl={config.url}
                 onInsertHeaderLine={(headerLine) => {
                     const nextHeaders = config.headersText.trim()
                         ? `${config.headersText.trimEnd()}\n${headerLine}`

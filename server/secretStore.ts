@@ -5,20 +5,41 @@ import path from 'node:path';
 import { HttpApiError } from './providers/http.ts';
 import { getDataDir } from './stateStore.ts';
 
+interface SecretStoreEntry {
+    value: string;
+    allowedHosts?: string[];
+}
+
 interface SecretStoreDocument {
-    version: 1;
-    secrets: Record<string, string>;
+    version: 1 | 2;
+    secrets: Record<string, string | SecretStoreEntry>;
+}
+
+interface NormalizedSecretRecord {
+    value: string;
+    allowedHosts: string[];
 }
 
 export interface SecretStatusEntry {
     key: string;
     isSet: boolean;
+    allowedHosts?: string[];
 }
 
 const SECRET_KEY_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,95}$/;
 const SECRET_PLACEHOLDER_PATTERN = /\{\{\s*secret:([a-zA-Z0-9][a-zA-Z0-9._:-]{0,95})\s*\}\}/g;
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const MAX_SECRET_VALUE_LENGTH = 4096;
+const MAX_ALLOWED_HOSTS_PER_SECRET = 10;
+
+const PACKAGE_SECRET_PREFIXES = [
+    'hue.',
+    'fritz.',
+    'calendar.',
+    'mail.',
+    'portainer.',
+    'shop.',
+] as const;
 
 const SENSITIVE_HEADER_PATTERN = /(token|secret|key|authorization|auth|password)/i;
 const PLACEHOLDER_VALUE_PATTERN =
@@ -28,6 +49,154 @@ let secretWriteChain: Promise<void> = Promise.resolve();
 
 function getSecretsFilePath(): string {
     return path.join(getDataDir(), 'secrets.json');
+}
+
+export function isPackageInternalSecretKey(rawKey: string): boolean {
+    const normalized = rawKey.trim().toLowerCase();
+    return PACKAGE_SECRET_PREFIXES.some((prefix) => normalized.startsWith(prefix));
+}
+
+export function extractHostnameFromTargetUrl(rawUrl: string): string | null {
+    const trimmed = rawUrl.trim();
+    if (!trimmed) {
+        return null;
+    }
+    try {
+        const parsed = new URL(trimmed);
+        const hostname = parsed.hostname
+            .trim()
+            .toLowerCase()
+            .replace(/^\[|\]$/g, '');
+        return hostname || null;
+    } catch {
+        return null;
+    }
+}
+
+function normalizeSingleHostPattern(rawHost: string): string {
+    let candidate = rawHost.trim().toLowerCase();
+    if (!candidate) {
+        return '';
+    }
+
+    if (/^[a-z][a-z0-9+.-]*:\/\//i.test(candidate)) {
+        const extracted = extractHostnameFromTargetUrl(candidate);
+        if (!extracted) {
+            throw new HttpApiError(400, `Ungültiger Host-Eintrag „${rawHost.trim()}“.`);
+        }
+        candidate = extracted;
+    } else {
+        candidate = candidate.replace(/^\[|\]$/g, '');
+        if (/[/?#@\s]/.test(candidate)) {
+            throw new HttpApiError(400, `Ungültiger Host-Eintrag „${rawHost.trim()}“.`);
+        }
+        // Strip optional trailing :port on hostnames or IPv4 addresses
+        if (/^[^:]+:\d{1,5}$/.test(candidate)) {
+            candidate = candidate.replace(/:\d{1,5}$/, '');
+        }
+    }
+
+    if (!candidate || candidate === '*' || candidate.length > 253) {
+        throw new HttpApiError(
+            400,
+            'Wildcard „*“ ohne Domain ist nicht erlaubt. Bitte einen konkreten Host (z. B. api.example.com oder *.example.com) angeben.',
+        );
+    }
+
+    if (candidate.startsWith('*.')) {
+        const suffix = candidate.slice(2);
+        if (
+            !suffix ||
+            suffix.includes('*') ||
+            !suffix.includes('.') ||
+            suffix.startsWith('.') ||
+            suffix.endsWith('.') ||
+            !/^[a-z0-9.-]+$/.test(suffix)
+        ) {
+            throw new HttpApiError(
+                400,
+                `Ungültiges Host-Muster „${rawHost.trim()}“ (z. B. *.example.com verwenden).`,
+            );
+        }
+        return `*.${suffix}`;
+    }
+
+    if (candidate.includes('*')) {
+        throw new HttpApiError(
+            400,
+            `Ungültiges Host-Muster „${rawHost.trim()}“. Wildcards sind nur als Subdomain-Präfix (*.domain.tld) zulässig.`,
+        );
+    }
+
+    if (!/^[a-z0-9.:-]+$/.test(candidate) || candidate.startsWith('.') || candidate.endsWith('.')) {
+        throw new HttpApiError(400, `Ungültiger Hostname „${rawHost.trim()}“.`);
+    }
+
+    return candidate;
+}
+
+export function normalizeAllowedHosts(rawHosts: unknown): string[] {
+    let entries: string[];
+    if (Array.isArray(rawHosts)) {
+        entries = rawHosts.filter((item): item is string => typeof item === 'string');
+    } else if (typeof rawHosts === 'string') {
+        entries = rawHosts.split(/[\s,;]+/);
+    } else if (rawHosts === undefined || rawHosts === null) {
+        return [];
+    } else {
+        throw new HttpApiError(400, 'allowedHosts muss eine Liste von Hostnamen sein.');
+    }
+
+    const deduped: string[] = [];
+    const seen = new Set<string>();
+    for (const rawEntry of entries) {
+        const trimmed = rawEntry.trim();
+        if (!trimmed) {
+            continue;
+        }
+        const normalized = normalizeSingleHostPattern(trimmed);
+        if (normalized && !seen.has(normalized)) {
+            seen.add(normalized);
+            deduped.push(normalized);
+            if (deduped.length >= MAX_ALLOWED_HOSTS_PER_SECRET) {
+                break;
+            }
+        }
+    }
+    return deduped;
+}
+
+export function doesHostMatchAllowedHosts(
+    hostname: string,
+    allowedHosts: readonly string[],
+): boolean {
+    const target = hostname
+        .trim()
+        .toLowerCase()
+        .replace(/^\[|\]$/g, '');
+    if (!target || allowedHosts.length === 0) {
+        return false;
+    }
+
+    for (const pattern of allowedHosts) {
+        const normalizedPattern = pattern
+            .trim()
+            .toLowerCase()
+            .replace(/^\[|\]$/g, '');
+        if (!normalizedPattern) {
+            continue;
+        }
+        if (normalizedPattern.startsWith('*.')) {
+            const suffix = normalizedPattern.slice(2);
+            if (suffix && target.endsWith(`.${suffix}`) && target.length > suffix.length + 1) {
+                return true;
+            }
+        } else if (target === normalizedPattern) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 export function validateSecretKey(rawKey: unknown): string {
@@ -48,15 +217,47 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-async function readSecretStoreFromDisk(): Promise<SecretStoreDocument> {
+function parseStoredSecretRecord(rawEntry: unknown): NormalizedSecretRecord | null {
+    if (typeof rawEntry === 'string') {
+        if (!rawEntry) {
+            return null;
+        }
+        return {
+            value: rawEntry.slice(0, MAX_SECRET_VALUE_LENGTH),
+            allowedHosts: [],
+        };
+    }
+
+    if (
+        isPlainRecord(rawEntry) &&
+        typeof rawEntry.value === 'string' &&
+        rawEntry.value.length > 0
+    ) {
+        let allowedHosts: string[];
+        try {
+            allowedHosts = normalizeAllowedHosts(rawEntry.allowedHosts);
+        } catch {
+            allowedHosts = [];
+        }
+        return {
+            value: rawEntry.value.slice(0, MAX_SECRET_VALUE_LENGTH),
+            allowedHosts,
+        };
+    }
+
+    return null;
+}
+
+async function readNormalizedSecretStoreFromDisk(): Promise<Map<string, NormalizedSecretRecord>> {
     const filePath = getSecretsFilePath();
+    const result = new Map<string, NormalizedSecretRecord>();
     if (!fs.existsSync(filePath)) {
-        return { version: 1, secrets: {} };
+        return result;
     }
 
     const rawText = await fsPromises.readFile(filePath, 'utf8');
     if (!rawText.trim()) {
-        return { version: 1, secrets: {} };
+        return result;
     }
 
     let parsed: unknown;
@@ -67,29 +268,48 @@ async function readSecretStoreFromDisk(): Promise<SecretStoreDocument> {
     }
 
     if (!isPlainRecord(parsed) || !isPlainRecord(parsed.secrets)) {
-        return { version: 1, secrets: {} };
+        return result;
     }
 
-    const cleanSecrets: Record<string, string> = {};
     for (const [entryKey, entryValue] of Object.entries(parsed.secrets)) {
         if (!SECRET_KEY_PATTERN.test(entryKey) || FORBIDDEN_KEYS.has(entryKey)) {
             continue;
         }
-        if (typeof entryValue === 'string' && entryValue.length > 0) {
-            cleanSecrets[entryKey] = entryValue.slice(0, MAX_SECRET_VALUE_LENGTH);
+        const normalized = parseStoredSecretRecord(entryValue);
+        if (normalized) {
+            result.set(entryKey, normalized);
         }
     }
 
-    return {
-        version: 1,
-        secrets: cleanSecrets,
-    };
+    return result;
 }
 
-async function writeSecretStoreToDisk(document: SecretStoreDocument): Promise<void> {
+async function writeNormalizedSecretStoreToDisk(
+    records: ReadonlyMap<string, NormalizedSecretRecord>,
+): Promise<void> {
     await fsPromises.mkdir(getDataDir(), { recursive: true });
     const filePath = getSecretsFilePath();
     const temporaryPath = `${filePath}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+
+    let hasStructuredEntry = false;
+    const serializedSecrets: Record<string, string | SecretStoreEntry> = {};
+    for (const [key, record] of records.entries()) {
+        if (record.allowedHosts.length > 0) {
+            hasStructuredEntry = true;
+            serializedSecrets[key] = {
+                value: record.value,
+                allowedHosts: record.allowedHosts,
+            };
+        } else {
+            serializedSecrets[key] = record.value;
+        }
+    }
+
+    const document: SecretStoreDocument = {
+        version: hasStructuredEntry ? 2 : 1,
+        secrets: serializedSecrets,
+    };
+
     const serialized = JSON.stringify(document, null, 2);
     await fsPromises.writeFile(temporaryPath, serialized, { encoding: 'utf8', mode: 0o600 });
     await fsPromises.chmod(temporaryPath, 0o600);
@@ -100,15 +320,19 @@ async function writeSecretStoreToDisk(document: SecretStoreDocument): Promise<vo
 export async function readSecret(rawKey: string): Promise<string | null> {
     const cleanKey = validateSecretKey(rawKey);
     await secretWriteChain;
-    const store = await readSecretStoreFromDisk();
-    const value = store.secrets[cleanKey];
-    if (typeof value === 'string' && value.length > 0) {
-        return value;
+    const store = await readNormalizedSecretStoreFromDisk();
+    const record = store.get(cleanKey);
+    if (record && record.value.length > 0) {
+        return record.value;
     }
     return null;
 }
 
-export async function setSecret(rawKey: string, rawValue: unknown): Promise<string> {
+export async function setSecret(
+    rawKey: string,
+    rawValue: unknown,
+    options?: { allowedHosts?: unknown },
+): Promise<{ key: string; allowedHosts: string[] }> {
     const cleanKey = validateSecretKey(rawKey);
     if (typeof rawValue !== 'string' || rawValue.trim().length === 0) {
         throw new HttpApiError(400, 'Secret-Wert darf nicht leer sein');
@@ -117,10 +341,28 @@ export async function setSecret(rawKey: string, rawValue: unknown): Promise<stri
         throw new HttpApiError(400, 'Secret-Wert ist zu lang');
     }
 
+    const hasExplicitHosts = options !== undefined && options.allowedHosts !== undefined;
+    const normalizedExplicitHosts =
+        hasExplicitHosts && !isPackageInternalSecretKey(cleanKey)
+            ? normalizeAllowedHosts(options.allowedHosts)
+            : undefined;
+
+    let finalHosts: string[] = [];
+
     const task = secretWriteChain.then(async () => {
-        const store = await readSecretStoreFromDisk();
-        store.secrets[cleanKey] = rawValue;
-        await writeSecretStoreToDisk(store);
+        const store = await readNormalizedSecretStoreFromDisk();
+        const existing = store.get(cleanKey);
+        finalHosts = isPackageInternalSecretKey(cleanKey)
+            ? []
+            : normalizedExplicitHosts !== undefined
+              ? normalizedExplicitHosts
+              : existing?.allowedHosts || [];
+
+        store.set(cleanKey, {
+            value: rawValue,
+            allowedHosts: finalHosts,
+        });
+        await writeNormalizedSecretStoreToDisk(store);
     });
 
     secretWriteChain = task.then(
@@ -129,19 +371,58 @@ export async function setSecret(rawKey: string, rawValue: unknown): Promise<stri
     );
 
     await task;
-    return cleanKey;
+    return { key: cleanKey, allowedHosts: finalHosts };
+}
+
+export async function setSecretAllowedHosts(
+    rawKey: string,
+    rawAllowedHosts: unknown,
+): Promise<{ key: string; allowedHosts: string[] }> {
+    const cleanKey = validateSecretKey(rawKey);
+    if (isPackageInternalSecretKey(cleanKey)) {
+        throw new HttpApiError(
+            400,
+            'Interne Paket-Secrets können nicht für Custom-API- oder Webhook-Hosts freigegeben werden.',
+        );
+    }
+
+    const normalizedHosts = normalizeAllowedHosts(rawAllowedHosts);
+
+    const task = secretWriteChain.then(async () => {
+        const store = await readNormalizedSecretStoreFromDisk();
+        const existing = store.get(cleanKey);
+        if (!existing || !existing.value) {
+            throw new HttpApiError(
+                404,
+                `Secret „${cleanKey}“ ist noch nicht hinterlegt. Bitte zuerst einen Secret-Wert speichern.`,
+            );
+        }
+        store.set(cleanKey, {
+            value: existing.value,
+            allowedHosts: normalizedHosts,
+        });
+        await writeNormalizedSecretStoreToDisk(store);
+    });
+
+    secretWriteChain = task.then(
+        () => undefined,
+        () => undefined,
+    );
+
+    await task;
+    return { key: cleanKey, allowedHosts: normalizedHosts };
 }
 
 export async function deleteSecret(rawKey: string): Promise<boolean> {
     const cleanKey = validateSecretKey(rawKey);
 
     const task = secretWriteChain.then(async () => {
-        const store = await readSecretStoreFromDisk();
-        if (!(cleanKey in store.secrets)) {
+        const store = await readNormalizedSecretStoreFromDisk();
+        if (!store.has(cleanKey)) {
             return false;
         }
-        delete store.secrets[cleanKey];
-        await writeSecretStoreToDisk(store);
+        store.delete(cleanKey);
+        await writeNormalizedSecretStoreToDisk(store);
         return true;
     });
 
@@ -155,12 +436,13 @@ export async function deleteSecret(rawKey: string): Promise<boolean> {
 
 export async function listSecretStatuses(): Promise<SecretStatusEntry[]> {
     await secretWriteChain;
-    const store = await readSecretStoreFromDisk();
-    return Object.keys(store.secrets)
-        .sort((left, right) => left.localeCompare(right, 'en'))
-        .map((key) => ({
+    const store = await readNormalizedSecretStoreFromDisk();
+    return Array.from(store.entries())
+        .sort(([left], [right]) => left.localeCompare(right, 'en'))
+        .map(([key, record]) => ({
             key,
-            isSet: Boolean(store.secrets[key]),
+            isSet: Boolean(record.value),
+            ...(record.allowedHosts.length > 0 ? { allowedHosts: record.allowedHosts } : {}),
         }));
 }
 
@@ -182,34 +464,113 @@ export function extractSecretKeysFromText(rawText: unknown): string[] {
     return keys;
 }
 
-export async function resolveSecretsInText(rawText: string): Promise<string> {
+export interface OutboundSecretResolutionResult {
+    resolvedText: string;
+    resolvedValues: string[];
+    allowedHostSets: string[][];
+}
+
+export async function resolveSecretsForOutboundRequest(
+    rawText: string,
+    options?: {
+        targetUrl?: string;
+        blockPackageSecrets?: boolean;
+        requireAllowedHost?: boolean;
+    },
+): Promise<OutboundSecretResolutionResult> {
     if (!rawText || !rawText.includes('{{')) {
-        return rawText;
+        return {
+            resolvedText: rawText,
+            resolvedValues: [],
+            allowedHostSets: [],
+        };
     }
 
     const referencedKeys = extractSecretKeysFromText(rawText);
     if (referencedKeys.length === 0) {
-        return rawText;
+        return {
+            resolvedText: rawText,
+            resolvedValues: [],
+            allowedHostSets: [],
+        };
+    }
+
+    const blockPackageSecrets = options?.blockPackageSecrets ?? true;
+    const requireAllowedHost = options?.requireAllowedHost ?? true;
+    const targetHostname = options?.targetUrl
+        ? extractHostnameFromTargetUrl(options.targetUrl)
+        : null;
+
+    if (requireAllowedHost && !targetHostname) {
+        throw new HttpApiError(
+            400,
+            'Ziel-URL ist ungültig; Host-Prüfung für Secret-Platzhalter fehlgeschlagen.',
+        );
     }
 
     await secretWriteChain;
-    const store = await readSecretStoreFromDisk();
+    const store = await readNormalizedSecretStoreFromDisk();
     const resolvedMap = new Map<string, string>();
+    const resolvedValues: string[] = [];
+    const allowedHostSets: string[][] = [];
+
     for (const secretKey of referencedKeys) {
-        const secretValue = store.secrets[secretKey];
-        if (typeof secretValue !== 'string' || secretValue.length === 0) {
+        if (blockPackageSecrets && isPackageInternalSecretKey(secretKey)) {
+            throw new HttpApiError(
+                403,
+                `Paket-Secret „${secretKey}“ ist für die interne Integration reserviert und darf nicht in Custom-API- oder Webhook-Aufrufen verwendet werden.`,
+            );
+        }
+
+        const record = store.get(secretKey);
+        if (!record || record.value.length === 0) {
             throw new HttpApiError(
                 400,
                 `Secret „${secretKey}“ ist nicht hinterlegt. Bitte in den Einstellungen setzen.`,
             );
         }
-        resolvedMap.set(secretKey, secretValue);
+
+        if (requireAllowedHost) {
+            if (record.allowedHosts.length === 0) {
+                throw new HttpApiError(
+                    403,
+                    `Secret „${secretKey}“ hat noch keinen erlaubten Ziel-Host. Bitte in den Widget-Einstellungen an den Ziel-Host binden.`,
+                );
+            }
+            if (
+                !targetHostname ||
+                !doesHostMatchAllowedHosts(targetHostname, record.allowedHosts)
+            ) {
+                throw new HttpApiError(
+                    403,
+                    `Secret „${secretKey}“ ist für Host „${targetHostname ?? ''}“ nicht freigegeben (erlaubt: ${record.allowedHosts.join(', ')}).`,
+                );
+            }
+            allowedHostSets.push([...record.allowedHosts]);
+        }
+
+        resolvedMap.set(secretKey, record.value);
+        resolvedValues.push(record.value);
     }
 
     const replacer = new RegExp(SECRET_PLACEHOLDER_PATTERN.source, 'g');
-    return rawText.replace(replacer, (_fullMatch, secretKey: string) => {
+    const resolvedText = rawText.replace(replacer, (_fullMatch, secretKey: string) => {
         return resolvedMap.get(secretKey) ?? '';
     });
+
+    return {
+        resolvedText,
+        resolvedValues,
+        allowedHostSets,
+    };
+}
+
+export async function resolveSecretsInText(rawText: string): Promise<string> {
+    const result = await resolveSecretsForOutboundRequest(rawText, {
+        blockPackageSecrets: false,
+        requireAllowedHost: false,
+    });
+    return result.resolvedText;
 }
 
 export function isSecretPlaceholderReference(value: unknown, expectedKey?: string): boolean {
@@ -284,7 +645,7 @@ export async function migrateSecretsInState(state: {
 }): Promise<{ changed: boolean; migratedKeys: string[] }> {
     let changed = false;
     const migratedKeys: string[] = [];
-    const pendingSecrets: Array<{ key: string; value: string }> = [];
+    const pendingSecrets: Array<{ key: string; value: string; allowedHosts?: string[] }> = [];
     const usedKeys = new Set<string>();
 
     if (state.settings && isPlainRecord(state.settings.hue)) {
@@ -313,6 +674,12 @@ export async function migrateSecretsInState(state: {
             if (typeof headersText !== 'string' || !headersText.trim()) {
                 continue;
             }
+
+            const widgetTargetHost =
+                typeof widget.config.url === 'string'
+                    ? extractHostnameFromTargetUrl(widget.config.url)
+                    : null;
+            const derivedHosts = widgetTargetHost ? [widgetTargetHost] : undefined;
 
             for (const existingKey of extractSecretKeysFromText(headersText)) {
                 usedKeys.add(existingKey);
@@ -350,7 +717,11 @@ export async function migrateSecretsInState(state: {
                             return rawLine;
                         }
                         const secretKey = buildMigrationSecretKey(widget.id, headerName, usedKeys);
-                        pendingSecrets.push({ key: secretKey, value: tokenValue });
+                        pendingSecrets.push({
+                            key: secretKey,
+                            value: tokenValue,
+                            allowedHosts: derivedHosts,
+                        });
                         migratedKeys.push(secretKey);
                         widgetHeadersChanged = true;
                         return `${headerName}: Bearer {{secret:${secretKey}}}`;
@@ -362,7 +733,11 @@ export async function migrateSecretsInState(state: {
                 }
 
                 const secretKey = buildMigrationSecretKey(widget.id, headerName, usedKeys);
-                pendingSecrets.push({ key: secretKey, value: headerValue });
+                pendingSecrets.push({
+                    key: secretKey,
+                    value: headerValue,
+                    allowedHosts: derivedHosts,
+                });
                 migratedKeys.push(secretKey);
                 widgetHeadersChanged = true;
                 return `${headerName}: {{secret:${secretKey}}}`;
@@ -377,11 +752,21 @@ export async function migrateSecretsInState(state: {
 
     if (pendingSecrets.length > 0) {
         const task = secretWriteChain.then(async () => {
-            const store = await readSecretStoreFromDisk();
+            const store = await readNormalizedSecretStoreFromDisk();
             for (const entry of pendingSecrets) {
-                store.secrets[entry.key] = entry.value.slice(0, MAX_SECRET_VALUE_LENGTH);
+                const existing = store.get(entry.key);
+                const allowedHosts =
+                    entry.allowedHosts && entry.allowedHosts.length > 0
+                        ? Array.from(
+                              new Set([...(existing?.allowedHosts || []), ...entry.allowedHosts]),
+                          ).slice(0, MAX_ALLOWED_HOSTS_PER_SECRET)
+                        : existing?.allowedHosts || [];
+                store.set(entry.key, {
+                    value: entry.value.slice(0, MAX_SECRET_VALUE_LENGTH),
+                    allowedHosts,
+                });
             }
-            await writeSecretStoreToDisk(store);
+            await writeNormalizedSecretStoreToDisk(store);
         });
         secretWriteChain = task.then(
             () => undefined,
