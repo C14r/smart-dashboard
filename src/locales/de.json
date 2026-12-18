@@ -813,6 +813,14 @@
         "title": "Zurück",
         "description": "Navigationskachel zurück zum Haupt-Dashboard"
       },
+      "cat-prev-dashboard": {
+        "title": "Vorheriges Dashboard",
+        "description": "Springt zum vorherigen Dashboard in deiner Reihenfolge"
+      },
+      "cat-next-dashboard": {
+        "title": "Nächstes Dashboard",
+        "description": "Springt zum nächsten Dashboard in deiner Reihenfolge"
+      },
       "cat-settings": {
         "title": "Einstellungen",
         "description": "Direktzugriff auf die Dashboard-Einstellungen"
@@ -1404,6 +1412,10 @@
       "slideshowPaused": "Pausiert · {sec}s",
       "slideshowIntervalLabel": "Wechsel-Intervall",
       "slideshowIntervalDesc": "Anzeigedauer je Dashboard während der Diashow",
+      "dashboardStepWrapLabel": "Umlauf (Wrap-around)",
+      "dashboardStepWrapDesc": "Springt am Anfang oder Ende automatisch zum jeweils anderen Ende der Dashboard-Liste",
+      "dashboardStepShowTargetLabel": "Ziel-Dashboard anzeigen",
+      "dashboardStepShowTargetDesc": "Zeigt den Namen des nächsten bzw. vorherigen Dashboards als Untertitel (ab 2×1) und im Tooltip",
       "searchTriggerHint": "Suchleiste fokussieren",
       "searchTriggerPrefixLabel": "Präfix",
       "automationCustomApiTitle": "Custom API / JSON-Kacheln",

@@ -20,6 +20,11 @@ import { CustomApi } from '@/packages/core/widgets/CustomApi/CustomApi';
 import { CustomApiSettings } from '@/packages/core/widgets/CustomApi/CustomApiSettings';
 import { DashboardLink } from '@/packages/core/widgets/DashboardLink/DashboardLink';
 import { DashboardLinkSettings } from '@/packages/core/widgets/DashboardLink/DashboardLinkSettings';
+import { DashboardStepSettings } from '@/packages/core/widgets/DashboardStep/DashboardStepSettings';
+import {
+    NextDashboardTile,
+    PrevDashboardTile,
+} from '@/packages/core/widgets/DashboardStep/DashboardStepTile';
 import { DividerTile } from '@/packages/core/widgets/DividerTile/DividerTile';
 import { DocsTile } from '@/packages/core/widgets/DocsTile/DocsTile';
 import { Empty } from '@/packages/core/widgets/Empty/Empty';
@@ -214,6 +219,36 @@ export const corePackageManifest: DashboardPackageManifest = {
             iconColor: 'text-slate-700 dark:text-slate-200',
             defaultSize: '1x1',
             availableSizes: COMPACT_SIZES,
+            prodReady: true,
+        },
+        {
+            key: 'cat-prev-dashboard',
+            type: 'prev-dashboard',
+            pkg: 'core',
+            category: 'Navigation & Links',
+            title: 'Vorheriges Dashboard',
+            description: 'Springt zum vorherigen Dashboard in deiner Reihenfolge',
+            keywords: 'kern vorheriges zurück dashboard navigation blättern pfeil prev',
+            icon: 'ph-bold ph-caret-left',
+            iconColor: 'text-slate-700 dark:text-slate-200',
+            defaultSize: '1x1',
+            availableSizes: COMPACT_SIZES,
+            config: { wrapAround: true, showTargetName: true },
+            prodReady: true,
+        },
+        {
+            key: 'cat-next-dashboard',
+            type: 'next-dashboard',
+            pkg: 'core',
+            category: 'Navigation & Links',
+            title: 'Nächstes Dashboard',
+            description: 'Springt zum nächsten Dashboard in deiner Reihenfolge',
+            keywords: 'kern nächstes weiter dashboard navigation blättern pfeil next',
+            icon: 'ph-bold ph-caret-right',
+            iconColor: 'text-slate-700 dark:text-slate-200',
+            defaultSize: '1x1',
+            availableSizes: COMPACT_SIZES,
+            config: { wrapAround: true, showTargetName: true },
             prodReady: true,
         },
         {
@@ -549,6 +584,8 @@ export const corePackageManifest: DashboardPackageManifest = {
         todo: Todo,
         notes: Notes,
         back: Back,
+        'prev-dashboard': PrevDashboardTile,
+        'next-dashboard': NextDashboardTile,
         dashboard: DashboardLink,
         'screen-switcher': ScreenSwitcherTile,
         'search-trigger': SearchTriggerTile,
@@ -581,6 +618,8 @@ export const corePackageManifest: DashboardPackageManifest = {
         todo: TodoSettings,
         notes: NotesSettings,
         dashboard: DashboardLinkSettings,
+        'prev-dashboard': DashboardStepSettings,
+        'next-dashboard': DashboardStepSettings,
         theme: ThemeTileSettings,
         slideshow: SlideshowTileSettings,
         'custom-api': CustomApiSettings,

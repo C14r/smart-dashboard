@@ -143,6 +143,8 @@ const TYPE_TO_CATALOG_KEY = new Map<string, CatalogItemKey>([
     ['dashboard', 'cat-dashboard'],
     ['daily-verse', 'cat-daily-verse'],
     ['back', 'cat-back'],
+    ['prev-dashboard', 'cat-prev-dashboard'],
+    ['next-dashboard', 'cat-next-dashboard'],
     ['settings', 'cat-settings'],
     ['theme', 'cat-theme'],
     ['arrange', 'cat-arrange'],

@@ -887,6 +887,42 @@ export function buildShowcasePresetBundle(
     const tileSizes: Record<ScreenKey, Record<string, TileSize>> = { main: {} };
     const widgetInstances: WidgetInstanceConfig[] = [];
 
+    const appendStepNavigationTiles = (screenKey: ScreenKey) => {
+        const prevId = `show-prev-${screenKey}`;
+        const prevWidget: WidgetInstanceConfig = {
+            id: prevId,
+            type: 'prev-dashboard',
+            screen: screenKey,
+            title: 'Vorheriges Dashboard',
+            icon: 'ph-bold ph-caret-left',
+            iconColor: 'text-slate-700 dark:text-slate-200',
+            visible: true,
+            size: '1x1',
+            availableSizes: [...COMPACT_SIZES],
+            config: { wrapAround: true, showTargetName: true },
+        };
+        const nextId = `show-next-${screenKey}`;
+        const nextWidget: WidgetInstanceConfig = {
+            id: nextId,
+            type: 'next-dashboard',
+            screen: screenKey,
+            title: 'Nächstes Dashboard',
+            icon: 'ph-bold ph-caret-right',
+            iconColor: 'text-slate-700 dark:text-slate-200',
+            visible: true,
+            size: '1x1',
+            availableSizes: [...COMPACT_SIZES],
+            config: { wrapAround: true, showTargetName: true },
+        };
+
+        widgetInstances.push(prevWidget, nextWidget);
+        tileOrders[screenKey].push(prevId, nextId);
+        tileSizes[screenKey][prevId] = '1x1';
+        tileSizes[screenKey][nextId] = '1x1';
+    };
+
+    appendStepNavigationTiles('main');
+
     for (const pkg of packages) {
         const packageWidgets = catalog.filter((item) => item.pkg === pkg.slug);
         if (packageWidgets.length === 0) {
@@ -967,6 +1003,7 @@ export function buildShowcasePresetBundle(
             widgetInstances.push(backWidget);
             tileOrders[widgetScreenKey].push(backId);
             tileSizes[widgetScreenKey][backId] = '1x1';
+            appendStepNavigationTiles(widgetScreenKey);
 
             // One instance per available size of this widget
             const sizes = item.availableSizes.length > 0 ? item.availableSizes : [item.defaultSize];

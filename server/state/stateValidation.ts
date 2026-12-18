@@ -287,7 +287,7 @@ function validateWidgetsSection(
     }
 
     const widgetInstances: PersistedWidgetInstance[] = [];
-    for (const item of raw.widgetInstances.slice(0, 800)) {
+    for (const item of raw.widgetInstances.slice(0, 1200)) {
         const widget = validateSingleWidget(item, validScreens);
         if (widget) {
             widgetInstances.push(widget);

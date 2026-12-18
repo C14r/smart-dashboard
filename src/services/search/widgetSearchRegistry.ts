@@ -16,6 +16,8 @@ const SKIPPED_GENERIC_TYPES = new Set([
     'section',
     'divider',
     'back',
+    'prev-dashboard',
+    'next-dashboard',
     'add-tile',
 ]);
 

@@ -22,14 +22,18 @@ describe('Widget Showcase preset (showcase)', () => {
         expect(state.screenOrder[0]).toBe('main');
         expect(state.screensConfig.main.title).toBe(SHOWCASE_MAIN_TITLE);
 
-        // Overview dashboard contains one section per package and one dashboard link per catalog item
+        // Overview dashboard contains prev/next navigation, one section per package, and one dashboard link per catalog item
         const mainWidgets = state.widgetInstances.filter((w) => w.screen === 'main');
         const mainSections = mainWidgets.filter((w) => w.type === 'section');
         const mainLinks = mainWidgets.filter((w) => w.type === 'dashboard');
+        expect(mainWidgets[0]?.type).toBe('prev-dashboard');
+        expect(mainWidgets[1]?.type).toBe('next-dashboard');
+        expect(mainWidgets[0]?.size).toBe('1x1');
+        expect(mainWidgets[1]?.size).toBe('1x1');
         expect(mainSections).toHaveLength(REGISTERED_PACKAGE_LIST.length);
         expect(mainLinks).toHaveLength(WIDGET_CATALOG.length);
 
-        // Every catalog widget has its own dashboard with a back tile + every available size
+        // Every catalog widget has its own dashboard with back + prev/next tiles + every available size
         for (const item of WIDGET_CATALOG) {
             const screenKey = buildShowcaseScreenKey(item.pkg, item.type);
             expect(state.screenOrder).toContain(screenKey);
@@ -42,8 +46,12 @@ describe('Widget Showcase preset (showcase)', () => {
 
             const screenWidgets = state.widgetInstances.filter((w) => w.screen === screenKey);
             expect(screenWidgets[0]?.type).toBe('back');
+            expect(screenWidgets[1]?.type).toBe('prev-dashboard');
+            expect(screenWidgets[2]?.type).toBe('next-dashboard');
+            expect(screenWidgets[1]?.size).toBe('1x1');
+            expect(screenWidgets[2]?.size).toBe('1x1');
 
-            const showcaseTiles = screenWidgets.slice(1);
+            const showcaseTiles = screenWidgets.slice(3);
             expect(showcaseTiles.map((w) => w.size)).toEqual(item.availableSizes);
             expect(showcaseTiles.every((w) => w.type === item.type)).toBe(true);
             expect(state.tileOrders[screenKey]).toEqual(screenWidgets.map((w) => w.id));

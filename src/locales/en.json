@@ -813,6 +813,14 @@
         "title": "Back",
         "description": "Navigation tile back to the main dashboard"
       },
+      "cat-prev-dashboard": {
+        "title": "Previous Dashboard",
+        "description": "Jumps to the previous dashboard in your order"
+      },
+      "cat-next-dashboard": {
+        "title": "Next Dashboard",
+        "description": "Jumps to the next dashboard in your order"
+      },
       "cat-settings": {
         "title": "Settings",
         "description": "Direct shortcut to dashboard settings"
@@ -1404,6 +1412,10 @@
       "slideshowPaused": "Paused · {sec}s",
       "slideshowIntervalLabel": "Rotation Interval",
       "slideshowIntervalDesc": "Display duration per dashboard during slideshow",
+      "dashboardStepWrapLabel": "Wrap around",
+      "dashboardStepWrapDesc": "Automatically jumps between the first and last dashboard in your list",
+      "dashboardStepShowTargetLabel": "Show target dashboard",
+      "dashboardStepShowTargetDesc": "Displays the name of the adjacent dashboard as a subtitle (2×1 and wider) and tooltip",
       "searchTriggerHint": "Focus search bar",
       "searchTriggerPrefixLabel": "Prefix",
       "automationCustomApiTitle": "Custom API / JSON Tiles",
