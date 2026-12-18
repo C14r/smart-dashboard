@@ -4,6 +4,7 @@ import { DesignSettingsTab } from '@/components/SettingsModal/DesignSettingsTab'
 import { PackagesSettingsTab } from '@/components/SettingsModal/PackagesSettingsTab';
 import { ScreenSettingsTab } from '@/components/SettingsModal/ScreenSettingsTab';
 import { SearchSettingsTab } from '@/components/SettingsModal/SearchSettingsTab';
+import { SettingsDashboardList } from '@/components/SettingsModal/SettingsDashboardList';
 import { SystemSettingsTab } from '@/components/SettingsModal/SystemSettingsTab';
 import { useDashboardSearch } from '@/hooks/useDashboardSearch';
 
@@ -12,14 +13,8 @@ const DocsTab = lazy(() =>
         default: module_.DocsTab,
     })),
 );
-import {
-    getLocalizedPackageDescription,
-    getLocalizedPackageName,
-    resolveScreenTitle,
-    useI18n,
-} from '@/i18n';
+import { getLocalizedPackageDescription, getLocalizedPackageName, useI18n } from '@/i18n';
 import { REGISTERED_PACKAGES } from '@/services/packageRegistry';
-import { normalizeScreenIconClass } from '@/services/phosphorIcons';
 import {
     useDashboardActions,
     useDashboardDerived,
@@ -247,36 +242,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     </button>
                                 </div>
 
-                                {derived.visibleScreenOrder.map((screenKey) => {
-                                    const screenConfig = state.screensConfig[screenKey];
-                                    if (!screenConfig) {
-                                        return null;
+                                <SettingsDashboardList
+                                    screenOrder={derived.visibleScreenOrder}
+                                    screensConfig={state.screensConfig}
+                                    activeTab={normalizedTab}
+                                    getWidgetCount={(screenKey) =>
+                                        derived.widgetsForScreen(screenKey).length
                                     }
-                                    return (
-                                        <button
-                                            key={screenKey}
-                                            type="button"
-                                            onClick={() => actions.selectSettingsScreen(screenKey)}
-                                            className={`${
-                                                normalizedTab === `screen-${screenKey}`
-                                                    ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
-                                                    : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60'
-                                            } px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 whitespace-nowrap cursor-pointer text-left`}
-                                        >
-                                            <span className="flex items-center gap-2.5 min-w-0">
-                                                <i
-                                                    className={`${normalizeScreenIconClass(screenConfig.icon, 'ph')} text-base shrink-0`}
-                                                ></i>
-                                                <span className="truncate">
-                                                    {resolveScreenTitle(screenConfig, lang)}
-                                                </span>
-                                            </span>
-                                            <span className="text-[10px] text-slate-400 tabular-nums shrink-0">
-                                                {derived.widgetsForScreen(screenKey).length}
-                                            </span>
-                                        </button>
-                                    );
-                                })}
+                                    onSelectScreen={actions.selectSettingsScreen}
+                                    onReorderScreens={actions.reorderScreens}
+                                    onMoveScreen={actions.moveScreen}
+                                />
 
                                 <div className="hidden md:flex items-center justify-between px-2.5 pt-3.5 pb-1">
                                     <span className="text-[11px] font-semibold text-slate-400">

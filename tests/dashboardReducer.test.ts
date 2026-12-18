@@ -407,4 +407,34 @@ describe('src/state/dashboardReducer', () => {
         expect(appliedAll.screensConfig.main.glassMode).toBeUndefined();
         expect(appliedAll.screensConfig.news.glassMode).toBeUndefined();
     });
+
+    it('reorders and moves screens while preserving hidden screens and avoiding no-op updates', () => {
+        const initial = makeState({
+            screenOrder: ['main', 'hidden-pkg', 'news'],
+        });
+
+        const sameReferenceOnNoop = dashboardReducer(initial, {
+            type: 'MOVE_SCREEN',
+            screenKey: 'main',
+            offset: -1,
+            visibleScreenOrder: ['main', 'news'],
+        });
+        expect(sameReferenceOnNoop).toBe(initial);
+
+        const movedUp = dashboardReducer(initial, {
+            type: 'MOVE_SCREEN',
+            screenKey: 'news',
+            offset: -1,
+            visibleScreenOrder: ['main', 'news'],
+        });
+        expect(movedUp.screenOrder).toEqual(['news', 'main', 'hidden-pkg']);
+
+        const reorderedBack = dashboardReducer(movedUp, {
+            type: 'REORDER_SCREENS',
+            sourceKey: 'main',
+            targetKey: 'news',
+            position: 'before',
+        });
+        expect(reorderedBack.screenOrder).toEqual(['main', 'news', 'hidden-pkg']);
+    });
 });

@@ -1,4 +1,6 @@
 import {
+    moveScreenByOffset,
+    reorderScreenOrder,
     resolveClockLocaleForLanguage,
     resolveNextScreenAfterDelete,
 } from '@/services/dashboardSnapshotHelpers';
@@ -178,6 +180,40 @@ export function dashboardReducer(state: DashboardState, action: DashboardAction)
                 tileSizes: nextTileSizes,
                 screen: state.screen === action.screenKey ? fallbackScreen : state.screen,
                 settingsTab: `screen-${fallbackScreen}`,
+            };
+        }
+
+        case 'REORDER_SCREENS': {
+            const nextOrder = reorderScreenOrder(
+                state.screenOrder,
+                action.sourceKey,
+                action.targetKey,
+                action.position,
+            );
+            const changed = nextOrder.some((key, index) => key !== state.screenOrder[index]);
+            if (!changed) {
+                return state;
+            }
+            return {
+                ...state,
+                screenOrder: nextOrder,
+            };
+        }
+
+        case 'MOVE_SCREEN': {
+            const nextOrder = moveScreenByOffset(
+                state.screenOrder,
+                action.visibleScreenOrder,
+                action.screenKey,
+                action.offset,
+            );
+            const changed = nextOrder.some((key, index) => key !== state.screenOrder[index]);
+            if (!changed) {
+                return state;
+            }
+            return {
+                ...state,
+                screenOrder: nextOrder,
             };
         }
 

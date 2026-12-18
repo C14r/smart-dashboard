@@ -125,3 +125,44 @@ export function resolveNextScreenAfterDelete(
         visibleScreenOrder.find((key) => key !== deletedScreenKey) || nextOrder[0];
     return { nextOrder, fallbackScreen };
 }
+
+export function reorderScreenOrder(
+    screenOrder: ReadonlyArray<ScreenKey>,
+    sourceKey: ScreenKey,
+    targetKey: ScreenKey,
+    position: 'before' | 'after',
+): ScreenKey[] {
+    if (sourceKey === targetKey) {
+        return [...screenOrder];
+    }
+    const sourceIndex = screenOrder.indexOf(sourceKey);
+    const targetIndex = screenOrder.indexOf(targetKey);
+    if (sourceIndex === -1 || targetIndex === -1) {
+        return [...screenOrder];
+    }
+
+    const withoutSource = screenOrder.filter((key) => key !== sourceKey);
+    const adjustedTargetIndex = withoutSource.indexOf(targetKey);
+    const insertIndex = position === 'after' ? adjustedTargetIndex + 1 : adjustedTargetIndex;
+    const nextOrder = [...withoutSource];
+    nextOrder.splice(insertIndex, 0, sourceKey);
+    return nextOrder;
+}
+
+export function moveScreenByOffset(
+    screenOrder: ReadonlyArray<ScreenKey>,
+    visibleScreenOrder: ReadonlyArray<ScreenKey>,
+    screenKey: ScreenKey,
+    offset: -1 | 1,
+): ScreenKey[] {
+    const visibleIndex = visibleScreenOrder.indexOf(screenKey);
+    if (visibleIndex === -1) {
+        return [...screenOrder];
+    }
+    const targetVisibleIndex = visibleIndex + offset;
+    if (targetVisibleIndex < 0 || targetVisibleIndex >= visibleScreenOrder.length) {
+        return [...screenOrder];
+    }
+    const neighborKey = visibleScreenOrder[targetVisibleIndex];
+    return reorderScreenOrder(screenOrder, screenKey, neighborKey, offset < 0 ? 'before' : 'after');
+}

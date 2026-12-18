@@ -46,6 +46,12 @@ export interface DashboardActionsContextValue {
     ) => void;
     createNewScreen: (alsoSelectInSettings?: boolean) => void;
     deleteScreen: (screenKey: ScreenKey) => void;
+    reorderScreens: (
+        sourceKey: ScreenKey,
+        targetKey: ScreenKey,
+        position: 'before' | 'after',
+    ) => void;
+    moveScreen: (screenKey: ScreenKey, offset: -1 | 1) => void;
     selectSettingsScreen: (screenKey: ScreenKey) => void;
     updateScreenTitle: (screenKey: ScreenKey, title: string) => void;
     updateScreenIcon: (screenKey: ScreenKey, icon: string) => void;

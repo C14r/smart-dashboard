@@ -95,6 +95,18 @@ export type DashboardAction =
           visibleScreenOrder: ReadonlyArray<ScreenKey>;
       }
     | {
+          type: 'REORDER_SCREENS';
+          sourceKey: ScreenKey;
+          targetKey: ScreenKey;
+          position: 'before' | 'after';
+      }
+    | {
+          type: 'MOVE_SCREEN';
+          screenKey: ScreenKey;
+          offset: -1 | 1;
+          visibleScreenOrder: ReadonlyArray<ScreenKey>;
+      }
+    | {
           type: 'UPDATE_SCREEN_CONFIG';
           screenKey: ScreenKey;
           patch: Partial<ScreenConfig>;

@@ -278,6 +278,35 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
                     visibleScreenOrder: currentVisibleOrder,
                 });
             },
+            reorderScreens: (sourceKey, targetKey, position) => {
+                finishInteractionsRef.current();
+                pendingHistoryModeRef.current = 'replace';
+                dispatch({
+                    type: 'REORDER_SCREENS',
+                    sourceKey,
+                    targetKey,
+                    position,
+                });
+            },
+            moveScreen: (screenKey, offset) => {
+                finishInteractionsRef.current();
+                pendingHistoryModeRef.current = 'replace';
+                const current = stateRef.current;
+                const currentDisabled = new Set(
+                    (current.settings.disabledPackages || []).filter((slug) => slug !== 'core'),
+                );
+                const currentVisibleOrder = resolveVisibleScreenOrder(
+                    current.screenOrder,
+                    packageBuiltinSlugs,
+                    currentDisabled,
+                );
+                dispatch({
+                    type: 'MOVE_SCREEN',
+                    screenKey,
+                    offset,
+                    visibleScreenOrder: currentVisibleOrder,
+                });
+            },
             selectSettingsScreen: (screenKey) => {
                 dispatch({ type: 'SELECT_SETTINGS_SCREEN', screenKey });
             },

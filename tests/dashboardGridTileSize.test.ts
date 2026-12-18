@@ -29,6 +29,8 @@ function createStubActions(
         setScreen: noop,
         createNewScreen: noop,
         deleteScreen: noop,
+        reorderScreens: noop,
+        moveScreen: noop,
         selectSettingsScreen: noop,
         updateScreenTitle: noop,
         updateScreenIcon: noop,

@@ -3,6 +3,8 @@ import { CURRENT_STATE_VERSION } from '../src/services/constants.ts';
 import {
     buildNewCustomScreenBundle,
     buildPersistedSnapshot,
+    moveScreenByOffset,
+    reorderScreenOrder,
     resolveClockLocaleForLanguage,
     resolveNextScreenAfterDelete,
 } from '../src/services/dashboardSnapshotHelpers.ts';
@@ -150,5 +152,45 @@ describe('src/services/dashboardSnapshotHelpers', () => {
         );
         expect(result.nextOrder).toEqual(['news', 'custom-1']);
         expect(result.fallbackScreen).toBe('custom-1');
+    });
+
+    it('reorders screens while preserving hidden screens and ignoring invalid moves', () => {
+        const fullOrder = ['main', 'hidden-pkg', 'news', 'custom-1'];
+
+        expect(reorderScreenOrder(fullOrder, 'custom-1', 'main', 'before')).toEqual([
+            'custom-1',
+            'main',
+            'hidden-pkg',
+            'news',
+        ]);
+        expect(reorderScreenOrder(fullOrder, 'main', 'news', 'after')).toEqual([
+            'hidden-pkg',
+            'news',
+            'main',
+            'custom-1',
+        ]);
+        expect(reorderScreenOrder(fullOrder, 'main', 'main', 'before')).toEqual(fullOrder);
+        expect(reorderScreenOrder(fullOrder, 'missing', 'main', 'before')).toEqual(fullOrder);
+    });
+
+    it('moves visible screens by offset without dropping hidden screens and clamps boundaries', () => {
+        const fullOrder = ['main', 'hidden-pkg', 'news', 'custom-1'];
+        const visibleOrder = ['main', 'news', 'custom-1'];
+
+        expect(moveScreenByOffset(fullOrder, visibleOrder, 'news', -1)).toEqual([
+            'news',
+            'main',
+            'hidden-pkg',
+            'custom-1',
+        ]);
+        expect(moveScreenByOffset(fullOrder, visibleOrder, 'main', 1)).toEqual([
+            'hidden-pkg',
+            'news',
+            'main',
+            'custom-1',
+        ]);
+        expect(moveScreenByOffset(fullOrder, visibleOrder, 'main', -1)).toEqual(fullOrder);
+        expect(moveScreenByOffset(fullOrder, visibleOrder, 'custom-1', 1)).toEqual(fullOrder);
+        expect(moveScreenByOffset(fullOrder, visibleOrder, 'hidden-pkg', -1)).toEqual(fullOrder);
     });
 });
