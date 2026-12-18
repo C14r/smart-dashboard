@@ -235,6 +235,8 @@
     "modalTitle": "Einstellungen",
     "modalAria": "Dashboard Einstellungen",
     "closeAria": "Einstellungen schließen",
+    "backToMenuAria": "Zurück zum Einstellungsmenü",
+    "menuButton": "Menü",
     "groupGeneral": "Allgemein",
     "groupPackages": "Pakete",
     "newDashboardTitle": "Neues Dashboard anlegen",
@@ -542,6 +544,7 @@
   "docs": {
     "title": "Dokumentation",
     "backToSettings": "Zurück zu Einstellungen",
+    "backToTopics": "Alle Themen",
     "filterPlaceholder": "Doku durchsuchen...",
     "filterAria": "Dokumentation durchsuchen",
     "emptyFilter": "Keine passenden Einträge für „{query}“ gefunden.",

@@ -55,6 +55,7 @@ export interface DashboardState {
     widgetSearchQuery: string;
     widgetPackageFilter: string;
     settingsOpen: boolean;
+    settingsOpenInMenu: boolean;
     historyModalOpen: boolean;
     settingsTab: string;
     dashboardSettingsTab: DashboardSettingsSubTab;
@@ -174,6 +175,7 @@ export type DashboardAction =
     | {
           type: 'OPEN_SETTINGS';
           targetTab: string;
+          openToMobileMenu?: boolean;
           selectedWidgetId?: string;
           searchSubTab?: SearchSettingsSubTab;
       }

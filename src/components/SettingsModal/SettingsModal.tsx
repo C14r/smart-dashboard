@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { PluginSettingsErrorBoundary } from '@/components/PluginErrorBoundary';
 import { DesignSettingsTab } from '@/components/SettingsModal/DesignSettingsTab';
 import { PackagesSettingsTab } from '@/components/SettingsModal/PackagesSettingsTab';
@@ -13,7 +13,12 @@ const DocsTab = lazy(() =>
         default: module_.DocsTab,
     })),
 );
-import { getLocalizedPackageDescription, getLocalizedPackageName, useI18n } from '@/i18n';
+import {
+    getLocalizedPackageDescription,
+    getLocalizedPackageName,
+    resolveScreenTitle,
+    useI18n,
+} from '@/i18n';
 import { REGISTERED_PACKAGES } from '@/services/packageRegistry';
 import {
     useDashboardActions,
@@ -49,7 +54,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     const state = useDashboardState();
     const actions = useDashboardActions();
     const derived = useDashboardDerived();
-    const lastSettingsTabRef = React.useRef<string>('system');
+    const lastSettingsTabRef = useRef<string>('system');
+    const wasOpenRef = useRef<boolean>(state.settingsOpen);
+    const normalizedTab = state.settingsTab === 'appearance' ? 'design' : state.settingsTab;
+    const [mobileView, setMobileView] = useState<'menu' | 'detail'>(() =>
+        !state.settingsOpenInMenu && normalizedTab !== 'system' && normalizedTab !== 'docs'
+            ? 'detail'
+            : 'menu',
+    );
 
     const search = useDashboardSearch({
         searchSettings: state.settings.search,
@@ -62,13 +74,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     });
 
     const { setShortcutFormError } = search;
+
     useEffect(() => {
         if (state.settingsOpen) {
             setShortcutFormError('');
         }
-    }, [setShortcutFormError, state.settingsOpen]);
+        if (state.settingsOpen && !wasOpenRef.current) {
+            const opensDirectlyToDetail =
+                !state.settingsOpenInMenu && normalizedTab !== 'system' && normalizedTab !== 'docs';
+            setMobileView(opensDirectlyToDetail ? 'detail' : 'menu');
+        }
+        wasOpenRef.current = state.settingsOpen;
+    }, [normalizedTab, setShortcutFormError, state.settingsOpen, state.settingsOpenInMenu]);
 
-    const normalizedTab = state.settingsTab === 'appearance' ? 'design' : state.settingsTab;
     if (state.settingsOpen && normalizedTab !== 'docs') {
         lastSettingsTabRef.current = normalizedTab;
     }
@@ -88,9 +106,36 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         (packageItem) => packageItem.slug === activePackageSlug,
     );
 
+    const activeScreenSlug = normalizedTab.startsWith('screen-')
+        ? normalizedTab.slice('screen-'.length)
+        : '';
+    const activeMobileTitle = (() => {
+        if (normalizedTab === 'system') {
+            return t('system.title');
+        }
+        if (normalizedTab === 'design') {
+            return t('design.title');
+        }
+        if (normalizedTab === 'packages') {
+            return t('settings.groupPackages');
+        }
+        if (normalizedTab === 'search') {
+            return t('searchSettings.title');
+        }
+        if (activeScreenSlug && state.screensConfig[activeScreenSlug]) {
+            return resolveScreenTitle(state.screensConfig[activeScreenSlug], lang);
+        }
+        if (activePackageSlug) {
+            return getLocalizedPackageName(activePackageSlug, lang);
+        }
+        return t('settings.modalTitle');
+    })();
+
+    const showMobileBack = !isDocumentationMode && mobileView === 'detail';
+
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/60 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center p-0 md:p-6 bg-slate-950/60 backdrop-blur-xs"
             onClick={(event) => {
                 if (event.target === event.currentTarget) {
                     actions.closeSettings();
@@ -101,25 +146,49 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 role="dialog"
                 aria-modal="true"
                 aria-label={isDocumentationMode ? t('docs.title') : t('settings.modalAria')}
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-5xl h-[86vh] max-h-[740px] flex flex-col overflow-hidden"
+                className="bg-white dark:bg-slate-900 border-0 md:border border-slate-200 dark:border-slate-800 rounded-none md:rounded-2xl shadow-none md:shadow-2xl w-full max-w-5xl h-dvh md:h-[86vh] md:max-h-[740px] flex flex-col overflow-hidden"
             >
                 {/* Modal Header */}
-                <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
-                    <div className="flex items-center gap-2.5">
+                <div className="px-3.5 md:px-5 py-3 md:py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        {showMobileBack && (
+                            <button
+                                type="button"
+                                onClick={() => setMobileView('menu')}
+                                aria-label={t('settings.backToMenuAria')}
+                                className="md:hidden h-9 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 shrink-0 cursor-pointer transition-colors"
+                            >
+                                <i className="ph-bold ph-list text-base"></i>
+                                <span>{t('settings.menuButton')}</span>
+                            </button>
+                        )}
                         <i
                             className={`ph-duotone ${
                                 isDocumentationMode ? 'ph-book-open' : 'ph-sliders-horizontal'
-                            } text-lg text-accent-600 dark:text-accent-400`}
+                            } text-lg text-accent-600 dark:text-accent-400 shrink-0 ${
+                                showMobileBack ? 'hidden md:inline' : ''
+                            }`}
                         ></i>
-                        <h2 className="font-display text-base font-bold">
-                            {isDocumentationMode ? t('docs.title') : t('settings.modalTitle')}
+                        <h2 className="font-display text-base font-bold truncate">
+                            {isDocumentationMode ? (
+                                t('docs.title')
+                            ) : showMobileBack ? (
+                                <>
+                                    <span className="md:hidden">{activeMobileTitle}</span>
+                                    <span className="hidden md:inline">
+                                        {t('settings.modalTitle')}
+                                    </span>
+                                </>
+                            ) : (
+                                t('settings.modalTitle')
+                            )}
                         </h2>
                     </div>
                     <button
                         type="button"
                         onClick={actions.closeSettings}
                         aria-label={t('settings.closeAria')}
-                        className="w-9 h-9 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+                        className="w-9 h-9 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer shrink-0"
                     >
                         <i className="ph-bold ph-x text-base"></i>
                     </button>
@@ -136,64 +205,100 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         }
                     >
                         <DocsTab
-                            onBackToSettings={() =>
-                                actions.setSettingsTab(lastSettingsTabRef.current || 'system')
-                            }
+                            onBackToSettings={() => {
+                                actions.setSettingsTab(lastSettingsTabRef.current || 'system');
+                                setMobileView('menu');
+                            }}
+                            onOpenPackageSettings={(slug) => {
+                                actions.setSettingsTab(`pkg-${slug}`);
+                                setMobileView('detail');
+                            }}
                         />
                     </Suspense>
                 ) : (
                     <div className="flex flex-col md:flex-row flex-1 min-h-0">
-                        {/* Left Sidebar */}
-                        <aside className="w-full md:w-64 shrink-0 border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 overflow-x-auto md:overflow-y-auto custom-scrollbar p-3">
-                            <nav className="flex md:flex-col gap-1 min-w-max md:min-w-0">
-                                <div className="hidden md:block px-2.5 pt-1 pb-1 text-[11px] font-semibold text-slate-400">
+                        {/* Left Sidebar (Full vertical list menu on mobile) */}
+                        <aside
+                            className={`${
+                                mobileView === 'detail' ? 'hidden md:block' : 'flex-1 md:flex-none'
+                            } w-full md:w-64 shrink-0 md:border-r border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 overflow-y-auto custom-scrollbar p-3.5 md:p-3`}
+                        >
+                            <nav className="flex flex-col gap-1">
+                                <div className="px-2.5 pt-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wide md:normal-case md:tracking-normal text-slate-400">
                                     {t('settings.groupGeneral')}
                                 </div>
 
                                 <button
                                     type="button"
-                                    onClick={() => actions.setSettingsTab('system')}
+                                    onClick={() => {
+                                        actions.setSettingsTab('system');
+                                        setMobileView('detail');
+                                    }}
                                     className={`${
                                         normalizedTab === 'system'
-                                            ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
-                                            : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60'
-                                    } px-3 py-2 rounded-xl border text-xs flex items-center gap-2.5 whitespace-nowrap cursor-pointer text-left`}
-                                >
-                                    <i className="ph ph-gear-six text-base shrink-0"></i>
-                                    <span>{t('system.title')}</span>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => actions.setSettingsTab('design')}
-                                    className={`${
-                                        normalizedTab === 'design'
-                                            ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
-                                            : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60'
-                                    } px-3 py-2 rounded-xl border text-xs flex items-center gap-2.5 whitespace-nowrap cursor-pointer text-left`}
-                                >
-                                    <i className="ph ph-palette text-base shrink-0"></i>
-                                    <span>{t('design.title')}</span>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => actions.setSettingsTab('packages')}
-                                    className={`${
-                                        normalizedTab === 'packages'
-                                            ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
-                                            : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60'
-                                    } px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 whitespace-nowrap cursor-pointer text-left`}
+                                            ? 'md:bg-white md:dark:bg-slate-900 md:text-accent-600 md:dark:text-accent-400 md:shadow-xs md:border-slate-200 md:dark:border-slate-800 md:font-semibold border-transparent text-slate-700 dark:text-slate-200 hover:bg-white/60 dark:hover:bg-slate-900/60'
+                                            : 'border-transparent text-slate-700 dark:text-slate-200 md:text-slate-600 md:dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60'
+                                    } min-h-11 md:min-h-0 px-3 py-2.5 md:py-2 rounded-xl border text-sm md:text-xs flex items-center justify-between gap-2.5 whitespace-nowrap cursor-pointer text-left`}
                                 >
                                     <span className="flex items-center gap-2.5 min-w-0">
-                                        <i className="ph ph-puzzle-piece text-base shrink-0"></i>
+                                        <i className="ph ph-gear-six text-lg md:text-base shrink-0"></i>
+                                        <span className="truncate">{t('system.title')}</span>
+                                    </span>
+                                    <i
+                                        aria-hidden="true"
+                                        className="ph ph-caret-right text-sm text-slate-400 md:hidden shrink-0"
+                                    ></i>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        actions.setSettingsTab('design');
+                                        setMobileView('detail');
+                                    }}
+                                    className={`${
+                                        normalizedTab === 'design'
+                                            ? 'md:bg-white md:dark:bg-slate-900 md:text-accent-600 md:dark:text-accent-400 md:shadow-xs md:border-slate-200 md:dark:border-slate-800 md:font-semibold border-transparent text-slate-700 dark:text-slate-200 hover:bg-white/60 dark:hover:bg-slate-900/60'
+                                            : 'border-transparent text-slate-700 dark:text-slate-200 md:text-slate-600 md:dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60'
+                                    } min-h-11 md:min-h-0 px-3 py-2.5 md:py-2 rounded-xl border text-sm md:text-xs flex items-center justify-between gap-2.5 whitespace-nowrap cursor-pointer text-left`}
+                                >
+                                    <span className="flex items-center gap-2.5 min-w-0">
+                                        <i className="ph ph-palette text-lg md:text-base shrink-0"></i>
+                                        <span className="truncate">{t('design.title')}</span>
+                                    </span>
+                                    <i
+                                        aria-hidden="true"
+                                        className="ph ph-caret-right text-sm text-slate-400 md:hidden shrink-0"
+                                    ></i>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        actions.setSettingsTab('packages');
+                                        setMobileView('detail');
+                                    }}
+                                    className={`${
+                                        normalizedTab === 'packages'
+                                            ? 'md:bg-white md:dark:bg-slate-900 md:text-accent-600 md:dark:text-accent-400 md:shadow-xs md:border-slate-200 md:dark:border-slate-800 md:font-semibold border-transparent text-slate-700 dark:text-slate-200 hover:bg-white/60 dark:hover:bg-slate-900/60'
+                                            : 'border-transparent text-slate-700 dark:text-slate-200 md:text-slate-600 md:dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60'
+                                    } min-h-11 md:min-h-0 px-3 py-2.5 md:py-2 rounded-xl border text-sm md:text-xs flex items-center justify-between gap-2 whitespace-nowrap cursor-pointer text-left`}
+                                >
+                                    <span className="flex items-center gap-2.5 min-w-0">
+                                        <i className="ph ph-puzzle-piece text-lg md:text-base shrink-0"></i>
                                         <span className="truncate">
                                             {t('settings.groupPackages')}
                                         </span>
                                     </span>
-                                    <span className="text-[10px] text-slate-400 tabular-nums shrink-0">
-                                        {derived.visiblePackages.length}/
-                                        {derived.profilePackages.length}
+                                    <span className="flex items-center gap-1.5 shrink-0">
+                                        <span className="text-[11px] md:text-[10px] text-slate-400 tabular-nums shrink-0">
+                                            {derived.visiblePackages.length}/
+                                            {derived.profilePackages.length}
+                                        </span>
+                                        <i
+                                            aria-hidden="true"
+                                            className="ph ph-caret-right text-sm text-slate-400 md:hidden shrink-0"
+                                        ></i>
                                     </span>
                                 </button>
 
@@ -203,15 +308,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                         actions.setSettingsTab('search');
                                         actions.setSearchSettingsTab('general');
                                         search.setShortcutFormError('');
+                                        setMobileView('detail');
                                     }}
                                     className={`${
                                         normalizedTab === 'search'
-                                            ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
-                                            : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60'
-                                    } px-3 py-2 rounded-xl border text-xs flex items-center gap-2.5 whitespace-nowrap cursor-pointer text-left`}
+                                            ? 'md:bg-white md:dark:bg-slate-900 md:text-accent-600 md:dark:text-accent-400 md:shadow-xs md:border-slate-200 md:dark:border-slate-800 md:font-semibold border-transparent text-slate-700 dark:text-slate-200 hover:bg-white/60 dark:hover:bg-slate-900/60'
+                                            : 'border-transparent text-slate-700 dark:text-slate-200 md:text-slate-600 md:dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60'
+                                    } min-h-11 md:min-h-0 px-3 py-2.5 md:py-2 rounded-xl border text-sm md:text-xs flex items-center justify-between gap-2.5 whitespace-nowrap cursor-pointer text-left`}
                                 >
-                                    <i className="ph ph-magnifying-glass text-base shrink-0"></i>
-                                    <span>{t('searchSettings.title')}</span>
+                                    <span className="flex items-center gap-2.5 min-w-0">
+                                        <i className="ph ph-magnifying-glass text-lg md:text-base shrink-0"></i>
+                                        <span className="truncate">
+                                            {t('searchSettings.title')}
+                                        </span>
+                                    </span>
+                                    <i
+                                        aria-hidden="true"
+                                        className="ph ph-caret-right text-sm text-slate-400 md:hidden shrink-0"
+                                    ></i>
                                 </button>
 
                                 <button
@@ -219,25 +333,34 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     onClick={() => actions.setSettingsTab('docs')}
                                     className={`${
                                         normalizedTab === 'docs'
-                                            ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
-                                            : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60'
-                                    } px-3 py-2 rounded-xl border text-xs flex items-center gap-2.5 whitespace-nowrap cursor-pointer text-left`}
+                                            ? 'md:bg-white md:dark:bg-slate-900 md:text-accent-600 md:dark:text-accent-400 md:shadow-xs md:border-slate-200 md:dark:border-slate-800 md:font-semibold border-transparent text-slate-700 dark:text-slate-200 hover:bg-white/60 dark:hover:bg-slate-900/60'
+                                            : 'border-transparent text-slate-700 dark:text-slate-200 md:text-slate-600 md:dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60'
+                                    } min-h-11 md:min-h-0 px-3 py-2.5 md:py-2 rounded-xl border text-sm md:text-xs flex items-center justify-between gap-2.5 whitespace-nowrap cursor-pointer text-left`}
                                 >
-                                    <i className="ph ph-book-open text-base shrink-0"></i>
-                                    <span>{t('docs.title')}</span>
+                                    <span className="flex items-center gap-2.5 min-w-0">
+                                        <i className="ph ph-book-open text-lg md:text-base shrink-0"></i>
+                                        <span className="truncate">{t('docs.title')}</span>
+                                    </span>
+                                    <i
+                                        aria-hidden="true"
+                                        className="ph ph-caret-right text-sm text-slate-400 md:hidden shrink-0"
+                                    ></i>
                                 </button>
 
-                                <div className="hidden md:flex items-center justify-between px-2.5 pt-3.5 pb-1">
-                                    <span className="text-[11px] font-semibold text-slate-400">
+                                <div className="flex items-center justify-between px-2.5 pt-4 md:pt-3.5 pb-1.5 md:pb-1">
+                                    <span className="text-[11px] font-semibold uppercase tracking-wide md:normal-case md:tracking-normal text-slate-400">
                                         {t('common.dashboards')}
                                     </span>
                                     <button
                                         type="button"
-                                        onClick={() => actions.createNewScreen(true)}
+                                        onClick={() => {
+                                            actions.createNewScreen(true);
+                                            setMobileView('detail');
+                                        }}
                                         title={t('settings.newDashboardTitle')}
-                                        className="text-[11px] font-medium text-accent-600 dark:text-accent-400 hover:underline flex items-center gap-1 cursor-pointer"
+                                        className="text-xs md:text-[11px] font-medium text-accent-600 dark:text-accent-400 hover:underline flex items-center gap-1 cursor-pointer py-0.5"
                                     >
-                                        <i className="ph-bold ph-plus text-[10px]"></i>
+                                        <i className="ph-bold ph-plus text-[11px] md:text-[10px]"></i>
                                         <span>{t('settings.newDashboardShort')}</span>
                                     </button>
                                 </div>
@@ -249,22 +372,28 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     getWidgetCount={(screenKey) =>
                                         derived.widgetsForScreen(screenKey).length
                                     }
-                                    onSelectScreen={actions.selectSettingsScreen}
+                                    onSelectScreen={(screenKey) => {
+                                        actions.selectSettingsScreen(screenKey);
+                                        setMobileView('detail');
+                                    }}
                                     onReorderScreens={actions.reorderScreens}
                                     onMoveScreen={actions.moveScreen}
                                 />
 
-                                <div className="hidden md:flex items-center justify-between px-2.5 pt-3.5 pb-1">
-                                    <span className="text-[11px] font-semibold text-slate-400">
+                                <div className="flex items-center justify-between px-2.5 pt-4 md:pt-3.5 pb-1.5 md:pb-1">
+                                    <span className="text-[11px] font-semibold uppercase tracking-wide md:normal-case md:tracking-normal text-slate-400">
                                         {t('settings.groupPackages')}
                                     </span>
                                     <button
                                         type="button"
-                                        onClick={() => actions.setSettingsTab('packages')}
+                                        onClick={() => {
+                                            actions.setSettingsTab('packages');
+                                            setMobileView('detail');
+                                        }}
                                         title={t('settings.managePackagesTitle')}
-                                        className="text-[11px] font-medium text-accent-600 dark:text-accent-400 hover:underline flex items-center gap-1 cursor-pointer"
+                                        className="text-xs md:text-[11px] font-medium text-accent-600 dark:text-accent-400 hover:underline flex items-center gap-1 cursor-pointer py-0.5"
                                     >
-                                        <i className="ph ph-sliders-horizontal text-[10px]"></i>
+                                        <i className="ph ph-sliders-horizontal text-[11px] md:text-[10px]"></i>
                                         <span>{t('settings.managePackagesShort')}</span>
                                     </button>
                                 </div>
@@ -273,27 +402,36 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     <button
                                         key={packageItem.slug}
                                         type="button"
-                                        onClick={() =>
-                                            actions.setSettingsTab(`pkg-${packageItem.slug}`)
-                                        }
+                                        onClick={() => {
+                                            actions.setSettingsTab(`pkg-${packageItem.slug}`);
+                                            setMobileView('detail');
+                                        }}
                                         className={`${
                                             normalizedTab === `pkg-${packageItem.slug}`
-                                                ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
-                                                : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60'
-                                        } px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 whitespace-nowrap cursor-pointer text-left`}
+                                                ? 'md:bg-white md:dark:bg-slate-900 md:text-accent-600 md:dark:text-accent-400 md:shadow-xs md:border-slate-200 md:dark:border-slate-800 md:font-semibold border-transparent text-slate-700 dark:text-slate-200 hover:bg-white/60 dark:hover:bg-slate-900/60'
+                                                : 'border-transparent text-slate-700 dark:text-slate-200 md:text-slate-600 md:dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60'
+                                        } min-h-11 md:min-h-0 px-3 py-2.5 md:py-2 rounded-xl border text-sm md:text-xs flex items-center justify-between gap-2 whitespace-nowrap cursor-pointer text-left`}
                                     >
                                         <span className="flex items-center gap-2.5 min-w-0">
                                             <i
-                                                className={`text-base shrink-0 ${packageItem.icon}`}
+                                                className={`text-lg md:text-base shrink-0 ${packageItem.icon}`}
                                             ></i>
                                             <span className="truncate">
                                                 {getLocalizedPackageName(packageItem.slug, lang)}
                                             </span>
                                         </span>
-                                        <span className="text-[10px] text-slate-400 tabular-nums shrink-0">
-                                            {packageItem.slug === 'core'
-                                                ? t('settings.coreBadge')
-                                                : derived.catalogCountForPackage(packageItem.slug)}
+                                        <span className="flex items-center gap-1.5 shrink-0">
+                                            <span className="text-[11px] md:text-[10px] text-slate-400 tabular-nums shrink-0">
+                                                {packageItem.slug === 'core'
+                                                    ? t('settings.coreBadge')
+                                                    : derived.catalogCountForPackage(
+                                                          packageItem.slug,
+                                                      )}
+                                            </span>
+                                            <i
+                                                aria-hidden="true"
+                                                className="ph ph-caret-right text-sm text-slate-400 md:hidden shrink-0"
+                                            ></i>
                                         </span>
                                     </button>
                                 ))}
@@ -301,7 +439,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         </aside>
 
                         {/* Right Settings Content Pane */}
-                        <div className="flex-1 overflow-y-auto custom-scrollbar p-5 sm:p-6">
+                        <div
+                            className={`${
+                                mobileView === 'menu' ? 'hidden md:block' : 'flex-1'
+                            } overflow-y-auto custom-scrollbar p-4 sm:p-5 md:p-6`}
+                        >
                             {normalizedTab.startsWith('screen-') && (
                                 <ScreenSettingsTab
                                     onOpenScreenAndArrange={onOpenScreenAndArrange}

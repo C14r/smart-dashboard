@@ -53,14 +53,7 @@ export const SettingsDashboardList: React.FC<SettingsDashboardListProps> = ({
 
     const resolveDropPosition = (event: React.DragEvent<HTMLDivElement>): 'before' | 'after' => {
         const rect = event.currentTarget.getBoundingClientRect();
-        const isDesktopVertical =
-            typeof window === 'undefined' || !window.matchMedia
-                ? true
-                : window.matchMedia('(min-width: 768px)').matches;
-        if (isDesktopVertical) {
-            return event.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
-        }
-        return event.clientX < rect.left + rect.width / 2 ? 'before' : 'after';
+        return event.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
     };
 
     return (
@@ -128,10 +121,10 @@ export const SettingsDashboardList: React.FC<SettingsDashboardListProps> = ({
                         }}
                         onDragEnd={clearDragState}
                         className={[
-                            'group relative rounded-xl border text-xs flex items-center gap-1 whitespace-nowrap transition-colors',
+                            'group relative rounded-xl border text-sm md:text-xs flex items-center gap-1 whitespace-nowrap transition-colors',
                             isActive
-                                ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-xs border-slate-200 dark:border-slate-800 font-semibold'
-                                : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60',
+                                ? 'bg-white dark:bg-slate-900 md:text-accent-600 md:dark:text-accent-400 md:shadow-xs md:border-slate-200 md:dark:border-slate-800 md:font-semibold border-transparent text-slate-700 dark:text-slate-200 hover:bg-white/60 dark:hover:bg-slate-900/60'
+                                : 'border-transparent text-slate-700 dark:text-slate-200 md:text-slate-600 md:dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-900/60',
                             isDragged ? 'opacity-45' : '',
                             canReorder ? 'pl-1.5 pr-2' : 'px-3',
                         ]
@@ -141,25 +134,13 @@ export const SettingsDashboardList: React.FC<SettingsDashboardListProps> = ({
                         {isDropBefore && (
                             <span
                                 aria-hidden="true"
-                                className="pointer-events-none absolute z-10 bg-accent-500 rounded-full -top-0.5 left-2 right-2 h-0.5 md:block hidden"
+                                className="pointer-events-none absolute z-10 bg-accent-500 rounded-full -top-0.5 left-2 right-2 h-0.5"
                             />
                         )}
                         {isDropAfter && (
                             <span
                                 aria-hidden="true"
-                                className="pointer-events-none absolute z-10 bg-accent-500 rounded-full -bottom-0.5 left-2 right-2 h-0.5 md:block hidden"
-                            />
-                        )}
-                        {isDropBefore && (
-                            <span
-                                aria-hidden="true"
-                                className="pointer-events-none absolute z-10 bg-accent-500 rounded-full -left-0.5 top-2 bottom-2 w-0.5 md:hidden block"
-                            />
-                        )}
-                        {isDropAfter && (
-                            <span
-                                aria-hidden="true"
-                                className="pointer-events-none absolute z-10 bg-accent-500 rounded-full -right-0.5 top-2 bottom-2 w-0.5 md:hidden block"
+                                className="pointer-events-none absolute z-10 bg-accent-500 rounded-full -bottom-0.5 left-2 right-2 h-0.5"
                             />
                         )}
 
@@ -167,7 +148,7 @@ export const SettingsDashboardList: React.FC<SettingsDashboardListProps> = ({
                             <span
                                 aria-hidden="true"
                                 title={t('settings.dragDashboardTitle')}
-                                className="flex items-center justify-center text-slate-300 dark:text-slate-600 group-hover:text-slate-500 dark:group-hover:text-slate-400 cursor-grab active:cursor-grabbing shrink-0"
+                                className="hidden md:flex items-center justify-center text-slate-300 dark:text-slate-600 group-hover:text-slate-500 dark:group-hover:text-slate-400 cursor-grab active:cursor-grabbing shrink-0"
                             >
                                 <i className="ph-bold ph-dots-six-vertical text-xs"></i>
                             </span>
@@ -176,16 +157,16 @@ export const SettingsDashboardList: React.FC<SettingsDashboardListProps> = ({
                         <button
                             type="button"
                             onClick={() => onSelectScreen(screenKey)}
-                            className="flex-1 min-w-0 py-2 flex items-center gap-2 text-left cursor-pointer"
+                            className="flex-1 min-w-0 min-h-11 md:min-h-0 py-2.5 md:py-2 pl-1.5 md:pl-0 flex items-center gap-2.5 md:gap-2 text-left cursor-pointer"
                         >
                             <i
-                                className={`${normalizeScreenIconClass(screenConfig.icon, 'ph')} text-base shrink-0`}
+                                className={`${normalizeScreenIconClass(screenConfig.icon, 'ph')} text-lg md:text-base shrink-0`}
                             ></i>
                             <span className="truncate">{title}</span>
                         </button>
 
                         {canReorder ? (
-                            <div className="flex items-center shrink-0">
+                            <div className="flex items-center gap-1 md:gap-0 shrink-0">
                                 <div className="flex items-center gap-0.5 md:hidden md:group-hover:flex md:group-focus-within:flex">
                                     <button
                                         type="button"
@@ -193,10 +174,9 @@ export const SettingsDashboardList: React.FC<SettingsDashboardListProps> = ({
                                         onClick={() => onMoveScreen(screenKey, -1)}
                                         title={t('settings.moveDashboardUpAria', { title })}
                                         aria-label={t('settings.moveDashboardUpAria', { title })}
-                                        className="w-5 h-5 rounded-md flex items-center justify-center text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-200/70 dark:hover:bg-slate-800 disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                                        className="w-8 h-8 md:w-5 md:h-5 rounded-lg md:rounded-md flex items-center justify-center text-slate-500 md:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/70 dark:hover:bg-slate-800 disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer transition-colors"
                                     >
-                                        <i className="ph-bold ph-caret-up text-[10px] hidden md:inline"></i>
-                                        <i className="ph-bold ph-caret-left text-[10px] md:hidden"></i>
+                                        <i className="ph-bold ph-caret-up text-xs md:text-[10px]"></i>
                                     </button>
                                     <button
                                         type="button"
@@ -204,20 +184,29 @@ export const SettingsDashboardList: React.FC<SettingsDashboardListProps> = ({
                                         onClick={() => onMoveScreen(screenKey, 1)}
                                         title={t('settings.moveDashboardDownAria', { title })}
                                         aria-label={t('settings.moveDashboardDownAria', { title })}
-                                        className="w-5 h-5 rounded-md flex items-center justify-center text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-200/70 dark:hover:bg-slate-800 disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                                        className="w-8 h-8 md:w-5 md:h-5 rounded-lg md:rounded-md flex items-center justify-center text-slate-500 md:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/70 dark:hover:bg-slate-800 disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer transition-colors"
                                     >
-                                        <i className="ph-bold ph-caret-down text-[10px] hidden md:inline"></i>
-                                        <i className="ph-bold ph-caret-right text-[10px] md:hidden"></i>
+                                        <i className="ph-bold ph-caret-down text-xs md:text-[10px]"></i>
                                     </button>
                                 </div>
                                 <span className="hidden md:inline md:group-hover:hidden md:group-focus-within:hidden text-[10px] text-slate-400 tabular-nums shrink-0 pl-1">
                                     {getWidgetCount(screenKey)}
                                 </span>
+                                <i
+                                    aria-hidden="true"
+                                    className="ph ph-caret-right text-sm text-slate-400 md:hidden shrink-0"
+                                ></i>
                             </div>
                         ) : (
-                            <span className="text-[10px] text-slate-400 tabular-nums shrink-0">
-                                {getWidgetCount(screenKey)}
-                            </span>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                                <span className="text-[11px] md:text-[10px] text-slate-400 tabular-nums shrink-0">
+                                    {getWidgetCount(screenKey)}
+                                </span>
+                                <i
+                                    aria-hidden="true"
+                                    className="ph ph-caret-right text-sm text-slate-400 md:hidden shrink-0"
+                                ></i>
+                            </div>
                         )}
                     </div>
                 );

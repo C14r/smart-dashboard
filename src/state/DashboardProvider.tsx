@@ -614,7 +614,12 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
             openSettings: (tab, searchSubTab) => {
                 finishInteractionsRef.current();
                 const targetTab = tab || `screen-${stateRef.current.screen}`;
-                dispatch({ type: 'OPEN_SETTINGS', targetTab, searchSubTab });
+                dispatch({
+                    type: 'OPEN_SETTINGS',
+                    targetTab,
+                    openToMobileMenu: !tab,
+                    searchSubTab,
+                });
             },
             closeSettings: () => {
                 dispatch({ type: 'CLOSE_SETTINGS' });

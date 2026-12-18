@@ -147,6 +147,7 @@ function makeState(overrides: Partial<DashboardState> = {}): DashboardState {
         widgetSearchQuery: '',
         widgetPackageFilter: 'all',
         settingsOpen: false,
+        settingsOpenInMenu: false,
         historyModalOpen: false,
         settingsTab: 'screen-main',
         dashboardSettingsTab: 'general',
@@ -353,8 +354,22 @@ describe('src/state/dashboardReducer', () => {
             searchSubTab: 'bangs',
         });
         expect(opened.settingsOpen).toBe(true);
+        expect(opened.settingsOpenInMenu).toBe(false);
         expect(opened.settingsTab).toBe('search');
         expect(opened.searchSettingsTab).toBe('bangs');
+
+        const openedToMenu = dashboardReducer(initial, {
+            type: 'OPEN_SETTINGS',
+            targetTab: 'screen-main',
+            openToMobileMenu: true,
+        });
+        expect(openedToMenu.settingsOpen).toBe(true);
+        expect(openedToMenu.settingsOpenInMenu).toBe(true);
+        expect(openedToMenu.settingsTab).toBe('screen-main');
+
+        const closed = dashboardReducer(openedToMenu, { type: 'CLOSE_SETTINGS' });
+        expect(closed.settingsOpen).toBe(false);
+        expect(closed.settingsOpenInMenu).toBe(false);
 
         const switched = dashboardReducer(opened, {
             type: 'SET_SEARCH_SETTINGS_TAB',

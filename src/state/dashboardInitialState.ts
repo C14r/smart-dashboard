@@ -40,6 +40,7 @@ export function createInitialDashboardState(): DashboardState {
         widgetSearchQuery: '',
         widgetPackageFilter: 'all',
         settingsOpen: false,
+        settingsOpenInMenu: false,
         historyModalOpen: false,
         settingsTab: 'screen-main',
         dashboardSettingsTab: 'general',

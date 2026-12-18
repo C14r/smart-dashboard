@@ -235,6 +235,8 @@
     "modalTitle": "Settings",
     "modalAria": "Dashboard Settings",
     "closeAria": "Close settings",
+    "backToMenuAria": "Back to settings menu",
+    "menuButton": "Menu",
     "groupGeneral": "General",
     "groupPackages": "Packages",
     "newDashboardTitle": "Create new dashboard",
@@ -542,6 +544,7 @@
   "docs": {
     "title": "Documentation",
     "backToSettings": "Back to Settings",
+    "backToTopics": "All topics",
     "filterPlaceholder": "Filter docs...",
     "filterAria": "Filter documentation",
     "emptyFilter": "No documentation sections matched “{query}”.",

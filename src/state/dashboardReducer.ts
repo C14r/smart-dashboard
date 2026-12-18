@@ -695,6 +695,7 @@ export function dashboardReducer(state: DashboardState, action: DashboardAction)
                         : state.searchSettingsTab,
                 selectedWidgetId: nextSelectedWidgetId,
                 settingsOpen: true,
+                settingsOpenInMenu: Boolean(action.openToMobileMenu),
             };
         }
 
@@ -719,6 +720,7 @@ export function dashboardReducer(state: DashboardState, action: DashboardAction)
                 ...state,
                 confirmDeleteScreenKey: null,
                 settingsOpen: false,
+                settingsOpenInMenu: false,
             };
 
         case 'SET_SETTINGS_TAB':
