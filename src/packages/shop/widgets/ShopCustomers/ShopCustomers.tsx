@@ -3,6 +3,7 @@ import {
     WidgetCardShell,
     WidgetError,
     WidgetHeader,
+    WidgetRefreshButton,
     WidgetSkeleton,
     WidgetStatusDot,
     WidgetUnconfiguredState,
@@ -200,26 +201,14 @@ export const ShopCustomers: React.FC<WidgetProps> = ({
                             </div>
 
                             {!arrangeMode && (
-                                <button
-                                    type="button"
-                                    aria-label={t('packages.common.refreshAria', {
+                                <WidgetRefreshButton
+                                    onRefresh={handleForceRefresh}
+                                    isFetching={isFetching}
+                                    ariaLabel={t('packages.common.refreshAria', {
                                         name: t('packages.shop.name'),
                                     })}
-                                    title={t('packages.common.refreshAria', {
-                                        name: t('packages.shop.name'),
-                                    })}
-                                    onPointerDown={(event) => event.stopPropagation()}
-                                    onClick={handleForceRefresh}
-                                    className={`w-7 h-7 rounded-md flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer shrink-0 ${
-                                        showDemoBadge ? 'mt-4' : ''
-                                    }`}
-                                >
-                                    <i
-                                        className={`ph ph-arrows-clockwise text-sm ${
-                                            isFetching ? 'animate-spin' : ''
-                                        }`}
-                                    ></i>
-                                </button>
+                                    className={showDemoBadge ? 'mt-4' : ''}
+                                />
                             )}
                         </div>
 
@@ -331,24 +320,13 @@ export const ShopCustomers: React.FC<WidgetProps> = ({
                                 </div>
                             </div>
                             {!arrangeMode && (
-                                <button
-                                    type="button"
-                                    aria-label={t('packages.common.refreshAria', {
+                                <WidgetRefreshButton
+                                    onRefresh={handleForceRefresh}
+                                    isFetching={isFetching}
+                                    ariaLabel={t('packages.common.refreshAria', {
                                         name: t('packages.shop.name'),
                                     })}
-                                    title={t('packages.common.refreshAria', {
-                                        name: t('packages.shop.name'),
-                                    })}
-                                    onPointerDown={(event) => event.stopPropagation()}
-                                    onClick={handleForceRefresh}
-                                    className="w-7 h-7 rounded-md flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
-                                >
-                                    <i
-                                        className={`ph ph-arrows-clockwise text-sm ${
-                                            isFetching ? 'animate-spin' : ''
-                                        }`}
-                                    ></i>
-                                </button>
+                                />
                             )}
                         </div>
                     </>

@@ -3,6 +3,7 @@ import {
     WidgetCardShell,
     WidgetError,
     WidgetHeader,
+    WidgetRefreshButton,
     WidgetSkeleton,
     WidgetStatusDot,
     WidgetUnconfiguredState,
@@ -281,27 +282,13 @@ export const ShopShopify: React.FC<WidgetProps> = ({
                                 }`}
                             >
                                 {!arrangeMode && (
-                                    <button
-                                        type="button"
-                                        aria-label={t('packages.common.refreshAria', {
+                                    <WidgetRefreshButton
+                                        onRefresh={handleForceRefresh}
+                                        isFetching={isFetching}
+                                        ariaLabel={t('packages.common.refreshAria', {
                                             name: t('packages.shop.name'),
                                         })}
-                                        title={t('packages.common.refreshAria', {
-                                            name: t('packages.shop.name'),
-                                        })}
-                                        onPointerDown={(event) => event.stopPropagation()}
-                                        onClick={(event) => {
-                                            event.stopPropagation();
-                                            handleForceRefresh();
-                                        }}
-                                        className="w-7 h-7 rounded-md flex items-center justify-center text-slate-400 hover:text-green-600 dark:hover:text-green-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
-                                    >
-                                        <i
-                                            className={`ph ph-arrows-clockwise text-sm ${
-                                                isFetching ? 'animate-spin' : ''
-                                            }`}
-                                        ></i>
-                                    </button>
+                                    />
                                 )}
                             </div>
                         </div>
@@ -446,27 +433,13 @@ export const ShopShopify: React.FC<WidgetProps> = ({
                                 </div>
                             </div>
                             {!arrangeMode && (
-                                <button
-                                    type="button"
-                                    aria-label={t('packages.common.refreshAria', {
+                                <WidgetRefreshButton
+                                    onRefresh={handleForceRefresh}
+                                    isFetching={isFetching}
+                                    ariaLabel={t('packages.common.refreshAria', {
                                         name: t('packages.shop.name'),
                                     })}
-                                    title={t('packages.common.refreshAria', {
-                                        name: t('packages.shop.name'),
-                                    })}
-                                    onPointerDown={(event) => event.stopPropagation()}
-                                    onClick={(event) => {
-                                        event.stopPropagation();
-                                        handleForceRefresh();
-                                    }}
-                                    className="w-7 h-7 rounded-md flex items-center justify-center text-slate-400 hover:text-green-600 dark:hover:text-green-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
-                                >
-                                    <i
-                                        className={`ph ph-arrows-clockwise text-sm ${
-                                            isFetching ? 'animate-spin' : ''
-                                        }`}
-                                    ></i>
-                                </button>
+                                />
                             )}
                         </div>
                     </>

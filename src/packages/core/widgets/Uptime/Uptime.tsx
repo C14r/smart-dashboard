@@ -3,6 +3,7 @@ import {
     WidgetCardShell,
     WidgetError,
     WidgetHeader,
+    WidgetRefreshButton,
     WidgetSkeleton,
     WidgetStatusDot,
     WidgetUnconfiguredState,
@@ -109,19 +110,16 @@ export const Uptime: React.FC<WidgetProps> = ({
                     arrangeMode={arrangeMode}
                     actions={
                         !showUnconfigured ? (
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    if (!arrangeMode) {
-                                        void refetch();
-                                    }
+                            <WidgetRefreshButton
+                                onRefresh={() => {
+                                    void refetch();
                                 }}
-                                className="px-2 py-1 rounded-md border border-neutral-300 dark:border-neutral-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer shrink-0"
-                            >
-                                {isFetching
-                                    ? t('common.testing')
-                                    : t('packages.core.uptimeRecheck')}
-                            </button>
+                                isFetching={isFetching}
+                                ariaLabel={t('packages.common.refreshAria', {
+                                    name: widgetTitle,
+                                })}
+                                arrangeMode={arrangeMode}
+                            />
                         ) : undefined
                     }
                 />
@@ -144,7 +142,7 @@ export const Uptime: React.FC<WidgetProps> = ({
                         arrangeMode={arrangeMode}
                     />
                 ) : (
-                    <div className="divide-y divide-neutral-100 dark:divide-neutral-800 flex-1 flex flex-col justify-center overflow-y-auto scrollbar-subtle min-h-0">
+                    <div className="divide-y divide-neutral-100 dark:divide-neutral-800 flex-1 flex flex-col justify-start overflow-y-auto scrollbar-subtle min-h-0">
                         {services.map((service) => (
                             <div
                                 key={`${service.name}-${service.url}`}
@@ -290,8 +288,15 @@ export const Uptime: React.FC<WidgetProps> = ({
                             <span className="truncate">{widgetTitle}</span>
                             <WidgetStatusDot isFetching={isFetching} error={error} />
                         </span>
-                        <span className="text-[11px] text-slate-400 shrink-0">
-                            {isFetching ? t('common.testing') : t('packages.core.uptimeCheckNow')}
+                        <span
+                            aria-hidden="true"
+                            className="w-6 h-6 rounded-md border border-neutral-200 dark:border-neutral-700 text-slate-500 dark:text-slate-400 flex items-center justify-center shrink-0"
+                        >
+                            <i
+                                className={`ph ph-arrows-clockwise text-xs ${
+                                    isFetching ? 'animate-spin' : ''
+                                }`.trim()}
+                            ></i>
                         </span>
                     </div>
                     <div className="flex items-center justify-between gap-2 text-xs">

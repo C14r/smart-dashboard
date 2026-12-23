@@ -1273,8 +1273,6 @@
       "maskWanDesc": "Hides the WAN IP as 84.142.•••.••• (also applies to FRITZ!Box)",
       "checkIntervalLabel": "Service check interval",
       "wanReveal": "Show WAN",
-      "uptimeCheckNow": "Check",
-      "uptimeRecheck": "Recheck",
       "uptimeDown": "Down",
       "uptimeResponseTimeout": "Response timeout",
       "uptimeMonitoredLimit": "Monitored services ({count}/8)",

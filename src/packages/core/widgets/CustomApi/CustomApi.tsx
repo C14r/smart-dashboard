@@ -3,6 +3,7 @@ import {
     WidgetCardShell,
     WidgetError,
     WidgetHeader,
+    WidgetRefreshButton,
     WidgetSkeleton,
     WidgetUnconfiguredState,
 } from '@/components/widgets';
@@ -249,25 +250,16 @@ export const CustomApi: React.FC<WidgetProps> = ({
                                             aria-hidden="true"
                                         ></i>
                                     )}
-                                    <button
-                                        type="button"
-                                        aria-label={t('packages.common.refreshAria', {
+                                    <WidgetRefreshButton
+                                        onRefresh={() => {
+                                            void refetch();
+                                        }}
+                                        isFetching={isFetching}
+                                        ariaLabel={t('packages.common.refreshAria', {
                                             name: 'API',
                                         })}
-                                        onClick={(event) => {
-                                            event.stopPropagation();
-                                            if (!arrangeMode) {
-                                                void refetch();
-                                            }
-                                        }}
-                                        className="w-6 h-6 rounded-md border border-neutral-200 dark:border-neutral-700 text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center justify-center cursor-pointer transition-colors"
-                                    >
-                                        <i
-                                            className={`ph ph-arrows-clockwise text-xs ${
-                                                isFetching ? 'animate-spin' : ''
-                                            }`}
-                                        ></i>
-                                    </button>
+                                        arrangeMode={arrangeMode}
+                                    />
                                 </>
                             }
                         />

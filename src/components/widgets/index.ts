@@ -15,6 +15,10 @@ export {
 } from '@/components/widgets/WidgetFilterButton';
 export { WidgetHeader, type WidgetHeaderProps } from '@/components/widgets/WidgetHeader';
 export {
+    WidgetRefreshButton,
+    type WidgetRefreshButtonProps,
+} from '@/components/widgets/WidgetRefreshButton';
+export {
     WidgetUnconfiguredState,
     type WidgetUnconfiguredStateProps,
 } from '@/components/widgets/WidgetUnconfiguredState';

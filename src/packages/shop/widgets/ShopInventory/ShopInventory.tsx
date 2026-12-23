@@ -5,6 +5,7 @@ import {
     WidgetError,
     WidgetFilterButton,
     WidgetHeader,
+    WidgetRefreshButton,
     WidgetSkeleton,
     WidgetUnconfiguredState,
 } from '@/components/widgets';
@@ -184,28 +185,14 @@ export const ShopInventory: React.FC<WidgetProps> = ({
                                 arrangeMode={arrangeMode}
                                 compact
                             />
-                            <button
-                                type="button"
-                                aria-label={t('packages.common.refreshAria', {
+                            <WidgetRefreshButton
+                                onRefresh={handleForceRefresh}
+                                isFetching={isFetching}
+                                ariaLabel={t('packages.common.refreshAria', {
                                     name: t('packages.shop.name'),
                                 })}
-                                title={t('packages.common.refreshAria', {
-                                    name: t('packages.shop.name'),
-                                })}
-                                onPointerDown={(event) => {
-                                    if (!arrangeMode) {
-                                        event.stopPropagation();
-                                    }
-                                }}
-                                onClick={handleForceRefresh}
-                                className="w-7 h-7 rounded-md flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer shrink-0"
-                            >
-                                <i
-                                    className={`ph ph-arrows-clockwise text-sm ${
-                                        isFetching ? 'animate-spin' : ''
-                                    }`}
-                                ></i>
-                            </button>
+                                arrangeMode={arrangeMode}
+                            />
                         </>
                     ) : undefined
                 }

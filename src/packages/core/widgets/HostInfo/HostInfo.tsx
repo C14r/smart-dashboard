@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrangeTileOverlay } from '@/components/ArrangeTileOverlay';
 import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/WidgetState';
+import { WidgetRefreshButton } from '@/components/widgets';
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import { fetchHostInfo, resolveHostInfoConfig } from '@/packages/core/api';
@@ -210,28 +211,16 @@ export const HostInfo: React.FC<WidgetProps> = ({
                                 <span className="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums hidden sm:inline">
                                     {t('packages.core.hostInfoUptimeShort', { time: uptimeText })}
                                 </span>
-                                <button
-                                    type="button"
-                                    aria-label={t('packages.common.refreshAria', {
+                                <WidgetRefreshButton
+                                    onRefresh={() => {
+                                        void refetch();
+                                    }}
+                                    isFetching={isFetching}
+                                    ariaLabel={t('packages.common.refreshAria', {
                                         name: 'System',
                                     })}
-                                    onPointerDown={(e) => {
-                                        if (!arrangeMode) {
-                                            e.stopPropagation();
-                                        }
-                                    }}
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        if (!arrangeMode) {
-                                            void refetch();
-                                        }
-                                    }}
-                                    className="w-6 h-6 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer transition-colors"
-                                >
-                                    <i
-                                        className={`ph ph-arrows-clockwise text-xs ${isFetching ? 'animate-spin' : ''}`}
-                                    ></i>
-                                </button>
+                                    arrangeMode={arrangeMode}
+                                />
                             </div>
                         </div>
 
@@ -322,26 +311,16 @@ export const HostInfo: React.FC<WidgetProps> = ({
                                     </div>
                                 </div>
                             </div>
-                            <button
-                                type="button"
-                                aria-label={t('packages.common.refreshAria', { name: 'System' })}
-                                onPointerDown={(e) => {
-                                    if (!arrangeMode) {
-                                        e.stopPropagation();
-                                    }
+                            <WidgetRefreshButton
+                                onRefresh={() => {
+                                    void refetch();
                                 }}
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (!arrangeMode) {
-                                        void refetch();
-                                    }
-                                }}
-                                className="w-6 h-6 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer transition-colors shrink-0"
-                            >
-                                <i
-                                    className={`ph ph-arrows-clockwise text-xs ${isFetching ? 'animate-spin' : ''}`}
-                                ></i>
-                            </button>
+                                isFetching={isFetching}
+                                ariaLabel={t('packages.common.refreshAria', {
+                                    name: 'System',
+                                })}
+                                arrangeMode={arrangeMode}
+                            />
                         </div>
 
                         <div className="space-y-2.5 my-auto py-1">
