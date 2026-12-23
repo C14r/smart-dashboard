@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { resolveAdjacentScreen } from '../src/packages/core/widgets/DashboardStep/dashboardStepHelpers.ts';
+import {
+    buildStepTileTooltip,
+    isDefaultStepTitle,
+    resolveAdjacentScreen,
+} from '../src/packages/core/widgets/DashboardStep/dashboardStepHelpers.ts';
 import type { ScreenConfig } from '../src/types/dashboard.ts';
 
 function makeScreens(keys: string[]): Record<string, ScreenConfig> {
@@ -69,5 +73,47 @@ describe('resolveAdjacentScreen', () => {
         const single = resolveAdjacentScreen(['main'], singleConfig, 'main', 1, true);
         expect(single.availableCount).toBe(1);
         expect(single.targetScreenKey).toBeNull();
+    });
+});
+
+describe('dashboard step labels and tooltips', () => {
+    it('detects default prev/next titles across DE and EN', () => {
+        expect(isDefaultStepTitle(-1, 'Vorheriges Dashboard')).toBe(true);
+        expect(isDefaultStepTitle(-1, 'Previous Dashboard')).toBe(true);
+        expect(isDefaultStepTitle(1, 'Nächstes Dashboard')).toBe(true);
+        expect(isDefaultStepTitle(1, 'Next Dashboard')).toBe(true);
+        expect(isDefaultStepTitle(1, 'Weiter zum Medienraum')).toBe(false);
+    });
+
+    it('combines enabled target title and description into the tooltip', () => {
+        expect(
+            buildStepTileTooltip({
+                baseTitle: 'Nächstes Dashboard',
+                targetTitle: 'Homelab',
+                targetDescription: 'Server & Docker',
+                showTargetName: true,
+                showTargetDescription: true,
+            }),
+        ).toBe('Homelab — Server & Docker');
+
+        expect(
+            buildStepTileTooltip({
+                baseTitle: 'Nächstes Dashboard',
+                targetTitle: 'Homelab',
+                targetDescription: 'Server & Docker',
+                showTargetName: false,
+                showTargetDescription: true,
+            }),
+        ).toBe('Server & Docker');
+
+        expect(
+            buildStepTileTooltip({
+                baseTitle: 'Nächstes Dashboard',
+                targetTitle: 'Homelab',
+                targetDescription: 'Server & Docker',
+                showTargetName: false,
+                showTargetDescription: false,
+            }),
+        ).toBe('Nächstes Dashboard');
     });
 });

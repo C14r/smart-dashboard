@@ -233,7 +233,12 @@ export const corePackageManifest: DashboardPackageManifest = {
             iconColor: 'text-slate-700 dark:text-slate-200',
             defaultSize: '1x1',
             availableSizes: COMPACT_SIZES,
-            config: { wrapAround: true, showTargetName: true },
+            config: {
+                wrapAround: true,
+                showTargetName: true,
+                useTargetIcon: false,
+                showTargetDescription: false,
+            },
             prodReady: true,
         },
         {
@@ -248,7 +253,12 @@ export const corePackageManifest: DashboardPackageManifest = {
             iconColor: 'text-slate-700 dark:text-slate-200',
             defaultSize: '1x1',
             availableSizes: COMPACT_SIZES,
-            config: { wrapAround: true, showTargetName: true },
+            config: {
+                wrapAround: true,
+                showTargetName: true,
+                useTargetIcon: false,
+                showTargetDescription: false,
+            },
             prodReady: true,
         },
         {
