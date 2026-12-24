@@ -149,6 +149,9 @@ describe('CalendarClockMonth widget and 4x2/5x2 size support', () => {
         expect(html4x2).toContain('Tagesverlauf');
         expect(html4x2).toContain('%');
         expect(html4x2).toContain('sm:col-span-4');
+        expect(html4x2).toContain('grid-cols-2');
+        expect(html4x2).toContain('hidden sm:flex');
+        expect(html4x2).toContain('aria-label="Schließen"');
 
         const html5x2 = renderToStaticMarkup(
             React.createElement(
@@ -164,6 +167,8 @@ describe('CalendarClockMonth widget and 4x2/5x2 size support', () => {
         expect(html5x2).toContain('md:col-span-5');
         expect(html5x2).toContain('KW ');
         expect(html5x2).toContain('Tagesverlauf');
+        expect(html5x2).toContain('hidden sm:flex');
+        expect(html5x2).toContain('aria-label="Schließen"');
     });
 
     it('wraps calendar day dots after 3 dots into at most 2 rows of 3 while keeping fixed slot height', () => {

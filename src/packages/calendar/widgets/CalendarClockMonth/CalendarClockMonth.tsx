@@ -133,6 +133,7 @@ export const CalendarClockMonth: React.FC<WidgetProps> = ({
         month: todayMonth,
     }));
     const [selectedDateIso, setSelectedDateIso] = useState<string>(() => todayIso);
+    const [mobileEventsOpen, setMobileEventsOpen] = useState<boolean>(false);
 
     const fetchParameters = resolveCalendarWidgetFetchParams(widget, settings.calendar);
     const { source } = fetchParameters;
@@ -262,7 +263,9 @@ export const CalendarClockMonth: React.FC<WidgetProps> = ({
                             onToggleClockSeconds();
                         }
                     }}
-                    className="flex flex-col justify-between text-left min-w-0 min-h-0 h-full cursor-pointer focus:outline-none group"
+                    className={`${
+                        mobileEventsOpen ? 'hidden sm:flex' : 'flex'
+                    } flex-col justify-between text-left min-w-0 min-h-0 h-full cursor-pointer focus:outline-none group`}
                 >
                     <div className="flex items-center justify-between w-full gap-1.5 min-w-0 shrink-0">
                         <span
@@ -277,7 +280,9 @@ export const CalendarClockMonth: React.FC<WidgetProps> = ({
                     <div className="min-w-0 my-1">
                         <div
                             className={`font-clock ${
-                                isFiveWide ? 'text-[30px]' : 'text-[26px]'
+                                isFiveWide
+                                    ? 'text-[22px] sm:text-[30px]'
+                                    : 'text-[22px] sm:text-[26px]'
                             } font-bold tabular-nums tracking-tight leading-none text-white whitespace-nowrap`}
                         >
                             {settings.clock.showSeconds ? snapshot.time : snapshot.timeShort}
@@ -312,8 +317,16 @@ export const CalendarClockMonth: React.FC<WidgetProps> = ({
                     </div>
                 </button>
 
-                <div className="border-l border-slate-800 pl-3 sm:pl-4 flex flex-col min-w-0 min-h-0">
-                    <div className="flex items-center justify-between gap-1 min-w-0 mb-1 shrink-0">
+                <div
+                    className={`${
+                        mobileEventsOpen ? 'hidden sm:flex' : 'flex'
+                    } border-l border-slate-800 pl-3 sm:pl-4 flex-col min-w-0 min-h-0`}
+                >
+                    <div
+                        className={`flex items-center justify-between gap-1 min-w-0 mb-1 shrink-0 ${
+                            showDemoBadge && !arrangeMode ? 'pr-12 sm:pr-0' : ''
+                        }`}
+                    >
                         <button
                             type="button"
                             onPointerDown={(event) => {
@@ -352,6 +365,18 @@ export const CalendarClockMonth: React.FC<WidgetProps> = ({
                             {monthHeading}
                         </button>
                         <div className="flex items-center gap-1 shrink-0">
+                            <span className="sm:hidden inline-flex items-center shrink-0">
+                                <WidgetStatusDot
+                                    isFetching={isFetchingBackground}
+                                    error={
+                                        backgroundError ||
+                                        error ||
+                                        (isUnconfigured
+                                            ? t('packages.calendar.unconfigured')
+                                            : null)
+                                    }
+                                />
+                            </span>
                             {isFiveWide && (
                                 <span className="text-[10px] font-medium text-slate-500 tabular-nums hidden md:inline">
                                     {t('packages.core.clockCalendarWeekPrefix')}{' '}
@@ -410,6 +435,7 @@ export const CalendarClockMonth: React.FC<WidgetProps> = ({
                                             onClick={() => {
                                                 if (!arrangeMode && cell.inCurrentMonth) {
                                                     setSelectedDateIso(cell.dateIso);
+                                                    setMobileEventsOpen(true);
                                                 }
                                             }}
                                             className={`relative rounded-md flex flex-col items-center justify-center transition-colors text-[11px] leading-none tabular-nums min-h-0 ${
@@ -439,15 +465,39 @@ export const CalendarClockMonth: React.FC<WidgetProps> = ({
                     </div>
                 </div>
 
-                <div className="col-span-2 sm:col-span-1 border-t sm:border-t-0 sm:border-l border-slate-800 pt-2 sm:pt-0 sm:pl-4 flex flex-col min-w-0 min-h-0">
+                <div
+                    className={`${
+                        mobileEventsOpen ? 'flex' : 'hidden sm:flex'
+                    } col-span-2 sm:col-span-1 sm:border-l border-slate-800 sm:pl-4 flex-col min-w-0 min-h-0`}
+                >
                     <div
                         className={`flex items-center justify-between gap-2 min-w-0 mb-1.5 shrink-0 ${
                             showDemoBadge && !arrangeMode ? 'pr-12' : ''
                         }`}
                     >
-                        <span className="text-xs font-semibold text-slate-200 truncate capitalize tabular-nums">
-                            {selectedDateLabel}
-                        </span>
+                        <div className="flex items-center gap-2 min-w-0">
+                            <button
+                                type="button"
+                                onPointerDown={(event) => {
+                                    if (!arrangeMode) {
+                                        event.stopPropagation();
+                                    }
+                                }}
+                                onClick={() => {
+                                    if (!arrangeMode) {
+                                        setMobileEventsOpen(false);
+                                    }
+                                }}
+                                aria-label={t('common.close')}
+                                className="inline-flex sm:hidden items-center gap-1 px-2 py-1 rounded-md border border-slate-700 bg-slate-800/80 text-[11px] font-medium text-slate-200 hover:bg-slate-700 hover:text-white transition-colors shrink-0 cursor-pointer"
+                            >
+                                <i className="ph ph-caret-left text-xs" aria-hidden="true"></i>
+                                <span>{t('common.close')}</span>
+                            </button>
+                            <span className="text-xs font-semibold text-slate-200 truncate capitalize tabular-nums">
+                                {selectedDateLabel}
+                            </span>
+                        </div>
                         <div className="flex items-center gap-1.5 shrink-0">
                             {selectedEvents.length > 0 && !isUnconfigured && (
                                 <span className="text-[10px] font-semibold text-slate-400 tabular-nums">
