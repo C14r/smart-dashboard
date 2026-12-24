@@ -33,6 +33,7 @@
     "tests/calendarClockMonth.test.ts",
     "tests/authClient.test.ts",
     "tests/liveTools.test.ts",
-    "tests/widgetDomNesting.test.ts"
+    "tests/widgetDomNesting.test.ts",
+    "tests/hueBrightnessHelpers.test.ts"
   ]
 }
