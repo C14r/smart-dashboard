@@ -38,6 +38,21 @@ export interface CalendarSourceRecord {
     icsUrlPlaceholder?: string;
     icsUrl?: string;
     icsHostHint?: string;
+    origin?: 'settings' | 'env';
+}
+
+export interface CalendarSourceStatusSummary {
+    id: string;
+    name: string;
+    color: string;
+    kind: CalendarSourceKind;
+    enabled: boolean;
+    calendarPath?: string;
+    caldavServer?: string;
+    username?: string;
+    icsHostHint?: string;
+    origin: 'settings' | 'env';
+    hasSecret: boolean;
 }
 
 export interface CalendarEventOutput {
@@ -65,6 +80,7 @@ export interface CalendarConfigStatusPayload {
     enabledSourceCount: number;
     configured: boolean;
     demo: boolean;
+    sources?: CalendarSourceStatusSummary[];
 }
 
 export interface CalendarTestPayload {
@@ -179,13 +195,21 @@ export function invalidateCalendarServerCaches(): void {
     serverCache.deleteByPrefix('calendar:');
 }
 
-function normalizeConfiguredSources(rawSources: unknown): CalendarSourceRecord[] {
+const MAX_CALENDAR_SOURCES = 40;
+let warnedInvalidCalendarSourcesJson = false;
+
+function normalizeConfiguredSources(
+    rawSources: unknown,
+    options?: { origin?: 'settings' | 'env'; stripInlineSecrets?: boolean },
+): CalendarSourceRecord[] {
     if (!Array.isArray(rawSources)) {
         return [];
     }
+    const origin = options?.origin ?? 'settings';
+    const stripInlineSecrets = Boolean(options?.stripInlineSecrets);
     const seen = new Set<string>();
     const results: CalendarSourceRecord[] = [];
-    for (const item of rawSources.slice(0, 40)) {
+    for (const item of rawSources.slice(0, MAX_CALENDAR_SOURCES)) {
         if (!isPlainRecord(item) || typeof item.id !== 'string') {
             continue;
         }
@@ -210,6 +234,7 @@ function normalizeConfiguredSources(rawSources: unknown): CalendarSourceRecord[]
             color,
             kind,
             enabled,
+            origin,
             ...(typeof item.calendarPath === 'string' && item.calendarPath.trim()
                 ? { calendarPath: item.calendarPath.trim().slice(0, 512) }
                 : {}),
@@ -219,21 +244,271 @@ function normalizeConfiguredSources(rawSources: unknown): CalendarSourceRecord[]
             ...(typeof item.username === 'string' && item.username.trim()
                 ? { username: item.username.trim().slice(0, 256) }
                 : {}),
-            ...(typeof item.passwordPlaceholder === 'string' && item.passwordPlaceholder.trim()
-                ? { passwordPlaceholder: item.passwordPlaceholder.trim().slice(0, 256) }
-                : {}),
-            ...(typeof item.icsUrlPlaceholder === 'string' && item.icsUrlPlaceholder.trim()
-                ? { icsUrlPlaceholder: item.icsUrlPlaceholder.trim().slice(0, 256) }
-                : {}),
-            ...(typeof item.icsUrl === 'string' && item.icsUrl.trim()
-                ? { icsUrl: item.icsUrl.trim().slice(0, 1024) }
-                : {}),
+            ...(stripInlineSecrets
+                ? kind === 'ics'
+                    ? { icsUrlPlaceholder: `{{secret:calendar.source.${id}.icsUrl}}` }
+                    : kind === 'caldav-custom'
+                      ? { passwordPlaceholder: `{{secret:calendar.source.${id}.password}}` }
+                      : {}
+                : {
+                      ...(typeof item.passwordPlaceholder === 'string' &&
+                      item.passwordPlaceholder.trim()
+                          ? { passwordPlaceholder: item.passwordPlaceholder.trim().slice(0, 256) }
+                          : {}),
+                      ...(typeof item.icsUrlPlaceholder === 'string' &&
+                      item.icsUrlPlaceholder.trim()
+                          ? { icsUrlPlaceholder: item.icsUrlPlaceholder.trim().slice(0, 256) }
+                          : {}),
+                      ...(typeof item.icsUrl === 'string' && item.icsUrl.trim()
+                          ? { icsUrl: item.icsUrl.trim().slice(0, 1024) }
+                          : {}),
+                  }),
             ...(typeof item.icsHostHint === 'string' && item.icsHostHint.trim()
                 ? { icsHostHint: item.icsHostHint.trim().slice(0, 160) }
                 : {}),
         });
     }
     return results;
+}
+
+const CALENDAR_SOURCE_ENV_PREFIX = 'CALENDAR_SOURCE_';
+const CALENDAR_SOURCE_ENV_SUFFIXES = [
+    '_ICS_HOST_HINT',
+    '_CALDAV_SERVER',
+    '_CALENDAR_PATH',
+    '_HOST_HINT',
+    '_USERNAME',
+    '_ENABLED',
+    '_SERVER',
+    '_COLOR',
+    '_NAME',
+    '_KIND',
+    '_PATH',
+] as const;
+
+type CalendarSourceEnvSuffix = (typeof CALENDAR_SOURCE_ENV_SUFFIXES)[number];
+
+function normalizeEnvLookupId(rawId: string): string {
+    return rawId
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+}
+
+function parseOptionalBooleanEnv(rawValue: string | undefined): boolean | undefined {
+    if (typeof rawValue !== 'string') {
+        return undefined;
+    }
+    const normalized = rawValue
+        .trim()
+        .replace(/^["']|["']$/g, '')
+        .toLowerCase();
+    if (normalized === 'true' || normalized === '1' || normalized === 'yes') {
+        return true;
+    }
+    if (normalized === 'false' || normalized === '0' || normalized === 'no') {
+        return false;
+    }
+    return undefined;
+}
+
+function readFlatEnvironmentCalendarSources(): Map<string, CalendarSourceRecord> {
+    const grouped = new Map<string, Partial<Record<CalendarSourceEnvSuffix, string>>>();
+
+    for (const [envName, rawValue] of Object.entries(process.env)) {
+        if (!envName.startsWith(CALENDAR_SOURCE_ENV_PREFIX) || typeof rawValue !== 'string') {
+            continue;
+        }
+        const value = rawValue.trim();
+        if (!value) {
+            continue;
+        }
+        const remainder = envName.slice(CALENDAR_SOURCE_ENV_PREFIX.length);
+        let matchedSuffix: CalendarSourceEnvSuffix | null = null;
+        let rawNormalizedId = '';
+        for (const suffix of CALENDAR_SOURCE_ENV_SUFFIXES) {
+            if (remainder.endsWith(suffix) && remainder.length > suffix.length) {
+                matchedSuffix = suffix;
+                rawNormalizedId = remainder.slice(0, -suffix.length);
+                break;
+            }
+        }
+        if (!matchedSuffix) {
+            continue;
+        }
+        const normalizedId = normalizeEnvLookupId(rawNormalizedId);
+        if (!normalizedId || !/^[A-Z0-9_]{1,64}$/.test(normalizedId)) {
+            continue;
+        }
+        const fields = grouped.get(normalizedId) || {};
+        if (fields[matchedSuffix] === undefined) {
+            fields[matchedSuffix] = value;
+        }
+        grouped.set(normalizedId, fields);
+    }
+
+    const result = new Map<string, CalendarSourceRecord>();
+    for (const [normalizedId, fields] of grouped.entries()) {
+        if (result.size >= MAX_CALENDAR_SOURCES) {
+            break;
+        }
+        const id = normalizedId.toLowerCase();
+        const explicitKind = fields._KIND?.toLowerCase();
+        const caldavServer = (fields._CALDAV_SERVER || fields._SERVER || '').slice(0, 512);
+        const calendarPath = (fields._CALENDAR_PATH || fields._PATH || '').slice(0, 512);
+        const username = (fields._USERNAME || '').slice(0, 256);
+        const icsHostHint = (fields._ICS_HOST_HINT || fields._HOST_HINT || '').slice(0, 160);
+        const hasIcsSecretEnv = Boolean(
+            (process.env[`SECRET_CALENDAR_SOURCE_${normalizedId}_ICSURL`] || '').trim(),
+        );
+
+        const kind: CalendarSourceKind =
+            explicitKind === 'ics' ||
+            explicitKind === 'caldav-custom' ||
+            explicitKind === 'caldav-shared'
+                ? explicitKind
+                : caldavServer || username
+                  ? 'caldav-custom'
+                  : icsHostHint || hasIcsSecretEnv
+                    ? 'ics'
+                    : 'caldav-shared';
+
+        const name = (fields._NAME || id).slice(0, 80);
+        const color = normalizeTailwindColorFamily(fields._COLOR, 'orange');
+        const enabled = parseOptionalBooleanEnv(fields._ENABLED) ?? true;
+
+        result.set(normalizedId, {
+            id,
+            name,
+            color,
+            kind,
+            enabled,
+            origin: 'env',
+            ...(calendarPath ? { calendarPath } : {}),
+            ...(caldavServer ? { caldavServer } : {}),
+            ...(username ? { username } : {}),
+            ...(icsHostHint ? { icsHostHint } : {}),
+            ...(kind === 'ics'
+                ? { icsUrlPlaceholder: `{{secret:calendar.source.${id}.icsUrl}}` }
+                : kind === 'caldav-custom'
+                  ? { passwordPlaceholder: `{{secret:calendar.source.${id}.password}}` }
+                  : {}),
+        });
+    }
+
+    return result;
+}
+
+function readEnvironmentCalendarSources(): CalendarSourceRecord[] {
+    let jsonSources: CalendarSourceRecord[] = [];
+    const rawJson = (process.env.CALENDAR_SOURCES_JSON || '').trim();
+    if (rawJson) {
+        try {
+            const parsed: unknown = JSON.parse(rawJson);
+            jsonSources = normalizeConfiguredSources(parsed, {
+                origin: 'env',
+                stripInlineSecrets: true,
+            });
+        } catch {
+            if (!warnedInvalidCalendarSourcesJson) {
+                warnedInvalidCalendarSourcesJson = true;
+                console.warn(
+                    '[calendar] CALENDAR_SOURCES_JSON is not valid JSON and will be ignored.',
+                );
+            }
+        }
+    }
+
+    const flatSources = readFlatEnvironmentCalendarSources();
+    if (flatSources.size === 0) {
+        return jsonSources;
+    }
+
+    const mergedEnv: CalendarSourceRecord[] = [];
+    const seenNormalized = new Set<string>();
+    for (const source of jsonSources) {
+        const normalizedId = normalizeEnvLookupId(source.id);
+        seenNormalized.add(normalizedId);
+        const flatOverride = flatSources.get(normalizedId);
+        if (!flatOverride) {
+            mergedEnv.push(source);
+            continue;
+        }
+        const rawPrefix = `${CALENDAR_SOURCE_ENV_PREFIX}${normalizedId}`;
+        const hasFlatKind = Boolean(process.env[`${rawPrefix}_KIND`]?.trim());
+        const hasFlatColor = Boolean(process.env[`${rawPrefix}_COLOR`]?.trim());
+        const hasFlatEnabled =
+            parseOptionalBooleanEnv(process.env[`${rawPrefix}_ENABLED`]) !== undefined;
+        const hasFlatName = Boolean(process.env[`${rawPrefix}_NAME`]?.trim());
+        const nextKind = hasFlatKind ? flatOverride.kind : source.kind;
+        mergedEnv.push({
+            ...source,
+            name: hasFlatName ? flatOverride.name : source.name,
+            color: hasFlatColor ? flatOverride.color : source.color,
+            kind: nextKind,
+            enabled: hasFlatEnabled ? flatOverride.enabled : source.enabled,
+            calendarPath: flatOverride.calendarPath || source.calendarPath,
+            caldavServer: flatOverride.caldavServer || source.caldavServer,
+            username: flatOverride.username || source.username,
+            icsHostHint: flatOverride.icsHostHint || source.icsHostHint,
+            ...(nextKind === 'ics'
+                ? { icsUrlPlaceholder: `{{secret:calendar.source.${source.id}.icsUrl}}` }
+                : nextKind === 'caldav-custom'
+                  ? { passwordPlaceholder: `{{secret:calendar.source.${source.id}.password}}` }
+                  : {}),
+        });
+    }
+
+    for (const [normalizedId, flatSource] of flatSources.entries()) {
+        if (seenNormalized.has(normalizedId) || mergedEnv.length >= MAX_CALENDAR_SOURCES) {
+            continue;
+        }
+        mergedEnv.push(flatSource);
+    }
+
+    return mergedEnv;
+}
+
+function mergeCalendarSources(
+    stateSources: CalendarSourceRecord[],
+    envSources: CalendarSourceRecord[],
+): CalendarSourceRecord[] {
+    if (envSources.length === 0) {
+        return stateSources;
+    }
+    const envByNormalizedId = new Map(
+        envSources.map((source) => [normalizeEnvLookupId(source.id), source]),
+    );
+    const seenNormalized = new Set<string>();
+    const merged: CalendarSourceRecord[] = [];
+
+    for (const source of stateSources) {
+        const normalizedId = normalizeEnvLookupId(source.id);
+        seenNormalized.add(normalizedId);
+        const envFallback = envByNormalizedId.get(normalizedId);
+        if (!envFallback) {
+            merged.push(source);
+            continue;
+        }
+        merged.push({
+            ...source,
+            calendarPath: source.calendarPath || envFallback.calendarPath,
+            caldavServer: source.caldavServer || envFallback.caldavServer,
+            username: source.username || envFallback.username,
+            icsHostHint: source.icsHostHint || envFallback.icsHostHint,
+        });
+    }
+
+    for (const envSource of envSources) {
+        const normalizedId = normalizeEnvLookupId(envSource.id);
+        if (seenNormalized.has(normalizedId) || merged.length >= MAX_CALENDAR_SOURCES) {
+            continue;
+        }
+        merged.push(envSource);
+    }
+
+    return merged;
 }
 
 async function resolveCalendarConfig(overrides?: {
@@ -248,13 +523,16 @@ async function resolveCalendarConfig(overrides?: {
     const environmentServer = (process.env.CALENDAR_CALDAV_SERVER || '').trim();
     const environmentUsername = (process.env.CALENDAR_CALDAV_USERNAME || '').trim();
     const environmentPassword = (process.env.CALENDAR_CALDAV_PASSWORD || '').trim();
+    const environmentDefaultPath = (process.env.CALENDAR_CALDAV_DEFAULT_PATH || '').trim();
     const secretPassword = (await readSecret('calendar.password').catch(() => null)) || '';
 
     const stateServer = typeof rawCal.caldavServer === 'string' ? rawCal.caldavServer.trim() : '';
     const stateUsername = typeof rawCal.username === 'string' ? rawCal.username.trim() : '';
     const stateDefaultPath =
         typeof rawCal.defaultCalendarPath === 'string' ? rawCal.defaultCalendarPath.trim() : '';
-    const sources = normalizeConfiguredSources(rawCal.sources);
+    const stateSources = normalizeConfiguredSources(rawCal.sources, { origin: 'settings' });
+    const envSources = readEnvironmentCalendarSources();
+    const sources = mergeCalendarSources(stateSources, envSources);
     const pollMinRaw = typeof rawCal.pollMin === 'number' ? rawCal.pollMin : 5;
     const daysAheadRaw = typeof rawCal.daysAhead === 'number' ? rawCal.daysAhead : 7;
 
@@ -263,6 +541,7 @@ async function resolveCalendarConfig(overrides?: {
         ? environmentServer || overrideServer || stateServer || DEFAULT_CALDAV_SERVER
         : overrideServer || environmentServer || stateServer || DEFAULT_CALDAV_SERVER;
     const username = overrides?.username?.trim() || environmentUsername || stateUsername;
+    const defaultCalendarPath = environmentDefaultPath || stateDefaultPath;
 
     const password = secretPassword || environmentPassword;
     const passwordSource: 'secret' | 'env' | 'none' = secretPassword
@@ -281,7 +560,7 @@ async function resolveCalendarConfig(overrides?: {
         caldavServer,
         username,
         password,
-        defaultCalendarPath: stateDefaultPath,
+        defaultCalendarPath,
         sources,
         pollMin: Math.max(1, Math.min(60, Math.round(pollMinRaw))),
         daysAhead: Math.max(1, Math.min(31, Math.round(daysAheadRaw))),
@@ -296,6 +575,37 @@ async function resolveCalendarConfig(overrides?: {
 export async function getCalendarConfigStatus(): Promise<CalendarConfigStatusPayload> {
     const config = await resolveCalendarConfig();
     const enabledSourceCount = config.sources.filter((source) => source.enabled).length;
+    const sources: CalendarSourceStatusSummary[] = await Promise.all(
+        config.sources.map(async (source) => {
+            let hasSecret: boolean;
+            if (source.kind === 'ics') {
+                hasSecret = Boolean(
+                    source.icsUrl?.trim() ||
+                    (await readSecret(`calendar.source.${source.id}.icsUrl`).catch(() => null)),
+                );
+            } else if (source.kind === 'caldav-custom') {
+                hasSecret = Boolean(
+                    await readSecret(`calendar.source.${source.id}.password`).catch(() => null),
+                );
+            } else {
+                hasSecret = config.hasPassword;
+            }
+            return {
+                id: source.id,
+                name: source.name,
+                color: source.color,
+                kind: source.kind,
+                enabled: source.enabled,
+                ...(source.calendarPath ? { calendarPath: source.calendarPath } : {}),
+                ...(source.caldavServer ? { caldavServer: source.caldavServer } : {}),
+                ...(source.username ? { username: source.username } : {}),
+                ...(source.icsHostHint ? { icsHostHint: source.icsHostHint } : {}),
+                origin: source.origin === 'env' ? 'env' : 'settings',
+                hasSecret,
+            };
+        }),
+    );
+
     return {
         caldavServer: config.caldavServer,
         username: config.username,
@@ -306,6 +616,7 @@ export async function getCalendarConfigStatus(): Promise<CalendarConfigStatusPay
         enabledSourceCount,
         configured: config.configured,
         demo: config.mockMode || !config.configured,
+        sources,
     };
 }
 

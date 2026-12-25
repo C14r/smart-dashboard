@@ -25,6 +25,20 @@ export interface CalendarDiscoveryCollection {
     description?: string;
 }
 
+export interface CalendarSourceStatusSummary {
+    id: string;
+    name: string;
+    color: string;
+    kind: CalendarSourceKind;
+    enabled: boolean;
+    calendarPath?: string;
+    caldavServer?: string;
+    username?: string;
+    icsHostHint?: string;
+    origin: 'settings' | 'env';
+    hasSecret: boolean;
+}
+
 export interface CalendarConfigStatusPayload {
     caldavServer: string;
     username: string;
@@ -35,6 +49,7 @@ export interface CalendarConfigStatusPayload {
     enabledSourceCount: number;
     configured: boolean;
     demo: boolean;
+    sources?: CalendarSourceStatusSummary[];
 }
 
 export interface CalendarTestPayload {

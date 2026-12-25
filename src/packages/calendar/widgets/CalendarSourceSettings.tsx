@@ -9,6 +9,7 @@ import {
     resolveIconColorClassForAccent,
 } from '@/packages/calendar/calendarColors';
 import {
+    fetchCalendarConfigStatus,
     fetchDiscoveredCalendars,
     resolveCalendarTileSource,
     type CalendarDiscoveryCollection,
@@ -52,7 +53,9 @@ export const CalendarSourceSettings: React.FC<CalendarSourceSettingsProps> = ({
 }) => {
     const { t } = useI18n();
     const resolved = resolveCalendarTileSource(widget);
-    const configuredSources = settings.calendar.sources || [];
+    const settingsSources = settings.calendar.sources;
+    const [envSources, setEnvSources] = useState<CalendarSourceConfig[]>([]);
+    const configuredSources: CalendarSourceConfig[] = [...(settingsSources || []), ...envSources];
     const enabledSourceIds = configuredSources
         .filter((entry) => entry.enabled)
         .map((entry) => entry.id);
@@ -60,11 +63,45 @@ export const CalendarSourceSettings: React.FC<CalendarSourceSettingsProps> = ({
     const [calendars, setCalendars] = useState<CalendarDiscoveryCollection[]>([]);
     const [showLegacyOverride, setShowLegacyOverride] = useState<boolean>(
         () =>
-            configuredSources.length === 0 ||
+            !settingsSources?.length ||
             resolved.calendarMode === 'legacy' ||
             (resolved.sourceMode === 'ics' && Boolean(resolved.icsUrl)),
     );
     const [migratingLegacy, setMigratingLegacy] = useState(false);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        fetchCalendarConfigStatus(controller.signal)
+            .then((status) => {
+                if (controller.signal.aborted) {
+                    return;
+                }
+                const currentSettingsSources = settingsSources || [];
+                const knownIds = new Set(currentSettingsSources.map((entry) => entry.id));
+                const fromEnv = (status.sources || [])
+                    .filter((entry) => entry.origin === 'env' && !knownIds.has(entry.id))
+                    .map((entry): CalendarSourceConfig => ({
+                        id: entry.id,
+                        name: entry.name,
+                        color: entry.color,
+                        kind: entry.kind,
+                        enabled: entry.enabled,
+                        ...(entry.calendarPath ? { calendarPath: entry.calendarPath } : {}),
+                        ...(entry.caldavServer ? { caldavServer: entry.caldavServer } : {}),
+                        ...(entry.username ? { username: entry.username } : {}),
+                        ...(entry.icsHostHint ? { icsHostHint: entry.icsHostHint } : {}),
+                    }));
+                setEnvSources(fromEnv);
+                if (fromEnv.length > 0 && currentSettingsSources.length === 0) {
+                    setShowLegacyOverride(false);
+                }
+            })
+            .catch(() => undefined);
+
+        return () => {
+            controller.abort();
+        };
+    }, [settingsSources]);
 
     useEffect(() => {
         if (configuredSources.length > 0 && !showLegacyOverride) {

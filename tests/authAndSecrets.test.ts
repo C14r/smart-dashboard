@@ -18,7 +18,10 @@ import {
     listSecretStatuses,
     migrateSecretsInState,
     readSecret,
+    resolveSecretsForOutboundRequest,
     resolveSecretsInText,
+    secretKeyToAllowedHostsEnvVarName,
+    secretKeyToEnvVarName,
     setSecret,
     validateSecretKey,
 } from '../server/secretStore.ts';
@@ -304,6 +307,97 @@ describe('server/auth and server/secretStore', () => {
             const secondPass = await migrateSecretsInState(state);
             expect(secondPass.changed).toBe(false);
             expect(secondPass.migratedKeys).toEqual([]);
+        });
+
+        it('falls back to SECRET_* env vars while keeping store precedence and strict host pinning', async () => {
+            expect(secretKeyToEnvVarName('calendar.source.family-cal.icsUrl')).toBe(
+                'SECRET_CALENDAR_SOURCE_FAMILY_CAL_ICSURL',
+            );
+            expect(secretKeyToAllowedHostsEnvVarName('grafana.token')).toBe(
+                'SECRET_GRAFANA_TOKEN_ALLOWED_HOSTS',
+            );
+
+            const envIcsKey = secretKeyToEnvVarName('calendar.source.family.icsUrl');
+            const envApiKey = secretKeyToEnvVarName('grafana.token');
+            const envApiHostsKey = secretKeyToAllowedHostsEnvVarName('grafana.token');
+            const envUnrelatedKey = 'SECRET_UNRELATED_HOST_VAR';
+
+            try {
+                process.env[envIcsKey] = 'https://calendar.example.com/private.ics';
+                process.env[envApiKey] = 'env-grafana-secret';
+                process.env[envUnrelatedKey] = 'do-not-expose';
+
+                // readSecret falls back to .env when absent from secrets.json
+                expect(await readSecret('calendar.source.family.icsUrl')).toBe(
+                    'https://calendar.example.com/private.ics',
+                );
+
+                // secrets.json takes precedence over .env
+                await setSecret(
+                    'calendar.source.family.icsUrl',
+                    'https://calendar.example.com/store.ics',
+                );
+                expect(await readSecret('calendar.source.family.icsUrl')).toBe(
+                    'https://calendar.example.com/store.ics',
+                );
+                await deleteSecret('calendar.source.family.icsUrl');
+
+                // Only explicitly requested keys surface from .env, never unrelated env vars
+                const statuses = await listSecretStatuses([
+                    'calendar.source.family.icsUrl',
+                    'grafana.token',
+                ]);
+                expect(statuses).toEqual([
+                    {
+                        key: 'calendar.source.family.icsUrl',
+                        isSet: true,
+                        source: 'env',
+                    },
+                    {
+                        key: 'grafana.token',
+                        isSet: true,
+                        source: 'env',
+                    },
+                ]);
+
+                // Outbound custom API requests still reject .env secrets without allowed hosts
+                await expect(
+                    resolveSecretsForOutboundRequest('Bearer {{secret:grafana.token}}', {
+                        targetUrl: 'https://grafana.example.com/api/health',
+                    }),
+                ).rejects.toThrow(/Host/);
+
+                // Adding matching allowed host enables outbound resolution only for that host
+                process.env[envApiHostsKey] = 'grafana.example.com';
+                const resolved = await resolveSecretsForOutboundRequest(
+                    'Bearer {{secret:grafana.token}}',
+                    {
+                        targetUrl: 'https://grafana.example.com/api/health',
+                    },
+                );
+                expect(resolved.resolvedText).toBe('Bearer env-grafana-secret');
+
+                await expect(
+                    resolveSecretsForOutboundRequest('Bearer {{secret:grafana.token}}', {
+                        targetUrl: 'https://evil.example.net/steal',
+                    }),
+                ).rejects.toThrow(/nicht freigegeben/);
+
+                // Package-internal secrets remain blocked from outbound custom API calls
+                await expect(
+                    resolveSecretsForOutboundRequest(
+                        'X-Url: {{secret:calendar.source.family.icsUrl}}',
+                        {
+                            targetUrl: 'https://calendar.example.com/',
+                        },
+                    ),
+                ).rejects.toThrow(/intern/);
+            } finally {
+                delete process.env[envIcsKey];
+                delete process.env[envApiKey];
+                delete process.env[envApiHostsKey];
+                delete process.env[envUnrelatedKey];
+            }
         });
     });
 });

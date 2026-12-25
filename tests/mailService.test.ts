@@ -164,4 +164,232 @@ describe('server/services/mailService & security', () => {
         await expect(assertSafeImapHost('192.168.1.50')).rejects.toThrow();
         await expect(assertSafeImapHost('imap.bad/path')).rejects.toThrow();
     });
+
+    it('loads account metadata from MAIL_ACCOUNTS_JSON, ignores inline passwords, reads SECRET_MAIL_ACCOUNT_<ID>_PASSWORD, and merges with UI accounts', async () => {
+        const prevAccountsJson = process.env.MAIL_ACCOUNTS_JSON;
+        const prevAccountSecret = process.env.SECRET_MAIL_ACCOUNT_ENV_WORK_PASSWORD;
+        try {
+            process.env.MAIL_ACCOUNTS_JSON = JSON.stringify([
+                {
+                    id: 'env-work',
+                    name: 'Arbeit',
+                    color: 'emerald',
+                    host: 'imap.work.example',
+                    port: 993,
+                    security: 'tls',
+                    username: 'me@work.example',
+                    password: 'inline-password-must-be-ignored',
+                    discoveredFolders: ['INBOX', 'Archive'],
+                },
+                {
+                    id: 'ui-acc',
+                    name: 'Env Name Ignored',
+                    host: 'imap.env-fill.example',
+                    username: 'fill@example.org',
+                    discoveredFolders: ['INBOX', 'Sent'],
+                },
+                {
+                    id: 'bad id!',
+                    name: 'Broken',
+                    host: 'imap.broken.example',
+                },
+            ]);
+            process.env.SECRET_MAIL_ACCOUNT_ENV_WORK_PASSWORD = 'env-secret-imap-password';
+
+            await writePersistedState({
+                version: CURRENT_STATE_VERSION,
+                screenOrder: ['main'],
+                screensConfig: {
+                    main: {
+                        key: 'main',
+                        title: 'Home',
+                        icon: 'ph-house',
+                        description: '',
+                        tileSize: 116,
+                        gridGap: 14,
+                    },
+                },
+                settings: {
+                    mail: {
+                        pollSec: 60,
+                        accounts: [
+                            {
+                                id: 'ui-acc',
+                                name: 'UI Konto',
+                                color: 'violet',
+                                enabled: true,
+                                host: '',
+                                port: 993,
+                                security: 'tls',
+                                username: '',
+                            },
+                        ],
+                    },
+                },
+                tileOrders: { main: [] },
+                tileSizes: { main: {} },
+                widgetInstances: [],
+                todos: [],
+                searchBangs: [],
+                directJumps: [],
+            });
+
+            const status = await getMailConfigStatus();
+            expect(status.configured).toBe(true);
+            expect(status.accounts).toHaveLength(2);
+            expect(status.accounts[0]).toMatchObject({
+                id: 'ui-acc',
+                name: 'UI Konto',
+                color: 'violet',
+                host: 'imap.env-fill.example',
+                username: 'fill@example.org',
+                discoveredFolders: ['INBOX', 'Sent'],
+                hasPassword: false,
+                passwordSource: 'none',
+                origin: 'settings',
+            });
+            expect(status.accounts[1]).toMatchObject({
+                id: 'env-work',
+                name: 'Arbeit',
+                color: 'emerald',
+                host: 'imap.work.example',
+                port: 993,
+                security: 'tls',
+                username: 'me@work.example',
+                discoveredFolders: ['INBOX', 'Archive'],
+                hasPassword: true,
+                passwordSource: 'env',
+                isConfigured: true,
+                origin: 'env',
+            });
+            expect(JSON.stringify(status)).not.toContain('inline-password-must-be-ignored');
+            expect(JSON.stringify(status)).not.toContain('env-secret-imap-password');
+
+            // Malformed JSON is safely ignored
+            process.env.MAIL_ACCOUNTS_JSON = '{not-json';
+            const fallbackStatus = await getMailConfigStatus();
+            expect(fallbackStatus.accounts).toHaveLength(1);
+            expect(fallbackStatus.accounts[0].id).toBe('ui-acc');
+        } finally {
+            if (prevAccountsJson === undefined) {
+                delete process.env.MAIL_ACCOUNTS_JSON;
+            } else {
+                process.env.MAIL_ACCOUNTS_JSON = prevAccountsJson;
+            }
+            if (prevAccountSecret === undefined) {
+                delete process.env.SECRET_MAIL_ACCOUNT_ENV_WORK_PASSWORD;
+            } else {
+                process.env.SECRET_MAIL_ACCOUNT_ENV_WORK_PASSWORD = prevAccountSecret;
+            }
+        }
+    });
+
+    it('loads single-line MAIL_ACCOUNT_<ID>_* variables, ignores inline passwords, and matches hyphenated UI IDs', async () => {
+        const envKeys = [
+            'MAIL_ACCOUNT_WORK_MAIN_NAME',
+            'MAIL_ACCOUNT_WORK_MAIN_COLOR',
+            'MAIL_ACCOUNT_WORK_MAIN_HOST',
+            'MAIL_ACCOUNT_WORK_MAIN_PORT',
+            'MAIL_ACCOUNT_WORK_MAIN_SECURITY',
+            'MAIL_ACCOUNT_WORK_MAIN_USERNAME',
+            'MAIL_ACCOUNT_WORK_MAIN_ALLOW_SELF_SIGNED',
+            'MAIL_ACCOUNT_WORK_MAIN_FOLDERS',
+            'MAIL_ACCOUNT_WORK_MAIN_ENABLED',
+            'MAIL_ACCOUNT_WORK_MAIN_PASSWORD',
+            'SECRET_MAIL_ACCOUNT_WORK_MAIN_PASSWORD',
+            'MAIL_ACCOUNT_MY_MAIL_HOST',
+            'MAIL_ACCOUNT_MY_MAIL_USERNAME',
+        ];
+        const previous = new Map(envKeys.map((key) => [key, process.env[key]]));
+        try {
+            process.env.MAIL_ACCOUNT_WORK_MAIN_NAME = 'Arbeit Haupt';
+            process.env.MAIL_ACCOUNT_WORK_MAIN_COLOR = 'emerald';
+            process.env.MAIL_ACCOUNT_WORK_MAIN_HOST = 'imap.work.example';
+            process.env.MAIL_ACCOUNT_WORK_MAIN_PORT = '143';
+            process.env.MAIL_ACCOUNT_WORK_MAIN_SECURITY = 'starttls';
+            process.env.MAIL_ACCOUNT_WORK_MAIN_USERNAME = 'alice@work.example';
+            process.env.MAIL_ACCOUNT_WORK_MAIN_ALLOW_SELF_SIGNED = 'true';
+            process.env.MAIL_ACCOUNT_WORK_MAIN_FOLDERS = 'INBOX, Archive , Sent';
+            process.env.MAIL_ACCOUNT_WORK_MAIN_ENABLED = 'true';
+            process.env.MAIL_ACCOUNT_WORK_MAIN_PASSWORD = 'ignored-inline-password';
+            process.env.SECRET_MAIL_ACCOUNT_WORK_MAIN_PASSWORD = 'real-env-imap-password';
+            process.env.MAIL_ACCOUNT_MY_MAIL_HOST = 'imap.fill.example';
+            process.env.MAIL_ACCOUNT_MY_MAIL_USERNAME = 'fill@example.org';
+
+            await writePersistedState({
+                version: CURRENT_STATE_VERSION,
+                screenOrder: ['main'],
+                screensConfig: {
+                    main: {
+                        key: 'main',
+                        title: 'Home',
+                        icon: 'ph-house',
+                        description: '',
+                        tileSize: 116,
+                        gridGap: 14,
+                    },
+                },
+                settings: {
+                    mail: {
+                        pollSec: 60,
+                        accounts: [
+                            {
+                                id: 'my-mail',
+                                name: 'Mein Postfach',
+                                color: 'blue',
+                                enabled: true,
+                                host: '',
+                                port: 993,
+                                security: 'tls',
+                                username: '',
+                            },
+                        ],
+                    },
+                },
+                tileOrders: { main: [] },
+                tileSizes: { main: {} },
+                widgetInstances: [],
+                todos: [],
+                searchBangs: [],
+                directJumps: [],
+            });
+
+            const status = await getMailConfigStatus();
+            expect(status.configured).toBe(true);
+            expect(status.accounts).toHaveLength(2);
+            expect(status.accounts[0]).toMatchObject({
+                id: 'my-mail',
+                name: 'Mein Postfach',
+                host: 'imap.fill.example',
+                username: 'fill@example.org',
+                origin: 'settings',
+            });
+            expect(status.accounts[1]).toMatchObject({
+                id: 'work_main',
+                name: 'Arbeit Haupt',
+                color: 'emerald',
+                host: 'imap.work.example',
+                port: 143,
+                security: 'starttls',
+                username: 'alice@work.example',
+                allowSelfSigned: true,
+                discoveredFolders: ['INBOX', 'Archive', 'Sent'],
+                enabled: true,
+                hasPassword: true,
+                passwordSource: 'env',
+                isConfigured: true,
+                origin: 'env',
+            });
+            expect(JSON.stringify(status)).not.toContain('ignored-inline-password');
+            expect(JSON.stringify(status)).not.toContain('real-env-imap-password');
+        } finally {
+            for (const [key, value] of previous.entries()) {
+                if (value === undefined) {
+                    delete process.env[key];
+                } else {
+                    process.env[key] = value;
+                }
+            }
+        }
+    });
 });

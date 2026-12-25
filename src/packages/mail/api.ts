@@ -27,6 +27,7 @@ export interface MailAccountStatusSummary {
     passwordSource: 'secret' | 'env' | 'none';
     discoveredFolders: string[];
     isConfigured: boolean;
+    origin?: 'settings' | 'env';
 }
 
 export interface MailConfigStatusPayload {

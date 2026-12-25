@@ -23,6 +23,7 @@ interface NormalizedSecretRecord {
 export interface SecretStatusEntry {
     key: string;
     isSet: boolean;
+    source?: 'env';
     allowedHosts?: string[];
 }
 
@@ -317,15 +318,70 @@ async function writeNormalizedSecretStoreToDisk(
     await fsPromises.chmod(filePath, 0o600);
 }
 
-export async function readSecret(rawKey: string): Promise<string | null> {
+export function secretKeyToEnvVarName(rawKey: string): string {
+    const cleanKey = validateSecretKey(rawKey);
+    const normalized = cleanKey
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+    return `SECRET_${normalized}`;
+}
+
+export function secretKeyToAllowedHostsEnvVarName(rawKey: string): string {
+    return `${secretKeyToEnvVarName(rawKey)}_ALLOWED_HOSTS`;
+}
+
+function readSecretRecordFromEnvironment(
+    cleanKey: string,
+    options?: { strictAllowedHosts?: boolean },
+): NormalizedSecretRecord | null {
+    const envVarName = secretKeyToEnvVarName(cleanKey);
+    const rawValue = process.env[envVarName];
+    if (typeof rawValue !== 'string' || rawValue.trim().length === 0) {
+        return null;
+    }
+    if (rawValue.length > MAX_SECRET_VALUE_LENGTH) {
+        return null;
+    }
+
+    let allowedHosts: string[] = [];
+    if (!isPackageInternalSecretKey(cleanKey)) {
+        const rawAllowedHosts = process.env[secretKeyToAllowedHostsEnvVarName(cleanKey)];
+        if (typeof rawAllowedHosts === 'string' && rawAllowedHosts.trim().length > 0) {
+            try {
+                allowedHosts = normalizeAllowedHosts(rawAllowedHosts);
+            } catch (error) {
+                if (options?.strictAllowedHosts) {
+                    throw error;
+                }
+                allowedHosts = [];
+            }
+        }
+    }
+
+    return {
+        value: rawValue,
+        allowedHosts,
+    };
+}
+
+export async function readSecretWithSource(
+    rawKey: string,
+): Promise<{ value: string; source: 'secret' | 'env' } | null> {
     const cleanKey = validateSecretKey(rawKey);
     await secretWriteChain;
     const store = await readNormalizedSecretStoreFromDisk();
     const record = store.get(cleanKey);
     if (record && record.value.length > 0) {
-        return record.value;
+        return { value: record.value, source: 'secret' };
     }
-    return null;
+    const envRecord = readSecretRecordFromEnvironment(cleanKey);
+    return envRecord ? { value: envRecord.value, source: 'env' } : null;
+}
+
+export async function readSecret(rawKey: string): Promise<string | null> {
+    const resolved = await readSecretWithSource(rawKey);
+    return resolved ? resolved.value : null;
 }
 
 export async function setSecret(
@@ -434,16 +490,50 @@ export async function deleteSecret(rawKey: string): Promise<boolean> {
     return task;
 }
 
-export async function listSecretStatuses(): Promise<SecretStatusEntry[]> {
+export async function listSecretStatuses(
+    extraKnownKeys?: readonly string[],
+): Promise<SecretStatusEntry[]> {
     await secretWriteChain;
     const store = await readNormalizedSecretStoreFromDisk();
-    return Array.from(store.entries())
-        .sort(([left], [right]) => left.localeCompare(right, 'en'))
-        .map(([key, record]) => ({
+    const entries = new Map<string, SecretStatusEntry>();
+
+    for (const [key, record] of store.entries()) {
+        entries.set(key, {
             key,
             isSet: Boolean(record.value),
             ...(record.allowedHosts.length > 0 ? { allowedHosts: record.allowedHosts } : {}),
-        }));
+        });
+    }
+
+    if (Array.isArray(extraKnownKeys)) {
+        for (const rawKey of extraKnownKeys) {
+            let cleanKey: string;
+            try {
+                cleanKey = validateSecretKey(rawKey);
+            } catch {
+                continue;
+            }
+            const existing = entries.get(cleanKey);
+            if (existing?.isSet) {
+                continue;
+            }
+            const envRecord = readSecretRecordFromEnvironment(cleanKey);
+            if (envRecord) {
+                entries.set(cleanKey, {
+                    key: cleanKey,
+                    isSet: true,
+                    source: 'env',
+                    ...(envRecord.allowedHosts.length > 0
+                        ? { allowedHosts: envRecord.allowedHosts }
+                        : {}),
+                });
+            }
+        }
+    }
+
+    return Array.from(entries.values()).sort((left, right) =>
+        left.key.localeCompare(right.key, 'en'),
+    );
 }
 
 export function extractSecretKeysFromText(rawText: unknown): string[] {
@@ -522,11 +612,15 @@ export async function resolveSecretsForOutboundRequest(
             );
         }
 
-        const record = store.get(secretKey);
+        const storedRecord = store.get(secretKey);
+        const record =
+            storedRecord && storedRecord.value.length > 0
+                ? storedRecord
+                : readSecretRecordFromEnvironment(secretKey, { strictAllowedHosts: true });
         if (!record || record.value.length === 0) {
             throw new HttpApiError(
                 400,
-                `Secret „${secretKey}“ ist nicht hinterlegt. Bitte in den Einstellungen setzen.`,
+                `Secret „${secretKey}“ ist nicht hinterlegt. Bitte in den Einstellungen oder per Umgebungsvariable (${secretKeyToEnvVarName(secretKey)}) setzen.`,
             );
         }
 

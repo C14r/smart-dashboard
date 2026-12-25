@@ -395,6 +395,9 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
     const editingSecretSet = draft.editingId
         ? statusMap.get(`mail.account.${draft.editingId}.password`) === true
         : false;
+    const envAccounts = (serverStatus?.accounts || []).filter(
+        (account) => account.origin === 'env' && account.id !== 'env-default',
+    );
     const hasEnvironmentAccount = Boolean(
         serverStatus?.accounts.some((account) => account.id === 'env-default'),
     );
@@ -432,7 +435,7 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
                     </button>
                 }
             >
-                {accounts.length === 0 && !editorOpen && (
+                {accounts.length === 0 && envAccounts.length === 0 && !editorOpen && (
                     <div className="px-4 py-4 rounded-md border border-dashed border-neutral-300 dark:border-neutral-700 text-xs text-slate-500 dark:text-slate-400 space-y-1">
                         <p>{t('packages.mail.noAccountsConfigured')}</p>
                         {hasEnvironmentAccount && (
@@ -443,7 +446,7 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
                     </div>
                 )}
 
-                {accounts.length > 0 && (
+                {(accounts.length > 0 || envAccounts.length > 0) && (
                     <div className="space-y-2">
                         {accounts.map((account) => {
                             const hasPassword =
@@ -509,6 +512,49 @@ export const MailPackageSettings: React.FC<PackageSettingsProps> = ({
                                         >
                                             <i className="ph ph-trash text-sm"></i>
                                         </button>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                        {envAccounts.map((account) => {
+                            const accountColor = account.color || 'blue';
+                            return (
+                                <div
+                                    key={account.id}
+                                    className="px-3.5 py-3 rounded-md border border-neutral-200 dark:border-neutral-800 bg-slate-50/60 dark:bg-slate-900/30 flex items-center justify-between gap-3"
+                                >
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <span
+                                            className={`w-2.5 h-2.5 rounded-full bg-${accountColor}-500 shrink-0`}
+                                        />
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-sm font-semibold truncate">
+                                                    {account.name}
+                                                </span>
+                                                <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-900 shrink-0">
+                                                    {t('common.envBadge')}
+                                                </span>
+                                                <SecretStatusBadge
+                                                    isLoading={false}
+                                                    isSecretSet={account.hasPassword}
+                                                    secretLabel={t('packages.mail.passwordSet')}
+                                                    unsetLabel={t('packages.mail.passwordMissing')}
+                                                />
+                                            </div>
+                                            <div className="text-xs text-slate-500 dark:text-slate-400 truncate tabular-nums">
+                                                {account.username} · {account.host}:{account.port} (
+                                                {account.security.toUpperCase()})
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-1.5 shrink-0">
+                                        <span className="px-2.5 py-1 rounded-md border border-neutral-200 dark:border-neutral-700 text-xs font-medium text-slate-600 dark:text-slate-300">
+                                            {account.enabled
+                                                ? t('common.active')
+                                                : t('common.paused')}
+                                        </span>
                                     </div>
                                 </div>
                             );

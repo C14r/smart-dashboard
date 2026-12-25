@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useI18n } from '@/i18n';
-import type { MailFilterMode, WidgetSettingsProps } from '@/types/dashboard';
+import { fetchMailConfigStatus } from '@/packages/mail/api';
+import type { MailAccountConfig, MailFilterMode, WidgetSettingsProps } from '@/types/dashboard';
 
 const MESSAGE_LIMIT_OPTIONS = [5, 10, 15, 25] as const;
 
@@ -10,7 +11,46 @@ export const MailImapSettings: React.FC<WidgetSettingsProps> = ({
     onUpdateWidget,
 }) => {
     const { t } = useI18n();
-    const accounts = settings.mail?.accounts || [];
+    const settingsAccounts = settings.mail?.accounts;
+    const [envAccounts, setEnvAccounts] = useState<MailAccountConfig[]>([]);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        fetchMailConfigStatus(controller.signal)
+            .then((status) => {
+                if (controller.signal.aborted) {
+                    return;
+                }
+                const knownIds = new Set((settingsAccounts || []).map((account) => account.id));
+                const fromEnv = (status.accounts || [])
+                    .filter(
+                        (account) =>
+                            account.origin === 'env' &&
+                            account.id !== 'env-default' &&
+                            !knownIds.has(account.id),
+                    )
+                    .map((account): MailAccountConfig => ({
+                        id: account.id,
+                        name: account.name,
+                        color: account.color,
+                        enabled: account.enabled,
+                        host: account.host,
+                        port: account.port,
+                        security: account.security,
+                        username: account.username,
+                        allowSelfSigned: account.allowSelfSigned,
+                        discoveredFolders: account.discoveredFolders,
+                    }));
+                setEnvAccounts(fromEnv);
+            })
+            .catch(() => undefined);
+
+        return () => {
+            controller.abort();
+        };
+    }, [settingsAccounts]);
+
+    const accounts = [...(settingsAccounts || []), ...envAccounts];
     const selectedAccountId =
         typeof widget.config?.accountId === 'string' ? widget.config.accountId : '';
     const filterMode: MailFilterMode = widget.config?.filterMode === 'unread' ? 'unread' : 'all';

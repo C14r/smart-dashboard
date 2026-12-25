@@ -128,7 +128,10 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
     const usernameValue = settings.calendar.username || '';
     const defaultCalendarPath = settings.calendar.defaultCalendarPath || '';
     const configuredSources = settings.calendar.sources || [];
-    const enabledSourcesCount = configuredSources.filter((entry) => entry.enabled).length;
+    const envSources = (serverStatus?.sources || []).filter((entry) => entry.origin === 'env');
+    const enabledSourcesCount =
+        configuredSources.filter((entry) => entry.enabled).length +
+        envSources.filter((entry) => entry.enabled).length;
     const envLockedMock = getMockModeState(settings.mockMode).envLockedMock;
     const isLiveActive =
         !envLockedMock &&
@@ -683,11 +686,11 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                     </button>
                 }
             >
-                {configuredSources.length === 0 && !sourceEditorOpen ? (
+                {configuredSources.length === 0 && envSources.length === 0 && !sourceEditorOpen ? (
                     <div className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-slate-50/70 dark:bg-slate-900/50 px-3.5 py-3 text-xs text-slate-600 dark:text-slate-300">
                         {t('packages.calendar.sourcesEmptyHint')}
                     </div>
-                ) : configuredSources.length > 0 ? (
+                ) : configuredSources.length > 0 || envSources.length > 0 ? (
                     <div className="rounded-md border border-neutral-200 dark:border-neutral-800 divide-y divide-neutral-100 dark:divide-neutral-800">
                         {configuredSources.map((source) => {
                             const isTestingThis = testingSourceId === source.id;
@@ -761,6 +764,64 @@ export const CalendarPackageSettings: React.FC<PackageSettingsProps> = ({
                                             className="w-7 h-7 rounded-md border border-red-200 dark:border-red-900/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center justify-center cursor-pointer transition-colors"
                                         >
                                             <i className="ph ph-trash text-xs"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                        {envSources.map((source) => {
+                            const isTestingThis = testingSourceId === source.id;
+                            return (
+                                <div
+                                    key={source.id}
+                                    className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs bg-slate-50/50 dark:bg-slate-900/30"
+                                >
+                                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                        <span
+                                            className={`w-2.5 h-2.5 rounded-full shrink-0 ${resolveCalendarDotClass(
+                                                source.color,
+                                            )}`}
+                                        />
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-center gap-2">
+                                                <span
+                                                    className={`font-medium truncate ${
+                                                        source.enabled
+                                                            ? 'text-slate-900 dark:text-slate-100'
+                                                            : 'text-slate-400 dark:text-slate-500 line-through'
+                                                    }`}
+                                                >
+                                                    {source.name}
+                                                </span>
+                                                <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-900 shrink-0">
+                                                    {t('common.envBadge')}
+                                                </span>
+                                            </div>
+                                            <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                                {formatSourceMetadata(source)}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-1.5 shrink-0">
+                                        <span
+                                            className={`px-2 py-1 rounded-md text-[11px] font-medium border ${
+                                                source.enabled
+                                                    ? 'border-green-300 dark:border-green-900 bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-300'
+                                                    : 'border-neutral-200 dark:border-neutral-700 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                                            }`}
+                                        >
+                                            {source.enabled ? t('common.active') : t('common.off')}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            disabled={Boolean(testingSourceId)}
+                                            onClick={() => void handleTestSavedSource(source)}
+                                            className="px-2 py-1 rounded-md border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-50 text-[11px] font-medium cursor-pointer transition-colors"
+                                        >
+                                            {isTestingThis
+                                                ? t('common.testing')
+                                                : t('common.testConnection')}
                                         </button>
                                     </div>
                                 </div>

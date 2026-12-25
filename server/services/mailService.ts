@@ -16,7 +16,7 @@ import {
     type ImapCredentials,
     type ImapTestResult,
 } from '../providers/imap.ts';
-import { readSecret } from '../secretStore.ts';
+import { readSecret, readSecretWithSource } from '../secretStore.ts';
 import { normalizeTailwindColorFamily } from '../state/sanitizers.ts';
 import { readPersistedState } from '../stateStore.ts';
 
@@ -35,6 +35,7 @@ interface ResolvedMailAccount {
     passwordSource: 'secret' | 'env' | 'none';
     discoveredFolders: string[];
     isConfigured: boolean;
+    origin: 'settings' | 'env';
 }
 
 export interface MailAccountStatusSummary {
@@ -51,6 +52,7 @@ export interface MailAccountStatusSummary {
     passwordSource: 'secret' | 'env' | 'none';
     discoveredFolders: string[];
     isConfigured: boolean;
+    origin: 'settings' | 'env';
 }
 
 export interface MailConfigStatusPayload {
@@ -59,6 +61,10 @@ export interface MailConfigStatusPayload {
     pollSec: number;
     accounts: MailAccountStatusSummary[];
 }
+
+const VALID_MAIL_ACCOUNT_ID = /^[a-zA-Z0-9_-]{1,64}$/;
+const MAX_MAIL_ACCOUNTS = 40;
+let warnedInvalidMailAccountsJson = false;
 
 function parseMailSecurity(rawSecurity: unknown): MailAccountSecurity {
     if (rawSecurity === 'tls' || rawSecurity === 'starttls' || rawSecurity === 'auto') {
@@ -84,6 +90,296 @@ function parseBooleanEnv(rawValue: string | undefined): boolean {
         .replace(/^["']|["']$/g, '')
         .toLowerCase();
     return normalized === 'true' || normalized === '1' || normalized === 'yes';
+}
+
+function normalizeMailFolders(rawFolders: unknown): string[] {
+    if (!Array.isArray(rawFolders)) {
+        return [];
+    }
+    return rawFolders
+        .filter(
+            (folder): folder is string => typeof folder === 'string' && folder.trim().length > 0,
+        )
+        .map((folder) => folder.trim().slice(0, 128))
+        .slice(0, 100);
+}
+
+interface NormalizedMailAccountMetadata {
+    id: string;
+    name: string;
+    color: string;
+    enabled: boolean;
+    host: string;
+    port: number;
+    security: MailAccountSecurity;
+    username: string;
+    allowSelfSigned: boolean;
+    discoveredFolders: string[];
+    origin: 'settings' | 'env';
+}
+
+function normalizeMailAccountMetadataList(
+    rawAccounts: unknown,
+    origin: 'settings' | 'env',
+): NormalizedMailAccountMetadata[] {
+    if (!Array.isArray(rawAccounts)) {
+        return [];
+    }
+    const seen = new Set<string>();
+    const results: NormalizedMailAccountMetadata[] = [];
+    for (const rawAccount of rawAccounts.slice(0, MAX_MAIL_ACCOUNTS)) {
+        if (
+            !rawAccount ||
+            typeof rawAccount !== 'object' ||
+            Array.isArray(rawAccount) ||
+            typeof (rawAccount as Record<string, unknown>).id !== 'string'
+        ) {
+            continue;
+        }
+        const item = rawAccount as Record<string, unknown>;
+        const id = (item.id as string).trim();
+        if (!VALID_MAIL_ACCOUNT_ID.test(id) || seen.has(id)) {
+            continue;
+        }
+        seen.add(id);
+
+        const host = typeof item.host === 'string' ? item.host.trim().slice(0, 256) : '';
+        const username =
+            typeof item.username === 'string' ? item.username.trim().slice(0, 256) : '';
+        const name =
+            (typeof item.name === 'string' ? item.name.trim().slice(0, 80) : '') || host || id;
+
+        results.push({
+            id,
+            name,
+            color: normalizeTailwindColorFamily(item.color, 'blue'),
+            enabled: item.enabled !== false,
+            host,
+            port: parsePositivePort(item.port, 993),
+            security: parseMailSecurity(item.security),
+            username,
+            allowSelfSigned: Boolean(item.allowSelfSigned),
+            discoveredFolders: normalizeMailFolders(item.discoveredFolders),
+            origin,
+        });
+    }
+    return results;
+}
+
+const MAIL_ACCOUNT_ENV_PREFIX = 'MAIL_ACCOUNT_';
+const MAIL_ACCOUNT_ENV_SUFFIXES = [
+    '_ALLOW_SELF_SIGNED',
+    '_SECURITY',
+    '_USERNAME',
+    '_ENABLED',
+    '_FOLDERS',
+    '_COLOR',
+    '_NAME',
+    '_HOST',
+    '_PORT',
+] as const;
+
+type MailAccountEnvSuffix = (typeof MAIL_ACCOUNT_ENV_SUFFIXES)[number];
+
+function normalizeEnvLookupId(rawId: string): string {
+    return rawId
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+}
+
+function parseOptionalBooleanEnv(rawValue: string | undefined): boolean | undefined {
+    if (typeof rawValue !== 'string') {
+        return undefined;
+    }
+    const normalized = rawValue
+        .trim()
+        .replace(/^["']|["']$/g, '')
+        .toLowerCase();
+    if (normalized === 'true' || normalized === '1' || normalized === 'yes') {
+        return true;
+    }
+    if (normalized === 'false' || normalized === '0' || normalized === 'no') {
+        return false;
+    }
+    return undefined;
+}
+
+function readFlatEnvironmentMailAccounts(): Map<string, NormalizedMailAccountMetadata> {
+    const grouped = new Map<string, Partial<Record<MailAccountEnvSuffix, string>>>();
+
+    for (const [envName, rawValue] of Object.entries(process.env)) {
+        if (!envName.startsWith(MAIL_ACCOUNT_ENV_PREFIX) || typeof rawValue !== 'string') {
+            continue;
+        }
+        const value = rawValue.trim();
+        if (!value) {
+            continue;
+        }
+        const remainder = envName.slice(MAIL_ACCOUNT_ENV_PREFIX.length);
+        let matchedSuffix: MailAccountEnvSuffix | null = null;
+        let rawNormalizedId = '';
+        for (const suffix of MAIL_ACCOUNT_ENV_SUFFIXES) {
+            if (remainder.endsWith(suffix) && remainder.length > suffix.length) {
+                matchedSuffix = suffix;
+                rawNormalizedId = remainder.slice(0, -suffix.length);
+                break;
+            }
+        }
+        if (!matchedSuffix) {
+            continue;
+        }
+        const normalizedId = normalizeEnvLookupId(rawNormalizedId);
+        if (!normalizedId || !/^[A-Z0-9_]{1,64}$/.test(normalizedId)) {
+            continue;
+        }
+        const fields = grouped.get(normalizedId) || {};
+        if (fields[matchedSuffix] === undefined) {
+            fields[matchedSuffix] = value;
+        }
+        grouped.set(normalizedId, fields);
+    }
+
+    const result = new Map<string, NormalizedMailAccountMetadata>();
+    for (const [normalizedId, fields] of grouped.entries()) {
+        if (result.size >= MAX_MAIL_ACCOUNTS) {
+            break;
+        }
+        const id = normalizedId.toLowerCase();
+        const host = (fields._HOST || '').slice(0, 256);
+        const username = (fields._USERNAME || '').slice(0, 256);
+        const name = (fields._NAME || host || id).slice(0, 80);
+        const discoveredFolders = fields._FOLDERS
+            ? normalizeMailFolders(fields._FOLDERS.split(','))
+            : [];
+
+        result.set(normalizedId, {
+            id,
+            name,
+            color: normalizeTailwindColorFamily(fields._COLOR, 'blue'),
+            enabled: parseOptionalBooleanEnv(fields._ENABLED) ?? true,
+            host,
+            port: parsePositivePort(fields._PORT, 993),
+            security: parseMailSecurity(fields._SECURITY?.toLowerCase()),
+            username,
+            allowSelfSigned: parseOptionalBooleanEnv(fields._ALLOW_SELF_SIGNED) ?? false,
+            discoveredFolders,
+            origin: 'env',
+        });
+    }
+
+    return result;
+}
+
+function readEnvironmentMailAccounts(): NormalizedMailAccountMetadata[] {
+    let jsonAccounts: NormalizedMailAccountMetadata[] = [];
+    const rawJson = (process.env.MAIL_ACCOUNTS_JSON || '').trim();
+    if (rawJson) {
+        try {
+            const parsed: unknown = JSON.parse(rawJson);
+            jsonAccounts = normalizeMailAccountMetadataList(parsed, 'env');
+        } catch {
+            if (!warnedInvalidMailAccountsJson) {
+                warnedInvalidMailAccountsJson = true;
+                console.warn('[mail] MAIL_ACCOUNTS_JSON is not valid JSON and will be ignored.');
+            }
+        }
+    }
+
+    const flatAccounts = readFlatEnvironmentMailAccounts();
+    if (flatAccounts.size === 0) {
+        return jsonAccounts;
+    }
+
+    const mergedEnv: NormalizedMailAccountMetadata[] = [];
+    const seenNormalized = new Set<string>();
+    for (const account of jsonAccounts) {
+        const normalizedId = normalizeEnvLookupId(account.id);
+        seenNormalized.add(normalizedId);
+        const flatOverride = flatAccounts.get(normalizedId);
+        if (!flatOverride) {
+            mergedEnv.push(account);
+            continue;
+        }
+        const rawPrefix = `${MAIL_ACCOUNT_ENV_PREFIX}${normalizedId}`;
+        const hasFlatName = Boolean(process.env[`${rawPrefix}_NAME`]?.trim());
+        const hasFlatColor = Boolean(process.env[`${rawPrefix}_COLOR`]?.trim());
+        const hasFlatEnabled =
+            parseOptionalBooleanEnv(process.env[`${rawPrefix}_ENABLED`]) !== undefined;
+        const hasFlatPort = Boolean(process.env[`${rawPrefix}_PORT`]?.trim());
+        const hasFlatSecurity = Boolean(process.env[`${rawPrefix}_SECURITY`]?.trim());
+        const hasFlatAllowSelfSigned =
+            parseOptionalBooleanEnv(process.env[`${rawPrefix}_ALLOW_SELF_SIGNED`]) !== undefined;
+        mergedEnv.push({
+            ...account,
+            name: hasFlatName ? flatOverride.name : account.name,
+            color: hasFlatColor ? flatOverride.color : account.color,
+            enabled: hasFlatEnabled ? flatOverride.enabled : account.enabled,
+            host: flatOverride.host || account.host,
+            port: hasFlatPort ? flatOverride.port : account.port,
+            security: hasFlatSecurity ? flatOverride.security : account.security,
+            username: flatOverride.username || account.username,
+            allowSelfSigned: hasFlatAllowSelfSigned
+                ? flatOverride.allowSelfSigned
+                : account.allowSelfSigned,
+            discoveredFolders:
+                flatOverride.discoveredFolders.length > 0
+                    ? flatOverride.discoveredFolders
+                    : account.discoveredFolders,
+        });
+    }
+
+    for (const [normalizedId, flatAccount] of flatAccounts.entries()) {
+        if (seenNormalized.has(normalizedId) || mergedEnv.length >= MAX_MAIL_ACCOUNTS) {
+            continue;
+        }
+        mergedEnv.push(flatAccount);
+    }
+
+    return mergedEnv;
+}
+
+function mergeMailAccountMetadata(
+    stateAccounts: NormalizedMailAccountMetadata[],
+    envAccounts: NormalizedMailAccountMetadata[],
+): NormalizedMailAccountMetadata[] {
+    if (envAccounts.length === 0) {
+        return stateAccounts;
+    }
+    const envByNormalizedId = new Map(
+        envAccounts.map((account) => [normalizeEnvLookupId(account.id), account]),
+    );
+    const seenNormalized = new Set<string>();
+    const merged: NormalizedMailAccountMetadata[] = [];
+
+    for (const account of stateAccounts) {
+        const normalizedId = normalizeEnvLookupId(account.id);
+        seenNormalized.add(normalizedId);
+        const envFallback = envByNormalizedId.get(normalizedId);
+        if (!envFallback) {
+            merged.push(account);
+            continue;
+        }
+        merged.push({
+            ...account,
+            host: account.host || envFallback.host,
+            username: account.username || envFallback.username,
+            discoveredFolders:
+                account.discoveredFolders.length > 0
+                    ? account.discoveredFolders
+                    : envFallback.discoveredFolders,
+        });
+    }
+
+    for (const envAccount of envAccounts) {
+        const normalizedId = normalizeEnvLookupId(envAccount.id);
+        if (seenNormalized.has(normalizedId) || merged.length >= MAX_MAIL_ACCOUNTS) {
+            continue;
+        }
+        merged.push(envAccount);
+    }
+    return merged;
 }
 
 function readEnvironmentFallbackAccount(): ResolvedMailAccount | null {
@@ -115,6 +411,7 @@ function readEnvironmentFallbackAccount(): ResolvedMailAccount | null {
         passwordSource: hasPassword ? 'env' : 'none',
         discoveredFolders: ['INBOX'],
         isConfigured,
+        origin: 'env',
     };
 }
 
@@ -140,43 +437,37 @@ async function resolveMailRuntimeConfig(): Promise<{
         ? (mailSettings.accounts as MailAccountConfig[])
         : [];
 
+    const stateAccounts = normalizeMailAccountMetadataList(rawAccounts, 'settings');
+    const envAccounts = readEnvironmentMailAccounts();
+    const mergedAccounts = mergeMailAccountMetadata(stateAccounts, envAccounts);
+
     const accounts: ResolvedMailAccount[] = [];
-    for (const rawAccount of rawAccounts) {
-        if (!rawAccount || typeof rawAccount.id !== 'string' || !rawAccount.id.trim()) {
-            continue;
-        }
-        const id = rawAccount.id.trim();
-        const host = typeof rawAccount.host === 'string' ? rawAccount.host.trim() : '';
-        const username = typeof rawAccount.username === 'string' ? rawAccount.username.trim() : '';
-        const port = parsePositivePort(rawAccount.port, 993);
-        const security = parseMailSecurity(rawAccount.security);
-        const allowSelfSigned = Boolean(rawAccount.allowSelfSigned);
-        const enabled = rawAccount.enabled !== false;
-        const secretPassword = await readSecret(`mail.account.${id}.password`);
-        const password = secretPassword || '';
+    for (const accountMeta of mergedAccounts) {
+        const resolvedSecret = await readSecretWithSource(
+            `mail.account.${accountMeta.id}.password`,
+        );
+        const password = resolvedSecret?.value || '';
         const hasPassword = password.length > 0;
-        const discoveredFolders = Array.isArray(rawAccount.discoveredFolders)
-            ? rawAccount.discoveredFolders.filter(
-                  (folder): folder is string =>
-                      typeof folder === 'string' && folder.trim().length > 0,
-              )
-            : [];
+        const passwordSource: 'secret' | 'env' | 'none' = hasPassword
+            ? resolvedSecret?.source || 'secret'
+            : 'none';
 
         accounts.push({
-            id,
-            name: (typeof rawAccount.name === 'string' ? rawAccount.name.trim() : '') || host || id,
-            color: normalizeTailwindColorFamily(rawAccount.color, 'blue'),
-            enabled,
-            host,
-            port,
-            security,
-            username,
+            id: accountMeta.id,
+            name: accountMeta.name,
+            color: accountMeta.color,
+            enabled: accountMeta.enabled,
+            host: accountMeta.host,
+            port: accountMeta.port,
+            security: accountMeta.security,
+            username: accountMeta.username,
             password,
-            allowSelfSigned,
+            allowSelfSigned: accountMeta.allowSelfSigned,
             hasPassword,
-            passwordSource: hasPassword ? 'secret' : 'none',
-            discoveredFolders,
-            isConfigured: Boolean(host && username && hasPassword),
+            passwordSource,
+            discoveredFolders: accountMeta.discoveredFolders,
+            isConfigured: Boolean(accountMeta.host && accountMeta.username && hasPassword),
+            origin: accountMeta.origin,
         });
     }
 
@@ -251,6 +542,7 @@ export async function getMailConfigStatus(): Promise<MailConfigStatusPayload> {
         passwordSource: account.passwordSource,
         discoveredFolders: account.discoveredFolders,
         isConfigured: account.isConfigured,
+        origin: account.origin,
     }));
 
     const configured = summaries.some((account) => account.enabled && account.isConfigured);

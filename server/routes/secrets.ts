@@ -2,13 +2,14 @@ import { Router } from 'express';
 import { serverCache } from '../cache.ts';
 import { HttpApiError } from '../providers/http.ts';
 import {
+    collectRequiredSecretKeys,
     deleteSecret,
     listSecretStatuses,
     setSecret,
     setSecretAllowedHosts,
     validateSecretKey,
 } from '../secretStore.ts';
-import { isStorageSystemError } from '../stateStore.ts';
+import { isStorageSystemError, readPersistedState } from '../stateStore.ts';
 import { resetPortainerJwtCache } from '../services/portainerService.ts';
 
 function invalidateDependentCaches(secretKey: string): void {
@@ -36,7 +37,9 @@ export function createSecretsRouter(): Router {
 
     router.get('/', async (_req, res) => {
         try {
-            const secrets = await listSecretStatuses();
+            const state = await readPersistedState().catch(() => null);
+            const requiredKeys = state ? collectRequiredSecretKeys(state) : [];
+            const secrets = await listSecretStatuses(requiredKeys);
             res.json({ secrets });
         } catch (error) {
             const message =

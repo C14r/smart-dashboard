@@ -407,4 +407,208 @@ describe('Calendar multi-source aggregation & fault tolerance', () => {
         expect(savedResult.eventCount).toBe(1);
         expect(savedResult.sampleTitle).toBe('Fußballtraining');
     });
+
+    it('loads calendar source metadata from CALENDAR_SOURCES_JSON, strips inline icsUrl, merges with UI sources, and honors CALENDAR_CALDAV_DEFAULT_PATH', async () => {
+        const prevSourcesJson = process.env.CALENDAR_SOURCES_JSON;
+        const prevDefaultPath = process.env.CALENDAR_CALDAV_DEFAULT_PATH;
+        try {
+            process.env.CALENDAR_CALDAV_DEFAULT_PATH = '/calendars/env/default';
+            process.env.CALENDAR_SOURCES_JSON = JSON.stringify([
+                {
+                    id: 'env-ics',
+                    name: 'Abfall',
+                    color: 'emerald',
+                    kind: 'ics',
+                    icsHostHint: 'feeds.example.com',
+                    icsUrl: 'https://should-be-ignored.example.com/inline.ics',
+                },
+                {
+                    id: 'ui-src',
+                    name: 'Env Name Ignored',
+                    color: 'rose',
+                    kind: 'caldav-custom',
+                    caldavServer: 'https://dav.example.com/dav',
+                    calendarPath: '/calendars/shared',
+                    username: 'env-user',
+                },
+                {
+                    id: 'invalid id!',
+                    name: 'Broken',
+                    kind: 'ics',
+                },
+            ]);
+
+            mockReadPersistedState.mockResolvedValue({
+                settings: {
+                    calendar: {
+                        caldavServer: 'https://cloud.example.com/dav',
+                        sources: [
+                            {
+                                id: 'ui-src',
+                                name: 'UI Name Wins',
+                                color: 'blue',
+                                kind: 'caldav-custom',
+                                enabled: true,
+                            },
+                        ],
+                    },
+                },
+            });
+            mockReadSecret.mockImplementation(async (key: string) => {
+                if (key === 'calendar.source.env-ics.icsUrl') {
+                    return 'https://feeds.example.com/abfall.ics';
+                }
+                return null;
+            });
+
+            const status = await getCalendarConfigStatus();
+            expect(status.defaultCalendarPath).toBe('/calendars/env/default');
+            expect(status.configuredSourceCount).toBe(2);
+            expect(status.enabledSourceCount).toBe(2);
+            expect(status.sources).toEqual([
+                {
+                    id: 'ui-src',
+                    name: 'UI Name Wins',
+                    color: 'blue',
+                    kind: 'caldav-custom',
+                    enabled: true,
+                    caldavServer: 'https://dav.example.com/dav',
+                    calendarPath: '/calendars/shared',
+                    username: 'env-user',
+                    origin: 'settings',
+                    hasSecret: false,
+                },
+                {
+                    id: 'env-ics',
+                    name: 'Abfall',
+                    color: 'emerald',
+                    kind: 'ics',
+                    enabled: true,
+                    icsHostHint: 'feeds.example.com',
+                    origin: 'env',
+                    hasSecret: true,
+                },
+            ]);
+            expect(JSON.stringify(status)).not.toContain('should-be-ignored');
+            expect(JSON.stringify(status)).not.toContain('abfall.ics');
+
+            // Malformed JSON is safely ignored without crashing
+            process.env.CALENDAR_SOURCES_JSON = '{not valid json';
+            const fallbackStatus = await getCalendarConfigStatus();
+            expect(fallbackStatus.configuredSourceCount).toBe(1);
+        } finally {
+            if (prevSourcesJson === undefined) {
+                delete process.env.CALENDAR_SOURCES_JSON;
+            } else {
+                process.env.CALENDAR_SOURCES_JSON = prevSourcesJson;
+            }
+            if (prevDefaultPath === undefined) {
+                delete process.env.CALENDAR_CALDAV_DEFAULT_PATH;
+            } else {
+                process.env.CALENDAR_CALDAV_DEFAULT_PATH = prevDefaultPath;
+            }
+        }
+    });
+
+    it('loads single-line CALENDAR_SOURCE_<ID>_* variables, infers kind, ignores inline secrets, and matches hyphenated UI IDs', async () => {
+        const envKeys = [
+            'CALENDAR_SOURCE_ABFALL_PLAN_NAME',
+            'CALENDAR_SOURCE_ABFALL_PLAN_COLOR',
+            'CALENDAR_SOURCE_ABFALL_PLAN_ICS_HOST_HINT',
+            'CALENDAR_SOURCE_ABFALL_PLAN_ICSURL',
+            'CALENDAR_SOURCE_MY_CAL_PATH',
+            'CALENDAR_SOURCE_MY_CAL_NAME',
+            'CALENDAR_SOURCE_PRIVAT_DAV_NAME',
+            'CALENDAR_SOURCE_PRIVAT_DAV_SERVER',
+            'CALENDAR_SOURCE_PRIVAT_DAV_USERNAME',
+            'CALENDAR_SOURCE_PRIVAT_DAV_ENABLED',
+            'CALENDAR_SOURCE_PRIVAT_DAV_PASSWORD',
+            'SECRET_CALENDAR_SOURCE_ABFALL_PLAN_ICSURL',
+        ];
+        const previous = new Map(envKeys.map((key) => [key, process.env[key]]));
+        try {
+            process.env.CALENDAR_SOURCE_ABFALL_PLAN_NAME = 'Abfall Plan';
+            process.env.CALENDAR_SOURCE_ABFALL_PLAN_COLOR = 'emerald';
+            process.env.CALENDAR_SOURCE_ABFALL_PLAN_ICS_HOST_HINT = 'feeds.example.com';
+            process.env.CALENDAR_SOURCE_ABFALL_PLAN_ICSURL = 'https://ignored.example.com/bad.ics';
+            process.env.SECRET_CALENDAR_SOURCE_ABFALL_PLAN_ICSURL =
+                'https://feeds.example.com/real.ics';
+            process.env.CALENDAR_SOURCE_MY_CAL_PATH = '/calendars/my-cal/shared';
+            process.env.CALENDAR_SOURCE_MY_CAL_NAME = 'Should Not Override UI';
+            process.env.CALENDAR_SOURCE_PRIVAT_DAV_NAME = 'Privat DAV';
+            process.env.CALENDAR_SOURCE_PRIVAT_DAV_SERVER = 'https://dav.example.com/dav';
+            process.env.CALENDAR_SOURCE_PRIVAT_DAV_USERNAME = 'alice';
+            process.env.CALENDAR_SOURCE_PRIVAT_DAV_ENABLED = 'false';
+            process.env.CALENDAR_SOURCE_PRIVAT_DAV_PASSWORD = 'ignored-inline-password';
+
+            mockReadPersistedState.mockResolvedValue({
+                settings: {
+                    calendar: {
+                        sources: [
+                            {
+                                id: 'my-cal',
+                                name: 'Mein Kalender',
+                                color: 'blue',
+                                kind: 'caldav-shared',
+                                enabled: true,
+                            },
+                        ],
+                    },
+                },
+            });
+            mockReadSecret.mockImplementation(async (key: string) => {
+                if (key === 'calendar.source.abfall_plan.icsUrl') {
+                    return 'https://feeds.example.com/real.ics';
+                }
+                return null;
+            });
+
+            const status = await getCalendarConfigStatus();
+            expect(status.configuredSourceCount).toBe(3);
+            expect(status.enabledSourceCount).toBe(2);
+            expect(status.sources).toEqual([
+                {
+                    id: 'my-cal',
+                    name: 'Mein Kalender',
+                    color: 'blue',
+                    kind: 'caldav-shared',
+                    enabled: true,
+                    calendarPath: '/calendars/my-cal/shared',
+                    origin: 'settings',
+                    hasSecret: false,
+                },
+                {
+                    id: 'abfall_plan',
+                    name: 'Abfall Plan',
+                    color: 'emerald',
+                    kind: 'ics',
+                    enabled: true,
+                    icsHostHint: 'feeds.example.com',
+                    origin: 'env',
+                    hasSecret: true,
+                },
+                {
+                    id: 'privat_dav',
+                    name: 'Privat DAV',
+                    color: 'orange',
+                    kind: 'caldav-custom',
+                    enabled: false,
+                    caldavServer: 'https://dav.example.com/dav',
+                    username: 'alice',
+                    origin: 'env',
+                    hasSecret: false,
+                },
+            ]);
+            expect(JSON.stringify(status)).not.toContain('ignored.example.com');
+            expect(JSON.stringify(status)).not.toContain('ignored-inline-password');
+        } finally {
+            for (const [key, value] of previous.entries()) {
+                if (value === undefined) {
+                    delete process.env[key];
+                } else {
+                    process.env[key] = value;
+                }
+            }
+        }
+    });
 });
