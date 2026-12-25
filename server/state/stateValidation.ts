@@ -172,6 +172,49 @@ function sanitizeWidgetWasteEntries(
         .slice(0, 300);
 }
 
+const VALID_SHOPPING_CATEGORIES = new Set([
+    'produce',
+    'chilled',
+    'bakery',
+    'pantry',
+    'beverages',
+    'drugstore',
+    'household',
+    'other',
+]);
+
+function sanitizeWidgetShoppingItems(
+    rawItems: unknown[],
+): NonNullable<PersistedWidgetInstance['shoppingItems']> {
+    return rawItems
+        .filter(
+            (entry): entry is Record<string, unknown> =>
+                isPlainRecord(entry) && typeof entry.text === 'string',
+        )
+        .map((entry, index) => {
+            const text = cleanString(entry.text, 140).trim();
+            const id = cleanString(entry.id, 96).trim() || `shop-${index}`;
+            const quantityRaw =
+                typeof entry.quantity === 'string' ? cleanString(entry.quantity, 40).trim() : '';
+            const category =
+                typeof entry.category === 'string' && VALID_SHOPPING_CATEGORIES.has(entry.category)
+                    ? entry.category
+                    : 'other';
+            const createdAt =
+                typeof entry.createdAt === 'string' ? cleanString(entry.createdAt, 40).trim() : '';
+            return {
+                id,
+                text,
+                ...(quantityRaw ? { quantity: quantityRaw } : {}),
+                category,
+                done: Boolean(entry.done),
+                ...(createdAt ? { createdAt } : {}),
+            };
+        })
+        .filter((entry) => entry.text.length > 0)
+        .slice(0, 250);
+}
+
 function validateSingleWidget(
     item: unknown,
     validScreens: Set<string>,
@@ -267,6 +310,21 @@ function validateSingleWidget(
     }
     if (Array.isArray(item.wasteEntries)) {
         widget.wasteEntries = sanitizeWidgetWasteEntries(item.wasteEntries);
+    }
+    if (Array.isArray(item.shoppingItems)) {
+        widget.shoppingItems = sanitizeWidgetShoppingItems(item.shoppingItems);
+    }
+    if (
+        typeof item.shoppingDefaultCategory === 'string' &&
+        VALID_SHOPPING_CATEGORIES.has(item.shoppingDefaultCategory)
+    ) {
+        widget.shoppingDefaultCategory = item.shoppingDefaultCategory;
+    }
+    if (typeof item.shoppingGroupByCategory === 'boolean') {
+        widget.shoppingGroupByCategory = item.shoppingGroupByCategory;
+    }
+    if (typeof item.shoppingCollapseDone === 'boolean') {
+        widget.shoppingCollapseDone = item.shoppingCollapseDone;
     }
     if (isPlainRecord(item.config)) {
         const sanitizedConfig = sanitizeJsonValue(item.config, 1);

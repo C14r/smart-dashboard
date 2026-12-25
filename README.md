@@ -27,7 +27,7 @@ A modular, self-hosted startpage, smart-home control center, and homelab dashboa
 - **Keyboard-First Command & Search Bar**: Focus anywhere with `/` or `Ctrl/Cmd+K`:
   - `!` **Quick Jumps** to bookmarks, URLs, and dashboards (with optional aliases).
   - `?` **Scoped Searches** (`?g`, `?ddg`, `?yt`, `?gh`, `?w`, `?maps`, `?ecosia`, `?sp`, and custom providers with inline tag chips).
-  - `/` **Slash Commands** (`/hue:*`, `/docker:*`, `/arrange`, `/theme`, `/refresh`, `/settings`, and more with `Tab` autocomplete).
+  - `/` **Slash Commands** (`/hue:*`, `/docker:*`, `/household:*`, `/arrange`, `/theme`, `/refresh`, `/settings`, and more with `Tab` autocomplete).
   - **Built-in Live Tools**: Inline calculator & percentage phrases, unit/speed/volume/area/data/CSS/temperature converters, calendar week & date arithmetic, hex/RGB color preview, Unix timestamps, and automatic parcel carrier tracking links (DHL, DPD, Hermes, GLS, UPS, FedEx, Deutsche Post)—plus clipboard detection and server-backed frecency history.
 - **Protected Credentials & Optional Login**: Passwords, API tokens, and private calendar URLs are stored write-only on the server (`DATA_DIR/secrets.json`, `0o600`), referenced safely as `{{secret:NAME}}`, and never returned to the browser. Built-in package secrets stay isolated from Custom API/Webhook tiles, custom secrets are bound to explicit target hosts with response scrubbing, and optional login (`DASHBOARD_ACCESS_PASSWORD`) protects `/api/*` with a signed `HttpOnly` cookie and brute-force throttling.
 - **Workspace Presets & Demo Mode**: Start clean with **Minimal (Production)**, explore everything with **Demo Setup**, or preview tile sizes with **Widget Showcase**—and toggle sample data anytime via Demo Mode in System settings.
@@ -56,7 +56,7 @@ See [`docs/images/README.md`](docs/images/README.md) for recommended screenshot 
 
 ## Packages & Widgets
 
-Smart Dashboard ships with **12 built-in packages and 67 tiles**. Every integration is organized as a modular package that can be enabled or hidden individually under **Settings → Packages** without losing saved configuration, and every tile can be added from the catalog with selectable sizes (`1x1` up to `5x2` / `3x4`).
+Smart Dashboard ships with **12 built-in packages and 68 tiles**. Every integration is organized as a modular package that can be enabled or hidden individually under **Settings → Packages** without losing saved configuration, and every tile can be added from the catalog with selectable sizes (`1x1` up to `5x2` / `3x4`).
 
 ### 1. Core (`core`)
 
@@ -108,9 +108,10 @@ Aggregate a primary CalDAV server (with automatic calendar discovery) alongside 
 
 ### 6. Household (`household`)
 
-Track local pickup dates without relying on external cloud services:
+Track local pickup dates and manage independent shopping lists without relying on external cloud services:
 
 - `Waste Collection` (`household:waste`) — Import CSV or pasted schedules (`DD.MM.YYYY` or ISO dates), customize bin colors, check bins off as _Out_, and highlight day-before reminders
+- `Shopping List` (`household:shopping`) — Independent shopping list per tile with categories (auto-detected via DE/EN keywords), optional quantities, inline editing, bulk text import, view toggle, and collapsible completed section with one-click clear
 
 ### 7. Weather (`weather`)
 
@@ -173,7 +174,7 @@ The header search bar is a keyboard-first launcher that combines workspace searc
 | ------------------------------------ | ---------------------------------------------------------------------------------------------- |
 | `/` (outside inputs) or `Ctrl/Cmd+K` | Focus the search bar empty and open zero-state suggestions (clipboard + frecency history)      |
 | `ArrowUp` / `ArrowDown`              | Navigate through grouped suggestions                                                           |
-| `Tab`                                | Autocomplete the selected command, prefix chip (`!`, `?`, `/hue:`, `/docker:`), or clipboard   |
+| `Tab`                                | Autocomplete the selected command, prefix chip (`!`, `?`, `/hue:`, `/docker:`, `/household:`), or clipboard |
 | `Enter`                              | Execute the active item (open URL, switch dashboard, run command, jump to tile, or copy value) |
 | `Ctrl/Cmd+Enter`                     | Open the selected link suggestion in a new browser tab                                         |
 | `Backspace` (at empty chip start)    | Remove an active `?Scoped Search` chip                                                         |
@@ -231,6 +232,9 @@ Execute dashboard actions or control connected packages straight from the bar (w
 - **Docker / Portainer (`/docker:*`)**:
   - `/docker: <name>` — Live container suggestions with inline status
   - `/docker:start <container>`, `/docker:stop <container>`, `/docker:restart <container>` — Control containers directly once Portainer is connected
+- **Household (`/household:*`)**:
+  - `/household:` — Browse visible shopping lists and select a target list (aliases: `household`, `einkauf`, `shopping`)
+  - `/household:add [@list] <item>` — Add an item (with automatic leading quantity & category detection) to a specific or default shopping list
 
 ### Built-in Live Tools
 
@@ -254,7 +258,7 @@ Typing directly without a prefix evaluates local **Live Tools** instantly—pres
 
 ### Prefix-Free Workspace Search, Clipboard & History
 
-- **Workspace & Package Indexing**: Searching without a prefix finds dashboards, bookmarks (title, URL, tags), Markdown notes, open to-dos, upcoming calendar events, waste schedules, configured mail accounts, Docker containers/stacks, and Shopify items, with one-click tile jumping.
+- **Workspace & Package Indexing**: Searching without a prefix finds dashboards, bookmarks (title, URL, tags), Markdown notes, open to-dos, upcoming calendar events, waste schedules, shopping lists (with quantities & categories), configured mail accounts, Docker containers/stacks, and Shopify items, with one-click tile jumping.
 - **Direct URL Detection**: Recognizes domains, ports, and local/LAN IP addresses (`example.com`, `192.168.178.1`, `http://...`) and opens them directly when enabled.
 - **Clipboard Suggestions**: Focusing the empty search bar surfaces copied URLs (`Open copied URL`) or short search terms (`Enter` searches immediately; `Tab` copies into the input for editing).
 - **Frecency Search History & Fallback**: Tracks frequently and recently used selections on the server (`DATA_DIR/search-history.json`, removable individually or via `/history` and `/clear`) and falls back to your configured web search engine (Google, DuckDuckGo, Startpage, Ecosia, Bing, or custom URL).
@@ -362,7 +366,7 @@ Built-in packages live under `src/packages/<slug>/` and export a `DashboardPacka
 
 ### 4. Persisted State Schema Migrations
 
-Server-side state (`CURRENT_STATE_VERSION = 16`, oldest migratable `11`) is migrated automatically in `server/state/stateMigrations.ts` before validation, writing a timestamped `.bak-v<from>-<timestamp>` backup first.
+Server-side state (`CURRENT_STATE_VERSION = 17`, oldest migratable `11`) is migrated automatically in `server/state/stateMigrations.ts` before validation, writing a timestamped `.bak-v<from>-<timestamp>` backup first.
 
 Whenever you change `PersistedDashboardState`:
 

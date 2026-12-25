@@ -58,6 +58,7 @@ interface HeaderSearchBarProps {
     onToggleFullscreen: () => void;
     onRefreshDashboard: () => void;
     onOpenSettings: (tab?: string, searchSubTab?: 'general' | 'bangs' | 'jumps') => void;
+    onUpdateWidget?: (tileId: string, patch: Partial<WidgetInstanceConfig>) => void;
     onNotify?: (message: string, tone?: ToastTone) => void;
 }
 
@@ -91,6 +92,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
     onToggleFullscreen,
     onRefreshDashboard,
     onOpenSettings,
+    onUpdateWidget,
     onNotify,
 }) => {
     const { t, lang } = useI18n();
@@ -368,6 +370,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
             onToggleFullscreen,
             onRefreshDashboard,
             onFocusSearch: setFocusWithPrefix,
+            onUpdateWidget,
             onNotify,
         }),
         [
@@ -386,6 +389,7 @@ export const HeaderSearchBar: React.FC<HeaderSearchBarProps> = ({
             onToggleArrangeMode,
             onToggleDarkMode,
             onToggleFullscreen,
+            onUpdateWidget,
             screen,
             screenOrder,
             screensConfig,

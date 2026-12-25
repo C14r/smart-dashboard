@@ -341,6 +341,7 @@ export const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
                     onToggleFullscreen={toggleFullscreen}
                     onRefreshDashboard={refreshDashboardData}
                     onOpenSettings={actions.openSettings}
+                    onUpdateWidget={actions.updateWidgetById}
                     onNotify={notifyToast}
                 />
 

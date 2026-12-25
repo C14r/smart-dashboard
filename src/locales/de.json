@@ -1050,6 +1050,10 @@
         "description": "Anstehende Abfuhrtermine inkl. Rausgestellt-Haken",
         "detailLabel": "Abfuhr-Quelle"
       },
+      "cat-shopping": {
+        "title": "Einkaufsliste",
+        "description": "Unabhängige Einkaufsliste pro Kachel mit Kategorien und Mengen"
+      },
       "cat-imap": {
         "title": "E-Mail Ordner",
         "description": "Ungelesene E-Mails im Überblick mit Statuswechsel",
@@ -2176,7 +2180,69 @@
       },
       "wasteQuickTypes": ["Restmüll", "Biomüll", "Gelber Sack", "Altpapier", "Grünschnitt", "Glas"],
       "wasteCsvHeader": "Datum;Abfallart",
-      "searchCollectionLabel": "Abfuhr"
+      "searchCollectionLabel": "Abfuhr",
+      "searchShoppingItemLabel": "Artikel",
+      "shoppingAddPlaceholder": "Artikel (z. B. 2x Milch)...",
+      "shoppingQtyPlaceholder": "Menge",
+      "shoppingItemNameAria": "Artikelname",
+      "shoppingQtyAria": "Optionale Menge",
+      "shoppingCategoryAria": "Kategorie",
+      "shoppingCategoryAuto": "Auto",
+      "shoppingCategories": {
+        "produce": "Obst & Gemüse",
+        "chilled": "Kühlregal",
+        "bakery": "Backwaren",
+        "pantry": "Vorrat",
+        "beverages": "Getränke",
+        "drugstore": "Drogerie",
+        "household": "Haushalt",
+        "other": "Sonstiges"
+      },
+      "shoppingEmpty": "Deine Einkaufsliste ist leer.",
+      "shoppingEmptyHint": "Tipp: „2x Hafermilch“ erkennt Menge und Kategorie automatisch.",
+      "shoppingAllDone": "Alles abgehakt!",
+      "shoppingDoneSection": "Erledigt",
+      "shoppingClearDoneBtn": "Löschen",
+      "shoppingClearDoneTitle": "Alle abgehakten Artikel entfernen",
+      "shoppingSwitchFlatTitle": "Als kompakte Liste anzeigen",
+      "shoppingSwitchGroupedTitle": "Nach Kategorien gruppieren",
+      "shoppingCheckAria": "{name} abhaken",
+      "shoppingUncheckAria": "{name} wieder öffnen",
+      "shoppingDeleteItemAria": "{name} löschen",
+      "shoppingDefaultCategoryLabel": "Standard-Kategorie",
+      "shoppingDefaultCategoryDesc": "Wird genutzt, wenn keine Kategorie automatisch erkannt wird.",
+      "shoppingGroupToggleLabel": "Nach Kategorien gruppieren",
+      "shoppingGroupToggleDesc": "Zeigt offene Artikel sortiert nach Supermarkt-Bereichen an.",
+      "shoppingCollapseDoneLabel": "Erledigt-Bereich einklappen",
+      "shoppingCollapseDoneDesc": "Abgehakte Einträge starten eingeklappt am unteren Rand.",
+      "shoppingBulkImportLabel": "Mehrere Artikel importieren",
+      "shoppingBulkImportDesc": "Ein Eintrag pro Zeile (z. B. „2x Äpfel“ oder „500 g;Mehl;pantry“).",
+      "shoppingBulkPlaceholder": "2x Hafermilch\n500 g Mehl\nBrot",
+      "shoppingBulkMergeBtn": "Ergänzen",
+      "shoppingBulkReplaceBtn": "Ersetzen",
+      "shoppingBulkEmptyFeedback": "Keine gültigen Einträge erkannt.",
+      "shoppingBulkImportedFeedback": "{count} Artikel übernommen.",
+      "shoppingClearedDoneFeedback": "{count} abgehakte Artikel entfernt.",
+      "shoppingClearedAllFeedback": "Liste geleert.",
+      "shoppingSettingsStats": "{open} offen · {done} erledigt",
+      "commands": {
+        "category": "Haushalt",
+        "root": {
+          "title": "Haushalt / Einkaufsliste",
+          "description": "Einkaufslisten anzeigen oder Artikel hinzufügen (/household:add ...)"
+        },
+        "add": {
+          "title": "Artikel auf Einkaufsliste",
+          "description": "Ergänzt einen Artikel (optional mit @Listenname und Menge)"
+        },
+        "listTypeLabel": "Einkaufsliste",
+        "openCountMeta": "{open} offen von {total}",
+        "addToListTitle": "„{item}“ zu „{list}“ hinzufügen",
+        "addedToast": "„{item}“ auf „{list}“ gesetzt.",
+        "noListWidget": "Keine sichtbare Einkaufsliste vorhanden.",
+        "listNotFound": "Einkaufsliste „{query}“ nicht gefunden.",
+        "updateUnavailable": "Einkaufsliste konnte nicht aktualisiert werden."
+      }
     },
     "mail": {
       "name": "E-Mails",

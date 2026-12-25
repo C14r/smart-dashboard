@@ -51,6 +51,7 @@ interface DashboardHeaderProps {
     onToggleFullscreen: () => void;
     onRefreshDashboard: () => void;
     onOpenSettings: (tab?: string, searchSubTab?: 'general' | 'bangs' | 'jumps') => void;
+    onUpdateWidget?: (tileId: string, patch: Partial<WidgetInstanceConfig>) => void;
     onNotify?: (message: string, tone?: ToastTone) => void;
 }
 
@@ -87,6 +88,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
     onToggleFullscreen,
     onRefreshDashboard,
     onOpenSettings,
+    onUpdateWidget,
     onNotify,
 }) => {
     const { t, lang, intlLocale } = useI18n();
@@ -331,6 +333,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                 onToggleFullscreen={onToggleFullscreen}
                 onRefreshDashboard={onRefreshDashboard}
                 onOpenSettings={onOpenSettings}
+                onUpdateWidget={onUpdateWidget}
                 onNotify={onNotify}
             />
 

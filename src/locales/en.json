@@ -1050,6 +1050,10 @@
         "description": "Upcoming pickup dates with placed-out checklist",
         "detailLabel": "Collection Source"
       },
+      "cat-shopping": {
+        "title": "Shopping List",
+        "description": "Independent shopping list per tile with categories and quantities"
+      },
       "cat-imap": {
         "title": "Email Folder",
         "description": "Unread emails at a glance with read/unread toggle",
@@ -2183,7 +2187,69 @@
         "Glass"
       ],
       "wasteCsvHeader": "Date;WasteType",
-      "searchCollectionLabel": "Collection"
+      "searchCollectionLabel": "Collection",
+      "searchShoppingItemLabel": "Item",
+      "shoppingAddPlaceholder": "Item (e.g. 2x Milk)...",
+      "shoppingQtyPlaceholder": "Qty",
+      "shoppingItemNameAria": "Item name",
+      "shoppingQtyAria": "Optional quantity",
+      "shoppingCategoryAria": "Category",
+      "shoppingCategoryAuto": "Auto",
+      "shoppingCategories": {
+        "produce": "Produce",
+        "chilled": "Chilled",
+        "bakery": "Bakery",
+        "pantry": "Pantry",
+        "beverages": "Beverages",
+        "drugstore": "Drugstore",
+        "household": "Household",
+        "other": "Other"
+      },
+      "shoppingEmpty": "Your shopping list is empty.",
+      "shoppingEmptyHint": "Tip: “2x Oat Milk” detects quantity and category automatically.",
+      "shoppingAllDone": "All checked off!",
+      "shoppingDoneSection": "Completed",
+      "shoppingClearDoneBtn": "Clear",
+      "shoppingClearDoneTitle": "Remove all checked items",
+      "shoppingSwitchFlatTitle": "Show as flat list",
+      "shoppingSwitchGroupedTitle": "Group by category",
+      "shoppingCheckAria": "Check off {name}",
+      "shoppingUncheckAria": "Reopen {name}",
+      "shoppingDeleteItemAria": "Delete {name}",
+      "shoppingDefaultCategoryLabel": "Default category",
+      "shoppingDefaultCategoryDesc": "Used when no category is detected automatically.",
+      "shoppingGroupToggleLabel": "Group by category",
+      "shoppingGroupToggleDesc": "Shows open items grouped by store aisle.",
+      "shoppingCollapseDoneLabel": "Collapse completed section",
+      "shoppingCollapseDoneDesc": "Checked items start collapsed at the bottom.",
+      "shoppingBulkImportLabel": "Import multiple items",
+      "shoppingBulkImportDesc": "One entry per line (e.g. “2x Apples” or “500 g;Flour;pantry”).",
+      "shoppingBulkPlaceholder": "2x Oat milk\n500 g Flour\nBread",
+      "shoppingBulkMergeBtn": "Merge",
+      "shoppingBulkReplaceBtn": "Replace",
+      "shoppingBulkEmptyFeedback": "No valid entries detected.",
+      "shoppingBulkImportedFeedback": "Added {count} items.",
+      "shoppingClearedDoneFeedback": "Removed {count} completed items.",
+      "shoppingClearedAllFeedback": "List cleared.",
+      "shoppingSettingsStats": "{open} open · {done} completed",
+      "commands": {
+        "category": "Household",
+        "root": {
+          "title": "Household / Shopping List",
+          "description": "Browse shopping lists or add items (/household:add ...)"
+        },
+        "add": {
+          "title": "Add to shopping list",
+          "description": "Adds an item (optionally with @ListName and quantity)"
+        },
+        "listTypeLabel": "Shopping List",
+        "openCountMeta": "{open} open of {total}",
+        "addToListTitle": "Add “{item}” to “{list}”",
+        "addedToast": "Added “{item}” to “{list}”.",
+        "noListWidget": "No visible shopping list found.",
+        "listNotFound": "Shopping list “{query}” not found.",
+        "updateUnavailable": "Could not update the shopping list."
+      }
     },
     "mail": {
       "name": "Emails",

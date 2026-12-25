@@ -252,7 +252,7 @@ describe('server/stateMigrations', () => {
             }
 
             expect(result.fromVersion).toBe(11);
-            expect(result.toVersion).toBe(16);
+            expect(result.toVersion).toBe(17);
             expect(result.state.screenOrder).toEqual(['main', 'docker']);
             expect((result.state.screensConfig as Record<string, unknown>).homelab).toBeUndefined();
             expect(
@@ -379,7 +379,7 @@ describe('server/stateMigrations', () => {
             }
 
             expect(result.fromVersion).toBe(12);
-            expect(result.toVersion).toBe(16);
+            expect(result.toVersion).toBe(17);
             expect(result.state.screenOrder).toEqual([
                 'main',
                 'news',
@@ -444,7 +444,7 @@ describe('server/stateMigrations', () => {
             }
 
             expect(result.fromVersion).toBe(13);
-            expect(result.toVersion).toBe(16);
+            expect(result.toVersion).toBe(17);
             const screens = result.state.screensConfig as Record<
                 string,
                 { title: string; description?: string }
@@ -497,7 +497,7 @@ describe('server/stateMigrations', () => {
             }
 
             expect(result.fromVersion).toBe(14);
-            expect(result.toVersion).toBe(16);
+            expect(result.toVersion).toBe(17);
             const settings = result.state.settings as Record<string, unknown>;
             expect(settings.mailShop).toEqual(stateV14.settings.mailShop);
             expect(settings.mail).toEqual({
@@ -541,7 +541,7 @@ describe('server/stateMigrations', () => {
             }
 
             expect(result.fromVersion).toBe(15);
-            expect(result.toVersion).toBe(16);
+            expect(result.toVersion).toBe(17);
             const settings = result.state.settings as Record<string, unknown>;
             expect(settings.mailShop).toEqual(stateV15.settings.mailShop);
             expect(settings.shop).toEqual({
@@ -580,6 +580,35 @@ describe('server/stateMigrations', () => {
                     tokenPlaceholder: '{{secret:shop.adminToken}}',
                 });
             }
+        });
+
+        it('migrates v16 state losslessly to v17 for shopping list widget support', () => {
+            const stateV16 = {
+                version: 16,
+                widgetInstances: [
+                    {
+                        id: 'w-existing',
+                        type: 'household:waste',
+                        screen: 'main',
+                        title: 'Müllabholung',
+                    },
+                ],
+                settings: {
+                    household: {
+                        wasteReminder: true,
+                    },
+                },
+            };
+
+            const result = migrateState(stateV16);
+            expect(result.outcome).toBe('migrated');
+            if (result.outcome !== 'migrated') {
+                return;
+            }
+            expect(result.fromVersion).toBe(16);
+            expect(result.toVersion).toBe(17);
+            expect(result.state.widgetInstances).toEqual(stateV16.widgetInstances);
+            expect(result.state.settings).toEqual(stateV16.settings);
         });
     });
 });

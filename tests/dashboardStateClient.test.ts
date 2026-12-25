@@ -45,15 +45,15 @@ describe('state version alignment & client normalization regression', () => {
     });
 
     it('keeps CURRENT_STATE_VERSION identical on client and server', () => {
-        expect(CLIENT_CURRENT_STATE_VERSION).toBe(16);
-        expect(SERVER_CURRENT_STATE_VERSION).toBe(16);
+        expect(CLIENT_CURRENT_STATE_VERSION).toBe(17);
+        expect(SERVER_CURRENT_STATE_VERSION).toBe(17);
         expect(CLIENT_CURRENT_STATE_VERSION).toBe(SERVER_CURRENT_STATE_VERSION);
         expect(OLDEST_MIGRATABLE_STATE_VERSION).toBe(11);
     });
 
-    it('preserves version 16 and keeps deleted demo widgets deleted after save and reload', async () => {
+    it('preserves version 17 and keeps deleted demo widgets deleted after save and reload', async () => {
         const demoPreset = buildPresetDashboardState('demo');
-        expect(demoPreset.version).toBe(16);
+        expect(demoPreset.version).toBe(17);
 
         const deletedIds = new Set([
             'pkg-core-host-info',
@@ -94,21 +94,21 @@ describe('state version alignment & client normalization regression', () => {
             searchBangs: demoPreset.searchBangs,
             directJumps: demoPreset.directJumps,
         });
-        expect(snapshot.version).toBe(16);
+        expect(snapshot.version).toBe(17);
 
         const saved = await writePersistedState(snapshot);
-        expect(saved.version).toBe(16);
+        expect(saved.version).toBe(17);
 
         const reloaded = await readPersistedState();
         expect(reloaded).not.toBeNull();
-        expect(reloaded?.version).toBe(16);
+        expect(reloaded?.version).toBe(17);
 
         const hydrated = normalizeHydratedStateWithMeta(
             reloaded as unknown as Parameters<typeof normalizeHydratedStateWithMeta>[0],
             'demo',
         );
         expect(hydrated.migrated).toBe(false);
-        expect(hydrated.state.version).toBe(16);
+        expect(hydrated.state.version).toBe(17);
 
         for (const id of deletedIds) {
             expect(hydrated.state.widgetInstances.some((widget) => widget.id === id)).toBe(false);
@@ -137,7 +137,7 @@ describe('state version alignment & client normalization regression', () => {
             translate('de', 'errors.backupUnsupportedVersion'),
         );
 
-        const rawOldStateText = JSON.stringify({ ...validState, version: 17 });
+        const rawOldStateText = JSON.stringify({ ...validState, version: 18 });
         expect(() => parseBackupFileText(rawOldStateText, 'en')).toThrow(
             translate('en', 'errors.backupUnsupportedVersion'),
         );

@@ -42,6 +42,17 @@ export interface PersistedWidgetInstance {
         color?: string;
         placedOut?: boolean;
     }>;
+    shoppingItems?: Array<{
+        id: string;
+        text: string;
+        quantity?: string;
+        category: string;
+        done: boolean;
+        createdAt?: string;
+    }>;
+    shoppingDefaultCategory?: string;
+    shoppingGroupByCategory?: boolean;
+    shoppingCollapseDone?: boolean;
     config?: Record<string, unknown>;
 }
 

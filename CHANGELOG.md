@@ -2,6 +2,19 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
+## [Unreleased]
+
+### Features
+
+- `feat(household)`: add independent per-widget Shopping List (`household:shopping`) with 8 categories, DE/EN keyword auto-detection, optional quantities, inline editing, bulk text import, view toggle, and collapsible completed section with one-click clear
+- `feat(household)`: add `/household:` and `/household:add` Command Bar slash commands with `@list` targeting and full shopping list search indexing (name, quantity, category, `household` prefix)
+- `feat(state)`: bump persisted dashboard state schema to v17 with lossless migration (`16 → 17`) and server-side validation for shopping list fields
+
+### Docs & Tests
+
+- `docs`: expand `ROADMAP.md` with dedicated Household & Family section (incl. Stundenplan) and sync `README.md` with `household:shopping`, 68 tiles, `/household:*` commands, and state version 17
+- `test`: add unit tests for shopping list helpers, `/household:` commands, search indexing, and v16→v17 migration (`tests/householdShopping.test.ts`, `tests/stateMigrations.test.ts`, `tests/dashboardStateClient.test.ts`)
+
 ## [1.0.0] - 2026-12-12
 
 ### Features

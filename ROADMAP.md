@@ -22,4 +22,16 @@
 - [ ] Dev-Paket: GitHub, GitLab, Packagist, npm (Repos, Releases, CI-Status, Paket-Stats)
 - [ ] Homelab: Pi-hole / AdGuard Home, Docker-Auto-Discovery (über Container-Tags/Labels), Drucker-Status (CUPS)
 - [ ] Smart Home & Media: Home Assistant, Jellyfin / Plex, Sonarr / Radarr / qBittorrent, Spotify / Sonos / IKEA Hub
-- [ ] Produktivität: Einkaufsliste, Budget-Planning (Firefly III / Actual), Client-Agent für Programmstarts
+- [ ] Produktivität: Budget-Planning (Firefly III / Actual), Client-Agent für Programmstarts
+
+## Haushalt & Familie (`household`)
+
+- [x] Einkaufsliste (`household:shopping`) – unabhängige Liste pro Widget mit Kategorien, optionaler Menge, einklappbarem Erledigt-Bereich & `/household:`-Befehl
+- [ ] Stundenplan – Wochenübersicht für Schule, Uni oder Familie
+- [ ] Müllabholung (`household:waste`) ausbauen – serverseitige Persistenz für „Rausgestellt“, ICS-/iCal-Import & Feiertags-Verschiebung
+- [ ] Putz- & Wartungsplan (`household:chores`) – wiederkehrende Aufgaben mit Intervall und Überfällig-Markierung
+- [ ] Essensplan (`household:meals`) – Wochenplan (Mo–So) mit Übergabe an die Einkaufsliste
+- [ ] Zählerstände & Verbrauch (`household:meters`) – Strom, Gas, Wasser inkl. Monatsverlauf
+- [ ] Pakete & Sendungen (`household:parcels`) – aktive Lieferungen mit direkter Carrier-Tracking-Erkennung
+- [ ] Vorrats- & Haltbarkeits-Tracker (`household:pantry`) – Bestand & Mindesthaltbarkeitsdaten
+- [ ] Haushalts-Infos & Notfallkontakte (`household:contacts`) – Handwerker, Ärzte, Zählernummern & Öffnungszeiten

@@ -61,6 +61,10 @@ export interface WidgetInstanceConfig {
     uptimeTargets?: Array<{ name: string; url: string }>;
     hueGroupId?: string;
     wasteEntries?: WastePickupEntry[];
+    shoppingItems?: ShoppingItem[];
+    shoppingDefaultCategory?: ShoppingCategory;
+    shoppingGroupByCategory?: boolean;
+    shoppingCollapseDone?: boolean;
     config?: Record<string, unknown>;
 }
 
@@ -98,6 +102,10 @@ export interface WidgetCatalogItem {
     uptimeTargets?: Array<{ name: string; url: string }>;
     hueGroupId?: string;
     wasteEntries?: WastePickupEntry[];
+    shoppingItems?: ShoppingItem[];
+    shoppingDefaultCategory?: ShoppingCategory;
+    shoppingGroupByCategory?: boolean;
+    shoppingCollapseDone?: boolean;
     config?: Record<string, unknown>;
 }
 
@@ -226,6 +234,7 @@ export interface CommandActionContext {
     onToggleFullscreen: () => void;
     onRefreshDashboard: () => void;
     onFocusSearch: (prefix?: string) => void;
+    onUpdateWidget?: (tileId: string, patch: Partial<WidgetInstanceConfig>) => void;
     onNotify?: (message: string, tone?: ToastTone) => void;
 }
 
@@ -848,6 +857,25 @@ export interface WasteItem {
     dateLabel: string;
     accentColor: string;
     placedOut: boolean;
+}
+
+export type ShoppingCategory =
+    | 'produce'
+    | 'chilled'
+    | 'bakery'
+    | 'pantry'
+    | 'beverages'
+    | 'drugstore'
+    | 'household'
+    | 'other';
+
+export interface ShoppingItem {
+    id: string;
+    text: string;
+    quantity?: string;
+    category: ShoppingCategory;
+    done: boolean;
+    createdAt?: string;
 }
 
 export interface CalendarEntry {

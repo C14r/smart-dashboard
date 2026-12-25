@@ -1,4 +1,5 @@
 import { resolveScreenTitle, resolveWidgetText, translate } from '@/i18n';
+import { SHOPPING_CATEGORY_META } from '@/packages/household/shoppingHelpers';
 import type { PackageSearchContext, PackageSearchEntry } from '@/types/dashboard';
 
 export function householdSearchProvider(context: PackageSearchContext): PackageSearchEntry[] {
@@ -12,6 +13,52 @@ export function householdSearchProvider(context: PackageSearchContext): PackageS
         const screenConfig = screensConfig[widget.screen];
         const screenTitle = screenConfig ? resolveScreenTitle(screenConfig, lang) : widget.screen;
         const resolved = resolveWidgetText(widget, lang);
+
+        if (widget.type === 'household:shopping') {
+            const shoppingItems = Array.isArray(widget.shoppingItems) ? widget.shoppingItems : [];
+            const itemLabel = translate(lang, 'packages.household.searchShoppingItemLabel');
+            const openCount = shoppingItems.filter((item) => !item.done).length;
+            const subtitle = translate(lang, 'packages.household.commands.openCountMeta', {
+                open: openCount,
+                total: shoppingItems.length,
+            });
+            const shoppingDetails = shoppingItems.map((item) => {
+                const categoryLabel = translate(lang, SHOPPING_CATEGORY_META[item.category].labelKey);
+                const textParts = [item.quantity, item.text].filter(Boolean).join(' ');
+                return {
+                    label: `${itemLabel} · ${categoryLabel}`,
+                    text: textParts,
+                };
+            });
+            const shoppingKeywords = shoppingItems
+                .map((item) => {
+                    const categoryLabel = translate(
+                        lang,
+                        SHOPPING_CATEGORY_META[item.category].labelKey,
+                    );
+                    return `${item.text} ${item.quantity ?? ''} ${categoryLabel}`;
+                })
+                .join(' ');
+
+            entries.push({
+                id: `widget:${widget.id}`,
+                widgetId: widget.id,
+                widgetType: widget.type,
+                kind: 'widget',
+                title: resolved.title,
+                subtitle,
+                searchText:
+                    `household ${resolved.title} ${widget.title} ${shoppingKeywords} ${screenTitle}`.toLowerCase(),
+                screenKey: widget.screen,
+                screenTitle,
+                originLabel: screenTitle,
+                icon: widget.icon || 'ph-duotone ph-shopping-cart',
+                iconColor: widget.iconColor || 'text-emerald-500',
+                searchableDetails: shoppingDetails,
+            });
+            continue;
+        }
+
         const wasteKeywords = Array.isArray(widget.wasteEntries)
             ? widget.wasteEntries.map((entry) => `${entry.type} ${entry.date}`).join(' ')
             : '';
@@ -32,7 +79,7 @@ export function householdSearchProvider(context: PackageSearchContext): PackageS
             title: resolved.title,
             subtitle,
             searchText:
-                `${resolved.title} ${widget.title} ${subtitle} ${wasteKeywords} ${screenTitle}`.toLowerCase(),
+                `household ${resolved.title} ${widget.title} ${subtitle} ${wasteKeywords} ${screenTitle}`.toLowerCase(),
             screenKey: widget.screen,
             screenTitle,
             originLabel: screenTitle,
