@@ -22,5 +22,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "exclude": ["dist", "dev-dist"]
+  "exclude": ["dist", "dev-dist", "website"]
 }
