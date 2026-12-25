@@ -56,7 +56,7 @@ See [`docs/images/README.md`](docs/images/README.md) for recommended screenshot 
 
 ## Packages & Widgets
 
-Smart Dashboard ships with **12 built-in packages and 68 tiles**. Every integration is organized as a modular package that can be enabled or hidden individually under **Settings → Packages** without losing saved configuration, and every tile can be added from the catalog with selectable sizes (`1x1` up to `5x2` / `3x4`).
+Smart Dashboard ships with **12 built-in packages and 70 tiles**. Every integration is organized as a modular package that can be enabled or hidden individually under **Settings → Packages** without losing saved configuration, and every tile can be added from the catalog with selectable sizes (`1x1` up to `5x2` / `3x4`).
 
 ### 1. Core (`core`)
 

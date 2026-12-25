@@ -15,6 +15,7 @@ export default tseslint.config(
             'coverage/**',
             'data/**',
             'public/**',
+            'website/**',
             'src/generated-plugins.css',
         ],
     },

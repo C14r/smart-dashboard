@@ -1,0 +1,14 @@
+---
+title: "Sport"
+description: "Lieblingsverein, Liga und Form-Anzeige für Live-Ergebnisse und Tabellen konfigurieren."
+sidebar:
+  order: 18
+---
+## Einrichtung & Optionen
+
+Sportdaten werden live über OpenLigaDB (deutsche Ligen) und TheSportsDB (internationale Vereine) geladen:
+
+1. **Standard-Verein & Liga**: Lege in den Paket-Einstellungen deinen bevorzugten Verein und die Liga (z. B. _1. Bundesliga_, _2. Bundesliga_, _3. Liga_, _DFB-Pokal_ oder international) fest.
+2. **Form-Streifen & Intervall**: Entscheide, ob die letzten Spielergebnisse als Form-Streifen angezeigt werden, und wähle das Aktualisierungsintervall.
+3. **Mehrere Vereine**: Pro Kachel kannst du einen individuellen Verein eintragen, um mehrere Teams gleichzeitig zu verfolgen.
+

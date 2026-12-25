@@ -1,0 +1,45 @@
+---
+title: Smart Dashboard
+description: Deine modulare, selbstgehostete Startseite mit Smart-Home-, Homelab- und Alltags-Widgets.
+template: splash
+hero:
+  tagline: 12 Pakete, 70 Widgets, Command Bar, Glas-Modus und sichere Server-Persistenz – komplett selbst gehostet.
+  image:
+    file: ../../assets/hero-banner.jpg
+  actions:
+    - text: Erste Schritte
+      link: guides/01-getting-started/
+      icon: right-arrow
+      variant: primary
+    - text: Widget-Katalog (70)
+      link: widgets/
+      icon: open-book
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+## Alles an einem Ort
+
+<CardGrid stagger>
+	<Card title="12 Pakete & 70 Widgets" icon="puzzle">
+		Von Uhr, Notizen, Einkaufsliste und Müllabholung bis zu Philips Hue, FRITZ!Box, Docker, IMAP-Mail und Shopify.
+	</Card>
+	<Card title="Tastatur-Command-Bar" icon="magnifier">
+		Schnellsprünge (`!`), Zielsuche (`?`), Live-Rechner, Paketverfolgung und Befehle wie `/hue:`, `/docker:` und `/household:`.
+	</Card>
+	<Card title="Sichere Selbst-Hosting-Basis" icon="approve-check-circle">
+		Write-only Secrets auf dem Server (`secrets.json`), optionaler Passwort-Login, JSON-Backups und Docker-Compose-Setup.
+	</Card>
+	<Card title="Zweisprachig & PWA" icon="translate">
+		Vollständig auf Deutsch und Englisch, Light/Dark & Glas-Modus pro Dashboard sowie installierbar auf Desktop und Tablet.
+	</Card>
+</CardGrid>
+
+## Nächste Schritte
+
+- [Erste Schritte & Oberfläche](guides/01-getting-started/)
+- [Suchleiste, Kürzel & Befehle](guides/02-search-and-shortcuts/)
+- [Einstellungen, Sicherheit & Backup](guides/03-settings-and-backup/)
+- [Kompletter Widget-Katalog](widgets/)
+- [Changelog](changelog/) & [Roadmap](roadmap/)

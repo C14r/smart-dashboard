@@ -7,3 +7,5 @@ public/
 package-lock.json
 bun.lock
 src/generated-plugins.css
+website/
+
