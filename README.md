@@ -113,7 +113,7 @@ Track local pickup dates and manage independent shopping lists without relying o
 - `Waste Collection` (`household:waste`) — Import CSV or iCalendar (`.ics` / `.ical`, incl. `RRULE` & `EXDATE`) schedules, export CSV/ICS, customize bin colors, persist _Out_ status server-side, detect German public holidays by state, and shift holiday pickups to the next workday
 - `Shopping List` (`household:shopping`) — Independent shopping list per tile with categories (auto-detected via DE/EN keywords), optional quantities, inline editing, bulk text import, view toggle, and collapsible completed section with one-click clear
 - `Meal Planner` (`household:meals`) — Weekly ISO calendar plan (Mon–Sun) with configurable meal slots, optional notes & safe `http(s)` recipe links, and one-click ingredient handoff to any shopping list widget
-- `Timetable` (`household:timetable`) — Multi-child family school schedule with a shared period grid, individual breaks per child, room/teacher/note fields, live current/next lesson indicator, editable sample plan, and `/household:school` command
+- `Timetable` (`household:timetable`) — Multi-child family school schedule with a shared period grid, individual breaks per child, room/teacher/note fields, live current/next lesson indicator, and `/household:school` command
 
 ### 7. Weather (`weather`)
 

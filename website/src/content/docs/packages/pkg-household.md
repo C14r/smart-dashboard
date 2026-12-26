@@ -7,7 +7,7 @@ sidebar:
 ## Müllabholung einrichten
 
 1. **CSV oder ICS/iCal importieren**: Öffne die Kachel-Einstellungen von **Müllabholung** und importiere deinen Abfuhrplan per Datei-Upload oder Textfeld. Unterstützt werden CSV (`;` / `,`, `TT.MM.JJJJ` / ISO) sowie **iCalendar (`.ics` / `.ical`)** inklusive Zeilen-Unfolding, `EXDATE` und wiederkehrender Serientermine (`RRULE`). Über **Als CSV / ICS exportieren** kannst du deinen Plan jederzeit sichern.
-2. **Eigene Termine & Tonnenfarben**: Ergänze einzelne Abholtermine manuell, wähle eine passende Tonnenfarbe (Restmüll, Biomüll, Wertstoff, Altpapier, Sondermüll) oder starte mit editierbaren Beispielterminen.
+2. **Eigene Termine & Tonnenfarben**: Ergänze einzelne Abholtermine manuell oder wähle eine passende Tonnenfarbe (Restmüll, Biomüll, Wertstoff, Altpapier, Sondermüll). Ohne eigene Termine erscheinen Beispieltermine ausschließlich im aktivierten Demo-Modus.
 3. **Feiertags-Erkennung & -Verschiebung**: Wähle dein Bundesland (oder bundesweit). Termine an deutschen Feiertagen werden auf der Kachel und in der Liste markiert und lassen sich mit einem Klick **auf den nächsten Werktag (Mo–Sa)** verschieben.
 4. **Abhaken & Erinnerung**: Markiere fällige Tonnen direkt auf der Kachel als _Steht draußen_ — der Status wird serverseitig gespeichert (auch im Demo-Modus und in Backups). In den Paket-Einstellungen steuerst du die **Vortags-Erinnerung**.
 
@@ -28,7 +28,7 @@ sidebar:
 
 1. **Mehrere Kinder in einer Kachel**: Der Tab **Alle heute** zeigt für jedes Kind den aktuellen Live-Status (_Läuft jetzt_, _Pause_, _Vor Unterricht_, _Unterrichtsende_ oder _Frei_) inklusive Vorschau auf die nächste Stunde. Über die Kind-Tabs wechselst du in den jeweiligen Wochenplan (Mo–Fr).
 2. **Gemeinsames Raster & individuelle Pausen**: In den Kachel-Einstellungen pflegst du das gemeinsame Stundenraster (`HH:MM`) einmal für alle Kinder sowie für jedes Kind eigene Pausenzeiten und -bezeichnungen, die automatisch chronologisch einsortiert werden.
-3. **Fach, Raum, Lehrkraft & Notiz**: Klicke auf eine Unterrichtsstelle, um Fach, Raum, Lehrkraft und optionale Notiz direkt inline zu bearbeiten oder mit Zweitklick-Bestätigung zu löschen. Neue Kacheln starten mit einem anpassbaren Beispielplan.
+3. **Fach, Raum, Lehrkraft & Notiz**: Klicke auf eine Unterrichtsstelle, um Fach, Raum, Lehrkraft und optionale Notiz direkt inline zu bearbeiten oder mit Zweitklick-Bestätigung zu löschen. Beispieldaten erscheinen nur, solange der globale Demo-Modus aktiv ist.
 
 ## Command Bar (`/household:*`)
 

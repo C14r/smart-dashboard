@@ -22,17 +22,25 @@ import {
     updateTimetableChild,
     updateTimetablePeriod,
 } from '@/packages/household/timetableHelpers';
+import { getMockModeState } from '@/services/widgetClient';
 import type { TimetableData, WidgetSettingsProps } from '@/types/dashboard';
 
 export const HouseholdTimetableSettings: React.FC<WidgetSettingsProps> = ({
     widget,
+    settings,
     onUpdateWidget,
 }) => {
     const { t } = useI18n();
-    const data = useMemo<TimetableData>(
-        () => normalizeTimetableData(widget.timetableData),
-        [widget.timetableData],
-    );
+    const demoModeEnabled = getMockModeState(settings.mockMode).enabled;
+    const hasCustomData = widget.timetableData !== undefined;
+    const data = useMemo<TimetableData>(() => {
+        if (hasCustomData) {
+            return normalizeTimetableData(widget.timetableData);
+        }
+        return demoModeEnabled
+            ? createSampleTimetableData()
+            : { children: [], periods: [], lessons: [] };
+    }, [demoModeEnabled, hasCustomData, widget.timetableData]);
 
     // Child add/edit
     const [newChildName, setNewChildName] = useState('');
@@ -70,8 +78,7 @@ export const HouseholdTimetableSettings: React.FC<WidgetSettingsProps> = ({
     const [editBreakEnd, setEditBreakEnd] = useState('');
     const [editBreakError, setEditBreakError] = useState(false);
 
-    // Sample / clear confirmation
-    const [confirmLoadSample, setConfirmLoadSample] = useState(false);
+    // Clear confirmation
     const [confirmClearAll, setConfirmClearAll] = useState(false);
 
     const activeBreakChild = useMemo(
@@ -235,22 +242,6 @@ export const HouseholdTimetableSettings: React.FC<WidgetSettingsProps> = ({
         );
         setEditingBreakId(null);
         setEditBreakError(false);
-    };
-
-    const handleLoadSample = () => {
-        const hasExisting =
-            data.children.length > 0 || data.periods.length > 0 || data.lessons.length > 0;
-        if (hasExisting && !confirmLoadSample) {
-            setConfirmLoadSample(true);
-            return;
-        }
-        const sample = createSampleTimetableData();
-        commitData(sample);
-        setSelectedBreakChildId(sample.children[0]?.id ?? '');
-        setConfirmLoadSample(false);
-        setEditingChildId(null);
-        setEditingPeriodId(null);
-        setEditingBreakId(null);
     };
 
     const handleClearAll = () => {
@@ -861,7 +852,7 @@ export const HouseholdTimetableSettings: React.FC<WidgetSettingsProps> = ({
                 </div>
             )}
 
-            {/* Footer stats + sample / clear actions */}
+            {/* Footer stats + clear action */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs">
                 <span className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
                     {t('packages.household.timetableSettingsStats', {
@@ -870,32 +861,20 @@ export const HouseholdTimetableSettings: React.FC<WidgetSettingsProps> = ({
                         lessons: data.lessons.length,
                     })}
                 </span>
-                <div className="flex items-center gap-3">
+                {(data.children.length > 0 ||
+                    data.periods.length > 0 ||
+                    data.lessons.length > 0) && (
                     <button
                         type="button"
-                        onClick={handleLoadSample}
-                        onBlur={() => setConfirmLoadSample(false)}
-                        className="text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                        onClick={handleClearAll}
+                        onBlur={() => setConfirmClearAll(false)}
+                        className="text-[11px] font-medium text-red-600 dark:text-red-400 hover:underline cursor-pointer"
                     >
-                        {confirmLoadSample
-                            ? t('packages.household.timetableConfirmLoadSample')
-                            : t('packages.household.timetableLoadSampleBtn')}
+                        {confirmClearAll
+                            ? t('common.confirmDelete')
+                            : t('packages.household.wasteDeleteAllLink')}
                     </button>
-                    {(data.children.length > 0 ||
-                        data.periods.length > 0 ||
-                        data.lessons.length > 0) && (
-                        <button
-                            type="button"
-                            onClick={handleClearAll}
-                            onBlur={() => setConfirmClearAll(false)}
-                            className="text-[11px] font-medium text-red-600 dark:text-red-400 hover:underline cursor-pointer"
-                        >
-                            {confirmClearAll
-                                ? t('common.confirmDelete')
-                                : t('packages.household.wasteDeleteAllLink')}
-                        </button>
-                    )}
-                </div>
+                )}
             </div>
         </div>
     );

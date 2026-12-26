@@ -19,6 +19,7 @@ import {
     upsertTimetableLesson,
     type ChildLiveStatusState,
 } from '@/packages/household/timetableHelpers';
+import { getMockModeState } from '@/services/widgetClient';
 import type {
     TimetableData,
     TimetableLesson,
@@ -65,6 +66,7 @@ export const HouseholdTimetable: React.FC<WidgetProps> = ({
     dragClass,
     order,
     arrangeMode,
+    settings,
     onPointerDown,
     onResizePointerDown,
     onEdit,
@@ -74,10 +76,17 @@ export const HouseholdTimetable: React.FC<WidgetProps> = ({
     const { lang, t } = useI18n();
     const { title: widgetTitle } = resolveWidgetText(widget, lang);
 
-    const data = useMemo<TimetableData>(
-        () => normalizeTimetableData(widget.timetableData),
-        [widget.timetableData],
-    );
+    const demoModeEnabled = getMockModeState(settings.mockMode).enabled;
+    const hasCustomData = widget.timetableData !== undefined;
+
+    const data = useMemo<TimetableData>(() => {
+        if (hasCustomData) {
+            return normalizeTimetableData(widget.timetableData);
+        }
+        return demoModeEnabled
+            ? createSampleTimetableData()
+            : { children: [], periods: [], lessons: [] };
+    }, [demoModeEnabled, hasCustomData, widget.timetableData]);
 
     const [now, setNow] = useState<Date>(() => new Date());
     const [selectedTab, setSelectedTab] = useState<string>('all-today');
@@ -150,14 +159,6 @@ export const HouseholdTimetable: React.FC<WidgetProps> = ({
 
     const commitData = (nextData: TimetableData) => {
         onUpdateWidget?.(widget.id, { timetableData: nextData });
-    };
-
-    const handleLoadSample = () => {
-        if (arrangeMode) {
-            return;
-        }
-        commitData(createSampleTimetableData());
-        setSelectedTab('all-today');
     };
 
     const openLessonEditor = (
@@ -361,10 +362,10 @@ export const HouseholdTimetable: React.FC<WidgetProps> = ({
                         onPointerDown={(event) =>
                             stopPointerPropagationWhenInteractive(event, arrangeMode)
                         }
-                        onClick={handleLoadSample}
-                        className="px-3 py-1.5 rounded-md text-xs font-medium bg-accent-500 text-accent-contrast hover:opacity-90 transition-opacity cursor-pointer"
+                        onClick={() => onEdit(screen, widget.id)}
+                        className="text-xs font-medium text-accent-600 dark:text-accent-400 hover:underline cursor-pointer"
                     >
-                        {t('packages.household.timetableLoadSampleBtn')}
+                        {t('packages.household.timetableOpenSettingsBtn')}
                     </button>
                 </div>
             ) : editor ? (

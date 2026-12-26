@@ -12,7 +12,7 @@ order: 15
 ## Setting Up Waste Collection
 
 1. **Import CSV or ICS/iCal**: Open the tile settings for **Waste Collection** and upload or paste your schedule. Both CSV (`;` / `,`, `DD.MM.YYYY` / ISO) and **iCalendar (`.ics` / `.ical`)** including line unfolding, `EXDATE`, and recurring `RRULE` events are supported. Export anytime via **Export as CSV / ICS**.
-2. **Custom Dates & Bin Colors**: Add individual pickup dates manually, pick matching bin colors (residual, organic, recycling, paper, hazardous), or start from editable sample pickups.
+2. **Custom Dates & Bin Colors**: Add individual pickup dates manually and pick matching bin colors (residual, organic, recycling, paper, hazardous). Without custom entries, sample pickups are shown only while global Demo Mode is enabled.
 3. **Holiday Detection & Shifting**: Choose your German state (or nationwide). Pickups landing on public holidays are subtly flagged on both the tile and list and can be shifted to the **next workday (Mon–Sat)** in one click.
 4. **Mark Placed Out & Reminders**: Check off due bins directly on the tile as _Out_ — persisted server-side (including demo schedules and backups). Use package settings to toggle the **day-before reminder** highlight.
 
@@ -33,7 +33,7 @@ order: 15
 
 1. **Multiple Kids in One Tile**: The **All today** tab displays each child's live status (_In class_, _Break_, _Before school_, _Done for today_, or _No school_) plus a preview of the next lesson. Child tabs open each kid's Mon–Fri schedule.
 2. **Shared Period Grid & Individual Breaks**: In tile settings, define the shared school period times (`HH:MM`) once for everyone and add custom breaks per child that automatically interleave in chronological order.
-3. **Subject, Room, Teacher & Note**: Click any lesson slot to edit subject, room, teacher, and optional note inline (or remove with two-click confirmation). New tiles start with an editable sample schedule.
+3. **Subject, Room, Teacher & Note**: Click any lesson slot to edit subject, room, teacher, and optional note inline (or remove with two-click confirmation). Sample data is shown only while global Demo Mode is enabled.
 
 ## Command Bar (`/household:*`)
 

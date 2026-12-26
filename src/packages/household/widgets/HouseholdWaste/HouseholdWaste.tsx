@@ -10,6 +10,7 @@ import {
 } from '@/packages/household/germanHolidays';
 import { resolveHouseholdAccentPresentation } from '@/packages/household/householdColors';
 import { buildUpcomingWasteItems, formatWasteDateLabel } from '@/packages/household/wasteCsv';
+import { getMockModeState } from '@/services/widgetClient';
 import type { WasteItem, WidgetProps } from '@/types/dashboard';
 
 export const HouseholdWaste: React.FC<WidgetProps> = ({
@@ -31,6 +32,8 @@ export const HouseholdWaste: React.FC<WidgetProps> = ({
     const { title: widgetTitle } = resolveWidgetText(widget, lang);
     const source = (widget.detailValue || '').trim();
     const hasCustomEntries = Array.isArray(widget.wasteEntries);
+    const demoModeEnabled = getMockModeState(settings.mockMode).enabled;
+    const useDemoSchedule = !hasCustomEntries && demoModeEnabled;
     const holidayRegion = normalizeGermanHolidayRegion(widget.wasteHolidayRegion);
     const maxItems = tileSize.endsWith('x3') || tileSize.endsWith('x4') ? 6 : 4;
 
@@ -48,7 +51,7 @@ export const HouseholdWaste: React.FC<WidgetProps> = ({
     const { data, isLoading, isFetching, error, refetch, setData } = useWidgetQuery({
         queryKey: `household-waste:${widget.id}`,
         cacheKey: `household-waste:${widget.id}`,
-        enabled: widget.visible && !hasCustomEntries,
+        enabled: widget.visible && useDemoSchedule,
         pollIntervalMs: 30 * 60 * 1000,
         fetcher: (signal) => fetchWasteSchedule({ source, widgetId: widget.id }, signal),
     });
@@ -87,7 +90,9 @@ export const HouseholdWaste: React.FC<WidgetProps> = ({
 
     const wasteSchedule: DisplayWasteItem[] = hasCustomEntries
         ? customSchedule
-        : localizedRemoteSchedule;
+        : useDemoSchedule
+          ? localizedRemoteSchedule
+          : [];
 
     const handleToggleWasteBin = (target: DisplayWasteItem) => {
         if (hasCustomEntries && onUpdateWidget && target.id) {
@@ -155,7 +160,7 @@ export const HouseholdWaste: React.FC<WidgetProps> = ({
                             {widgetTitle}
                         </h2>
                     </div>
-                    {!hasCustomEntries && (
+                    {useDemoSchedule && (
                         <WidgetStatusDot
                             isFetching={isFetching && !isLoading}
                             error={data ? error : null}
@@ -174,9 +179,9 @@ export const HouseholdWaste: React.FC<WidgetProps> = ({
                 </span>
             </div>
 
-            {!hasCustomEntries && isLoading && !data ? (
+            {useDemoSchedule && isLoading && !data ? (
                 <WidgetSkeleton variant="feed" />
-            ) : !hasCustomEntries && error && !data ? (
+            ) : useDemoSchedule && error && !data ? (
                 <WidgetError
                     message={error}
                     onRetry={() => void refetch()}

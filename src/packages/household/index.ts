@@ -5,7 +5,6 @@ import { HouseholdMeals } from '@/packages/household/widgets/HouseholdMeals/Hous
 import { HouseholdMealsSettings } from '@/packages/household/widgets/HouseholdMeals/HouseholdMealsSettings';
 import { HouseholdShopping } from '@/packages/household/widgets/HouseholdShopping/HouseholdShopping';
 import { HouseholdShoppingSettings } from '@/packages/household/widgets/HouseholdShopping/HouseholdShoppingSettings';
-import { createSampleTimetableData } from '@/packages/household/timetableHelpers';
 import { HouseholdTimetable } from '@/packages/household/widgets/HouseholdTimetable/HouseholdTimetable';
 import { HouseholdTimetableSettings } from '@/packages/household/widgets/HouseholdTimetable/HouseholdTimetableSettings';
 import { HouseholdWaste } from '@/packages/household/widgets/HouseholdWaste/HouseholdWaste';
@@ -94,7 +93,6 @@ export const householdPackageManifest: DashboardPackageManifest = {
             iconColor: 'text-emerald-500',
             defaultSize: '3x2',
             availableSizes: ['2x2', '3x2', '2x3', '3x3', '4x2', '5x2'],
-            timetableData: createSampleTimetableData(),
             prodReady: true,
         },
     ],
