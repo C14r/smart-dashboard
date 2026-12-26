@@ -65,6 +65,36 @@ export interface PersistedWidgetInstance {
     }>;
     mealSlots?: Array<'breakfast' | 'lunch' | 'dinner'>;
     mealDefaultShoppingWidgetId?: string;
+    timetableData?: {
+        children: Array<{
+            id: string;
+            name: string;
+            className?: string;
+            color?: string;
+            breaks: Array<{
+                id: string;
+                label: string;
+                startTime: string;
+                endTime: string;
+            }>;
+        }>;
+        periods: Array<{
+            id: string;
+            label: string;
+            startTime: string;
+            endTime: string;
+        }>;
+        lessons: Array<{
+            id: string;
+            childId: string;
+            day: 'mon' | 'tue' | 'wed' | 'thu' | 'fri';
+            periodId: string;
+            subject: string;
+            room?: string;
+            teacher?: string;
+            note?: string;
+        }>;
+    };
     config?: Record<string, unknown>;
 }
 

@@ -5,6 +5,9 @@ import { HouseholdMeals } from '@/packages/household/widgets/HouseholdMeals/Hous
 import { HouseholdMealsSettings } from '@/packages/household/widgets/HouseholdMeals/HouseholdMealsSettings';
 import { HouseholdShopping } from '@/packages/household/widgets/HouseholdShopping/HouseholdShopping';
 import { HouseholdShoppingSettings } from '@/packages/household/widgets/HouseholdShopping/HouseholdShoppingSettings';
+import { createSampleTimetableData } from '@/packages/household/timetableHelpers';
+import { HouseholdTimetable } from '@/packages/household/widgets/HouseholdTimetable/HouseholdTimetable';
+import { HouseholdTimetableSettings } from '@/packages/household/widgets/HouseholdTimetable/HouseholdTimetableSettings';
 import { HouseholdWaste } from '@/packages/household/widgets/HouseholdWaste/HouseholdWaste';
 import { HouseholdWasteSettings } from '@/packages/household/widgets/HouseholdWaste/HouseholdWasteSettings';
 import { CARD_SIZES } from '@/services/constants';
@@ -21,7 +24,12 @@ export const householdPackageManifest: DashboardPackageManifest = {
             wasteReminder: true,
         },
     },
-    customDetailUiTypes: ['household:waste', 'household:shopping', 'household:meals'],
+    customDetailUiTypes: [
+        'household:waste',
+        'household:shopping',
+        'household:meals',
+        'household:timetable',
+    ],
     commands: householdCommands,
     searchProvider: householdSearchProvider,
     suggestionProviders: householdSuggestionProviders,
@@ -74,16 +82,33 @@ export const householdPackageManifest: DashboardPackageManifest = {
             mealSlots: ['lunch', 'dinner'],
             prodReady: true,
         },
+        {
+            key: 'cat-timetable',
+            type: 'household:timetable',
+            pkg: 'household',
+            title: 'Stundenplan',
+            description: 'Familien-Stundenplan für mehrere Kinder mit individuellen Pausen',
+            keywords:
+                'household haushalt stundenplan schule kinder timetable schedule pause unterricht raum lehrkraft',
+            icon: 'ph-duotone ph-graduation-cap',
+            iconColor: 'text-emerald-500',
+            defaultSize: '3x2',
+            availableSizes: ['2x2', '3x2', '2x3', '3x3', '4x2', '5x2'],
+            timetableData: createSampleTimetableData(),
+            prodReady: true,
+        },
     ],
     PackageSettings: HouseholdPackageSettings,
     widgetComponents: {
         'household:waste': HouseholdWaste,
         'household:shopping': HouseholdShopping,
         'household:meals': HouseholdMeals,
+        'household:timetable': HouseholdTimetable,
     },
     widgetSettingsComponents: {
         'household:waste': HouseholdWasteSettings,
         'household:shopping': HouseholdShoppingSettings,
         'household:meals': HouseholdMealsSettings,
+        'household:timetable': HouseholdTimetableSettings,
     },
 };

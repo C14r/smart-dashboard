@@ -69,6 +69,7 @@ export interface WidgetInstanceConfig {
     mealEntries?: MealPlanEntry[];
     mealSlots?: MealPlanSlot[];
     mealDefaultShoppingWidgetId?: string;
+    timetableData?: TimetableData;
     config?: Record<string, unknown>;
 }
 
@@ -114,6 +115,7 @@ export interface WidgetCatalogItem {
     mealEntries?: MealPlanEntry[];
     mealSlots?: MealPlanSlot[];
     mealDefaultShoppingWidgetId?: string;
+    timetableData?: TimetableData;
     config?: Record<string, unknown>;
 }
 
@@ -897,6 +899,47 @@ export interface MealPlanEntry {
     ingredients?: string[];
     note?: string;
     recipeUrl?: string;
+}
+
+export type TimetableWeekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri';
+
+export interface TimetableBreak {
+    id: string;
+    label: string;
+    startTime: string;
+    endTime: string;
+}
+
+export interface TimetableChild {
+    id: string;
+    name: string;
+    className?: string;
+    color?: string;
+    breaks: TimetableBreak[];
+}
+
+export interface TimetablePeriod {
+    id: string;
+    label: string;
+    startTime: string;
+    endTime: string;
+}
+
+export interface TimetableLesson {
+    id: string;
+    childId: string;
+    day: TimetableWeekday;
+    periodId: string;
+    subject: string;
+    room?: string;
+    teacher?: string;
+    note?: string;
+}
+
+export interface TimetableData {
+    children: TimetableChild[];
+    periods: TimetablePeriod[];
+    lessons: TimetableLesson[];
 }
 
 export interface CalendarEntry {

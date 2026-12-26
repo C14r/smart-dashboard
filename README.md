@@ -56,7 +56,7 @@ See [`docs/images/README.md`](docs/images/README.md) for recommended screenshot 
 
 ## Packages & Widgets
 
-Smart Dashboard ships with **12 built-in packages and 71 tiles**. Every integration is organized as a modular package that can be enabled or hidden individually under **Settings → Packages** without losing saved configuration, and every tile can be added from the catalog with selectable sizes (`1x1` up to `5x2` / `3x4`).
+Smart Dashboard ships with **12 built-in packages and 72 tiles**. Every integration is organized as a modular package that can be enabled or hidden individually under **Settings → Packages** without losing saved configuration, and every tile can be added from the catalog with selectable sizes (`1x1` up to `5x2` / `3x4`).
 
 ### 1. Core (`core`)
 
@@ -113,6 +113,7 @@ Track local pickup dates and manage independent shopping lists without relying o
 - `Waste Collection` (`household:waste`) — Import CSV or iCalendar (`.ics` / `.ical`, incl. `RRULE` & `EXDATE`) schedules, export CSV/ICS, customize bin colors, persist _Out_ status server-side, detect German public holidays by state, and shift holiday pickups to the next workday
 - `Shopping List` (`household:shopping`) — Independent shopping list per tile with categories (auto-detected via DE/EN keywords), optional quantities, inline editing, bulk text import, view toggle, and collapsible completed section with one-click clear
 - `Meal Planner` (`household:meals`) — Weekly ISO calendar plan (Mon–Sun) with configurable meal slots, optional notes & safe `http(s)` recipe links, and one-click ingredient handoff to any shopping list widget
+- `Timetable` (`household:timetable`) — Multi-child family school schedule with a shared period grid, individual breaks per child, room/teacher/note fields, live current/next lesson indicator, editable sample plan, and `/household:school` command
 
 ### 7. Weather (`weather`)
 
@@ -368,7 +369,7 @@ Built-in packages live under `src/packages/<slug>/` and export a `DashboardPacka
 
 ### 4. Persisted State Schema Migrations
 
-Server-side state (`CURRENT_STATE_VERSION = 19`, oldest migratable `11`) is migrated automatically in `server/state/stateMigrations.ts` before validation, writing a timestamped `.bak-v<from>-<timestamp>` backup first.
+Server-side state (`CURRENT_STATE_VERSION = 20`, oldest migratable `11`) is migrated automatically in `server/state/stateMigrations.ts` before validation, writing a timestamped `.bak-v<from>-<timestamp>` backup first.
 
 Whenever you change `PersistedDashboardState`:
 

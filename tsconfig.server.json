@@ -37,6 +37,7 @@
     "tests/hueBrightnessHelpers.test.ts",
     "tests/householdShopping.test.ts",
     "tests/householdMeals.test.ts",
-    "tests/householdWasteImportAndHolidays.test.ts"
+    "tests/householdWasteImportAndHolidays.test.ts",
+    "tests/householdTimetable.test.ts"
   ]
 }

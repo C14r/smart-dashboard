@@ -11,6 +11,10 @@ import {
     createShoppingItem,
     parseShoppingEntryInput,
 } from '@/packages/household/shoppingHelpers';
+import {
+    normalizeTimetableData,
+    resolveChildLiveStatus,
+} from '@/packages/household/timetableHelpers';
 import type {
     AppLanguage,
     CommandActionContext,
@@ -33,6 +37,15 @@ export function parseHouseholdCommandInput(rawQuery: string): ParsedHouseholdCom
     }
 
     const afterSlash = trimmedLeft.slice(1);
+    const schoolMatch = afterSlash.match(/^(household:school)(?:\s+([\s\S]*))?$/i);
+    if (schoolMatch) {
+        return {
+            kind: 'command',
+            trigger: 'household:school',
+            args: (schoolMatch[2] ?? '').trim(),
+        };
+    }
+
     const mealMatch = afterSlash.match(/^(household:meal)(?:\s+([\s\S]*))?$/i);
     if (mealMatch) {
         return {
@@ -217,6 +230,153 @@ function runHouseholdMealCommand(context: CommandActionContext): void {
     openMealWidget(context, widgets[0]);
 }
 
+function getTimetableWidgets(context?: CommandActionContext): WidgetInstanceConfig[] {
+    if (!context?.widgetInstances) {
+        return [];
+    }
+    return context.widgetInstances.filter(
+        (widget) => widget.visible && widget.type === 'household:timetable',
+    );
+}
+
+function runHouseholdSchoolCommand(context: CommandActionContext): void {
+    const { lang } = context;
+    const widgets = getTimetableWidgets(context);
+    if (widgets.length === 0) {
+        context.onNotify?.(translate(lang, 'packages.household.commands.noTimetableWidget'), 'info');
+        return;
+    }
+    context.onSelectScreen?.(widgets[0].screen);
+}
+
+export function buildHouseholdSchoolSuggestions(parameters: {
+    rawQuery: string;
+    lang: AppLanguage;
+    commandContext?: CommandActionContext;
+    referenceDate?: Date;
+}): SearchSuggestion[] {
+    const { rawQuery, lang, commandContext, referenceDate = new Date() } = parameters;
+    if (!commandContext) {
+        return [];
+    }
+    const parsed = parseHouseholdCommandInput(rawQuery);
+    if (!parsed || parsed.trigger !== 'household:school') {
+        return [];
+    }
+
+    const widgets = getTimetableWidgets(commandContext);
+    if (widgets.length === 0) {
+        return [
+            {
+                key: 'household-cmd-school-empty',
+                kind: 'command',
+                group: 'commands',
+                title: translate(lang, 'packages.household.commands.noTimetableWidget'),
+                meta: translate(lang, 'packages.household.name'),
+                typeLabel: translate(lang, 'packages.household.commands.schoolTypeLabel'),
+                originLabel: translate(lang, 'packages.household.name'),
+                icon: 'ph-duotone ph-graduation-cap',
+                iconColor: 'text-slate-400',
+                prefix: '/household:school',
+                commandTrigger: '/household:school',
+                onExecuteCommand: () => {
+                    commandContext.onNotify?.(
+                        translate(lang, 'packages.household.commands.noTimetableWidget'),
+                        'info',
+                    );
+                },
+            },
+        ];
+    }
+
+    const filterQuery = parsed.args.toLowerCase();
+    const suggestions: SearchSuggestion[] = [];
+
+    for (const widget of widgets) {
+        const widgetTitle = resolveWidgetText(widget, lang).title;
+        const screenConfig = commandContext.screensConfig[widget.screen];
+        const screenTitle = screenConfig ? resolveScreenTitle(screenConfig, lang) : widget.screen;
+        const data = normalizeTimetableData(widget.timetableData);
+
+        if (data.children.length === 0) {
+            suggestions.push({
+                key: `household-cmd-school-open-${widget.id}`,
+                kind: 'command',
+                group: 'commands',
+                title: widgetTitle,
+                meta: `${translate(lang, 'packages.household.timetableEmptyState')} · ${screenTitle}`,
+                typeLabel: translate(lang, 'packages.household.commands.schoolTypeLabel'),
+                originLabel: translate(lang, 'packages.household.name'),
+                icon: widget.icon || 'ph-duotone ph-graduation-cap',
+                iconColor: widget.iconColor || 'text-emerald-500',
+                prefix: '/household:school',
+                commandTrigger: '/household:school',
+                onExecuteCommand: () => commandContext.onSelectScreen?.(widget.screen),
+            });
+            continue;
+        }
+
+        for (const child of data.children) {
+            const status = resolveChildLiveStatus({
+                child,
+                periods: data.periods,
+                lessons: data.lessons,
+                now: referenceDate,
+            });
+            let summary = translate(lang, 'packages.household.timetableStatusNoSchool');
+            if (status.state === 'in_lesson' && status.currentLesson && status.currentPeriod) {
+                summary = [
+                    translate(lang, 'packages.household.timetableStatusInLesson'),
+                    `${status.currentLesson.subject} (${status.currentPeriod.startTime}–${status.currentPeriod.endTime})`,
+                    status.currentLesson.room,
+                ]
+                    .filter(Boolean)
+                    .join(' · ');
+            } else if (status.state === 'in_break' && status.currentBreak) {
+                summary = `${status.currentBreak.label} (${status.currentBreak.startTime}–${status.currentBreak.endTime})`;
+            } else if (
+                (status.state === 'before_school' || status.state === 'between_slots') &&
+                status.nextLesson &&
+                status.nextPeriod
+            ) {
+                summary = [
+                    translate(lang, 'packages.household.timetableNextLabel'),
+                    `${status.nextLesson.subject} (${status.nextPeriod.startTime})`,
+                    status.nextLesson.room,
+                ]
+                    .filter(Boolean)
+                    .join(' · ');
+            } else if (status.state === 'after_school') {
+                summary = translate(lang, 'packages.household.timetableStatusAfterSchool');
+            }
+
+            if (filterQuery) {
+                const haystack = `${child.name} ${child.className ?? ''} ${summary} ${widgetTitle}`.toLowerCase();
+                if (!haystack.includes(filterQuery)) {
+                    continue;
+                }
+            }
+
+            suggestions.push({
+                key: `household-cmd-school-${widget.id}-${child.id}`,
+                kind: 'command',
+                group: 'commands',
+                title: child.className ? `${child.name} · ${child.className}` : child.name,
+                meta: `${summary} · ${screenTitle}`,
+                typeLabel: translate(lang, 'packages.household.commands.schoolTypeLabel'),
+                originLabel: translate(lang, 'packages.household.name'),
+                icon: widget.icon || 'ph-duotone ph-graduation-cap',
+                iconColor: widget.iconColor || 'text-emerald-500',
+                prefix: '/household:school',
+                commandTrigger: '/household:school',
+                onExecuteCommand: () => commandContext.onSelectScreen?.(widget.screen),
+            });
+        }
+    }
+
+    return suggestions.slice(0, 10);
+}
+
 export function buildHouseholdMealSuggestions(parameters: {
     rawQuery: string;
     lang: AppLanguage;
@@ -338,7 +498,12 @@ export function buildHouseholdCommandSuggestions(parameters: {
     }
 
     const parsed = parseHouseholdCommandInput(rawQuery);
-    if (!parsed || parsed.kind === 'prefix' || parsed.trigger === 'household:meal') {
+    if (
+        !parsed ||
+        parsed.kind === 'prefix' ||
+        parsed.trigger === 'household:meal' ||
+        parsed.trigger === 'household:school'
+    ) {
         return [];
     }
 
@@ -484,9 +649,36 @@ export const householdCommands: PackageCommandDefinition[] = [
         iconColor: 'text-emerald-500',
         execute: (context) => runHouseholdMealCommand(context),
     },
+    {
+        id: 'household.school',
+        trigger: 'household:school',
+        aliases: ['stundenplan', 'schule', 'school', 'timetable'],
+        titleKey: 'packages.household.commands.school.title',
+        descriptionKey: 'packages.household.commands.school.description',
+        categoryKey: 'packages.household.commands.category',
+        package: 'household',
+        icon: 'ph-duotone ph-graduation-cap',
+        iconColor: 'text-emerald-500',
+        execute: (context) => runHouseholdSchoolCommand(context),
+    },
 ];
 
 export const householdSuggestionProviders: PackageSuggestionProvider[] = [
+    {
+        id: 'household.school-sync',
+        priority: 97,
+        execution: 'sync',
+        supportsCommandPrefix: true,
+        commandPrefixOnly: true,
+        commandPrefixes: ['/household:school'],
+        minimumQueryLength: 17,
+        provide: (context) =>
+            buildHouseholdSchoolSuggestions({
+                rawQuery: context.query,
+                lang: context.lang,
+                commandContext: context.commandContext,
+            }),
+    },
     {
         id: 'household.meals-sync',
         priority: 96,

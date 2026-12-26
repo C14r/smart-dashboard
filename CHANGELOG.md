@@ -6,16 +6,17 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 
 ### Features
 
+- `feat(household)`: add multi-child Family Timetable (`household:timetable`) with a shared period grid, individual breaks per child placed chronologically, `Alle heute` live overview + per-child week tabs, inline lesson editor (subject, room, teacher, note), live current/next lesson highlight, editable starter sample schedule, and `/household:school` Command Bar command plus global search indexing
 - `feat(household)`: finish Waste Collection (`household:waste`) with RFC 5545 `.ics`/`.ical` import (unfolding, `EXDATE`, simple `RRULE` expansion) & export, German public holiday detection across all 16 states (`wasteHolidayRegion`), one-click holiday workday shift (+1 Mon–Sat skipping consecutive holidays), subtle tile holiday hints, and inline delete-all confirmation
 - `feat(household)`: add weekly Meal Planner (`household:meals`) with ISO calendar week navigation (Mon–Sun), configurable meal slots (`dinner`, `lunch + dinner`, or all 3), optional notes & safe `http(s)` recipe links, and one-click ingredient transfer into any `household:shopping` widget with open-item deduplication
 - `feat(household)`: add `/household:meal` Command Bar command showing today's and tomorrow's planned meals plus search indexing for dishes, dates, slots, and ingredients
 - `feat(household)`: add independent per-widget Shopping List (`household:shopping`) with 8 categories, DE/EN keyword auto-detection, optional quantities, inline editing, bulk text import, view toggle, and collapsible completed section with one-click clear
-- `feat(state)`: bump persisted dashboard state schema to v19 with lossless migrations (`16 → 17 → 18 → 19`) and server-side validation for shopping list, meal planner, and waste holiday region fields
+- `feat(state)`: bump persisted dashboard state schema to v20 with lossless migrations (`16 → 17 → 18 → 19 → 20`) and server-side validation for shopping list, meal planner, waste holiday region, and timetable fields
 
 ### Docs & Tests
 
-- `docs`: expand `ROADMAP.md` with dedicated Household & Family section (incl. Stundenplan), mark `household:waste` finished, and sync `README.md`, `docs/{de,en}/pkg-household.md`, and `website/` docs with 71 tiles, `household:meals`, `/household:*` commands, and state version 19
-- `test`: add unit tests for shopping list helpers, meal planner helpers, waste ICS import/export & German holiday shifting, `/household:` commands, search indexing, and v16→v17→v18→v19 migrations (`tests/householdShopping.test.ts`, `tests/householdMeals.test.ts`, `tests/householdWasteImportAndHolidays.test.ts`, `tests/stateMigrations.test.ts`, `tests/dashboardStateClient.test.ts`)
+- `docs`: mark `household:timetable` completed in `ROADMAP.md`, and sync `README.md`, `docs/{de,en}/pkg-household.md`, and `website/` docs with 72 tiles, `household:timetable`, `/household:school`, and state version 20
+- `test`: add unit tests for timetable helpers, chronological break merging, live status resolution, `/household:school` command, search indexing, and v19→v20 migration (`tests/householdTimetable.test.ts`, `tests/stateMigrations.test.ts`, `tests/dashboardStateClient.test.ts`)
 
 ## [1.0.0] - 2026-12-12
 

@@ -1,6 +1,10 @@
 import { resolveScreenTitle, resolveWidgetText, translate } from '@/i18n';
 import { MEAL_SLOT_META } from '@/packages/household/mealHelpers';
 import { SHOPPING_CATEGORY_META } from '@/packages/household/shoppingHelpers';
+import {
+    TIMETABLE_WEEKDAY_META,
+    normalizeTimetableData,
+} from '@/packages/household/timetableHelpers';
 import type { PackageSearchContext, PackageSearchEntry } from '@/types/dashboard';
 
 export function householdSearchProvider(context: PackageSearchContext): PackageSearchEntry[] {
@@ -98,6 +102,54 @@ export function householdSearchProvider(context: PackageSearchContext): PackageS
                 icon: widget.icon || 'ph-duotone ph-fork-knife',
                 iconColor: widget.iconColor || 'text-emerald-500',
                 searchableDetails: mealDetails,
+            });
+            continue;
+        }
+
+        if (widget.type === 'household:timetable') {
+            const data = normalizeTimetableData(widget.timetableData);
+            const childMap = new Map(data.children.map((child) => [child.id, child]));
+            const lessonLabel = translate(lang, 'packages.household.searchTimetableLessonLabel');
+            const subtitle = translate(lang, 'packages.household.searchTimetableSubtitle', {
+                children: data.children.length,
+                lessons: data.lessons.length,
+            });
+            const timetableDetails = data.lessons.slice(0, 60).map((lesson) => {
+                const childName = childMap.get(lesson.childId)?.name ?? '';
+                const dayLabel = translate(lang, TIMETABLE_WEEKDAY_META[lesson.day].shortLabelKey);
+                const textParts = [lesson.subject, lesson.room, lesson.teacher]
+                    .filter(Boolean)
+                    .join(' · ');
+                return {
+                    label: [lessonLabel, childName, dayLabel].filter(Boolean).join(' · '),
+                    text: textParts,
+                };
+            });
+            const childKeywords = data.children
+                .map((child) => `${child.name} ${child.className ?? ''}`)
+                .join(' ');
+            const lessonKeywords = data.lessons
+                .map(
+                    (lesson) =>
+                        `${lesson.subject} ${lesson.room ?? ''} ${lesson.teacher ?? ''} ${lesson.note ?? ''}`,
+                )
+                .join(' ');
+
+            entries.push({
+                id: `widget:${widget.id}`,
+                widgetId: widget.id,
+                widgetType: widget.type,
+                kind: 'widget',
+                title: resolved.title,
+                subtitle,
+                searchText:
+                    `household ${resolved.title} ${widget.title} ${childKeywords} ${lessonKeywords} ${screenTitle}`.toLowerCase(),
+                screenKey: widget.screen,
+                screenTitle,
+                originLabel: screenTitle,
+                icon: widget.icon || 'ph-duotone ph-graduation-cap',
+                iconColor: widget.iconColor || 'text-emerald-500',
+                searchableDetails: timetableDetails,
             });
             continue;
         }

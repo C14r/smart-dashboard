@@ -1,4 +1,4 @@
-export const CURRENT_STATE_VERSION = 19 as const;
+export const CURRENT_STATE_VERSION = 20 as const;
 export const OLDEST_MIGRATABLE_STATE_VERSION = 11 as const;
 
 export interface StateMigration {
@@ -699,6 +699,14 @@ const STATE_MIGRATION_18_TO_19: StateMigration = {
     },
 };
 
+const STATE_MIGRATION_19_TO_20: StateMigration = {
+    fromVersion: 19,
+    toVersion: 20,
+    migrate(rawState) {
+        return { ...rawState };
+    },
+};
+
 export const STATE_MIGRATIONS: readonly StateMigration[] = [
     STATE_MIGRATION_11_TO_12,
     STATE_MIGRATION_12_TO_13,
@@ -708,6 +716,7 @@ export const STATE_MIGRATIONS: readonly StateMigration[] = [
     STATE_MIGRATION_16_TO_17,
     STATE_MIGRATION_17_TO_18,
     STATE_MIGRATION_18_TO_19,
+    STATE_MIGRATION_19_TO_20,
 ];
 
 function buildMigrationStepMap(migrations: readonly StateMigration[]): Map<number, StateMigration> {

@@ -27,7 +27,7 @@
 ## Haushalt & Familie (`household`)
 
 - [x] Einkaufsliste (`household:shopping`) – unabhängige Liste pro Widget mit Kategorien, optionaler Menge, einklappbarem Erledigt-Bereich & `/household:`-Befehl
-- [ ] Stundenplan – Wochenübersicht für Schule, Uni oder Familie
+- [x] Stundenplan (`household:timetable`) – Familien-Wochenplan für mehrere Kinder mit gemeinsamem Zeitraster, individuellen Pausen, Raum/Lehrkraft/Notiz, Live-Hervorhebung & `/household:school`
 - [x] Müllabholung (`household:waste`) ausbauen – serverseitige Persistenz für „Rausgestellt“, ICS-/iCal-Import & -Export sowie deutsche Feiertags-Erkennung & -Verschiebung
 - [ ] Putz- & Wartungsplan (`household:chores`) – wiederkehrende Aufgaben mit Intervall und Überfällig-Markierung
 - [x] Essensplan (`household:meals`) – Wochenplan (Mo–So) mit ISO-KW-Navigation, Rezept-Links, `/household:meal` & Zutaten-Übergabe an Einkaufslisten

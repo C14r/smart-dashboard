@@ -2,7 +2,7 @@
 docId: pkg-household
 lang: en
 title: Household
-summary: Waste collection schedules with CSV import, independent shopping lists, and a weekly meal planner with ingredient handoff and /household: commands.
+summary: Waste collection with ICS/CSV import and German holiday shifting, shopping lists, meal planner, and multi-child timetable with /household: commands.
 icon: ph-house-line
 category: packages
 pkg: household
@@ -29,10 +29,17 @@ order: 15
 2. **Meals & Configurable Slots**: Click any empty slot or existing meal to edit **dish title**, **ingredients** (one per line), **note**, and a safe **recipe link** (`http://`/`https://`). Tile settings switch between _Dinner only_, _Lunch + Dinner_ (default), or _All 3 meals_.
 3. **One-Click Ingredient Handoff**: Send ingredients from a single dish or the entire week to any **Shopping List** tile. Items already open on the target list are automatically skipped.
 
+## Using the Timetable
+
+1. **Multiple Kids in One Tile**: The **All today** tab displays each child's live status (_In class_, _Break_, _Before school_, _Done for today_, or _No school_) plus a preview of the next lesson. Child tabs open each kid's Mon–Fri schedule.
+2. **Shared Period Grid & Individual Breaks**: In tile settings, define the shared school period times (`HH:MM`) once for everyone and add custom breaks per child that automatically interleave in chronological order.
+3. **Subject, Room, Teacher & Note**: Click any lesson slot to edit subject, room, teacher, and optional note inline (or remove with two-click confirmation). New tiles start with an editable sample schedule.
+
 ## Command Bar (`/household:*`)
 
 - `/household:` — Browse all visible shopping lists with open item counts.
 - `/household:add [@ListName] <item>` — Add an item (with automatic leading quantity and category detection) straight from the header search bar.
 - `/household:meal` — Show planned meals for today and tomorrow and jump directly to the weekly planner.
-- Standard prefix-free search indexes shopping items, planned meals, ingredients, dates, and the `household` prefix.
+- `/household:school` — Show each child's current or next lesson and jump to the timetable.
+- Standard prefix-free search indexes shopping items, planned meals, ingredients, children, subjects, rooms, teachers, dates, and the `household` prefix.
 

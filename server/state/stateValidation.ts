@@ -298,6 +298,120 @@ function sanitizeWidgetMealEntries(
         .slice(0, 400);
 }
 
+const VALID_TIMETABLE_DAYS = new Set(['mon', 'tue', 'wed', 'thu', 'fri']);
+const TIMETABLE_TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+function isValidTimetableRange(startTime: string, endTime: string): boolean {
+    if (!TIMETABLE_TIME_PATTERN.test(startTime) || !TIMETABLE_TIME_PATTERN.test(endTime)) {
+        return false;
+    }
+    const [sh, sm] = startTime.split(':').map(Number);
+    const [eh, em] = endTime.split(':').map(Number);
+    return sh * 60 + sm < eh * 60 + em;
+}
+
+function sanitizeWidgetTimetableData(
+    raw: Record<string, unknown>,
+): NonNullable<PersistedWidgetInstance['timetableData']> {
+    const rawChildren = Array.isArray(raw.children) ? raw.children : [];
+    const children = rawChildren
+        .filter((entry): entry is Record<string, unknown> => isPlainRecord(entry))
+        .map((entry, index) => {
+            const id = cleanString(entry.id, 64).trim() || `child-${index + 1}`;
+            const name = cleanString(entry.name, 60).trim();
+            const className =
+                typeof entry.className === 'string'
+                    ? cleanString(entry.className, 30).trim()
+                    : '';
+            const color =
+                typeof entry.color === 'string' && VALID_ACCENT_PRESETS.has(entry.color)
+                    ? entry.color
+                    : undefined;
+            const rawBreaks = Array.isArray(entry.breaks) ? entry.breaks : [];
+            const breaks = rawBreaks
+                .filter((brk): brk is Record<string, unknown> => isPlainRecord(brk))
+                .map((brk, breakIndex) => {
+                    const label = cleanString(brk.label, 40).trim();
+                    const startTime = cleanString(brk.startTime, 5).trim();
+                    const endTime = cleanString(brk.endTime, 5).trim();
+                    return {
+                        id: cleanString(brk.id, 64).trim() || `brk-${index + 1}-${breakIndex + 1}`,
+                        label,
+                        startTime,
+                        endTime,
+                    };
+                })
+                .filter(
+                    (brk) => brk.label.length > 0 && isValidTimetableRange(brk.startTime, brk.endTime),
+                )
+                .slice(0, 8);
+            return {
+                id,
+                name,
+                ...(className ? { className } : {}),
+                ...(color ? { color } : {}),
+                breaks,
+            };
+        })
+        .filter((child) => child.name.length > 0)
+        .slice(0, 10);
+
+    const childIds = new Set(children.map((child) => child.id));
+
+    const rawPeriods = Array.isArray(raw.periods) ? raw.periods : [];
+    const periods = rawPeriods
+        .filter((entry): entry is Record<string, unknown> => isPlainRecord(entry))
+        .map((entry, index) => ({
+            id: cleanString(entry.id, 64).trim() || `p-${index + 1}`,
+            label: cleanString(entry.label, 40).trim(),
+            startTime: cleanString(entry.startTime, 5).trim(),
+            endTime: cleanString(entry.endTime, 5).trim(),
+        }))
+        .filter(
+            (period) =>
+                period.label.length > 0 && isValidTimetableRange(period.startTime, period.endTime),
+        )
+        .slice(0, 14);
+
+    const periodIds = new Set(periods.map((period) => period.id));
+
+    const rawLessons = Array.isArray(raw.lessons) ? raw.lessons : [];
+    const lessons = rawLessons
+        .filter((entry): entry is Record<string, unknown> => isPlainRecord(entry))
+        .map((entry, index) => {
+            const childId = cleanString(entry.childId, 64).trim();
+            const periodId = cleanString(entry.periodId, 64).trim();
+            const dayRaw = typeof entry.day === 'string' ? entry.day.trim() : '';
+            const day: 'mon' | 'tue' | 'wed' | 'thu' | 'fri' = VALID_TIMETABLE_DAYS.has(dayRaw)
+                ? (dayRaw as 'mon' | 'tue' | 'wed' | 'thu' | 'fri')
+                : 'mon';
+            const subject = cleanString(entry.subject, 60).trim();
+            const room = typeof entry.room === 'string' ? cleanString(entry.room, 30).trim() : '';
+            const teacher =
+                typeof entry.teacher === 'string' ? cleanString(entry.teacher, 60).trim() : '';
+            const note = typeof entry.note === 'string' ? cleanString(entry.note, 240).trim() : '';
+            return {
+                id: cleanString(entry.id, 64).trim() || `lsn-${index + 1}`,
+                childId,
+                day,
+                periodId,
+                subject,
+                ...(room ? { room } : {}),
+                ...(teacher ? { teacher } : {}),
+                ...(note ? { note } : {}),
+            };
+        })
+        .filter(
+            (lesson) =>
+                childIds.has(lesson.childId) &&
+                periodIds.has(lesson.periodId) &&
+                lesson.subject.length > 0,
+        )
+        .slice(0, 500);
+
+    return { children, periods, lessons };
+}
+
 function validateSingleWidget(
     item: unknown,
     validScreens: Set<string>,
@@ -432,6 +546,9 @@ function validateSingleWidget(
         if (cleanShoppingId) {
             widget.mealDefaultShoppingWidgetId = cleanShoppingId;
         }
+    }
+    if (isPlainRecord(item.timetableData)) {
+        widget.timetableData = sanitizeWidgetTimetableData(item.timetableData);
     }
     if (isPlainRecord(item.config)) {
         const sanitizedConfig = sanitizeJsonValue(item.config, 1);

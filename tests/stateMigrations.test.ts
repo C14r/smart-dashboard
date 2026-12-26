@@ -252,7 +252,7 @@ describe('server/stateMigrations', () => {
             }
 
             expect(result.fromVersion).toBe(11);
-            expect(result.toVersion).toBe(19);
+            expect(result.toVersion).toBe(20);
             expect(result.state.screenOrder).toEqual(['main', 'docker']);
             expect((result.state.screensConfig as Record<string, unknown>).homelab).toBeUndefined();
             expect(
@@ -379,7 +379,7 @@ describe('server/stateMigrations', () => {
             }
 
             expect(result.fromVersion).toBe(12);
-            expect(result.toVersion).toBe(19);
+            expect(result.toVersion).toBe(20);
             expect(result.state.screenOrder).toEqual([
                 'main',
                 'news',
@@ -444,7 +444,7 @@ describe('server/stateMigrations', () => {
             }
 
             expect(result.fromVersion).toBe(13);
-            expect(result.toVersion).toBe(19);
+            expect(result.toVersion).toBe(20);
             const screens = result.state.screensConfig as Record<
                 string,
                 { title: string; description?: string }
@@ -497,7 +497,7 @@ describe('server/stateMigrations', () => {
             }
 
             expect(result.fromVersion).toBe(14);
-            expect(result.toVersion).toBe(19);
+            expect(result.toVersion).toBe(20);
             const settings = result.state.settings as Record<string, unknown>;
             expect(settings.mailShop).toEqual(stateV14.settings.mailShop);
             expect(settings.mail).toEqual({
@@ -541,7 +541,7 @@ describe('server/stateMigrations', () => {
             }
 
             expect(result.fromVersion).toBe(15);
-            expect(result.toVersion).toBe(19);
+            expect(result.toVersion).toBe(20);
             const settings = result.state.settings as Record<string, unknown>;
             expect(settings.mailShop).toEqual(stateV15.settings.mailShop);
             expect(settings.shop).toEqual({
@@ -606,7 +606,7 @@ describe('server/stateMigrations', () => {
                 return;
             }
             expect(result.fromVersion).toBe(16);
-            expect(result.toVersion).toBe(19);
+            expect(result.toVersion).toBe(20);
             expect(result.state.widgetInstances).toEqual(stateV16.widgetInstances);
             expect(result.state.settings).toEqual(stateV16.settings);
         });
@@ -636,7 +636,7 @@ describe('server/stateMigrations', () => {
                 return;
             }
             expect(result.fromVersion).toBe(17);
-            expect(result.toVersion).toBe(19);
+            expect(result.toVersion).toBe(20);
             expect(result.state.widgetInstances).toEqual(stateV17.widgetInstances);
             expect(result.state.settings).toEqual(stateV17.settings);
         });
@@ -665,9 +665,39 @@ describe('server/stateMigrations', () => {
                 return;
             }
             expect(result.fromVersion).toBe(18);
-            expect(result.toVersion).toBe(19);
+            expect(result.toVersion).toBe(20);
             expect(result.state.widgetInstances).toEqual(stateV18.widgetInstances);
             expect(result.state.settings).toEqual(stateV18.settings);
+        });
+
+        it('migrates v19 state losslessly to v20 for timetable widget support', () => {
+            const stateV19 = {
+                version: 19,
+                widgetInstances: [
+                    {
+                        id: 'w-waste',
+                        type: 'household:waste',
+                        screen: 'main',
+                        title: 'Müllabholung',
+                        wasteHolidayRegion: 'DE-BY',
+                    },
+                ],
+                settings: {
+                    household: {
+                        wasteReminder: true,
+                    },
+                },
+            };
+
+            const result = migrateState(stateV19);
+            expect(result.outcome).toBe('migrated');
+            if (result.outcome !== 'migrated') {
+                return;
+            }
+            expect(result.fromVersion).toBe(19);
+            expect(result.toVersion).toBe(20);
+            expect(result.state.widgetInstances).toEqual(stateV19.widgetInstances);
+            expect(result.state.settings).toEqual(stateV19.settings);
         });
     });
 });

@@ -1,11 +1,11 @@
 ---
 title: "Widget-Katalog"
-description: "Automatisch generierte Übersicht aller 71 Widgets aus 12 integrierten Paketen."
+description: "Automatisch generierte Übersicht aller 72 Widgets aus 12 integrierten Paketen."
 sidebar:
   order: 2
 ---
 
-Smart Dashboard enthält aktuell **12 Pakete** und **71 Widgets**. Diese Seite wird automatisch aus den Paket-Manifesten unter `src/packages/*/index.ts` und den Sprachdateien erzeugt.
+Smart Dashboard enthält aktuell **12 Pakete** und **72 Widgets**. Diese Seite wird automatisch aus den Paket-Manifesten unter `src/packages/*/index.ts` und den Sprachdateien erzeugt.
 
 ## Kern (`core`)
 
@@ -87,6 +87,7 @@ Smart Dashboard enthält aktuell **12 Pakete** und **71 Widgets**. Diese Seite w
 | **Müllabholung** | `household:waste` | Anstehende Abfuhrtermine inkl. Rausgestellt-Haken | `2x2` | `2x2, 3x2, 2x3, 3x3` |
 | **Einkaufsliste** | `household:shopping` | Unabhängige Einkaufsliste pro Kachel mit Kategorien und Mengen | `2x2` | `2x2, 3x2, 2x3, 3x3` |
 | **Essensplan** | `household:meals` | Wochenplan für Mahlzeiten mit Zutaten-Übergabe an Einkaufslisten | `3x2` | `2x2, 3x2, 2x3, 3x3, 4x2, 5x2` |
+| **Stundenplan** | `household:timetable` | Familien-Stundenplan für mehrere Kinder mit individuellen Pausen | `3x2` | `2x2, 3x2, 2x3, 3x3, 4x2, 5x2` |
 
 ## Philips Hue (`hue`)
 
