@@ -65,6 +65,9 @@ export interface WidgetInstanceConfig {
     shoppingDefaultCategory?: ShoppingCategory;
     shoppingGroupByCategory?: boolean;
     shoppingCollapseDone?: boolean;
+    mealEntries?: MealPlanEntry[];
+    mealSlots?: MealPlanSlot[];
+    mealDefaultShoppingWidgetId?: string;
     config?: Record<string, unknown>;
 }
 
@@ -106,6 +109,9 @@ export interface WidgetCatalogItem {
     shoppingDefaultCategory?: ShoppingCategory;
     shoppingGroupByCategory?: boolean;
     shoppingCollapseDone?: boolean;
+    mealEntries?: MealPlanEntry[];
+    mealSlots?: MealPlanSlot[];
+    mealDefaultShoppingWidgetId?: string;
     config?: Record<string, unknown>;
 }
 
@@ -716,6 +722,7 @@ export interface WidgetProps {
     screensConfig: Record<ScreenKey, ScreenConfig>;
     screenOrder: ScreenKey[];
     visibleWidgetsCount: (screen: ScreenKey) => number;
+    widgetInstances?: WidgetInstanceConfig[];
     todos: TodoItem[];
     currentTime?: string;
     currentTimeShort?: string;
@@ -878,6 +885,18 @@ export interface ShoppingItem {
     createdAt?: string;
 }
 
+export type MealPlanSlot = 'breakfast' | 'lunch' | 'dinner';
+
+export interface MealPlanEntry {
+    id: string;
+    date: string;
+    slot: MealPlanSlot;
+    title: string;
+    ingredients?: string[];
+    note?: string;
+    recipeUrl?: string;
+}
+
 export interface CalendarEntry {
     id?: string;
     sourceId?: string;
@@ -1033,6 +1052,7 @@ export interface WidgetSettingsProps {
     settings: DashboardSettings;
     screensConfig?: Record<ScreenKey, ScreenConfig>;
     screenOrder?: ScreenKey[];
+    widgetInstances?: WidgetInstanceConfig[];
     todos?: TodoItem[];
     onUpdateWidget: (patch: Partial<WidgetInstanceConfig>) => void;
     onUpdateSettings: (updater: (previous: DashboardSettings) => DashboardSettings) => void;

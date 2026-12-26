@@ -34,7 +34,7 @@ sidebar:
 - [ ] Stundenplan – Wochenübersicht für Schule, Uni oder Familie
 - [ ] Müllabholung (`household:waste`) ausbauen – serverseitige Persistenz für „Rausgestellt“, ICS-/iCal-Import & Feiertags-Verschiebung
 - [ ] Putz- & Wartungsplan (`household:chores`) – wiederkehrende Aufgaben mit Intervall und Überfällig-Markierung
-- [ ] Essensplan (`household:meals`) – Wochenplan (Mo–So) mit Übergabe an die Einkaufsliste
+- [x] Essensplan (`household:meals`) – Wochenplan (Mo–So) mit ISO-KW-Navigation, Rezept-Links, `/household:meal` & Zutaten-Übergabe an Einkaufslisten
 - [ ] Zählerstände & Verbrauch (`household:meters`) – Strom, Gas, Wasser inkl. Monatsverlauf
 - [ ] Pakete & Sendungen (`household:parcels`) – aktive Lieferungen mit direkter Carrier-Tracking-Erkennung
 - [ ] Vorrats- & Haltbarkeits-Tracker (`household:pantry`) – Bestand & Mindesthaltbarkeitsdaten

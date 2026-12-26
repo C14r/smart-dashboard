@@ -1,6 +1,8 @@
 import { householdCommands, householdSuggestionProviders } from '@/packages/household/commands';
 import { HouseholdPackageSettings } from '@/packages/household/PackageSettings';
 import { householdSearchProvider } from '@/packages/household/searchProvider';
+import { HouseholdMeals } from '@/packages/household/widgets/HouseholdMeals/HouseholdMeals';
+import { HouseholdMealsSettings } from '@/packages/household/widgets/HouseholdMeals/HouseholdMealsSettings';
 import { HouseholdShopping } from '@/packages/household/widgets/HouseholdShopping/HouseholdShopping';
 import { HouseholdShoppingSettings } from '@/packages/household/widgets/HouseholdShopping/HouseholdShoppingSettings';
 import { HouseholdWaste } from '@/packages/household/widgets/HouseholdWaste/HouseholdWaste';
@@ -12,14 +14,14 @@ export const householdPackageManifest: DashboardPackageManifest = {
     slug: 'household',
     name: 'Haushalt',
     icon: 'ph ph-house-line',
-    description: 'Alltagshelfer für den Haushalt wie Müllabholung und Einkaufslisten.',
+    description: 'Alltagshelfer für den Haushalt wie Müllabholung, Einkaufslisten und Essensplan.',
     origin: 'builtin',
     defaultSettings: {
         household: {
             wasteReminder: true,
         },
     },
-    customDetailUiTypes: ['household:waste', 'household:shopping'],
+    customDetailUiTypes: ['household:waste', 'household:shopping', 'household:meals'],
     commands: householdCommands,
     searchProvider: householdSearchProvider,
     suggestionProviders: householdSuggestionProviders,
@@ -56,14 +58,32 @@ export const householdPackageManifest: DashboardPackageManifest = {
             shoppingCollapseDone: true,
             prodReady: true,
         },
+        {
+            key: 'cat-meals',
+            type: 'household:meals',
+            pkg: 'household',
+            title: 'Essensplan',
+            description: 'Wochenplan für Mahlzeiten mit Zutaten-Übergabe an Einkaufslisten',
+            keywords:
+                'household haushalt essen essensplan meal plan wochenplan menü rezept kochen mittagessen abendessen',
+            icon: 'ph-duotone ph-fork-knife',
+            iconColor: 'text-emerald-500',
+            defaultSize: '3x2',
+            availableSizes: ['2x2', '3x2', '2x3', '3x3', '4x2', '5x2'],
+            mealEntries: [],
+            mealSlots: ['lunch', 'dinner'],
+            prodReady: true,
+        },
     ],
     PackageSettings: HouseholdPackageSettings,
     widgetComponents: {
         'household:waste': HouseholdWaste,
         'household:shopping': HouseholdShopping,
+        'household:meals': HouseholdMeals,
     },
     widgetSettingsComponents: {
         'household:waste': HouseholdWasteSettings,
         'household:shopping': HouseholdShoppingSettings,
+        'household:meals': HouseholdMealsSettings,
     },
 };

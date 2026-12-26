@@ -1054,6 +1054,10 @@
         "title": "Einkaufsliste",
         "description": "Unabhängige Einkaufsliste pro Kachel mit Kategorien und Mengen"
       },
+      "cat-meals": {
+        "title": "Essensplan",
+        "description": "Wochenplan für Mahlzeiten mit Zutaten-Übergabe an Einkaufslisten"
+      },
       "cat-imap": {
         "title": "E-Mail Ordner",
         "description": "Ungelesene E-Mails im Überblick mit Statuswechsel",
@@ -2225,6 +2229,60 @@
       "shoppingClearedDoneFeedback": "{count} abgehakte Artikel entfernt.",
       "shoppingClearedAllFeedback": "Liste geleert.",
       "shoppingSettingsStats": "{open} offen · {done} erledigt",
+      "searchMealItemLabel": "Gericht",
+      "searchMealSubtitle": "{count} Mahlzeiten geplant",
+      "mealSlots": {
+        "breakfast": "Frühstück",
+        "lunch": "Mittagessen",
+        "dinner": "Abendessen"
+      },
+      "mealSlotsShort": {
+        "breakfast": "Früh.",
+        "lunch": "Mittag",
+        "dinner": "Abend"
+      },
+      "mealPresetDinnerOnly": "Nur Abendessen",
+      "mealPresetLunchDinner": "Mittag + Abend",
+      "mealPresetAll": "Alle 3 Mahlzeiten",
+      "mealTodayLabel": "Heute",
+      "mealTomorrowLabel": "Morgen",
+      "mealDayColumnLabel": "Tag",
+      "mealWeekBadge": "KW {week}",
+      "mealPrevWeekAria": "Vorherige Woche",
+      "mealNextWeekAria": "Nächste Woche",
+      "mealJumpTodayTitle": "Zur aktuellen Woche springen",
+      "mealTransferWeekTitle": "Alle {count} Zutaten dieser Woche auf eine Einkaufsliste setzen",
+      "mealShoppingTargetAria": "Ziel-Einkaufsliste auswählen",
+      "mealTransferShortBtn": "Übertragen",
+      "mealSendToShoppingBtn": "Auf Einkaufsliste",
+      "mealEmptySlot": "Gericht",
+      "mealAddSlotAria": "{slot} hinzufügen",
+      "mealIngredientsCount": "{count} Zutaten",
+      "mealOpenRecipeTitle": "Rezept-Link öffnen",
+      "mealTitleLabel": "Gericht",
+      "mealTitlePlaceholder": "z. B. Pasta mit Pesto",
+      "mealIngredientsLabel": "Zutaten (eine pro Zeile)",
+      "mealIngredientsPlaceholder": "Zutaten, eine pro Zeile (z. B. 500 g Nudeln)...",
+      "mealNoteLabel": "Optionale Notiz",
+      "mealNotePlaceholder": "Notiz (z. B. für 4 Personen)",
+      "mealRecipeUrlLabel": "Optionaler Rezept-Link",
+      "mealRecipeUrlPlaceholder": "https://rezept-link...",
+      "mealInvalidUrlError": "Bitte eine gültige http:// oder https:// URL eingeben.",
+      "mealNoIngredientsToTransfer": "Keine Zutaten zum Übertragen vorhanden.",
+      "mealNoShoppingWidget": "Keine sichtbare Einkaufsliste vorhanden. Füge zuerst eine Einkaufsliste hinzu.",
+      "mealPickShoppingListHint": "Bitte zuerst eine Ziel-Einkaufsliste auswählen.",
+      "mealTransferAdded": "{added} Zutaten auf „{list}“ gesetzt.",
+      "mealTransferAddedAndSkipped": "{added} Zutaten auf „{list}“ gesetzt · {skipped} bereits offen.",
+      "mealTransferAllSkipped": "Alle {skipped} Zutaten sind bereits offen auf „{list}“.",
+      "mealSlotsSettingLabel": "Angezeigte Mahlzeiten",
+      "mealSlotsSettingDesc": "Legt fest, welche Slots pro Wochentag angezeigt werden.",
+      "mealDefaultShoppingLabel": "Standard-Einkaufsliste",
+      "mealDefaultShoppingAskOption": "Bei mehreren Listen nachfragen",
+      "mealDefaultShoppingDesc": "Wird beim Übertragen von Zutaten direkt als Ziel verwendet.",
+      "mealSettingsStats": "KW {week}: {weekCount} · Gesamt: {total}",
+      "mealClearWeekBtn": "KW {week} leeren",
+      "mealClearedWeekFeedback": "{count} Einträge aus KW {week} entfernt.",
+      "mealClearedAllFeedback": "Alle Mahlzeiten entfernt.",
       "commands": {
         "category": "Haushalt",
         "root": {
@@ -2235,11 +2293,18 @@
           "title": "Artikel auf Einkaufsliste",
           "description": "Ergänzt einen Artikel (optional mit @Listenname und Menge)"
         },
+        "meal": {
+          "title": "Essensplan (Heute & Morgen)",
+          "description": "Zeigt geplante Mahlzeiten für heute und morgen und öffnet den Wochenplan"
+        },
         "listTypeLabel": "Einkaufsliste",
+        "mealTypeLabel": "Essensplan",
         "openCountMeta": "{open} offen von {total}",
         "addToListTitle": "„{item}“ zu „{list}“ hinzufügen",
         "addedToast": "„{item}“ auf „{list}“ gesetzt.",
         "noListWidget": "Keine sichtbare Einkaufsliste vorhanden.",
+        "noMealWidget": "Kein sichtbarer Essensplan vorhanden.",
+        "noUpcomingMeals": "Heute & morgen nichts geplant",
         "listNotFound": "Einkaufsliste „{query}“ nicht gefunden.",
         "updateUnavailable": "Einkaufsliste konnte nicht aktualisiert werden."
       }

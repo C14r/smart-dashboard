@@ -1,5 +1,11 @@
 import { resolveScreenTitle, resolveWidgetText, translate } from '@/i18n';
 import {
+    MEAL_SLOT_META,
+    formatDateIso,
+    getMealsForDate,
+    shiftDays,
+} from '@/packages/household/mealHelpers';
+import {
     SHOPPING_CATEGORY_META,
     computeShoppingStats,
     createShoppingItem,
@@ -16,7 +22,7 @@ import type {
 
 export interface ParsedHouseholdCommandInput {
     kind: 'command' | 'prefix';
-    trigger: 'household:' | 'household:add' | string;
+    trigger: 'household:' | 'household:add' | 'household:meal' | string;
     args: string;
 }
 
@@ -27,6 +33,15 @@ export function parseHouseholdCommandInput(rawQuery: string): ParsedHouseholdCom
     }
 
     const afterSlash = trimmedLeft.slice(1);
+    const mealMatch = afterSlash.match(/^(household:meal)(?:\s+([\s\S]*))?$/i);
+    if (mealMatch) {
+        return {
+            kind: 'command',
+            trigger: 'household:meal',
+            args: (mealMatch[2] ?? '').trim(),
+        };
+    }
+
     const addMatch = afterSlash.match(/^(household:add)(?:\s+([\s\S]*))?$/i);
     if (addMatch) {
         return {
@@ -179,6 +194,139 @@ function runHouseholdAddCommand(context: CommandActionContext, rawArguments: str
     addItemToShoppingWidget(context, target, itemText);
 }
 
+function getMealWidgets(context?: CommandActionContext): WidgetInstanceConfig[] {
+    if (!context?.widgetInstances) {
+        return [];
+    }
+    return context.widgetInstances.filter(
+        (widget) => widget.visible && widget.type === 'household:meals',
+    );
+}
+
+function openMealWidget(context: CommandActionContext, widget: WidgetInstanceConfig): void {
+    context.onSelectScreen?.(widget.screen);
+}
+
+function runHouseholdMealCommand(context: CommandActionContext): void {
+    const { lang } = context;
+    const widgets = getMealWidgets(context);
+    if (widgets.length === 0) {
+        context.onNotify?.(translate(lang, 'packages.household.commands.noMealWidget'), 'info');
+        return;
+    }
+    openMealWidget(context, widgets[0]);
+}
+
+export function buildHouseholdMealSuggestions(parameters: {
+    rawQuery: string;
+    lang: AppLanguage;
+    commandContext?: CommandActionContext;
+    referenceDate?: Date;
+}): SearchSuggestion[] {
+    const { rawQuery, lang, commandContext, referenceDate = new Date() } = parameters;
+    if (!commandContext) {
+        return [];
+    }
+    const parsed = parseHouseholdCommandInput(rawQuery);
+    if (!parsed || parsed.trigger !== 'household:meal') {
+        return [];
+    }
+
+    const widgets = getMealWidgets(commandContext);
+    if (widgets.length === 0) {
+        return [
+            {
+                key: 'household-cmd-meal-empty',
+                kind: 'command',
+                group: 'commands',
+                title: translate(lang, 'packages.household.commands.noMealWidget'),
+                meta: translate(lang, 'packages.household.name'),
+                typeLabel: translate(lang, 'packages.household.commands.mealTypeLabel'),
+                originLabel: translate(lang, 'packages.household.name'),
+                icon: 'ph-duotone ph-fork-knife',
+                iconColor: 'text-slate-400',
+                prefix: '/household:meal',
+                commandTrigger: '/household:meal',
+                onExecuteCommand: () => {
+                    commandContext.onNotify?.(
+                        translate(lang, 'packages.household.commands.noMealWidget'),
+                        'info',
+                    );
+                },
+            },
+        ];
+    }
+
+    const todayIso = formatDateIso(referenceDate);
+    const tomorrowIso = formatDateIso(shiftDays(referenceDate, 1));
+    const filterQuery = parsed.args.toLowerCase();
+    const todayLabel = translate(lang, 'packages.household.mealTodayLabel');
+    const tomorrowLabel = translate(lang, 'packages.household.mealTomorrowLabel');
+    const suggestions: SearchSuggestion[] = [];
+
+    for (const widget of widgets) {
+        const widgetTitle = resolveWidgetText(widget, lang).title;
+        const screenConfig = commandContext.screensConfig[widget.screen];
+        const screenTitle = screenConfig ? resolveScreenTitle(screenConfig, lang) : widget.screen;
+        const entries = Array.isArray(widget.mealEntries) ? widget.mealEntries : [];
+
+        const upcoming = [
+            ...getMealsForDate(entries, todayIso).map((entry) => ({
+                entry,
+                dayLabel: todayLabel,
+            })),
+            ...getMealsForDate(entries, tomorrowIso).map((entry) => ({
+                entry,
+                dayLabel: tomorrowLabel,
+            })),
+        ].filter(({ entry, dayLabel }) => {
+            if (!filterQuery) {
+                return true;
+            }
+            const haystack = `${entry.title} ${dayLabel} ${widgetTitle} ${(entry.ingredients ?? []).join(' ')}`.toLowerCase();
+            return haystack.includes(filterQuery);
+        });
+
+        if (upcoming.length === 0) {
+            suggestions.push({
+                key: `household-cmd-meal-open-${widget.id}`,
+                kind: 'command',
+                group: 'commands',
+                title: widgetTitle,
+                meta: `${translate(lang, 'packages.household.commands.noUpcomingMeals')} · ${screenTitle}`,
+                typeLabel: translate(lang, 'packages.household.commands.mealTypeLabel'),
+                originLabel: translate(lang, 'packages.household.name'),
+                icon: widget.icon || 'ph-duotone ph-fork-knife',
+                iconColor: widget.iconColor || 'text-emerald-500',
+                prefix: '/household:meal',
+                commandTrigger: '/household:meal',
+                onExecuteCommand: () => openMealWidget(commandContext, widget),
+            });
+            continue;
+        }
+
+        for (const { entry, dayLabel } of upcoming) {
+            const slotLabel = translate(lang, MEAL_SLOT_META[entry.slot].labelKey);
+            suggestions.push({
+                key: `household-cmd-meal-${widget.id}-${entry.id}`,
+                kind: 'command',
+                group: 'commands',
+                title: entry.title,
+                meta: `${dayLabel} · ${slotLabel} · ${screenTitle}`,
+                typeLabel: translate(lang, 'packages.household.commands.mealTypeLabel'),
+                originLabel: translate(lang, 'packages.household.name'),
+                icon: widget.icon || 'ph-duotone ph-fork-knife',
+                iconColor: widget.iconColor || 'text-emerald-500',
+                prefix: '/household:meal',
+                commandTrigger: '/household:meal',
+                onExecuteCommand: () => openMealWidget(commandContext, widget),
+            });
+        }
+    }
+
+    return suggestions.slice(0, 10);
+}
+
 export function buildHouseholdCommandSuggestions(parameters: {
     rawQuery: string;
     lang: AppLanguage;
@@ -190,7 +338,7 @@ export function buildHouseholdCommandSuggestions(parameters: {
     }
 
     const parsed = parseHouseholdCommandInput(rawQuery);
-    if (!parsed || parsed.kind === 'prefix') {
+    if (!parsed || parsed.kind === 'prefix' || parsed.trigger === 'household:meal') {
         return [];
     }
 
@@ -324,9 +472,36 @@ export const householdCommands: PackageCommandDefinition[] = [
         keepsDropdownOpen: true,
         execute: (context, arguments_) => runHouseholdAddCommand(context, arguments_),
     },
+    {
+        id: 'household.meal',
+        trigger: 'household:meal',
+        aliases: ['essensplan', 'meal', 'meals'],
+        titleKey: 'packages.household.commands.meal.title',
+        descriptionKey: 'packages.household.commands.meal.description',
+        categoryKey: 'packages.household.commands.category',
+        package: 'household',
+        icon: 'ph-duotone ph-fork-knife',
+        iconColor: 'text-emerald-500',
+        execute: (context) => runHouseholdMealCommand(context),
+    },
 ];
 
 export const householdSuggestionProviders: PackageSuggestionProvider[] = [
+    {
+        id: 'household.meals-sync',
+        priority: 96,
+        execution: 'sync',
+        supportsCommandPrefix: true,
+        commandPrefixOnly: true,
+        commandPrefixes: ['/household:meal'],
+        minimumQueryLength: 15,
+        provide: (context) =>
+            buildHouseholdMealSuggestions({
+                rawQuery: context.query,
+                lang: context.lang,
+                commandContext: context.commandContext,
+            }),
+    },
     {
         id: 'household.shopping-lists-sync',
         priority: 95,

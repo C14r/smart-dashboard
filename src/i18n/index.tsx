@@ -199,6 +199,7 @@ const TYPE_TO_CATALOG_KEY = new Map<string, CatalogItemKey>([
     ['calendar:countdown', 'cat-calendar-countdown'],
     ['household:waste', 'cat-waste'],
     ['household:shopping', 'cat-shopping'],
+    ['household:meals', 'cat-meals'],
     ['mail:imap', 'cat-imap'],
     ['shop:shopify', 'cat-shopify'],
     ['shop:orders', 'cat-shop-orders'],

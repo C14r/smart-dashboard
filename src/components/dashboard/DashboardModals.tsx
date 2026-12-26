@@ -81,6 +81,7 @@ export const DashboardModals: React.FC<DashboardModalsProps> = ({
                         settings={state.settings}
                         screensConfig={state.screensConfig}
                         screenOrder={state.screenOrder}
+                        widgetInstances={derived.enabledWidgetInstances}
                         todos={state.todos}
                         onUpdateWidget={(patch) => actions.updateWidgetById(widget.id, patch)}
                         onUpdateSettings={actions.setSettings}
@@ -92,7 +93,14 @@ export const DashboardModals: React.FC<DashboardModalsProps> = ({
                 </PluginSettingsErrorBoundary>
             );
         },
-        [actions, state.screenOrder, state.screensConfig, state.settings, state.todos],
+        [
+            actions,
+            derived.enabledWidgetInstances,
+            state.screenOrder,
+            state.screensConfig,
+            state.settings,
+            state.todos,
+        ],
     );
 
     return (

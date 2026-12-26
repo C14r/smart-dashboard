@@ -2,7 +2,7 @@
 docId: pkg-household
 lang: de
 title: Haushalt
-summary: Müllabholung mit CSV-Import und Vortags-Erinnerung sowie unabhängige Einkaufslisten mit Kategorien, Mengen und /household:-Befehlen.
+summary: Müllabholung mit CSV-Import und Vortags-Erinnerung, unabhängige Einkaufslisten sowie Wochen-Essensplan mit Zutaten-Übergabe und /household:-Befehlen.
 icon: ph-house-line
 category: packages
 pkg: household
@@ -22,9 +22,16 @@ order: 15
 3. **Bearbeiten & Erledigte aufräumen**: Klicke auf einen Artikeltext zum Inline-Bearbeiten. Abgehakte Einträge rutschen nach unten in den einklappbaren Bereich **Erledigt (n)** und lassen sich dort mit einem Klick über **Löschen** entfernen.
 4. **Ansicht & Import in den Einstellungen**: Schalte zwischen gruppierter Kategorie-Ansicht und kompakter Liste um, wähle eine Standard-Kategorie oder importiere mehrere Artikel zeilenweise über das Textfeld (z. B. `500 g;Mehl;pantry`).
 
+## Essensplan nutzen
+
+1. **Wochenplan (Mo–So) mit ISO-Kalenderwochen**: Blättere über `‹ KW XX ›` zwischen den Wochen. Ein Klick auf `KW XX` springt direkt zur aktuellen Woche zurück; der heutige Tag ist dezent hervorgehoben.
+2. **Mahlzeiten & Slots konfigurieren**: Klicke auf einen freien Slot oder ein bestehendes Gericht, um **Titel**, **Zutaten** (eine pro Zeile), **Notiz** und einen sicheren **Rezept-Link** (`http://`/`https://`) zu pflegen. In den Kachel-Einstellungen wählst du zwischen _Nur Abendessen_, _Mittag + Abend_ (Standard) oder _Alle 3 Mahlzeiten_.
+3. **Zutaten an Einkaufsliste übergeben**: Über **Auf Einkaufsliste** im Editor oder das Einkaufswagen-Symbol in der Kopfzeile überträgst du die Zutaten eines Gerichts oder der gesamten Woche in eine gewählte **Einkaufsliste**-Kachel. Bereits offene Artikel werden automatisch übersprungen.
+
 ## Command Bar (`/household:*`)
 
 - `/household:` — Zeigt alle sichtbaren Einkaufslisten mit Anzahl offener Artikel.
 - `/household:add [@Listenname] <Artikel>` — Ergänzt einen Artikel (inkl. automatischer Mengen- und Kategorie-Erkennung) direkt über die Suchleiste.
-- Über die normale Suche werden alle Artikel samt Menge, Kategorie und Präfix `household` gefunden.
+- `/household:meal` — Zeigt geplante Mahlzeiten für heute und morgen und springt direkt zum Wochenplan.
+- Über die normale Suche werden Artikel, Gerichte, Zutaten, Datum und Präfix `household` gefunden.
 

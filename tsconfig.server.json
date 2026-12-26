@@ -35,6 +35,7 @@
     "tests/liveTools.test.ts",
     "tests/widgetDomNesting.test.ts",
     "tests/hueBrightnessHelpers.test.ts",
-    "tests/householdShopping.test.ts"
+    "tests/householdShopping.test.ts",
+    "tests/householdMeals.test.ts"
   ]
 }

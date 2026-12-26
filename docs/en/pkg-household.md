@@ -2,7 +2,7 @@
 docId: pkg-household
 lang: en
 title: Household
-summary: Waste collection schedules with CSV import and day-before reminders plus independent shopping lists with categories, quantities, and /household: commands.
+summary: Waste collection schedules with CSV import, independent shopping lists, and a weekly meal planner with ingredient handoff and /household: commands.
 icon: ph-house-line
 category: packages
 pkg: household
@@ -22,9 +22,16 @@ order: 15
 3. **Inline Editing & Completed Section**: Click any item label to edit name, quantity, or category inline. Checked items move into a collapsible **Completed (n)** section at the bottom with a one-click **Clear** button.
 4. **View Mode & Bulk Import**: Toggle between category-grouped and flat views, set a default category, or bulk-import multi-line text in tile settings (e.g. `500 g;Flour;pantry`).
 
+## Using the Meal Planner
+
+1. **ISO Calendar Weeks (Mon–Sun)**: Step between weeks with `‹ WXX ›`. Click `WXX` to jump back to the current week; today is softly highlighted.
+2. **Meals & Configurable Slots**: Click any empty slot or existing meal to edit **dish title**, **ingredients** (one per line), **note**, and a safe **recipe link** (`http://`/`https://`). Tile settings switch between _Dinner only_, _Lunch + Dinner_ (default), or _All 3 meals_.
+3. **One-Click Ingredient Handoff**: Send ingredients from a single dish or the entire week to any **Shopping List** tile. Items already open on the target list are automatically skipped.
+
 ## Command Bar (`/household:*`)
 
 - `/household:` — Browse all visible shopping lists with open item counts.
 - `/household:add [@ListName] <item>` — Add an item (with automatic leading quantity and category detection) straight from the header search bar.
-- Standard prefix-free search indexes all shopping items with quantity, category, and the `household` prefix.
+- `/household:meal` — Show planned meals for today and tomorrow and jump directly to the weekly planner.
+- Standard prefix-free search indexes shopping items, planned meals, ingredients, dates, and the `household` prefix.
 

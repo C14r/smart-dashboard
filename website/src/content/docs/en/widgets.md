@@ -1,11 +1,11 @@
 ---
 title: "Widget Catalog"
-description: "Auto-generated overview of all 70 widgets across 12 built-in packages."
+description: "Auto-generated overview of all 71 widgets across 12 built-in packages."
 sidebar:
   order: 2
 ---
 
-Smart Dashboard currently ships with **12 packages** and **70 widgets**. This page is automatically generated from package manifests under `src/packages/*/index.ts` and locale files.
+Smart Dashboard currently ships with **12 packages** and **71 widgets**. This page is automatically generated from package manifests under `src/packages/*/index.ts` and locale files.
 
 ## Core (`core`)
 
@@ -86,6 +86,7 @@ Smart Dashboard currently ships with **12 packages** and **70 widgets**. This pa
 | --- | --- | --- | --- | --- |
 | **Waste Collection** | `household:waste` | Upcoming pickup dates with placed-out checklist | `2x2` | `2x2, 3x2, 2x3, 3x3` |
 | **Shopping List** | `household:shopping` | Independent shopping list per tile with categories and quantities | `2x2` | `2x2, 3x2, 2x3, 3x3` |
+| **Meal Planner** | `household:meals` | Weekly meal plan with ingredient handoff to shopping lists | `3x2` | `2x2, 3x2, 2x3, 3x3, 4x2, 5x2` |
 
 ## Philips Hue (`hue`)
 

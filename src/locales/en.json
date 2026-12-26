@@ -1054,6 +1054,10 @@
         "title": "Shopping List",
         "description": "Independent shopping list per tile with categories and quantities"
       },
+      "cat-meals": {
+        "title": "Meal Planner",
+        "description": "Weekly meal plan with ingredient handoff to shopping lists"
+      },
       "cat-imap": {
         "title": "Email Folder",
         "description": "Unread emails at a glance with read/unread toggle",
@@ -2232,6 +2236,60 @@
       "shoppingClearedDoneFeedback": "Removed {count} completed items.",
       "shoppingClearedAllFeedback": "List cleared.",
       "shoppingSettingsStats": "{open} open · {done} completed",
+      "searchMealItemLabel": "Meal",
+      "searchMealSubtitle": "{count} meals planned",
+      "mealSlots": {
+        "breakfast": "Breakfast",
+        "lunch": "Lunch",
+        "dinner": "Dinner"
+      },
+      "mealSlotsShort": {
+        "breakfast": "Brk.",
+        "lunch": "Lunch",
+        "dinner": "Dinner"
+      },
+      "mealPresetDinnerOnly": "Dinner only",
+      "mealPresetLunchDinner": "Lunch + Dinner",
+      "mealPresetAll": "All 3 meals",
+      "mealTodayLabel": "Today",
+      "mealTomorrowLabel": "Tomorrow",
+      "mealDayColumnLabel": "Day",
+      "mealWeekBadge": "W{week}",
+      "mealPrevWeekAria": "Previous week",
+      "mealNextWeekAria": "Next week",
+      "mealJumpTodayTitle": "Jump to current week",
+      "mealTransferWeekTitle": "Send all {count} ingredients from this week to a shopping list",
+      "mealShoppingTargetAria": "Select target shopping list",
+      "mealTransferShortBtn": "Transfer",
+      "mealSendToShoppingBtn": "To shopping list",
+      "mealEmptySlot": "Meal",
+      "mealAddSlotAria": "Add {slot}",
+      "mealIngredientsCount": "{count} ingredients",
+      "mealOpenRecipeTitle": "Open recipe link",
+      "mealTitleLabel": "Dish",
+      "mealTitlePlaceholder": "e.g. Pesto Pasta",
+      "mealIngredientsLabel": "Ingredients (one per line)",
+      "mealIngredientsPlaceholder": "Ingredients, one per line (e.g. 500 g pasta)...",
+      "mealNoteLabel": "Optional note",
+      "mealNotePlaceholder": "Note (e.g. serves 4)",
+      "mealRecipeUrlLabel": "Optional recipe URL",
+      "mealRecipeUrlPlaceholder": "https://recipe-link...",
+      "mealInvalidUrlError": "Please enter a valid http:// or https:// URL.",
+      "mealNoIngredientsToTransfer": "No ingredients to transfer.",
+      "mealNoShoppingWidget": "No visible shopping list found. Add a shopping list widget first.",
+      "mealPickShoppingListHint": "Please select a target shopping list first.",
+      "mealTransferAdded": "Added {added} ingredients to “{list}”.",
+      "mealTransferAddedAndSkipped": "Added {added} ingredients to “{list}” · {skipped} already open.",
+      "mealTransferAllSkipped": "All {skipped} ingredients are already open on “{list}”.",
+      "mealSlotsSettingLabel": "Visible meal slots",
+      "mealSlotsSettingDesc": "Choose which meal slots are shown for each weekday.",
+      "mealDefaultShoppingLabel": "Default shopping list",
+      "mealDefaultShoppingAskOption": "Ask when multiple lists exist",
+      "mealDefaultShoppingDesc": "Used automatically when transferring ingredients.",
+      "mealSettingsStats": "W{week}: {weekCount} · Total: {total}",
+      "mealClearWeekBtn": "Clear W{week}",
+      "mealClearedWeekFeedback": "Removed {count} meals from W{week}.",
+      "mealClearedAllFeedback": "Removed all meals.",
       "commands": {
         "category": "Household",
         "root": {
@@ -2242,11 +2300,18 @@
           "title": "Add to shopping list",
           "description": "Adds an item (optionally with @ListName and quantity)"
         },
+        "meal": {
+          "title": "Meal Plan (Today & Tomorrow)",
+          "description": "Shows planned meals for today and tomorrow and opens the weekly plan"
+        },
         "listTypeLabel": "Shopping List",
+        "mealTypeLabel": "Meal Planner",
         "openCountMeta": "{open} open of {total}",
         "addToListTitle": "Add “{item}” to “{list}”",
         "addedToast": "Added “{item}” to “{list}”.",
         "noListWidget": "No visible shopping list found.",
+        "noMealWidget": "No visible meal planner found.",
+        "noUpcomingMeals": "Nothing planned for today & tomorrow",
         "listNotFound": "Shopping list “{query}” not found.",
         "updateUnavailable": "Could not update the shopping list."
       }

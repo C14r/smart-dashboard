@@ -133,6 +133,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
                         screensConfig={state.screensConfig}
                         screenOrder={derived.visibleScreenOrder}
                         visibleWidgetsCount={derived.visibleWidgetsCount}
+                        widgetInstances={derived.enabledWidgetInstances}
                         todos={state.todos}
                         onPointerDown={onTilePointerDown}
                         onResizePointerDown={onResizePointerDown}

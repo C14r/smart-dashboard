@@ -56,7 +56,7 @@ See [`docs/images/README.md`](docs/images/README.md) for recommended screenshot 
 
 ## Packages & Widgets
 
-Smart Dashboard ships with **12 built-in packages and 70 tiles**. Every integration is organized as a modular package that can be enabled or hidden individually under **Settings → Packages** without losing saved configuration, and every tile can be added from the catalog with selectable sizes (`1x1` up to `5x2` / `3x4`).
+Smart Dashboard ships with **12 built-in packages and 71 tiles**. Every integration is organized as a modular package that can be enabled or hidden individually under **Settings → Packages** without losing saved configuration, and every tile can be added from the catalog with selectable sizes (`1x1` up to `5x2` / `3x4`).
 
 ### 1. Core (`core`)
 
@@ -112,6 +112,7 @@ Track local pickup dates and manage independent shopping lists without relying o
 
 - `Waste Collection` (`household:waste`) — Import CSV or pasted schedules (`DD.MM.YYYY` or ISO dates), customize bin colors, check bins off as _Out_, and highlight day-before reminders
 - `Shopping List` (`household:shopping`) — Independent shopping list per tile with categories (auto-detected via DE/EN keywords), optional quantities, inline editing, bulk text import, view toggle, and collapsible completed section with one-click clear
+- `Meal Planner` (`household:meals`) — Weekly ISO calendar plan (Mon–Sun) with configurable meal slots, optional notes & safe `http(s)` recipe links, and one-click ingredient handoff to any shopping list widget
 
 ### 7. Weather (`weather`)
 
@@ -235,6 +236,7 @@ Execute dashboard actions or control connected packages straight from the bar (w
 - **Household (`/household:*`)**:
   - `/household:` — Browse visible shopping lists and select a target list (aliases: `household`, `einkauf`, `shopping`)
   - `/household:add [@list] <item>` — Add an item (with automatic leading quantity & category detection) to a specific or default shopping list
+  - `/household:meal` — Show planned meals for today and tomorrow and jump directly to the weekly meal planner
 
 ### Built-in Live Tools
 
@@ -366,7 +368,7 @@ Built-in packages live under `src/packages/<slug>/` and export a `DashboardPacka
 
 ### 4. Persisted State Schema Migrations
 
-Server-side state (`CURRENT_STATE_VERSION = 17`, oldest migratable `11`) is migrated automatically in `server/state/stateMigrations.ts` before validation, writing a timestamped `.bak-v<from>-<timestamp>` backup first.
+Server-side state (`CURRENT_STATE_VERSION = 18`, oldest migratable `11`) is migrated automatically in `server/state/stateMigrations.ts` before validation, writing a timestamped `.bak-v<from>-<timestamp>` backup first.
 
 Whenever you change `PersistedDashboardState`:
 

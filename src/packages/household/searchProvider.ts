@@ -1,4 +1,5 @@
 import { resolveScreenTitle, resolveWidgetText, translate } from '@/i18n';
+import { MEAL_SLOT_META } from '@/packages/household/mealHelpers';
 import { SHOPPING_CATEGORY_META } from '@/packages/household/shoppingHelpers';
 import type { PackageSearchContext, PackageSearchEntry } from '@/types/dashboard';
 
@@ -55,6 +56,48 @@ export function householdSearchProvider(context: PackageSearchContext): PackageS
                 icon: widget.icon || 'ph-duotone ph-shopping-cart',
                 iconColor: widget.iconColor || 'text-emerald-500',
                 searchableDetails: shoppingDetails,
+            });
+            continue;
+        }
+
+        if (widget.type === 'household:meals') {
+            const mealEntries = Array.isArray(widget.mealEntries) ? widget.mealEntries : [];
+            const mealLabel = translate(lang, 'packages.household.searchMealItemLabel');
+            const subtitle = translate(lang, 'packages.household.searchMealSubtitle', {
+                count: mealEntries.length,
+            });
+            const mealDetails = mealEntries.map((entry) => {
+                const slotLabel = translate(lang, MEAL_SLOT_META[entry.slot].labelKey);
+                return {
+                    label: `${mealLabel} · ${slotLabel} (${entry.date})`,
+                    text: entry.title,
+                };
+            });
+            const mealKeywords = mealEntries
+                .map((entry) => {
+                    const slotLabel = translate(lang, MEAL_SLOT_META[entry.slot].labelKey);
+                    const ingredientsText = Array.isArray(entry.ingredients)
+                        ? entry.ingredients.join(' ')
+                        : '';
+                    return `${entry.title} ${entry.date} ${slotLabel} ${ingredientsText} ${entry.note ?? ''}`;
+                })
+                .join(' ');
+
+            entries.push({
+                id: `widget:${widget.id}`,
+                widgetId: widget.id,
+                widgetType: widget.type,
+                kind: 'widget',
+                title: resolved.title,
+                subtitle,
+                searchText:
+                    `household ${resolved.title} ${widget.title} ${mealKeywords} ${screenTitle}`.toLowerCase(),
+                screenKey: widget.screen,
+                screenTitle,
+                originLabel: screenTitle,
+                icon: widget.icon || 'ph-duotone ph-fork-knife',
+                iconColor: widget.iconColor || 'text-emerald-500',
+                searchableDetails: mealDetails,
             });
             continue;
         }

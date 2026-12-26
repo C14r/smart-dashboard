@@ -215,6 +215,69 @@ function sanitizeWidgetShoppingItems(
         .slice(0, 250);
 }
 
+const VALID_MEAL_SLOTS = new Set(['breakfast', 'lunch', 'dinner']);
+
+function sanitizeMealRecipeUrl(rawUrl: unknown): string | undefined {
+    if (typeof rawUrl !== 'string') {
+        return undefined;
+    }
+    const trimmed = rawUrl.trim().slice(0, 512);
+    if (!trimmed) {
+        return undefined;
+    }
+    try {
+        const parsed = new URL(trimmed);
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+            return parsed.toString().slice(0, 512);
+        }
+    } catch {
+        return undefined;
+    }
+    return undefined;
+}
+
+function sanitizeWidgetMealEntries(
+    rawEntries: unknown[],
+): NonNullable<PersistedWidgetInstance['mealEntries']> {
+    return rawEntries
+        .filter(
+            (entry): entry is Record<string, unknown> =>
+                isPlainRecord(entry) &&
+                typeof entry.date === 'string' &&
+                typeof entry.title === 'string',
+        )
+        .map((entry, index) => {
+            const date = cleanString(entry.date, 10).trim();
+            const title = cleanString(entry.title, 120).trim();
+            const slot: 'breakfast' | 'lunch' | 'dinner' =
+                typeof entry.slot === 'string' && VALID_MEAL_SLOTS.has(entry.slot)
+                    ? (entry.slot as 'breakfast' | 'lunch' | 'dinner')
+                    : 'dinner';
+            const id = cleanString(entry.id, 96).trim() || `meal-${date}-${slot}-${index}`;
+            const ingredients = Array.isArray(entry.ingredients)
+                ? entry.ingredients
+                      .filter((item): item is string => typeof item === 'string')
+                      .map((item) => cleanString(item, 120).trim())
+                      .filter((item) => item.length > 0)
+                      .slice(0, 40)
+                : undefined;
+            const note =
+                typeof entry.note === 'string' ? cleanString(entry.note, 400).trim() : '';
+            const recipeUrl = sanitizeMealRecipeUrl(entry.recipeUrl);
+            return {
+                id,
+                date,
+                slot,
+                title,
+                ...(ingredients && ingredients.length > 0 ? { ingredients } : {}),
+                ...(note ? { note } : {}),
+                ...(recipeUrl ? { recipeUrl } : {}),
+            };
+        })
+        .filter((entry) => /^\d{4}-\d{2}-\d{2}$/.test(entry.date) && entry.title.length > 0)
+        .slice(0, 400);
+}
+
 function validateSingleWidget(
     item: unknown,
     validScreens: Set<string>,
@@ -325,6 +388,24 @@ function validateSingleWidget(
     }
     if (typeof item.shoppingCollapseDone === 'boolean') {
         widget.shoppingCollapseDone = item.shoppingCollapseDone;
+    }
+    if (Array.isArray(item.mealEntries)) {
+        widget.mealEntries = sanitizeWidgetMealEntries(item.mealEntries);
+    }
+    if (Array.isArray(item.mealSlots)) {
+        const cleanSlots = item.mealSlots.filter(
+            (slot): slot is 'breakfast' | 'lunch' | 'dinner' =>
+                typeof slot === 'string' && VALID_MEAL_SLOTS.has(slot),
+        );
+        if (cleanSlots.length > 0) {
+            widget.mealSlots = Array.from(new Set(cleanSlots));
+        }
+    }
+    if (typeof item.mealDefaultShoppingWidgetId === 'string') {
+        const cleanShoppingId = item.mealDefaultShoppingWidgetId.trim().slice(0, 96);
+        if (cleanShoppingId) {
+            widget.mealDefaultShoppingWidgetId = cleanShoppingId;
+        }
     }
     if (isPlainRecord(item.config)) {
         const sanitizedConfig = sanitizeJsonValue(item.config, 1);

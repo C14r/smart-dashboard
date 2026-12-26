@@ -53,6 +53,17 @@ export interface PersistedWidgetInstance {
     shoppingDefaultCategory?: string;
     shoppingGroupByCategory?: boolean;
     shoppingCollapseDone?: boolean;
+    mealEntries?: Array<{
+        id: string;
+        date: string;
+        slot: 'breakfast' | 'lunch' | 'dinner';
+        title: string;
+        ingredients?: string[];
+        note?: string;
+        recipeUrl?: string;
+    }>;
+    mealSlots?: Array<'breakfast' | 'lunch' | 'dinner'>;
+    mealDefaultShoppingWidgetId?: string;
     config?: Record<string, unknown>;
 }
 
