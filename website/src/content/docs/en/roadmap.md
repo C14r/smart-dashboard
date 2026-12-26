@@ -17,7 +17,7 @@ sidebar:
 - [x] Portainer – Container-Status & Start/Stop
 - [x] Kalender-Termine (`calendar:events`, `agenda`, `month`, `countdown`) – CalDAV Auto-Discovery & ICS-Feeds
 - [x] IMAP Mail (`mail:imap`) – Posteingang, Multi-Konto, sichere Vorschau & Gelesen-Status
-- [ ] Optional: Persistenz für Müllabholung („Rausgestellt“) & Hue-Live-Ausbau
+- [ ] Optional: Hue-Live-Ausbau
 
 ## Weitere Integrations-Ideen
 
@@ -32,7 +32,7 @@ sidebar:
 
 - [x] Einkaufsliste (`household:shopping`) – unabhängige Liste pro Widget mit Kategorien, optionaler Menge, einklappbarem Erledigt-Bereich & `/household:`-Befehl
 - [ ] Stundenplan – Wochenübersicht für Schule, Uni oder Familie
-- [ ] Müllabholung (`household:waste`) ausbauen – serverseitige Persistenz für „Rausgestellt“, ICS-/iCal-Import & Feiertags-Verschiebung
+- [x] Müllabholung (`household:waste`) ausbauen – serverseitige Persistenz für „Rausgestellt“, ICS-/iCal-Import & -Export sowie deutsche Feiertags-Erkennung & -Verschiebung
 - [ ] Putz- & Wartungsplan (`household:chores`) – wiederkehrende Aufgaben mit Intervall und Überfällig-Markierung
 - [x] Essensplan (`household:meals`) – Wochenplan (Mo–So) mit ISO-KW-Navigation, Rezept-Links, `/household:meal` & Zutaten-Übergabe an Einkaufslisten
 - [ ] Zählerstände & Verbrauch (`household:meters`) – Strom, Gas, Wasser inkl. Monatsverlauf

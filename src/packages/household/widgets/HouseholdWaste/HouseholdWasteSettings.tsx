@@ -2,6 +2,14 @@ import React, { useMemo, useState } from 'react';
 import { ColorFamilyPicker } from '@/components/ColorFamilyPicker';
 import { getMessages, useI18n } from '@/i18n';
 import {
+    GERMAN_HOLIDAY_REGIONS,
+    type GermanHolidayRegion,
+    countWasteEntriesOnHolidays,
+    findHolidayForIsoDate,
+    normalizeGermanHolidayRegion,
+    shiftWasteEntriesForHolidays,
+} from '@/packages/household/germanHolidays';
+import {
     HOUSEHOLD_QUICK_COLOR_FAMILIES,
     resolveIconColorClassForAccent,
 } from '@/packages/household/householdColors';
@@ -15,11 +23,16 @@ import {
     serializeWasteCsvText,
     toLocalIsoDate,
 } from '@/packages/household/wasteCsv';
+import {
+    looksLikeIcsContent,
+    parseWasteIcsText,
+    serializeWasteIcsText,
+} from '@/packages/household/wasteIcs';
 import type { TailwindColorFamily } from '@/services/tailwindColors';
 import type { WasteBinColor, WastePickupEntry, WidgetSettingsProps } from '@/types/dashboard';
 
-function triggerCsvDownload(filename: string, content: string): void {
-    const blob = new Blob(['\uFEFF' + content], { type: 'text/csv;charset=utf-8' });
+function triggerTextDownload(filename: string, content: string, mimeType: string): void {
+    const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -45,6 +58,7 @@ export const HouseholdWasteSettings: React.FC<WidgetSettingsProps> = ({
     const [showPasteCsv, setShowPasteCsv] = useState(false);
     const [pasteCsvText, setPasteCsvText] = useState('');
     const [listFilter, setListFilter] = useState<'upcoming' | 'all' | 'past'>('upcoming');
+    const [confirmClearAll, setConfirmClearAll] = useState(false);
     const [feedback, setFeedback] = useState<{
         tone: 'success' | 'error' | 'info';
         text: string;
@@ -54,6 +68,11 @@ export const HouseholdWasteSettings: React.FC<WidgetSettingsProps> = ({
     const entries: WastePickupEntry[] = useMemo(
         () => widget.wasteEntries ?? [],
         [widget.wasteEntries],
+    );
+    const holidayRegion = normalizeGermanHolidayRegion(widget.wasteHolidayRegion);
+    const holidayEntryCount = useMemo(
+        () => countWasteEntriesOnHolidays(entries, holidayRegion),
+        [entries, holidayRegion],
     );
     const todayIso = useMemo(() => toLocalIsoDate(new Date()), []);
 
@@ -85,12 +104,19 @@ export const HouseholdWasteSettings: React.FC<WidgetSettingsProps> = ({
         onUpdateWidget({ wasteEntries: sorted.slice(0, 300) });
     };
 
-    const applyCsvText = (rawText: string, sourceLabel: string) => {
-        const { entries: parsed, skippedRows } = parseWasteCsvText(rawText);
+    const applyScheduleText = (rawText: string, sourceLabel: string) => {
+        const isIcs = looksLikeIcsContent(rawText);
+        const { entries: parsed, skippedRows } = isIcs
+            ? parseWasteIcsText(rawText)
+            : parseWasteCsvText(rawText);
         if (parsed.length === 0) {
             setFeedback({
                 tone: 'error',
-                text: t('packages.household.wasteCsvNoValid'),
+                text: t(
+                    isIcs
+                        ? 'packages.household.wasteIcsNoValid'
+                        : 'packages.household.wasteCsvNoValid',
+                ),
             });
             return;
         }
@@ -149,13 +175,46 @@ export const HouseholdWasteSettings: React.FC<WidgetSettingsProps> = ({
 
         try {
             const text = await file.text();
-            applyCsvText(text, `„${file.name}“`);
+            applyScheduleText(text, `„${file.name}“`);
         } catch {
             setFeedback({
                 tone: 'error',
                 text: t('packages.household.wasteCsvReadError'),
             });
         }
+    };
+
+    const handleShiftHolidays = () => {
+        const summary = shiftWasteEntriesForHolidays(entries, holidayRegion);
+        if (summary.shiftedCount === 0) {
+            setFeedback({
+                tone: 'info',
+                text: t('packages.household.wasteHolidayNoneToShift'),
+            });
+            return;
+        }
+        commitEntries(summary.nextEntries);
+        setFeedback({
+            tone: 'success',
+            text: t('packages.household.wasteHolidayShiftedFeedback', {
+                count: summary.shiftedCount,
+                collisionsNote:
+                    summary.collisionsRemoved > 0
+                        ? t('packages.household.wasteHolidayCollisionsNote', {
+                              count: summary.collisionsRemoved,
+                          })
+                        : '',
+            }),
+        });
+    };
+
+    const handleClearAll = () => {
+        if (!confirmClearAll) {
+            setConfirmClearAll(true);
+            return;
+        }
+        onUpdateWidget({ wasteEntries: [] });
+        setConfirmClearAll(false);
     };
 
     const handleAddManual = (event: React.FormEvent) => {
@@ -274,7 +333,7 @@ export const HouseholdWasteSettings: React.FC<WidgetSettingsProps> = ({
                         <span>{t('packages.household.wasteUploadCsvBtn')}</span>
                         <input
                             type="file"
-                            accept=".csv,text/csv,.txt"
+                            accept=".csv,.ics,.ical,text/csv,text/calendar,.txt"
                             className="sr-only"
                             onChange={(event) => void handleCsvFileUpload(event)}
                         />
@@ -292,9 +351,10 @@ export const HouseholdWasteSettings: React.FC<WidgetSettingsProps> = ({
                     <button
                         type="button"
                         onClick={() =>
-                            triggerCsvDownload(
+                            triggerTextDownload(
                                 t('packages.household.wasteTemplateFilename'),
-                                buildSampleWasteCsvText(lang),
+                                '\uFEFF' + buildSampleWasteCsvText(lang),
+                                'text/csv;charset=utf-8',
                             )
                         }
                         className="px-3 py-1.5 rounded-md bg-white dark:bg-slate-900 border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
@@ -325,7 +385,7 @@ export const HouseholdWasteSettings: React.FC<WidgetSettingsProps> = ({
                                 type="button"
                                 disabled={!pasteCsvText.trim()}
                                 onClick={() => {
-                                    applyCsvText(
+                                    applyScheduleText(
                                         pasteCsvText,
                                         t('packages.household.wasteTextFieldSource'),
                                     );
@@ -351,6 +411,56 @@ export const HouseholdWasteSettings: React.FC<WidgetSettingsProps> = ({
                         }`}
                     >
                         {feedback.text}
+                    </div>
+                )}
+            </div>
+
+            <div className="space-y-2 rounded-md border border-neutral-200 dark:border-neutral-800 p-3.5 bg-slate-50/50 dark:bg-slate-950/30">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                            {t('packages.household.wasteHolidayCardTitle')}
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                            {t('packages.household.wasteHolidayCardDesc')}
+                        </div>
+                    </div>
+                    <select
+                        value={holidayRegion}
+                        onChange={(event) =>
+                            onUpdateWidget({
+                                wasteHolidayRegion: event.target.value as GermanHolidayRegion,
+                            })
+                        }
+                        aria-label={t('packages.household.wasteHolidayRegionAria')}
+                        className="px-2.5 py-1.5 rounded-md bg-white dark:bg-slate-900 border border-neutral-300 dark:border-neutral-700 text-xs focus:outline-none focus:border-neutral-950 dark:focus:border-neutral-300"
+                    >
+                        {GERMAN_HOLIDAY_REGIONS.map((region) => (
+                            <option key={region.value} value={region.value}>
+                                {t(region.labelKey)}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+
+                {hasCustomEntries && entries.length > 0 && holidayRegion !== 'none' && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-neutral-200/70 dark:border-neutral-800">
+                        <span className="text-[11px] tabular-nums text-slate-600 dark:text-slate-300">
+                            {holidayEntryCount > 0
+                                ? t('packages.household.wasteHolidayFoundCount', {
+                                      count: holidayEntryCount,
+                                  })
+                                : t('packages.household.wasteHolidayNoneFound')}
+                        </span>
+                        {holidayEntryCount > 0 && (
+                            <button
+                                type="button"
+                                onClick={handleShiftHolidays}
+                                className="px-2.5 py-1 rounded-md bg-neutral-950 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-200 text-white dark:text-neutral-950 text-[11px] font-medium cursor-pointer transition-colors whitespace-nowrap"
+                            >
+                                {t('packages.household.wasteHolidayShiftBtn')}
+                            </button>
+                        )}
                     </div>
                 )}
             </div>
@@ -519,74 +629,99 @@ export const HouseholdWasteSettings: React.FC<WidgetSettingsProps> = ({
                     </div>
                 ) : (
                     <div className="max-h-52 overflow-y-auto custom-scrollbar divide-y divide-slate-100 dark:divide-slate-800 rounded-md border border-neutral-200 dark:border-neutral-800">
-                        {filteredEntries.map((entry) => (
-                            <div
-                                key={entry.id}
-                                className="px-3 py-2 flex items-center justify-between gap-2 bg-white dark:bg-slate-900 text-xs"
-                            >
-                                <button
-                                    type="button"
-                                    onClick={() => handleTogglePlaced(entry.id)}
-                                    title={t('packages.household.wasteMarkPlacedTitle')}
-                                    className="flex items-center gap-2 min-w-0 text-left cursor-pointer"
+                        {filteredEntries.map((entry) => {
+                            const holiday =
+                                holidayRegion !== 'none'
+                                    ? findHolidayForIsoDate(entry.date, holidayRegion)
+                                    : null;
+                            return (
+                                <div
+                                    key={entry.id}
+                                    className="px-3 py-2 flex items-center justify-between gap-2 bg-white dark:bg-slate-900 text-xs"
                                 >
-                                    <i
-                                        className={`text-sm shrink-0 ${
-                                            entry.placedOut
-                                                ? 'ph-fill ph-check-circle text-emerald-500'
-                                                : `ph ph-trash ${colorClassFor(entry)}`
-                                        }`}
-                                    ></i>
-                                    <span
-                                        className={`font-medium truncate ${
-                                            entry.placedOut ? 'line-through text-slate-400' : ''
-                                        }`}
-                                    >
-                                        {entry.type}
-                                    </span>
-                                </button>
-
-                                <div className="flex items-center gap-2 shrink-0">
-                                    <span
-                                        className={`tabular-nums text-[11px] ${
-                                            entry.date < todayIso
-                                                ? 'text-slate-400'
-                                                : 'text-slate-500 dark:text-slate-400'
-                                        }`}
-                                    >
-                                        {formatWasteFullDateDe(entry.date, lang)}
-                                    </span>
                                     <button
                                         type="button"
-                                        onClick={() => handleRemoveEntry(entry.id)}
-                                        aria-label={t('packages.household.wasteDeleteEntryAria', {
-                                            type: entry.type,
-                                            date: entry.date,
-                                        })}
-                                        className="w-6 h-6 rounded-md text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 flex items-center justify-center cursor-pointer"
+                                        onClick={() => handleTogglePlaced(entry.id)}
+                                        title={t('packages.household.wasteMarkPlacedTitle')}
+                                        className="flex items-center gap-2 min-w-0 text-left cursor-pointer"
                                     >
-                                        <i className="ph ph-trash text-xs"></i>
+                                        <i
+                                            className={`text-sm shrink-0 ${
+                                                entry.placedOut
+                                                    ? 'ph-fill ph-check-circle text-emerald-500'
+                                                    : `ph ph-trash ${colorClassFor(entry)}`
+                                            }`}
+                                        ></i>
+                                        <span
+                                            className={`font-medium truncate ${
+                                                entry.placedOut ? 'line-through text-slate-400' : ''
+                                            }`}
+                                        >
+                                            {entry.type}
+                                        </span>
+                                        {holiday && (
+                                            <span className="text-[10px] text-amber-600 dark:text-amber-400 truncate shrink-0">
+                                                · {holiday.name}
+                                            </span>
+                                        )}
                                     </button>
+
+                                    <div className="flex items-center gap-2 shrink-0">
+                                        <span
+                                            className={`tabular-nums text-[11px] ${
+                                                entry.date < todayIso
+                                                    ? 'text-slate-400'
+                                                    : 'text-slate-500 dark:text-slate-400'
+                                            }`}
+                                        >
+                                            {formatWasteFullDateDe(entry.date, lang)}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleRemoveEntry(entry.id)}
+                                            aria-label={t('packages.household.wasteDeleteEntryAria', {
+                                                type: entry.type,
+                                                date: entry.date,
+                                            })}
+                                            className="w-6 h-6 rounded-md text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 flex items-center justify-center cursor-pointer"
+                                        >
+                                            <i className="ph ph-trash text-xs"></i>
+                                        </button>
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 )}
 
                 {hasCustomEntries && entries.length > 0 && (
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2.5">
                             <button
                                 type="button"
                                 onClick={() =>
-                                    triggerCsvDownload(
+                                    triggerTextDownload(
                                         t('packages.household.wasteExportFilename'),
-                                        serializeWasteCsvText(entries, lang),
+                                        '\uFEFF' + serializeWasteCsvText(entries, lang),
+                                        'text/csv;charset=utf-8',
                                     )
                                 }
                                 className="text-accent-600 dark:text-accent-400 hover:underline cursor-pointer"
                             >
                                 {t('packages.household.wasteExportCsvLink')}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    triggerTextDownload(
+                                        t('packages.household.wasteExportIcsFilename'),
+                                        serializeWasteIcsText(entries, widget.title || undefined),
+                                        'text/calendar;charset=utf-8',
+                                    )
+                                }
+                                className="text-accent-600 dark:text-accent-400 hover:underline cursor-pointer"
+                            >
+                                {t('packages.household.wasteExportIcsLink')}
                             </button>
                             {entries.some((entry) => entry.date < todayIso) && (
                                 <button
@@ -600,10 +735,13 @@ export const HouseholdWasteSettings: React.FC<WidgetSettingsProps> = ({
                         </div>
                         <button
                             type="button"
-                            onClick={() => onUpdateWidget({ wasteEntries: [] })}
+                            onClick={handleClearAll}
+                            onBlur={() => setConfirmClearAll(false)}
                             className="text-red-600 dark:text-red-400 hover:underline cursor-pointer"
                         >
-                            {t('packages.household.wasteDeleteAllLink')}
+                            {confirmClearAll
+                                ? t('common.confirmDelete')
+                                : t('packages.household.wasteDeleteAllLink')}
                         </button>
                     </div>
                 )}

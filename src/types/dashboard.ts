@@ -61,6 +61,7 @@ export interface WidgetInstanceConfig {
     uptimeTargets?: Array<{ name: string; url: string }>;
     hueGroupId?: string;
     wasteEntries?: WastePickupEntry[];
+    wasteHolidayRegion?: string;
     shoppingItems?: ShoppingItem[];
     shoppingDefaultCategory?: ShoppingCategory;
     shoppingGroupByCategory?: boolean;
@@ -105,6 +106,7 @@ export interface WidgetCatalogItem {
     uptimeTargets?: Array<{ name: string; url: string }>;
     hueGroupId?: string;
     wasteEntries?: WastePickupEntry[];
+    wasteHolidayRegion?: string;
     shoppingItems?: ShoppingItem[];
     shoppingDefaultCategory?: ShoppingCategory;
     shoppingGroupByCategory?: boolean;

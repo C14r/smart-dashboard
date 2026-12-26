@@ -110,7 +110,7 @@ Aggregate a primary CalDAV server (with automatic calendar discovery) alongside 
 
 Track local pickup dates and manage independent shopping lists without relying on external cloud services:
 
-- `Waste Collection` (`household:waste`) — Import CSV or pasted schedules (`DD.MM.YYYY` or ISO dates), customize bin colors, check bins off as _Out_, and highlight day-before reminders
+- `Waste Collection` (`household:waste`) — Import CSV or iCalendar (`.ics` / `.ical`, incl. `RRULE` & `EXDATE`) schedules, export CSV/ICS, customize bin colors, persist _Out_ status server-side, detect German public holidays by state, and shift holiday pickups to the next workday
 - `Shopping List` (`household:shopping`) — Independent shopping list per tile with categories (auto-detected via DE/EN keywords), optional quantities, inline editing, bulk text import, view toggle, and collapsible completed section with one-click clear
 - `Meal Planner` (`household:meals`) — Weekly ISO calendar plan (Mon–Sun) with configurable meal slots, optional notes & safe `http(s)` recipe links, and one-click ingredient handoff to any shopping list widget
 
@@ -368,7 +368,7 @@ Built-in packages live under `src/packages/<slug>/` and export a `DashboardPacka
 
 ### 4. Persisted State Schema Migrations
 
-Server-side state (`CURRENT_STATE_VERSION = 18`, oldest migratable `11`) is migrated automatically in `server/state/stateMigrations.ts` before validation, writing a timestamped `.bak-v<from>-<timestamp>` backup first.
+Server-side state (`CURRENT_STATE_VERSION = 19`, oldest migratable `11`) is migrated automatically in `server/state/stateMigrations.ts` before validation, writing a timestamped `.bak-v<from>-<timestamp>` backup first.
 
 Whenever you change `PersistedDashboardState`:
 

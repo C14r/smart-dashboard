@@ -11,9 +11,10 @@ order: 15
 
 ## Müllabholung einrichten
 
-1. **CSV importieren oder Text einfügen**: Öffne die Kachel-Einstellungen von **Müllabholung** und importiere deinen Abfuhrplan per CSV-Datei (Semikolon oder Komma, deutsches `TT.MM.JJJJ`- oder ISO-Datum) oder über das Textfeld.
+1. **CSV oder ICS/iCal importieren**: Öffne die Kachel-Einstellungen von **Müllabholung** und importiere deinen Abfuhrplan per Datei-Upload oder Textfeld. Unterstützt werden CSV (`;` / `,`, `TT.MM.JJJJ` / ISO) sowie **iCalendar (`.ics` / `.ical`)** inklusive Zeilen-Unfolding, `EXDATE` und wiederkehrender Serientermine (`RRULE`). Über **Als CSV / ICS exportieren** kannst du deinen Plan jederzeit sichern.
 2. **Eigene Termine & Tonnenfarben**: Ergänze einzelne Abholtermine manuell, wähle eine passende Tonnenfarbe (Restmüll, Biomüll, Wertstoff, Altpapier, Sondermüll) oder starte mit editierbaren Beispielterminen.
-3. **Abhaken & Erinnerung**: Markiere fällige Tonnen direkt auf der Kachel als _Steht draußen_. In den Paket-Einstellungen steuerst du die **Vortags-Erinnerung** für heute und morgen anstehende Abfuhren.
+3. **Feiertags-Erkennung & -Verschiebung**: Wähle dein Bundesland (oder bundesweit). Termine an deutschen Feiertagen werden auf der Kachel und in der Liste markiert und lassen sich mit einem Klick **auf den nächsten Werktag (Mo–Sa)** verschieben.
+4. **Abhaken & Erinnerung**: Markiere fällige Tonnen direkt auf der Kachel als _Steht draußen_ — der Status wird serverseitig gespeichert (auch im Demo-Modus und in Backups). In den Paket-Einstellungen steuerst du die **Vortags-Erinnerung**.
 
 ## Einkaufsliste nutzen
 

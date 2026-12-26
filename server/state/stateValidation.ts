@@ -216,6 +216,26 @@ function sanitizeWidgetShoppingItems(
 }
 
 const VALID_MEAL_SLOTS = new Set(['breakfast', 'lunch', 'dinner']);
+const VALID_WASTE_HOLIDAY_REGIONS = new Set([
+    'none',
+    'DE',
+    'DE-BW',
+    'DE-BY',
+    'DE-BE',
+    'DE-BB',
+    'DE-HB',
+    'DE-HH',
+    'DE-HE',
+    'DE-MV',
+    'DE-NI',
+    'DE-NW',
+    'DE-RP',
+    'DE-SL',
+    'DE-SN',
+    'DE-ST',
+    'DE-SH',
+    'DE-TH',
+]);
 
 function sanitizeMealRecipeUrl(rawUrl: unknown): string | undefined {
     if (typeof rawUrl !== 'string') {
@@ -373,6 +393,12 @@ function validateSingleWidget(
     }
     if (Array.isArray(item.wasteEntries)) {
         widget.wasteEntries = sanitizeWidgetWasteEntries(item.wasteEntries);
+    }
+    if (
+        typeof item.wasteHolidayRegion === 'string' &&
+        VALID_WASTE_HOLIDAY_REGIONS.has(item.wasteHolidayRegion)
+    ) {
+        widget.wasteHolidayRegion = item.wasteHolidayRegion;
     }
     if (Array.isArray(item.shoppingItems)) {
         widget.shoppingItems = sanitizeWidgetShoppingItems(item.shoppingItems);

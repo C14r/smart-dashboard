@@ -6,9 +6,10 @@ sidebar:
 ---
 ## Setting Up Waste Collection
 
-1. **Import CSV or Paste Text**: Open the tile settings for **Waste Collection** and upload your pickup schedule CSV (semicolon or comma separated, `DD.MM.YYYY` or ISO dates) or paste rows directly.
+1. **Import CSV or ICS/iCal**: Open the tile settings for **Waste Collection** and upload or paste your schedule. Both CSV (`;` / `,`, `DD.MM.YYYY` / ISO) and **iCalendar (`.ics` / `.ical`)** including line unfolding, `EXDATE`, and recurring `RRULE` events are supported. Export anytime via **Export as CSV / ICS**.
 2. **Custom Dates & Bin Colors**: Add individual pickup dates manually, pick matching bin colors (residual, organic, recycling, paper, hazardous), or start from editable sample pickups.
-3. **Mark Placed Out & Reminders**: Check off due bins directly on the tile as _Out_. Use package settings to toggle the **day-before reminder** highlight for pickups due today or tomorrow.
+3. **Holiday Detection & Shifting**: Choose your German state (or nationwide). Pickups landing on public holidays are subtly flagged on both the tile and list and can be shifted to the **next workday (Mon–Sat)** in one click.
+4. **Mark Placed Out & Reminders**: Check off due bins directly on the tile as _Out_ — persisted server-side (including demo schedules and backups). Use package settings to toggle the **day-before reminder** highlight.
 
 ## Using Shopping Lists
 

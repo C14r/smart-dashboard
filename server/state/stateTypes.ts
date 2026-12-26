@@ -42,6 +42,7 @@ export interface PersistedWidgetInstance {
         color?: string;
         placedOut?: boolean;
     }>;
+    wasteHolidayRegion?: string;
     shoppingItems?: Array<{
         id: string;
         text: string;

@@ -4,6 +4,10 @@ import { WidgetError, WidgetSkeleton, WidgetStatusDot } from '@/components/Widge
 import { useWidgetQuery } from '@/hooks/useWidgetQuery';
 import { resolveWidgetText, useI18n } from '@/i18n';
 import { fetchWasteSchedule, toggleWasteBinPlaced } from '@/packages/household/api';
+import {
+    findHolidayForIsoDate,
+    normalizeGermanHolidayRegion,
+} from '@/packages/household/germanHolidays';
 import { resolveHouseholdAccentPresentation } from '@/packages/household/householdColors';
 import { buildUpcomingWasteItems, formatWasteDateLabel } from '@/packages/household/wasteCsv';
 import type { WasteItem, WidgetProps } from '@/types/dashboard';
@@ -27,6 +31,7 @@ export const HouseholdWaste: React.FC<WidgetProps> = ({
     const { title: widgetTitle } = resolveWidgetText(widget, lang);
     const source = (widget.detailValue || '').trim();
     const hasCustomEntries = Array.isArray(widget.wasteEntries);
+    const holidayRegion = normalizeGermanHolidayRegion(widget.wasteHolidayRegion);
     const maxItems = tileSize.endsWith('x3') || tileSize.endsWith('x4') ? 6 : 4;
 
     const [nowMilliseconds, setNowMilliseconds] = useState<number>(() => Date.now());
@@ -201,6 +206,10 @@ export const HouseholdWaste: React.FC<WidgetProps> = ({
                     {wasteSchedule.map((bin, index) => {
                         const isDueSoon =
                             settings.household.wasteReminder && bin.daysLeft <= 1 && !bin.placedOut;
+                        const holiday =
+                            bin.date && holidayRegion !== 'none'
+                                ? findHolidayForIsoDate(bin.date, holidayRegion)
+                                : null;
                         return (
                             <button
                                 key={bin.id || `${bin.date || index}-${bin.type}`}
@@ -215,6 +224,13 @@ export const HouseholdWaste: React.FC<WidgetProps> = ({
                                         handleToggleWasteBin(bin);
                                     }
                                 }}
+                                title={
+                                    holiday
+                                        ? t('packages.household.wasteHolidayRowTooltip', {
+                                              holiday: holiday.name,
+                                          })
+                                        : undefined
+                                }
                                 className="w-full py-2 flex items-center justify-between text-xs text-left hover:opacity-80 transition-opacity cursor-pointer"
                             >
                                 <div className="flex items-center gap-2 min-w-0">
@@ -233,6 +249,11 @@ export const HouseholdWaste: React.FC<WidgetProps> = ({
                                     >
                                         {bin.type}
                                     </span>
+                                    {holiday && !bin.placedOut && (
+                                        <span className="text-[10px] text-amber-600 dark:text-amber-400 shrink-0 truncate max-w-[90px]">
+                                            · {holiday.name}
+                                        </span>
+                                    )}
                                 </div>
                                 <span
                                     className={`tabular-nums text-[11px] shrink-0 ml-2 ${
